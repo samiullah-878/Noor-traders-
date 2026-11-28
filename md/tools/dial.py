@@ -78,6 +78,23 @@ String wacall(String d, String name) {
   return "";
 }
 String dialn(String numS) { String d = dg(numS); return numS.trim().startsWith("+") ? "+" + d : ((d.length() == 10 && d.startsWith("3")) ? "0" + d : d); }
+String wanum(String name) {
+  if (name == null || name.trim().length() == 0) return "";
+  try {
+    String[] cols = new String[3]; cols[0] = "_id"; cols[1] = "data1"; cols[2] = "display_name";
+    String[] args = new String[1]; args[0] = "vnd.android.cursor.item/vnd.com.whatsapp.voip.call";
+    android.database.Cursor c = appContext.getContentResolver().query(android.provider.ContactsContract.Data.CONTENT_URI, cols, "mimetype=?", args, null);
+    String out = "";
+    if (c != null) {
+      while (c.moveToNext()) {
+        String dn = c.getString(2); String d1 = dg(c.getString(1));
+        if (dn != null && dn.trim().equalsIgnoreCase(name.trim()) && d1.length() >= 7) { out = d1; break; }
+      }
+      c.close();
+    }
+    return out;
+  } catch (Throwable e) { return ""; }
+}
 void pick(String numS, String name) {
   String d = dg(numS);
   variableSetter.setString("dlN", dialn(numS), 2);
@@ -179,16 +196,16 @@ ACT = HELP + r'''try {
     return had ? "u" : "p";
   }
   pick(numS, name);
-  if (md.equals("s")) return fin("q");
+  if (md.equals("s")) return fin("o");
   if (kind.equals("w")) {
-    String r = wacall(d, name);
-    if (r.length() > 0) return fin(r);
     if (d.length() >= 7) return fin(wachat(intl(d)));
+    String wn = wanum(name);
+    if (wn.length() >= 7) return fin(wachat(wn));
     return fin("x");
   }
   if (d.length() < 7) return fin("x");
   if (name.length() == 0) return fin("q");
-  return fin(simcall(dialn(numS)));
+  return fin("o");
 } catch (Throwable e) { try { variableSetter.setInt("dlE", 7); } catch (Throwable e9) { } return "x"; }'''.replace('__MAXP__', str(MAXP))
 
 NRM = HELP + r'''try {
@@ -201,7 +218,7 @@ NRM = HELP + r'''try {
 QA = HELP + r'''try {
   String k = ev("lv=rk").trim();
   if (k.equals("q1")) return fin(simcall(ev("v=dlN").trim()));
-  if (k.equals("q4")) { String r = wacall(dg(ev("v=dlW")), ""); return fin(r.length() > 0 ? r : wachat(ev("v=dlW").trim())); }
+  if (k.equals("q4") || k.equals("q15")) { String r = wacall(dg(ev("v=dlW")), ""); return fin(r.length() > 0 ? r : wachat(ev("v=dlW").trim())); }
   if (k.equals("q2")) return fin(wachat(ev("v=dlW").trim()));
   if (k.equals("q3")) {
     android.content.Intent it = new android.content.Intent("android.intent.action.INSERT");
@@ -252,8 +269,9 @@ def dlg(dic, msg): return {"m_classType": "SelectionDialogAction", "m_SIGUID": 0
                            "saveKeyVariable": {"variableName": "rk"}, "preventBackButtonClose": False, "continueMacroOnBackPress": True,
                            "showDictionaryKeys": False, "hasDefault": False}
 def parse(src, dic): return {"m_classType": "JsonParseAction", "m_SIGUID": 0, "stringVarName": src, "dictionaryVarName": dic, "parseColors": False}
-HEAD = "<b><big>📞 Call</big></b><br><small>Naam par tap = call · 🟢 = WhatsApp call</small>"
+HEAD = "<b><big>📞 Call</big></b><br><small>Naam par tap = 📞 SIM / 🟢 WhatsApp chunein · 🟢 wali line = WhatsApp chat</small>"
 QJ = json.dumps({"q1": "📞 SIM call", "q2": "💬 WhatsApp chat", "q3": "📇 Save karein", "q4": "🟢 WhatsApp call", "z": "✕ Band"}, ensure_ascii=False)
+SJ = json.dumps({"q1": "📞 SIM call", "q15": "🟢 WhatsApp call", "q2": "💬 WhatsApp chat", "z": "✕ Band"}, ensure_ascii=False)
 CALL = {"m_classType": "MakeCallAction", "m_SIGUID": 0, "m_number": "{v=dlN}", "slotId": -1}
 
 acts = [
@@ -307,6 +325,12 @@ acts = [
       dlg("rc", "<b><big>{v=dlS}</big></b>"),
       java(QA, "rr"),
     END,
+    iff([streq("rr", "o", True)]),
+      sv("rk", ""), sv("rj", SJ),
+      parse("rj", "re"),
+      dlg("re", "<b><big>{v=dlS}</big></b>"),
+      java(QA, "rr"),
+    END,
     expr("sbAsk", "{lv=oA}"), expr("shAsk", "{lv=oS}"),
     iff([streq("rr", "t", True)]), CALL, END,
     iff([streq("rr", "d", True)]), toast("📞 Dialer khul gaya — hara button dabayein (MacroDroid ko Phone ki ijazat nahi)"), END,
@@ -322,7 +346,7 @@ DL = {"macroExportVersion": 1, "macro": {
     "m_name": "📞 Call",
     "m_description": "Tile 5 / shortcut / kinare ki patti: pakke log + aakhri %d calls (SIM + WhatsApp, Call diary ki file se) — tap = seedhi call; number likh kar call / WhatsApp / save. Sab sirf phone mein. AI nahi." % MAXR,
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
-    "localVariables": [lvar("oA"), lvar("oS"), lvar("rk", 2), lvar("a1", 2), lvar("md", 2), lvar("rr", 2), lvar("rj", 2), lvar("nu", 2), DIC("ra"), DIC("rb"), DIC("rc"), DIC("rd")],
+    "localVariables": [lvar("oA"), lvar("oS"), lvar("rk", 2), lvar("a1", 2), lvar("md", 2), lvar("rr", 2), lvar("rj", 2), lvar("nu", 2), DIC("ra"), DIC("rb"), DIC("rc"), DIC("rd"), DIC("re")],
     "m_triggerList": [tile(T1, 4, "📞 Call", "Call list"), {"m_classType": "ShortcutTrigger", "m_SIGUID": T2}],
     "m_actionList": acts, "m_constraintList": []},
     "globalVariables": GV, "userIcons": None}
