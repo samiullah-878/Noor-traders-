@@ -120,7 +120,7 @@ try {
       c0.close();
     }
   } catch (Throwable e0) { }
-  if (!pm) js.append(Q + "a0" + Q + ":" + Q + "🔍 Contact dhoondein (naam likh kar)" + Q + "," + Q + "a1" + Q + ":" + Q + "✍️ Number likh kar call / WhatsApp" + Q + ",");
+  if (!pm) js.append(Q + "a0" + Q + ":" + Q + "🔍 Contact dhoondein (phone ke contacts)" + Q + "," + Q + "a1" + Q + ":" + Q + "✍️ Number likh kar call / WhatsApp" + Q + ",");
   st = 2;
   String[] pl = ev("v=dlP").split(NL); int np = 0;
   for (int i = 0; i < pl.length && np < __MAXP__; i++) {
@@ -289,7 +289,29 @@ SRCH = HELP + r'''try {
   return js.toString();
 } catch (Throwable e) { try { variableSetter.setInt("dlF", -1); } catch (Throwable e9) { } return ""; }'''
 
-for _j in (LST, ACT, NRM, QA, SRCH):
+# v103 (malik: 'contact search seedha phone wala contact — wo theek hai'): 🔍 = phone ki apni Contacts app ki search (likhte hi naam neeche aate hain)
+#   pehle FILTER_CONTACTS (search khuli), na chale = contacts ki list, na chale = dialer. dlF: 1 / 2 / 3, -1 = kuch nahi khula.
+OPENC = HELP + r'''int how = -1;
+try {
+  android.content.Intent it = new android.content.Intent("com.android.contacts.action.FILTER_CONTACTS");
+  it.putExtra("com.android.contacts.extra.FILTER_TEXT", ""); it.addFlags(268435456); appContext.startActivity(it); how = 1;
+} catch (Throwable e1) { }
+if (how < 0) {
+  try {
+    android.content.Intent it = new android.content.Intent("android.intent.action.VIEW", android.net.Uri.parse("content://com.android.contacts/contacts"));
+    it.addFlags(268435456); appContext.startActivity(it); how = 2;
+  } catch (Throwable e2) { }
+}
+if (how < 0) {
+  try {
+    android.content.Intent it = new android.content.Intent("android.intent.action.DIAL");
+    it.addFlags(268435456); appContext.startActivity(it); how = 3;
+  } catch (Throwable e3) { }
+}
+try { variableSetter.setInt("dlF", how); } catch (Throwable e9) { }
+return how > 0 ? "c" : "x";'''
+
+for _j in (LST, ACT, NRM, QA, SRCH, OPENC):
     _bad = [m.start() for m in re.finditer(r'\{(?![\s"])', _j)]
     assert not _bad, ('magic text jaisa {', [_j[i:i + 24] for i in _bad])
 
@@ -323,21 +345,7 @@ acts = [
       END,
     END,
     iff([streq("a1", "a0", True)]),
-      sv("nu", ""), sv("rk", ""),
-      {"m_classType": "SetVariableAction", "m_SIGUID": 0, "m_variable": {"m_name": "nu", "m_type": 2, "isLocalVar": True}, "m_userPrompt": True,
-       "m_userPromptTitle": "🔍 Contact", "m_userPromptMessage": "Naam ka koi hissa likhein (ya number ke kuch hindse).",
-       "m_userPromptShowCancel": True, "m_userPromptStopAfterCancel": False, "m_userPromptEmptyAtStart": True},
-      iff([strne("nu", "", True)]),
-        java(SRCH, "rj"),
-        iff([strne("rj", "", True)]),
-          parse("rj", "rd"),
-          dlg("rd", "<b><big>🔍 {lv=nu}</big></b><br><small>📞 line = SIM call · 🟢 line = WhatsApp chat</small>"),
-          sv("md", "s"),
-          java(ACT, "rr"),
-        {"m_classType": "ElseAction", "m_SIGUID": 0},
-          sv("rr", "n"),
-        END,
-      END,
+      java(OPENC, "rr"),
     END,
     iff([streq("a1", "a1", True)]),
       sv("nu", ""),
