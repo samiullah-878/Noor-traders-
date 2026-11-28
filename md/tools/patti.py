@@ -35,8 +35,8 @@ PT = {"macroExportVersion": 1, "macro": {
     "localVariables": [lvar("oA"), lvar("oS"), lvar("rk", 2), lvar("rj", 2), DIC],
     "m_triggerList": [{"m_classType": "SwipeTrigger", "m_SIGUID": T1, "m_swipeStartArea": 0, "m_swipeMotion": 0},
                       # v98: chhota tairta gol button (malik: 'gol button wala idea sahi hai') — swipe bhi rehta hai
-                      {"m_classType": "FloatingButtonTrigger", "m_SIGUID": T1 + 1, "identifier": "ntPatti", "m_size": 1, "m_alpha": 60, "m_padding": 8,
-                       "m_iconBgColor": -13882322, "m_transparentBackground": False, "iconType": 1, "iconText": "◉", "iconTextColor": -1,
+                      {"m_classType": "FloatingButtonTrigger", "m_SIGUID": T1 + 1, "identifier": "ntPatti", "m_size": 1, "m_alpha": 45, "m_padding": 8,
+                       "m_iconBgColor": -13882322, "m_transparentBackground": True, "iconType": 1, "iconText": "◉", "iconTextColor": -7829368,
                        "fixedLocation": False, "forceLocation": True, "usePercentForLocation": True, "useScreenCoordinates": True,
                        "xLocation": 86, "yLocation": 58, "vibrateOnClick": False, "longPressEnabled": False, "m_showOnLockScreen": False}],
     "m_actionList": acts, "m_constraintList": []},
