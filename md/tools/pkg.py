@@ -24,6 +24,8 @@ def fix(export, guid, name):
             if 'm_classType' in o and o is not None:
                 if o.get('m_classType') == 'TriggerThatInvokedConstraint':
                     o['m_siGuidThatInvoked'] = ph.get(o['m_siGuidThatInvoked'], o['m_siGuidThatInvoked'])
+                if o.get('m_classType') == 'FloatingButtonConfigureAction':   # v102: apne hi macro ke tairte button
+                    o['triggerGuid'] = ph.get(o['triggerGuid'], o['triggerGuid']); o['macroGuid'] = guid
                 if not o['m_classType'].endswith('Trigger'):
                     n[0] += 1; o['m_SIGUID'] = h64(f'{name}|X|{n[0]}')
             for v in o.values(): walk(v)
@@ -68,7 +70,7 @@ mst, vst = fix(json.loads(json.dumps(STM.ST)), h64('claude|screentime'), '📱 S
 import big as BGM
 mbg, vbg = fix(json.loads(json.dumps(BGM.BG)), h64('claude|barilikhai'), '🔎 Bari likhai')   # v26 (10 Nov): WhatsApp + Claude mein likhai bari
 import cb as CBM
-mcb, vcb = fix(json.loads(json.dumps(CBM.CB)), h64('claude|claudebreak'), '⏸ Claude break')   # v27 (10 Nov): Claude app ki hadein
+mcb, vcb = fix(json.loads(json.dumps(CBM.CB)), h64('claude|claudebreak'), '⏸ Claude break'); mcb['m_enabled'] = False   # v27 (10 Nov): Claude app ki hadein
 import hs as HSM
 mhs, vhs = fix(json.loads(json.dumps(HSM.HS)), h64('claude|hotspotpopup'), '📶 Hotspot popup band')   # v30 (11 Nov)
 import raat as RTM
@@ -97,7 +99,7 @@ mkv, vkv = fix(json.loads(json.dumps(KVM.KV)), h64('claude|khaasvol'), '📞 Kha
 mkb, vkb = fix(json.loads(json.dumps(KVM.KB)), h64('claude|khaasbaat'), '📞 Khaas: baat 20%'); mkb['m_name'] = '📞 Khaas log · SIM call · baat dheemi'   # v60: baat ki awaaz 20% (SIM in/out + WhatsApp)
 import wasite as WSM
 mwa, vwa = fix(json.loads(json.dumps(WSM.WA)), h64('claude|wa'), '💬 WhatsApp bina save')   # v89: pehle naye unsaved number ki list (📇 Save karo / 💬 WhatsApp), phir khana   # v76 (25 Nov, malik ka OK): tile 1 -> number likho / paste -> WhatsApp chat (bina save)
-mws, vws = fix(json.loads(json.dumps(WSM.SITE)), h64('claude|site'), '🌐 Koi bhi site')   # v76: tile 2 -> Firefox Focus (na ho to google.com)
+mws, vws = fix(json.loads(json.dumps(WSM.SITE)), h64('claude|site'), '🌐 Koi bhi site'); mws['m_enabled'] = False   # v76: tile 2 -> Firefox Focus (na ho to google.com)
 import cnsave as CNM
 mcn, vcn = fix(json.loads(json.dumps(CNM.CN)), h64('claude|cnsave'), '📇 Naya number save')   # v89: list 💬 tile mein (unlock popup mein nahi)   # v88: notification / patti NAHI — naya number cnList mein, 🧠 Falsafa ke unlock popup mein reminder ke neeche (malik: 'reminder wala jaise')   # v77 (25 Nov, malik ka OK): WhatsApp / call par unsaved number -> notification -> 'Naya contact' screen   # v83 (26 Nov raat, malik: 'nahi chal raha'): WhatsApp ke chhupe harf saaf, channel HIGH (upar popup), w4b, ginti cnW / cnC / cnOk / cnR
 import aankh as AKM
@@ -131,7 +133,8 @@ for v in vp + vk + vt + vq + vf + vb + vcb + vsb + vbr + vrt + vrc + vjg + vnb +
     if v['m_name'] not in seen: seen.add(v['m_name']); vars_.append(v)
 ver = sys.argv[1]
 pkg = {"v": ver,
-       "note": "📞 Call: har bande ki do line — 📞 = SIM call, 🟢 = WhatsApp chat (ek tap, koi popup nahi).",
+       "note": "◉ button: dabao = gird 4 chhote button (Call · Clipboard · Reminder · WhatsApp); Koi bhi site + Claude break hamesha BAND.",
+       # v102 (29 Nov, malik: 'Koi bhi site aur Claude break band kiye the, agli update phir on kar deti hai — permanent band'): pkg mein hi m_enabled False
        "macros": [ma, mr, mt, mq, mf, ms, mb, mh, mbg, mcb, mhs, mrt, mrb, mgh, mhb, man, mrc, mjg, mnb, mal, mwa, mws, mcn, mak, mcl, mrm, mkw, mkw2, mql, msh, mcp, mcc, mpt, mdl] + ONCE.get(ver, []),   # v93: mcp / mcc 📋 Clipboard   # v90: msh 📸 Screenshot diary   # v87: mql 🧠 Qoul laao   # v85: mkw / mkw2 WhatsApp khaas contacts   # v80: mrm 📝 Reminder   # v79: mcl 📞 Call diary   # v77: mcn 📇 Naya number save   # v76 (25 Nov): mwa 💬 WhatsApp bina save + mws 🌐 Koi bhi site (naye)   # v75 (25 Nov): mst (📱 Screen time) RUKA — malik ka OK (Paani band, har 1 min faltu)   # v71 (23 Nov raat): msl RUKA — malik: 'wo paani wala droid band kar do abhi'   # v69 (22 Nov raat): msl wapas CHALU (8 baje hisaab) — malik: 'us ko on kar do'   # v68 (22 Nov): msl RUKA — malik: 'wo off kar do paani coffee wala'   # v63 (21 Nov raat): msl wapas CHALU — malik: 'paani wala on kar do'   # v62 (21 Nov): msl (📸 Sehat lock) RUKA — malik: 'abhi pause kar do, shop par nahi hoon' (dobara chalu = msl wapas yahan + off se hatao)   # v56: msl = 📸 Sehat lock   # v36: mq (🧠 Falsafa) wapas — v35 mein ghalti se band hua tha
        "patch": [{"nm": "Falcon km", "cls": "TimeOfDayConstraint", "set": {"m_startHour": 21, "m_startMinute": 0}},
                  # v65 (21 Nov): Remote 5 ka patch HATA — patch phone ki PURANI copy ko dobara package mein daal deta tha (wahi ID) = Remote ka naya code kabhi na lagta; 60 s ab remote.py mein
