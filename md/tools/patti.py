@@ -1,7 +1,7 @@
 # 👆 Kinare ki patti (malik 29 Nov 2026: OnePlus Smart Sidebar ki tasveer — 'kya wo tile yahan aa sakta hai' -> OK)
 #   OnePlus ka sidebar sirf apps leta hai; MacroDroid ke drawer ke button macro JSON se nahi bante (app ki apni setting).
 #   Is liye: screen ke UPAR BAAYEIN kinare se andar ki taraf swipe (SwipeTrigger: Top Left, Across) -> chhoti list:
-#     📋 Clipboard · 📝 Reminder · 💬 WhatsApp bina save · 🌐 Koi bhi site -> wohi macro chalta hai (ForceMacroRun, naam se).
+#     📞 Call (v97, dial.py) · 📋 Clipboard · 📝 Reminder · 💬 WhatsApp bina save · 🌐 Koi bhi site -> wohi macro chalta hai (ForceMacroRun, naam se).
 #   Baayein is liye ke OnePlus ka sidebar daayein hai (takrao nahi). Tiles waise hi rehte hain.
 #   Popup ke dauran sbAsk / shAsk = abhi + 40 (raat-band / sehat lock MacroDroid ki khirki Home na karein), chunne ke baad purani qeemat.
 #   Naam badlo to NAMES bhi (clip.py / remind.py / wasite.py ke m_name). AI nahi. Phone par azmaya nahi (OxygenOS par swipe handle).
@@ -10,7 +10,7 @@ from cb import iff, END, expr, lvar, var, NOW
 from wasite import streq, sv
 D = os.path.dirname(os.path.abspath(__file__))
 T1 = 112233445570001
-NAMES = [("a1", "📋 Clipboard", "📋 Clipboard"), ("a2", "📝 Reminder", "📝 Reminder"),
+NAMES = [("a0", "📞 Call (list + number likh kar)", "📞 Call"), ("a1", "📋 Clipboard", "📋 Clipboard"), ("a2", "📝 Reminder", "📝 Reminder"),
          ("a3", "💬 WhatsApp bina save", "💬 WhatsApp bina save"), ("a4", "🌐 Koi bhi site", "🌐 Koi bhi site")]
 DIC = {"m_name": "ra", "m_type": 4, "isLocalVar": True, "m_stringValue": ""}
 def run(nm): return {"m_classType": "ForceMacroRunAction", "m_SIGUID": 0, "m_macroName": nm, "getByName": True, "m_GUID": 1,
