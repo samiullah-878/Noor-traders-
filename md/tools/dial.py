@@ -30,9 +30,57 @@ String wachat(String w) {
   }
   return "x";
 }
+String fin(String r) { try { variableSetter.setInt("dlA", (int) r.charAt(0)); } catch (Throwable e) { } return r; }
+String simcall(String n) {
+  int ok = -1;
+  try { ok = appContext.checkSelfPermission("android.permission.CALL_PHONE"); } catch (Throwable e) { }
+  try { variableSetter.setInt("dlQ", ok == 0 ? 1 : 0); } catch (Throwable e) { }
+  String u = "tel:" + android.net.Uri.encode(n);
+  if (ok == 0) {
+    try {
+      android.content.Intent it = new android.content.Intent("android.intent.action.CALL", android.net.Uri.parse(u));
+      it.addFlags(268435456); appContext.startActivity(it); return "k";
+    } catch (Throwable e) { }
+    return "t";
+  }
+  try {
+    android.content.Intent it = new android.content.Intent("android.intent.action.DIAL", android.net.Uri.parse(u));
+    it.addFlags(268435456); appContext.startActivity(it); return "d";
+  } catch (Throwable e) { }
+  return "t";
+}
+String wacall(String d, String name) {
+  long id = -1; int seenV = 0; String mt = "vnd.android.cursor.item/vnd.com.whatsapp.voip.call";
+  try {
+    String[] cols = new String[3]; cols[0] = "_id"; cols[1] = "data1"; cols[2] = "display_name";
+    String[] args = new String[1]; args[0] = mt;
+    android.database.Cursor c = appContext.getContentResolver().query(android.provider.ContactsContract.Data.CONTENT_URI, cols, "mimetype=?", args, null);
+    if (c != null) {
+      String want = d.length() >= 7 ? tail(intl(d)) : "";
+      while (c.moveToNext()) {
+        seenV++;
+        String d1 = dg(c.getString(1)); String dn = c.getString(2);
+        boolean hit = want.length() > 0 ? (d1.length() >= 7 && tail(d1).equals(want)) : (name.length() > 0 && dn != null && dn.trim().equalsIgnoreCase(name));
+        if (hit) { id = c.getLong(0); break; }
+      }
+      c.close();
+    }
+  } catch (Throwable e1) { seenV = -1; }
+  try { variableSetter.setInt("dlV", id >= 0 ? 1000 + seenV : seenV); } catch (Throwable e) { }
+  if (id >= 0) {
+    try {
+      android.content.Intent it = new android.content.Intent("android.intent.action.VIEW");
+      it.setDataAndType(android.net.Uri.parse("content://com.android.contacts/data/" + id), mt);
+      it.setPackage("com.whatsapp"); it.addFlags(268435456); appContext.startActivity(it);
+      return "k";
+    } catch (Throwable e2) { }
+  }
+  return "";
+}
+String dialn(String numS) { String d = dg(numS); return numS.trim().startsWith("+") ? "+" + d : ((d.length() == 10 && d.startsWith("3")) ? "0" + d : d); }
 void pick(String numS, String name) {
   String d = dg(numS);
-  variableSetter.setString("dlN", numS.trim().startsWith("+") ? "+" + d : ((d.length() == 10 && d.startsWith("3")) ? "0" + d : d), 2);
+  variableSetter.setString("dlN", dialn(numS), 2);
   variableSetter.setString("dlW", intl(d), 2);
   variableSetter.setString("dlS", name.length() > 0 ? name : numS.trim(), 2);
 }
@@ -45,7 +93,7 @@ try {
   String Q = String.valueOf((char) 34), LB = String.valueOf((char) 123), RB = String.valueOf((char) 125), TB = String.valueOf((char) 9), NL = String.valueOf((char) 10);
   StringBuilder js = new StringBuilder(LB); StringBuilder mp = new StringBuilder();
   java.util.HashSet seen = new java.util.HashSet();
-  if (!md.equals("p")) js.append(Q + "a0" + Q + ":" + Q + "✍️ Number likh kar call / WhatsApp" + Q + ",");
+  if (!md.equals("p")) js.append(Q + "a0" + Q + ":" + Q + "🔍 Contact dhoondein (naam likh kar)" + Q + "," + Q + "a1" + Q + ":" + Q + "✍️ Number likh kar call / WhatsApp" + Q + ",");
   st = 2;
   String[] pl = ev("v=dlP").split(NL); int np = 0;
   for (int i = 0; i < pl.length && np < __MAXP__; i++) {
@@ -110,7 +158,7 @@ try {
 # nateeja: c kuch nahi · k WhatsApp call lag gayi · w chat khuli · t SIM call lagao · q sawal (unsaved) · x nahi ho saka · p pakka · u pakke se hata · f pakke poore
 ACT = HELP + r'''try {
   String k = ev("lv=rk").trim(), md = ev("lv=md").trim();
-  if (k.length() == 0 || k.equals("z") || k.equals("y1") || k.equals("a0")) return "c";
+  if (k.length() == 0 || k.equals("z") || k.equals("y1") || k.equals("a0") || k.equals("a1")) return "c";
   String TB = String.valueOf((char) 9), NL = String.valueOf((char) 10);
   String[] ml = ev("v=dlM").split(NL); String[] f = null;
   for (int i = 0; i < ml.length; i++) { if (ml[i].startsWith(k + TB)) { f = ml[i].split(TB, -1); break; } }
@@ -131,36 +179,16 @@ ACT = HELP + r'''try {
     return had ? "u" : "p";
   }
   pick(numS, name);
+  if (md.equals("s")) return fin("q");
   if (kind.equals("w")) {
-    long id = -1; String mt = "vnd.android.cursor.item/vnd.com.whatsapp.voip.call";
-    try {
-      String[] cols = new String[3]; cols[0] = "_id"; cols[1] = "data1"; cols[2] = "display_name";
-      String[] args = new String[1]; args[0] = mt;
-      android.database.Cursor c = appContext.getContentResolver().query(android.provider.ContactsContract.Data.CONTENT_URI, cols, "mimetype=?", args, null);
-      if (c != null) {
-        String want = d.length() >= 7 ? tail(intl(d)) : "";
-        while (c.moveToNext()) {
-          String d1 = dg(c.getString(1)); String dn = c.getString(2);
-          boolean hit = want.length() > 0 ? (d1.length() >= 7 && tail(d1).equals(want)) : (name.length() > 0 && dn != null && dn.trim().equalsIgnoreCase(name));
-          if (hit) { id = c.getLong(0); break; }
-        }
-        c.close();
-      }
-    } catch (Throwable e1) { }
-    if (id >= 0) {
-      try {
-        android.content.Intent it = new android.content.Intent("android.intent.action.VIEW");
-        it.setDataAndType(android.net.Uri.parse("content://com.android.contacts/data/" + id), mt);
-        it.setPackage("com.whatsapp"); it.addFlags(268435456); appContext.startActivity(it);
-        return "k";
-      } catch (Throwable e2) { }
-    }
-    if (d.length() >= 7) return wachat(intl(d));
-    return "x";
+    String r = wacall(d, name);
+    if (r.length() > 0) return fin(r);
+    if (d.length() >= 7) return fin(wachat(intl(d)));
+    return fin("x");
   }
-  if (d.length() < 7) return "x";
-  if (name.length() == 0) return "q";
-  return "t";
+  if (d.length() < 7) return fin("x");
+  if (name.length() == 0) return fin("q");
+  return fin(simcall(dialn(numS)));
 } catch (Throwable e) { try { variableSetter.setInt("dlE", 7); } catch (Throwable e9) { } return "x"; }'''.replace('__MAXP__', str(MAXP))
 
 NRM = HELP + r'''try {
@@ -172,8 +200,9 @@ NRM = HELP + r'''try {
 
 QA = HELP + r'''try {
   String k = ev("lv=rk").trim();
-  if (k.equals("q1")) return "t";
-  if (k.equals("q2")) return wachat(ev("v=dlW").trim());
+  if (k.equals("q1")) return fin(simcall(ev("v=dlN").trim()));
+  if (k.equals("q4")) { String r = wacall(dg(ev("v=dlW")), ""); return fin(r.length() > 0 ? r : wachat(ev("v=dlW").trim())); }
+  if (k.equals("q2")) return fin(wachat(ev("v=dlW").trim()));
   if (k.equals("q3")) {
     android.content.Intent it = new android.content.Intent("android.intent.action.INSERT");
     it.setType("vnd.android.cursor.dir/raw_contact");
@@ -185,7 +214,35 @@ QA = HELP + r'''try {
   return "c";
 } catch (Throwable e) { return "x"; }'''
 
-for _j in (LST, ACT, NRM, QA):
+# contact search: naam ka tukda -> phone ke contacts (25 tak) -> dict d01.. + naqsha dlM. "" = koi nahi mila.
+SRCH = HELP + r'''try {
+  String q = ev("lv=nu").trim(); if (q.length() == 0) return "";
+  String Q = String.valueOf((char) 34), LB = String.valueOf((char) 123), RB = String.valueOf((char) 125), TB = String.valueOf((char) 9), NL = String.valueOf((char) 10);
+  String[] cols = new String[2]; cols[0] = "display_name"; cols[1] = "data1";
+  String[] args = new String[2]; args[0] = "%" + q + "%"; args[1] = "%" + dg(q) + "%";
+  String sel = dg(q).length() >= 3 ? "display_name LIKE ? OR replace(replace(data1,' ',''),'-','') LIKE ?" : "display_name LIKE ?";
+  if (dg(q).length() < 3) { String[] a1 = new String[1]; a1[0] = args[0]; args = a1; }
+  android.database.Cursor c = appContext.getContentResolver().query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI, cols, sel, args, "display_name COLLATE NOCASE");
+  StringBuilder js = new StringBuilder(LB); StringBuilder mp = new StringBuilder(); java.util.HashSet seen = new java.util.HashSet(); int n = 0;
+  if (c != null) {
+    while (c.moveToNext() && n < 25) {
+      String nm = c.getString(0); String nu = c.getString(1); if (nm == null) nm = ""; if (nu == null) continue;
+      String d = dg(nu); if (d.length() < 7) continue;
+      String sk = tail(intl(d)); if (seen.contains(sk)) continue; seen.add(sk); n++;
+      String key = "d" + (n < 10 ? "0" : "") + n;
+      js.append(Q + key + Q + ":" + Q + (nm + "   · " + nu).replace(Q, "").replace("\\", "") + Q + ",");
+      mp.append(key + TB + "s" + TB + nu.replace(TB, " ") + TB + nm.replace(TB, " ") + NL);
+    }
+    c.close();
+  }
+  variableSetter.setInt("dlF", n);
+  if (n == 0) return "";
+  js.append(Q + "z" + Q + ":" + Q + "✕ Band" + Q).append(RB);
+  variableSetter.setString("dlM", mp.toString(), 2);
+  return js.toString();
+} catch (Throwable e) { try { variableSetter.setInt("dlF", -1); } catch (Throwable e9) { } return ""; }'''
+
+for _j in (LST, ACT, NRM, QA, SRCH):
     _bad = [m.start() for m in re.finditer(r'\{(?![\s"])', _j)]
     assert not _bad, ('magic text jaisa {', [_j[i:i + 24] for i in _bad])
 
@@ -196,7 +253,7 @@ def dlg(dic, msg): return {"m_classType": "SelectionDialogAction", "m_SIGUID": 0
                            "showDictionaryKeys": False, "hasDefault": False}
 def parse(src, dic): return {"m_classType": "JsonParseAction", "m_SIGUID": 0, "stringVarName": src, "dictionaryVarName": dic, "parseColors": False}
 HEAD = "<b><big>📞 Call</big></b><br><small>Naam par tap = call · 🟢 = WhatsApp call</small>"
-QJ = json.dumps({"q1": "📞 SIM call", "q2": "💬 WhatsApp", "q3": "📇 Save karein", "z": "✕ Band"}, ensure_ascii=False)
+QJ = json.dumps({"q1": "📞 SIM call", "q2": "💬 WhatsApp chat", "q3": "📇 Save karein", "q4": "🟢 WhatsApp call", "z": "✕ Band"}, ensure_ascii=False)
 CALL = {"m_classType": "MakeCallAction", "m_SIGUID": 0, "m_number": "{v=dlN}", "slotId": -1}
 
 acts = [
@@ -218,13 +275,30 @@ acts = [
       END,
     END,
     iff([streq("a1", "a0", True)]),
+      sv("nu", ""), sv("rk", ""),
+      {"m_classType": "SetVariableAction", "m_SIGUID": 0, "m_variable": {"m_name": "nu", "m_type": 2, "isLocalVar": True}, "m_userPrompt": True,
+       "m_userPromptTitle": "🔍 Contact", "m_userPromptMessage": "Naam ka koi hissa likhein (ya number ke kuch hindse).",
+       "m_userPromptShowCancel": True, "m_userPromptStopAfterCancel": False, "m_userPromptEmptyAtStart": True},
+      iff([strne("nu", "", True)]),
+        java(SRCH, "rj"),
+        iff([strne("rj", "", True)]),
+          parse("rj", "rd"),
+          dlg("rd", "<b><big>🔍 {lv=nu}</big></b><br><small>Naam par tap karein</small>"),
+          sv("md", "s"),
+          java(ACT, "rr"),
+        {"m_classType": "ElseAction", "m_SIGUID": 0},
+          sv("rr", "n"),
+        END,
+      END,
+    END,
+    iff([streq("a1", "a1", True)]),
       sv("nu", ""),
       {"m_classType": "SetVariableAction", "m_SIGUID": 0, "m_variable": {"m_name": "nu", "m_type": 2, "isLocalVar": True}, "m_userPrompt": True,
        "m_userPromptTitle": "📞 Number", "m_userPromptMessage": "Number likhein ya paste karein (0300… / +92… / bahar ka +966…).",
        "m_userPromptShowCancel": True, "m_userPromptStopAfterCancel": False, "m_userPromptEmptyAtStart": True},
       java(NRM, "rr"),
     END,
-    iff([strne("a1", "a0", True), strne("a1", "", True), strne("a1", "z", True)]),
+    iff([strne("a1", "a0", True), strne("a1", "a1", True), strne("a1", "", True), strne("a1", "z", True)]),
       java(ACT, "rr"),
     END,
     iff([streq("rr", "q", True)]),
@@ -235,18 +309,20 @@ acts = [
     END,
     expr("sbAsk", "{lv=oA}"), expr("shAsk", "{lv=oS}"),
     iff([streq("rr", "t", True)]), CALL, END,
+    iff([streq("rr", "d", True)]), toast("📞 Dialer khul gaya — hara button dabayein (MacroDroid ko Phone ki ijazat nahi)"), END,
+    iff([streq("rr", "n", True)]), toast("🔍 Koi contact nahi mila"), END,
     iff([streq("rr", "x", True)]), toast("⚠️ Nahi ho saka — number / contact nahi mila"), END,
     iff([streq("rr", "p", True)]), toast("📌 Pakka ho gaya"), END,
     iff([streq("rr", "u", True)]), toast("Pakke se hat gaya"), END,
     iff([streq("rr", "f", True)]), toast("⚠️ %d pakke ho gaye — pehle koi hatayein" % MAXP), END,
 ]
 DIC = lambda n: {"m_name": n, "m_type": 4, "isLocalVar": True, "m_stringValue": ""}
-GV = [var("dlP", 2), var("dlM", 2), var("dlN", 2), var("dlW", 2), var("dlS", 2), var("dlC"), var("dlR"), var("dlE"), var("sbAsk"), var("shAsk")]
+GV = [var("dlP", 2), var("dlM", 2), var("dlN", 2), var("dlW", 2), var("dlS", 2), var("dlC"), var("dlR"), var("dlE"), var("dlA"), var("dlQ"), var("dlV"), var("dlF"), var("sbAsk"), var("shAsk")]
 DL = {"macroExportVersion": 1, "macro": {
     "m_name": "📞 Call",
     "m_description": "Tile 5 / shortcut / kinare ki patti: pakke log + aakhri %d calls (SIM + WhatsApp, Call diary ki file se) — tap = seedhi call; number likh kar call / WhatsApp / save. Sab sirf phone mein. AI nahi." % MAXR,
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
-    "localVariables": [lvar("oA"), lvar("oS"), lvar("rk", 2), lvar("a1", 2), lvar("md", 2), lvar("rr", 2), lvar("rj", 2), lvar("nu", 2), DIC("ra"), DIC("rb"), DIC("rc")],
+    "localVariables": [lvar("oA"), lvar("oS"), lvar("rk", 2), lvar("a1", 2), lvar("md", 2), lvar("rr", 2), lvar("rj", 2), lvar("nu", 2), DIC("ra"), DIC("rb"), DIC("rc"), DIC("rd")],
     "m_triggerList": [tile(T1, 4, "📞 Call", "Call list"), {"m_classType": "ShortcutTrigger", "m_SIGUID": T2}],
     "m_actionList": acts, "m_constraintList": []},
     "globalVariables": GV, "userIcons": None}

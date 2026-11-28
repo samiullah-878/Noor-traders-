@@ -30,10 +30,15 @@ for k, _, nm in NAMES:
     acts += [iff([streq("rk", k, True)]), run(nm), END]
 PT = {"macroExportVersion": 1, "macro": {
     "m_name": "👆 Kinare ki patti",
-    "m_description": "Screen ke upar baayein kinare se andar ki taraf swipe = chhoti list: Clipboard · Reminder · WhatsApp bina save · Koi bhi site. Wohi kaam jo upar ke tiles karte hain. AI nahi.",
+    "m_description": "Chhota tairta gol button 👆 (ya upar baayein kinare se swipe) = chhoti list: Call · Clipboard · Reminder · WhatsApp bina save · Koi bhi site. Wohi kaam jo upar ke tiles karte hain. AI nahi.",
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
     "localVariables": [lvar("oA"), lvar("oS"), lvar("rk", 2), lvar("rj", 2), DIC],
-    "m_triggerList": [{"m_classType": "SwipeTrigger", "m_SIGUID": T1, "m_swipeStartArea": 0, "m_swipeMotion": 0}],
+    "m_triggerList": [{"m_classType": "SwipeTrigger", "m_SIGUID": T1, "m_swipeStartArea": 0, "m_swipeMotion": 0},
+                      # v98: chhota tairta gol button (malik: 'gol button wala idea sahi hai') — swipe bhi rehta hai
+                      {"m_classType": "FloatingButtonTrigger", "m_SIGUID": T1 + 1, "identifier": "ntPatti", "m_size": 1, "m_alpha": 70, "m_padding": 8,
+                       "m_iconBgColor": -14059009, "m_transparentBackground": False, "iconType": 1, "iconText": "👆", "iconTextColor": -1,
+                       "fixedLocation": False, "forceLocation": True, "usePercentForLocation": True, "useScreenCoordinates": True,
+                       "xLocation": 86, "yLocation": 58, "vibrateOnClick": False, "longPressEnabled": False, "m_showOnLockScreen": False}],
     "m_actionList": acts, "m_constraintList": []},
     "globalVariables": [var("sbAsk"), var("shAsk")], "userIcons": None}
 if __name__ == '__main__':
