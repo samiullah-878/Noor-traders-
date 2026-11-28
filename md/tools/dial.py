@@ -13,7 +13,7 @@ from wasite import streq, toast, tile, sv, java
 from calls import DIR
 D = os.path.dirname(os.path.abspath(__file__))
 T1, T2 = 112233445571001, 112233445571002
-MAXR, MAXP = 25, 8
+MAXR, MAXP = 20, 8
 
 HELP = r'''String ev(String k) { String s = magicText.evaluateString("{" + k + "}"); return s == null ? "" : s; }
 String dg(String s) { return s == null ? "" : s.replaceAll("[^0-9]", ""); }
@@ -35,7 +35,7 @@ String simcall(String n) {
   int ok = -1;
   try { ok = appContext.checkSelfPermission("android.permission.CALL_PHONE"); } catch (Throwable e) { }
   try { variableSetter.setInt("dlQ", ok == 0 ? 1 : 0); } catch (Throwable e) { }
-  String u = "tel:" + android.net.Uri.encode(n);
+  String u = "tel:" + n.replaceAll("[^0-9+]", "");
   if (ok == 0) {
     try {
       android.content.Intent it = new android.content.Intent("android.intent.action.CALL", android.net.Uri.parse(u));
@@ -106,21 +106,41 @@ void pick(String numS, String name) {
 LST = HELP + r'''int st = 1;
 try {
   variableSetter.setInt("dlC", num("v=dlC") + 1);
-  String md = ev("lv=md").trim();
+  String md = ev("lv=md").trim(); boolean pm = md.equals("p");
   String Q = String.valueOf((char) 34), LB = String.valueOf((char) 123), RB = String.valueOf((char) 125), TB = String.valueOf((char) 9), NL = String.valueOf((char) 10);
   StringBuilder js = new StringBuilder(LB); StringBuilder mp = new StringBuilder();
   java.util.HashSet seen = new java.util.HashSet();
-  if (!md.equals("p")) js.append(Q + "a0" + Q + ":" + Q + "🔍 Contact dhoondein (naam likh kar)" + Q + "," + Q + "a1" + Q + ":" + Q + "✍️ Number likh kar call / WhatsApp" + Q + ",");
+  java.util.HashMap wm = new java.util.HashMap();
+  try {
+    String[] wc = new String[3]; wc[0] = "_id"; wc[1] = "data1"; wc[2] = "display_name";
+    String[] wa0 = new String[1]; wa0[0] = "vnd.android.cursor.item/vnd.com.whatsapp.voip.call";
+    android.database.Cursor c0 = appContext.getContentResolver().query(android.provider.ContactsContract.Data.CONTENT_URI, wc, "mimetype=?", wa0, null);
+    if (c0 != null) {
+      while (c0.moveToNext()) { String dn = c0.getString(2); String d1 = dg(c0.getString(1)); if (dn != null && d1.length() >= 7) wm.put(dn.trim().toLowerCase(), d1); }
+      c0.close();
+    }
+  } catch (Throwable e0) { }
+  if (!pm) js.append(Q + "a0" + Q + ":" + Q + "🔍 Contact dhoondein (naam likh kar)" + Q + "," + Q + "a1" + Q + ":" + Q + "✍️ Number likh kar call / WhatsApp" + Q + ",");
   st = 2;
   String[] pl = ev("v=dlP").split(NL); int np = 0;
   for (int i = 0; i < pl.length && np < __MAXP__; i++) {
     String[] f = pl[i].split(TB, -1); if (f.length < 3) continue;
+    String pnum = f[1]; String pname = f[2];
+    if (dg(pnum).length() < 7 && pname.length() > 0 && wm.containsKey(pname.toLowerCase())) pnum = "+" + (String) wm.get(pname.toLowerCase());
+    String d0 = dg(pnum);
+    String k1 = d0.length() >= 7 ? tail(intl(d0)) : "", k2 = pname.length() > 0 ? "n:" + pname.toLowerCase() : "";
+    if ((k1.length() > 0 && seen.contains(k1)) || (k2.length() > 0 && seen.contains(k2))) continue;
+    if (k1.length() > 0) seen.add(k1); if (k2.length() > 0) seen.add(k2);
     np++; String key = "b" + (np < 10 ? "0" : "") + np;
-    String lab = "📌 " + (f[2].length() > 0 ? f[2] : f[1]) + (f[0].equals("w") ? "  🟢" : "");
-    js.append(Q + key + Q + ":" + Q + lab.replace(Q, "") + Q + ",");
-    mp.append(key + TB + f[0] + TB + f[1] + TB + f[2] + NL);
-    String d0 = dg(f[1]);
-    seen.add(f[0] + (d0.length() >= 7 ? tail(intl(d0)) : f[2].toLowerCase()));
+    String who = (pname.length() > 0 ? pname : pnum).replace(Q, "").replace("\\", "");
+    if (pm || d0.length() >= 7) {
+      js.append(Q + key + "a" + Q + ":" + Q + "📌 📞 " + who + Q + ",");
+      mp.append(key + "a" + TB + "s" + TB + pnum + TB + pname + NL);
+    }
+    if (!pm) {
+      js.append(Q + key + "b" + Q + ":" + Q + "      🟢 " + who + Q + ",");
+      mp.append(key + "b" + TB + "w" + TB + pnum + TB + pname + NL);
+    }
   }
   st = 3;
   java.util.ArrayList rows = new java.util.ArrayList();
@@ -144,15 +164,18 @@ try {
   long now = System.currentTimeMillis(); int n = 0;
   for (int i = rows.size() - 1; i >= 0 && n < __MAXR__; i--) {
     String[] c = (String[]) rows.get(i);
-    String q = c[2]; boolean wa = q.startsWith("WA");
-    String nm = c[3].trim(), numS = c[5].trim(), d = dg(numS);
+    String q = c[2];
+    String nm = c[3].trim(), numS = c[5].trim();
     boolean isNum = dg(nm).length() >= 7 && nm.replaceAll("[0-9+() -]", "").length() == 0;
     String name = isNum ? "" : nm;
     if (name.equals("Chhupa number")) continue;
+    if (dg(numS).length() < 7 && name.length() > 0 && wm.containsKey(name.toLowerCase())) numS = "+" + (String) wm.get(name.toLowerCase());
+    String d = dg(numS);
     if (d.length() < 7 && name.length() == 0) continue;
-    String sk = (wa ? "w" : "s") + (d.length() >= 7 ? tail(intl(d)) : name.toLowerCase());
-    if (seen.contains(sk)) continue;
-    seen.add(sk); n++;
+    String k1 = d.length() >= 7 ? tail(intl(d)) : "", k2 = name.length() > 0 ? "n:" + name.toLowerCase() : "";
+    if ((k1.length() > 0 && seen.contains(k1)) || (k2.length() > 0 && seen.contains(k2))) continue;
+    if (k1.length() > 0) seen.add(k1); if (k2.length() > 0) seen.add(k2);
+    n++;
     String ar = q.indexOf("Missed") >= 0 ? "✕" : (q.indexOf("Aayi") >= 0 ? "↙" : (q.indexOf("Gayi") >= 0 ? "↗" : "•"));
     String ago = "";
     try {
@@ -160,12 +183,19 @@ try {
       ago = df < 1 ? "abhi" : (df < 60 ? df + " min" : (df < 1440 ? (df / 60) + " gh" : (df / 1440) + " din"));
     } catch (Throwable e1) { }
     String key = "c" + (n < 10 ? "0" : "") + n;
-    String lab = ar + " " + (name.length() > 0 ? name : nm) + (wa ? "  🟢" : "") + (ago.length() > 0 ? "   · " + ago : "");
-    js.append(Q + key + Q + ":" + Q + lab.replace(Q, "").replace("\\", "") + Q + ",");
-    mp.append(key + TB + (wa ? "w" : "s") + TB + numS.replace(TB, " ") + TB + name.replace(TB, " ") + NL);
+    String who = (name.length() > 0 ? name : nm).replace(Q, "").replace("\\", "");
+    String sn = numS.replace(TB, " "), sm = name.replace(TB, " ");
+    if (pm || d.length() >= 7) {
+      js.append(Q + key + "a" + Q + ":" + Q + "📞 " + who + "   " + ar + (ago.length() > 0 ? " " + ago : "") + Q + ",");
+      mp.append(key + "a" + TB + "s" + TB + sn + TB + sm + NL);
+    }
+    if (!pm) {
+      js.append(Q + key + "b" + Q + ":" + Q + "      🟢 " + who + Q + ",");
+      mp.append(key + "b" + TB + "w" + TB + sn + TB + sm + NL);
+    }
   }
   st = 5;
-  if (!md.equals("p")) js.append(Q + "y1" + Q + ":" + Q + "📌 Kisi ko upar pakka karein / hatayein" + Q + ",");
+  if (!pm) js.append(Q + "y1" + Q + ":" + Q + "📌 Kisi ko upar pakka karein / hatayein" + Q + ",");
   js.append(Q + "z" + Q + ":" + Q + "✕ Band" + Q).append(RB);
   variableSetter.setString("dlM", mp.toString(), 2);
   variableSetter.setInt("dlR", n + np); variableSetter.setInt("dlE", 0);
@@ -182,21 +212,20 @@ ACT = HELP + r'''try {
   if (f == null || f.length < 4) return "c";
   String kind = f[1], numS = f[2], name = f[3], d = dg(numS);
   if (md.equals("p")) {
-    String me = kind + (d.length() >= 7 ? tail(intl(d)) : name.toLowerCase());
+    String me = d.length() >= 7 ? tail(intl(d)) : name.toLowerCase();
     String[] pl = ev("v=dlP").split(NL); StringBuilder o = new StringBuilder(); boolean had = false; int cnt = 0;
     for (int i = 0; i < pl.length; i++) {
       String[] p = pl[i].split(TB, -1); if (p.length < 3) continue;
       String pd = dg(p[1]);
-      String pk = p[0] + (pd.length() >= 7 ? tail(intl(pd)) : p[2].toLowerCase());
+      String pk = pd.length() >= 7 ? tail(intl(pd)) : p[2].toLowerCase();
       if (pk.equals(me)) { had = true; continue; }
       o.append(pl[i]).append(NL); cnt++;
     }
-    if (!had) { if (cnt >= __MAXP__) return "f"; o.append(kind + TB + numS + TB + name + NL); }
+    if (!had) { if (cnt >= __MAXP__) return "f"; o.append("s" + TB + numS + TB + name + NL); }
     variableSetter.setString("dlP", o.toString(), 2);
     return had ? "u" : "p";
   }
   pick(numS, name);
-  if (md.equals("s")) return fin("o");
   if (kind.equals("w")) {
     if (d.length() >= 7) return fin(wachat(intl(d)));
     String wn = wanum(name);
@@ -204,8 +233,7 @@ ACT = HELP + r'''try {
     return fin("x");
   }
   if (d.length() < 7) return fin("x");
-  if (name.length() == 0) return fin("q");
-  return fin("o");
+  return fin(simcall(dialn(numS)));
 } catch (Throwable e) { try { variableSetter.setInt("dlE", 7); } catch (Throwable e9) { } return "x"; }'''.replace('__MAXP__', str(MAXP))
 
 NRM = HELP + r'''try {
@@ -247,8 +275,10 @@ SRCH = HELP + r'''try {
       String d = dg(nu); if (d.length() < 7) continue;
       String sk = tail(intl(d)); if (seen.contains(sk)) continue; seen.add(sk); n++;
       String key = "d" + (n < 10 ? "0" : "") + n;
-      js.append(Q + key + Q + ":" + Q + (nm + "   · " + nu).replace(Q, "").replace("\\", "") + Q + ",");
-      mp.append(key + TB + "s" + TB + nu.replace(TB, " ") + TB + nm.replace(TB, " ") + NL);
+      String who = (nm + "   · " + nu).replace(Q, "").replace("\\", "");
+      js.append(Q + key + "a" + Q + ":" + Q + "📞 " + who + Q + "," + Q + key + "b" + Q + ":" + Q + "      🟢 " + nm.replace(Q, "").replace("\\", "") + Q + ",");
+      mp.append(key + "a" + TB + "s" + TB + nu.replace(TB, " ") + TB + nm.replace(TB, " ") + NL);
+      mp.append(key + "b" + TB + "w" + TB + nu.replace(TB, " ") + TB + nm.replace(TB, " ") + NL);
     }
     c.close();
   }
@@ -269,7 +299,7 @@ def dlg(dic, msg): return {"m_classType": "SelectionDialogAction", "m_SIGUID": 0
                            "saveKeyVariable": {"variableName": "rk"}, "preventBackButtonClose": False, "continueMacroOnBackPress": True,
                            "showDictionaryKeys": False, "hasDefault": False}
 def parse(src, dic): return {"m_classType": "JsonParseAction", "m_SIGUID": 0, "stringVarName": src, "dictionaryVarName": dic, "parseColors": False}
-HEAD = "<b><big>📞 Call</big></b><br><small>Naam par tap = 📞 SIM / 🟢 WhatsApp chunein · 🟢 wali line = WhatsApp chat</small>"
+HEAD = "<b><big>📞 Call</big></b><br><small>📞 line = SIM call · 🟢 line = WhatsApp chat</small>"
 QJ = json.dumps({"q1": "📞 SIM call", "q2": "💬 WhatsApp chat", "q3": "📇 Save karein", "q4": "🟢 WhatsApp call", "z": "✕ Band"}, ensure_ascii=False)
 SJ = json.dumps({"q1": "📞 SIM call", "q15": "🟢 WhatsApp call", "q2": "💬 WhatsApp chat", "z": "✕ Band"}, ensure_ascii=False)
 CALL = {"m_classType": "MakeCallAction", "m_SIGUID": 0, "m_number": "{v=dlN}", "slotId": -1}
@@ -301,7 +331,7 @@ acts = [
         java(SRCH, "rj"),
         iff([strne("rj", "", True)]),
           parse("rj", "rd"),
-          dlg("rd", "<b><big>🔍 {lv=nu}</big></b><br><small>Naam par tap karein</small>"),
+          dlg("rd", "<b><big>🔍 {lv=nu}</big></b><br><small>📞 line = SIM call · 🟢 line = WhatsApp chat</small>"),
           sv("md", "s"),
           java(ACT, "rr"),
         {"m_classType": "ElseAction", "m_SIGUID": 0},
