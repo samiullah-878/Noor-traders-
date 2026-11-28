@@ -6,13 +6,14 @@
 #   Net na ho / link na ho = phone mein line (scQ, 25 tak) — har 15 min + agli screenshot + app ka webhook nt_shot par khud dobara.
 #   Chaabi + link REPO MEIN NAHI: wahi ntU / ntK (awazNotes ka link + blueAccess/awazKey) jo ✍️ Likho / qoul / sehat tick istemal karte hain —
 #   app ka webhook nt_shot bhi saath bhejta hai. Koi popup / toast nahi. AI phone par NAHI.
+#   v95 jaanch: scR Java kitni dafa chala · scE ghalti ka qadam (0 = nahi; 1 shuru 2 folder 3 ginti 4 link 5 tasveer 6 body) · scL folder mein kul tasveerein (-1 = folder hi nahi khula) · scA 40 min ki nayi.
 #   Ginti (phone ki report mein): scN nayi line mein · scS chali gayin · scX Blue Khata / bank / Chrome wali chhori · scC aakhri jawab ka code.
 import json, os, re
 from cb import iff, END, strne, var, lvar, setv
 from remind import java, LOOP, ENDLOOP, BREAK
 D = os.path.dirname(os.path.abspath(__file__))
 T1, T2, T3, T4 = 112233445568011, 112233445568012, 112233445568013, 112233445568014
-DIRS = ["/storage/emulated/0/DCIM/Screenshots", "/storage/emulated/0/Pictures/Screenshots"]
+DIRS = ["/storage/emulated/0/DCIM/Screenshots", "/storage/emulated/0/Pictures/Screenshots", "/storage/emulated/0/Pictures/Screenshot", "/storage/emulated/0/DCIM/Screenshot"]
 BODY = "/storage/emulated/0/MacroDroid/nt-shot.json"
 # Blue Khata (installed app = WebAPK) + Chrome + bank / wallet apps — inhein kabhi nahi (malik). Bank list = bank.py (Bank mode) + aam Pakistani bank.
 NO = ["org.chromium.webapk", "com.android.chrome", "com.chrome.", "com.google.android.apps.chrome",
@@ -57,22 +58,29 @@ PREP = '\n'.join(['import android.app.usage.UsageStatsManager;', 'import android
  '  for (int i = 0; i < q.length(); i++) { org.json.JSONObject o = q.optJSONObject(i); if (o != null && p.equals(o.optString("p"))) return true; }',
  '  return false;',
  '}',
+ 'int st = 1;',
+ 'try { variableSetter.setInt("scR", num("scR") + 1); } catch (Throwable e0) { }',
  'try {',
  '  long now = System.currentTimeMillis();',
  '  org.json.JSONArray q = arrOf("scQ"), dn = arrOf("scD");',
+ '  st = 2; int seenAll = 0, seenNew = 0, okDir = 0;',
  '  java.util.ArrayList L = new java.util.ArrayList();',
  '  for (int di = 0; di < DIRS.length; di++) {',
  '    java.io.File[] fs = new java.io.File(DIRS[di]).listFiles(); if (fs == null) continue;',
+ '    okDir++;',
  '    for (int i = 0; i < fs.length; i++) {',
  '      java.io.File f = fs[i]; String nm = f.getName(), lo = nm.toLowerCase();',
  '      if (!f.isFile() || nm.startsWith(".")) continue;',
  '      if (!(lo.endsWith(".jpg") || lo.endsWith(".jpeg") || lo.endsWith(".png") || lo.endsWith(".webp"))) continue;',
+ '      seenAll++;',
  '      if (f.lastModified() < now - 2400000L || f.length() < 3000) continue;',
+ '      seenNew++;',
  '      if (seen(q, dn, f.getAbsolutePath())) continue;',
  '      L.add(f);',
  '    }',
  '  }',
  '  for (int i = 0; i < L.size(); i++) for (int j = i + 1; j < L.size(); j++) { java.io.File a = (java.io.File) L.get(i), b = (java.io.File) L.get(j); if (b.lastModified() < a.lastModified()) { L.set(i, b); L.set(j, a); } }',
+ '  st = 3; variableSetter.setInt("scL", okDir == 0 ? -1 : seenAll); variableSetter.setInt("scA", seenNew);',
  '  int nn = 0, nx = 0;',
  '  for (int i = 0; i < L.size(); i++) {',
  '    java.io.File f = (java.io.File) L.get(i); long m = f.lastModified();',
@@ -83,8 +91,10 @@ PREP = '\n'.join(['import android.app.usage.UsageStatsManager;', 'import android
  '  }',
  '  if (nn > 0) variableSetter.setInt("scN", num("scN") + nn);',
  '  if (nx > 0) variableSetter.setInt("scX", num("scX") + nx);',
+ '  st = 4;',
  '  String U = ev("v=ntU"), K = ev("v=ntK");',
  '  if (U.indexOf("/awazNotes?") < 0 || K.length() < 16) { save(q, dn); return ""; }',
+ '  st = 5;',
  '  while (q.length() > 0) {',
  '    org.json.JSONObject it = q.optJSONObject(0); if (it == null) { q.remove(0); continue; }',
  '    String path = it.optString("p"); java.io.File f = new java.io.File(path);',
@@ -104,6 +114,7 @@ PREP = '\n'.join(['import android.app.usage.UsageStatsManager;', 'import android
  '    if (bo.size() > 520000) { bo.reset(); sb.compress(Bitmap.CompressFormat.JPEG, 50, bo); }',
  '    if (bo.size() > 650000) { Bitmap s2 = Bitmap.createScaledBitmap(sb, tw * 3 / 4, th * 3 / 4, true); bo.reset(); s2.compress(Bitmap.CompressFormat.JPEG, 50, bo); }',
  '    if (bo.size() > 850000) { q.remove(0); dn.put(path); continue; }',
+ '    st = 6;',
  '    String b64 = android.util.Base64.encodeToString(bo.toByteArray(), 2);',
  '    String nm = f.getName(), id = nm.replaceAll("[^A-Za-z0-9_-]", "_");',
  '    if (id.length() > 100) id = id.substring(id.length() - 100);',
@@ -119,11 +130,11 @@ PREP = '\n'.join(['import android.app.usage.UsageStatsManager;', 'import android
  '    new java.io.File("' + BODY.rsplit('/', 1)[0] + '").mkdirs();',
  '    java.io.FileOutputStream fo = new java.io.FileOutputStream("' + BODY + '"); fo.write(body.getBytes("UTF-8")); fo.close();',
  '    variableSetter.setString("scF", path, 2);',
- '    save(q, dn);',
+ '    save(q, dn); variableSetter.setInt("scE", 0);',
  '    return U.replace("/awazNotes?", "/shotIn?documentId=" + id + "&");',
  '  }',
- '  save(q, dn); return "";',
- '} catch (Throwable e) { return ""; }'])
+ '  save(q, dn); variableSetter.setInt("scE", 0); return "";',
+ '} catch (Throwable e) { try { variableSetter.setInt("scE", st); } catch (Throwable e9) { } return ""; }'])
 
 # ---------- DONE: jawab dekh kar line se hatao / rakho ----------
 DONE = '\n'.join(COMMON + [
@@ -191,7 +202,7 @@ SHOT = {"macroExportVersion": 1, "macro": {
         {"m_classType": "RegularIntervalTrigger", "m_SIGUID": T3, "m_seconds": 900, "m_useAlarm": False},
         {"m_classType": "WebHookTrigger", "m_SIGUID": T4, "identifier": "nt_shot", "variableWhiteListEnabled": True, "variableWhiteList": ["ntU", "ntK"]}],
     "m_actionList": acts, "m_constraintList": []},
-    "globalVariables": [var("scQ", 2), var("scD", 2), var("scF", 2), var("scN"), var("scS"), var("scX"), var("scC"), var("ntU", 2), var("ntK", 2)],
+    "globalVariables": [var("scQ", 2), var("scD", 2), var("scF", 2), var("scN"), var("scS"), var("scX"), var("scC"), var("scR"), var("scE"), var("scL"), var("scA"), var("ntU", 2), var("ntK", 2)],
     "userIcons": None}
 if __name__ == '__main__':
     json.dump(SHOT, open(os.path.join(D, 'shot.json'), 'w'), ensure_ascii=False, separators=(',', ':')); print('shot ok', len(acts), len(PREP), len(DONE))

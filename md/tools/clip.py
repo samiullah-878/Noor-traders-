@@ -11,6 +11,8 @@
 #     (md/ PUBLIC; Remote ki report mein string ki sirf lambai jati hai). Hindse report ke liye: cpN (kitni dafa pakra) · cpR (aakhri nateeja:
 #     1 jura · 3 pehle se pakka · 5 lamba · 6 OTP jaisa · 0 khali · 9 ghalti) · cpG (1 = READ_LOGS mili).
 #   Popup ke dauran sbAsk / shAsk = abhi + 100 (raat-band / sehat lock MacroDroid ki khirki Home na karein), baad mein purani qeemat (wasite.py jaisa).
+#   v95 (malik 29 Nov: 'Shizuku nahi chala, zaroorat nahi · click karein to copy ki hui cheezein nazar aayein'): Shizuku / READ_LOGS wala qadam HATA —
+#     tile dabate hi UpdateClipboardAction (MacroDroid ka apna 'abhi wala clipboard parho') -> wohi CAP -> list. Yani jo cheez ABHI copy hai wo har dafa list mein.
 #   AI nahi. Phone par azmaya nahi (ClipboardChangeTrigger OxygenOS par, Shizuku wala grant, restart ke baad log ki ijazat).
 import json, os, re
 from cb import iff, END, ELSE, expr, lvar, var, NOW, strne
@@ -167,16 +169,9 @@ tile_acts = [
     expr("oA", "{v=sbAsk}", True), expr("oS", "{v=shAsk}", True),
     expr("sbAsk", NOW + "+100"), expr("shAsk", NOW + "+100"),
     sv("rk", ""), sv("a1", ""), sv("md", "c"), sv("rr", ""), sv("hm", HEAD),
-    java(CHK, "g0"),
-    iff([strne("g0", "1", True)]),
-      GRANT, PAUSE1,
-      java(CHK, "g1"),
-      iff([streq("g1", "1", True)]),
-        sv("hm", HEAD + "<br><br>✅ Khud-copy ki ijazat mil gayi. Ek dafa MacroDroid band kar ke dobara kholein (ya phone restart) — phir jo copy karenge yahan aayega."),
-      ELSE,
-        sv("hm", HEAD + "<br><br>⚠️ Khud-copy ki ijazat nahi mili — Shizuku chalu karein (us mein MacroDroid Allow), phir yeh tile dobara dabayein. ➕ se haath wala save chalta hai."),
-      END,
-    END,
+    {"m_classType": "UpdateClipboardAction", "m_SIGUID": 0},
+    sv("ct", "{clipboard}"),
+    java(CAP, "cr"),
     java(LST, "rj"),
     iff([strne("rj", "", True)]),
       parse("rj", "ra"),
@@ -220,9 +215,9 @@ DIC = lambda n: {"m_name": n, "m_type": 4, "isLocalVar": True, "m_stringValue": 
 GV = [var("cpL", 2), var("cpN"), var("cpR"), var("cpG"), var("sbAsk"), var("shAsk")]
 CT = {"macroExportVersion": 1, "macro": {
     "m_name": "📋 Clipboard",
-    "m_description": "Notification patti ka tile 4 (ya home shortcut): copy ki hui cheezon ki list — tap = copy, phir paste. ➕ likh kar save · 📌 pakka · 🗑 hatao · 🧹 saaf. Pehli dafa Shizuku se khud-copy ki ijazat leta hai. Sab sirf phone mein. AI nahi.",
+    "m_description": "Notification patti ka tile 4 (ya home shortcut): copy ki hui cheezon ki list — tap = copy, phir paste. ➕ likh kar save · 📌 pakka · 🗑 hatao · 🧹 saaf. Tile dabate hi abhi wali copy bhi list mein aa jati hai. Sab sirf phone mein. AI nahi.",
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
-    "localVariables": [lvar("oA"), lvar("oS"), lvar("rk", 2), lvar("a1", 2), lvar("md", 2), lvar("rr", 2), lvar("hm", 2), lvar("g0", 2), lvar("g1", 2),
+    "localVariables": [lvar("oA"), lvar("oS"), lvar("rk", 2), lvar("a1", 2), lvar("md", 2), lvar("rr", 2), lvar("hm", 2), lvar("ct", 2), lvar("cr", 2),
                        lvar("rj", 2), lvar("rn", 2), DIC("ra"), DIC("rb")],
     "m_triggerList": [tile(T1, 3, "📋 Clipboard", "Copy / paste"), {"m_classType": "ShortcutTrigger", "m_SIGUID": T2}],
     "m_actionList": tile_acts},
