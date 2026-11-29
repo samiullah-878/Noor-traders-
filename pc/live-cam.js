@@ -84,7 +84,8 @@ const ZINDA = (() => { try { return require('./zinda.js')(__filename, {}); } cat
 if (require.main !== module && process.env.LIVE_MO_TEST) { module.exports = { moGrid, moFilter, srFilter, srBuild, srGrid, srTs, dlDiff, iceOf }; return; }   // v1.9: sirf test (sandbox) — doctor kabhi require nahi karta
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47844, VER = '2.12';
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47844, VER = '2.14';   // v2.14 (29 Nov): 🛰 serial (sn) wala camera HATA — sirf IP wala seedha camera
+//  
 const CLIP_MODS = path.join(DIR, 'clip-mods'), MODS = path.join(DIR, 'live-mods');
 const WERIFT = 'werift@0.24.4';
 const MAX_V = 4;
@@ -188,7 +189,7 @@ biz.collection('blueAccess').doc('billClip').onSnapshot(s => {
   const d = s.exists ? s.data() || {} : {};
   CF = { on: d.on !== false && !!d.ip, onSw: d.on !== false, kind: /hik/i.test(d.kind || '') ? 'hik' : 'dahua', ip: String(d.ip || '').trim(), port: Math.max(1, Math.min(65535, Number(d.port) || 554)),
     user: String(d.user || 'admin').trim(), pw: String(d.pw || ''), ch: (d.ch && typeof d.ch === 'object') ? d.ch : {},
-    xc: (Array.isArray(d.xc) ? d.xc : []).map(x => { x = x || {}; const o = { n: String(x.n || '').replace(/\s+/g, ' ').trim().slice(0, 30), ch: Math.floor(Number(x.ch) || 0), r: x.r ? 1 : 0 }; const ip = String(x.ip || '').trim(), sn = String(x.sn || '').trim().toUpperCase(); if (/^[A-Z0-9]{8,24}$/.test(sn) && o.ch >= 901 && o.ch <= 916) { o.sn = sn; o.ip = '127.0.0.1'; o.port = 15000 + o.ch; o.u = String(x.u || 'admin').trim() || 'admin'; o.pw = String(x.pw || ''); } else if (/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) { o.ip = ip; o.port = Math.max(1, Math.min(65535, Number(x.port) || 554)); o.u = String(x.u || 'admin').trim() || 'admin'; o.pw = String(x.pw || ''); } return o; }).filter(x => x.n && x.ch > 0 && x.ch < 1000).slice(0, 16),   // v1.8 · v2.11: 🌐 seedha camera (ip) — bill-clip v2.24 jaisa
+    xc: (Array.isArray(d.xc) ? d.xc : []).map(x => { x = x || {}; const o = { n: String(x.n || '').replace(/\s+/g, ' ').trim().slice(0, 30), ch: Math.floor(Number(x.ch) || 0), r: x.r ? 1 : 0 }; const ip = String(x.ip || '').trim(), sn = String(x.sn || '').trim().toUpperCase(); if (/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) { o.ip = ip; o.port = Math.max(1, Math.min(65535, Number(x.port) || 554)); o.u = String(x.u || 'admin').trim() || 'admin'; o.pw = String(x.pw || ''); } return o; }).filter(x => x.n && x.ch > 0 && x.ch < 1000 && !(x.ch >= 900 && !x.ip)).slice(0, 16),   // v1.8 · v2.11: 🌐 seedha camera (ip) — bill-clip v2.24 jaisa
     gc: (Array.isArray(d.gc) ? d.gc : []).map(x => ({ g: Math.floor(Number(x && x.g) || 0), c: String((x && x.c) || '').trim().slice(0, 30), i: Number(x && x.i) === 2 ? 2 : 1 })).filter(x => x.g > 0 && x.c && x.c !== '-') };   // v1.9: 🏬 gate pass godam camera
   try { CF.rdrv = require('./rec-dir.js').letter(d.rdrv); } catch { CF.rdrv = ''; }   // v2.3: 📼 sab cameras ki recording usi drive par
   const sig = [CF.kind, CF.ip, CF.port, CF.user, CF.pw, Number(d.at) || 0].join('|') + JSON.stringify(CF.xc.filter(x => x.ip));   // v2.11: 🌐 seedha camera badla = pipes dobara
