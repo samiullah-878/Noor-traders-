@@ -67,6 +67,10 @@ let cloud = null, notice = () => {}, list = [], cur = '', S = null, pcSt = null,
 let B = { un: null, sid: 0, prev: new Map(), del: [], fl: new Map(), recv: 0, doc: null, t: null, cnt: 0 };
 const bOn = () => { try { return localStorage.getItem('sam-lv-bill') !== '0'; } catch { return true; } };
 // v2.377.0: ⏪ SAAF — PC ki apni recording files se ~2 min peeche (malik 24 Nov: 'PC khud se live banaye jo kuch minute peeche chale') · liveReq pc '<naam>~' (PC live-cam v2.7)
+// v2.404.0: 📶 HALKI (malik 29 Nov: 4G par 'speed bht kam') — 🎛 / 🏬 mosaic kam raftar + 4 fps (PC live-cam v2.15, liveReq id 'lite…').
+// 'sam-lv-lite' 1 = hamesha · 0 = kabhi nahi · khali = khud (net 8%+ kamzor 12 s = is dafa halki).
+let ltAuto = 0; const ltPref = () => { try { return localStorage.getItem('sam-lv-lite') || ''; } catch { return ''; } };
+const ltOn = () => isMoP(cur) && !dlOn() && (ltPref() === '1' || (ltPref() !== '0' && Date.now() - ltAuto < 30 * 60000));   // khud wali halki 30 min, phir poori dobara azmao
 const dlOn = () => { try { return localStorage.getItem('sam-lv-dl') === '1'; } catch { return false; } };
 const pcOld = () => { const a = String(pcSt?.ver || '').split('.').map(Number); return a.length > 1 && (a[0] < 2 || (a[0] === 2 && (a[1] || 0) < 7)); };
 
@@ -77,7 +81,7 @@ export function openLive(o) {
   if (!d) { d = document.createElement('dialog'); d.id = 'lvDlg'; d.className = 'lv-dlg'; document.body.append(d); d.addEventListener('cancel', ev => { ev.preventDefault(); closeLive(); }); }
   d.innerHTML = `<div class="lv-head"><b>🔴 Live</b><span class="lv-chips">${list.map(p => `<button type="button" data-lv-pc="${esc(p)}" class="${p === cur ? 'is-in' : ''}${isMoP(p) ? ' lv-gd' : ''}">${lvLbl(p)}</button>`).join('') || '<small>Koi counter nahi mila — malik ⚙️ Bill tally setup mein counter ↔ camera jorein</small>'}</span><button type="button" class="lv-bt ${bOn() ? 'is-in' : ''}" data-lv-bt="1" title="Bill ki patti">🧾</button><button type="button" class="lv-x" data-lv-x="1">×</button></div>
     <div class="lv-body"><video id="lvVid" playsinline muted autoplay></video><div class="lv-st" id="lvSt">⏳ jor raha…</div><div class="lv-shot" id="lvShot" hidden></div><div class="lv-bill" id="lvBill" ${bOn() ? '' : 'hidden'}></div>
-      <div class="lv-tools"><button type="button" class="lv-mob" id="lvMoB" data-lv-mob="1" hidden>‹ 🏬 Sab</button><button type="button" class="lv-q" id="lvQ" data-lv-q="1" hidden></button><button type="button" class="lv-cols" id="lvCols" data-lv-cols="1" hidden>▦ Auto</button><button type="button" class="lv-rk is-z" id="lvRk" data-lv-rk="1" title="Chhape magar 30 min se post nahi">⏰ Ruke …</button><button type="button" class="lv-dl${dlOn() ? ' is-in' : ''}" data-lv-dl="1" title="PC ki recording se — 2 min peeche, grey nahi">⏪ Saaf</button><button type="button" data-lv-re="1">🔄 Dobara</button><button type="button" data-lv-full="1">⛶</button></div></div>`;
+      <div class="lv-tools"><button type="button" class="lv-mob" id="lvMoB" data-lv-mob="1" hidden>‹ 🏬 Sab</button><button type="button" class="lv-q" id="lvQ" data-lv-q="1" hidden></button><button type="button" class="lv-cols" id="lvCols" data-lv-cols="1" hidden>▦ Auto</button><button type="button" class="lv-rk is-z" id="lvRk" data-lv-rk="1" title="Chhape magar 30 min se post nahi">⏰ Ruke …</button><button type="button" class="lv-dl lv-lt" id="lvLt" data-lv-lt="1" title="Kamzor net ke liye: kam raftar, 4 fps" hidden>📶 Halki</button><button type="button" class="lv-dl${dlOn() ? ' is-in' : ''}" data-lv-dl="1" title="PC ki recording se — 2 min peeche, grey nahi">⏪ Saaf</button><button type="button" data-lv-re="1">🔄 Dobara</button><button type="button" data-lv-full="1">⛶</button></div></div>`;
   d.onclick = ev => {
     const t = ev.target;
     if (t.closest('[data-lv-x]')) { closeLive(); return; }
@@ -87,6 +91,7 @@ export function openLive(o) {
     const mt = t.closest('[data-lv-mo]'); if (mt) { if (Date.now() - TL.lpT < 700) return; if (TL.arr) { tlMove(TL.arr, 0); return; } moGo(mt.dataset.lvMo); return; }   // v2.348.0: khane par tap = wohi camera akela
     if (t.closest('[data-lv-mob]')) { moGo(moHome); return; }
     if (t.closest('[data-lv-rk]')) { rkOpen(); return; }   // v2.370.0: ⏰ Ruke bills
+    if (t.closest('[data-lv-lt]')) { const on = !ltOn(); ltAuto = 0; try { localStorage.setItem('sam-lv-lite', on ? '1' : '0'); } catch {} notice(on ? '📶 Halki — kam raftar, 4 fps (kamzor net par ruke gi nahi)' : '🎞 Poori quality'); start(); return; }
     const dlb = t.closest('[data-lv-dl]'); if (dlb) { const on = !dlOn(); try { localStorage.setItem('sam-lv-dl', on ? '1' : '0'); } catch {} dlb.classList.toggle('is-in', on); notice(on ? '⏪ Saaf — PC ki recording se, 2 min peeche (grey nahi)' : '🔴 Asal live — usi waqt'); start(); return; }   // v2.377.0
     if (t.closest('[data-lv-re]')) { start(); return; }
     const qb = t.closest('[data-lv-q]'); if (qb) { notice(qb.dataset.why || ''); return; }   // v2.322.0: 🩺 poori baat
@@ -480,7 +485,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 
 async function start() {
   try { localStorage.setItem('sam-lv-last', moBack ? moHome : cur); } catch {}
-  const dlv = dlOn();   // v2.377.0: ⏪
+  const dlv = dlOn(), lite = ltOn();   // v2.377.0: ⏪ · v2.404.0: 📶
+  { const lb = $('lvLt'); if (lb) { lb.hidden = !isMoP(cur) || dlv; lb.classList.toggle('is-in', lite); } }
   stop(true); { const gd = isMoP(cur), dl = $('lvDlg'); dl?.classList.toggle('is-mo', gd); MO = null; moPaint(null); if (gd || dlv) billStop(); else billStart(); const mb = $('lvMoB'); if (mb) { mb.hidden = !(moBack && !gd); mb.textContent = moHome === ALL ? '‹ 🎛 Sab' : '‹ 🏬 Sab'; } }   // v2.348.0: godam = bill patti / POS screen nahi
   { const qe = $('lvQ'); if (qe) qe.hidden = true; }   // v2.322.0: naya rabta = 🩺 nayi ginti
   if (!cloud?.liveStart) { stat('✕ App update karein', true); return; }
@@ -491,7 +497,7 @@ async function start() {
   let rpc = null, useT = !!turn;
   if (useT) { try { rpc = new RTCPeerConnection({ iceServers: [...STUN, ...turn] }); } catch { useT = false; ICE = { L: null, none: 1 }; iceT = Date.now(); } }   // ghalat pass = sirf STUN (live kabhi na ruke)
   if (!rpc) rpc = new RTCPeerConnection({ iceServers: STUN });
-  const s = S = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), pc: rpc, ok: 0, turn: useT };
+  const s = S = { lite, id: (lite ? 'lite' : '') + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), pc: rpc, ok: 0, turn: useT };
   const v = $('lvVid');
   const tr = s.pc.addTransceiver('video', { direction: 'recvonly' });
   if (VP8) { try { const cs = (RTCRtpReceiver.getCapabilities('video')?.codecs || []).filter(c => /vp8/i.test(c.mimeType)); if (cs.length) tr.setCodecPreferences(cs); } catch {} }
@@ -515,7 +521,7 @@ async function start() {
     await cloud.liveStart(s.id, { pc: cur + (dlv ? '~' : ''), offer: s.pc.localDescription.sdp });
   } catch (e) { if (S === s) stat('✕ Shuru nahi hua: ' + (e?.message || e), true); return; }
   let answered = false;
-  s.unsub = cloud.liveWatch(s.id, async r => {
+  s.lhi = 0; s.unsub = cloud.liveWatch(s.id, async r => {
     if (S !== s || !r) return; s.r = r; qPaint(s); if (isMoP(cur) && r.mo) { MO = r.mo; moPaint(r.mo); }   // v2.348.0
     if (r.warn && r.st !== 'err' && !r.rtp) stat('⚠ ' + r.warn, true);   // v2.223.0: PC ki asal wajah
     if (r.st === 'err') { stat('✕ ' + (r.err || 'PC ne mana kiya'), true); return; }
@@ -528,7 +534,8 @@ async function start() {
     if (S !== s || !s.ok) return;
     try {
       const st = await s.pc.getStats(); let f = 0, lo = 0, rc = 0; st.forEach(x => { if (x.type === 'inbound-rtp' && x.kind === 'video') { f = x.framesDecoded || 0; lo = Math.max(0, x.packetsLost || 0); rc = x.packetsReceived || 0; } });
-      { const dl = lo - (s.pl ?? lo), dr = rc - (s.pr ?? rc); s.pl = lo; s.pr = rc; (s.lh = s.lh || []).push([dl, dr]); if (s.lh.length > 3) s.lh.shift(); const L = s.lh.reduce((a, x) => a + x[0], 0), R = s.lh.reduce((a, x) => a + x[1], 0); s.loss = L + R > 0 ? L * 100 / (L + R) : 0; s.f = f; qPaint(s); }   // v2.322.0: 📱 phone tak tukre gum (12 s)
+      { const dl = lo - (s.pl ?? lo), dr = rc - (s.pr ?? rc); s.pl = lo; s.pr = rc; (s.lh = s.lh || []).push([dl, dr]); if (s.lh.length > 3) s.lh.shift(); const L = s.lh.reduce((a, x) => a + x[0], 0), R = s.lh.reduce((a, x) => a + x[1], 0); s.loss = L + R > 0 ? L * 100 / (L + R) : 0; s.f = f; qPaint(s); }
+      if (isMoP(cur) && !s.lite && !dlOn() && ltPref() === '' && f && s.loss >= 8) { if (++s.lhi >= 3) { ltAuto = Date.now(); notice('📶 Net kamzor — video khud HALKI kar di (📶 chip se wapas poori)'); start(); return; } } else s.lhi = 0;   // v2.404.0   // v2.322.0: 📱 phone tak tukre gum (12 s)
       if (f) { if (s.bad) { s.bad = 0; $('lvSt').hidden = true; } return; }
       if (Date.now() - (s.okAt || (s.okAt = Date.now())) < 16000) return;   // v2.224.0: recording ki line se video 6-8 s mein shuru hoti hai
       s.bad = 1;

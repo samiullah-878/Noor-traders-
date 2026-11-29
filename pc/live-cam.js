@@ -84,7 +84,8 @@ const ZINDA = (() => { try { return require('./zinda.js')(__filename, {}); } cat
 if (require.main !== module && process.env.LIVE_MO_TEST) { module.exports = { moGrid, moFilter, srFilter, srBuild, srGrid, srTs, dlDiff, iceOf }; return; }   // v1.9: sirf test (sandbox) — doctor kabhi require nahi karta
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47844, VER = '2.14';   // v2.14 (29 Nov): 🛰 serial (sn) wala camera HATA — sirf IP wala seedha camera
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47844, VER = '2.15';   // v2.15 (29 Nov): 📶 HALKI — mosaic (🎛 / 🏬) kam raftar + 4 fps jab koi dekhne wala 'lite' maange (liveReq id 'lite…')
+//   // v2.14 (29 Nov): 🛰 serial (sn) wala camera HATA — sirf IP wala seedha camera
 //  
 const CLIP_MODS = path.join(DIR, 'clip-mods'), MODS = path.join(DIR, 'live-mods');
 const WERIFT = 'werift@0.24.4';
@@ -350,7 +351,7 @@ function allList() {   // v2.0: 🎛 counter (bill) → godam (gate pass) → ba
   for (const x of CF.xc || []) { if (sC.has(x.ch)) continue; sC.add(x.ch); out.push({ n: x.n, ch: x.ch, k: 'x', g: 0 }); }
   return out.slice(0, ALL_MAX);
 }
-const moObj = p => ({ c: p.grid.c, r: p.grid.r, o: p.list.map((_, i) => p.off && p.off[i] ? 1 : 0), n: p.list.map(x => x.n), k: p.list.map(x => x.k || 'g'), g: p.list.map(x => x.g || 0), tw: p.tw || MO_T.w, th: p.th || MO_T.h });
+const moObj = p => ({ lt: p.liteRun ? 1 : 0, c: p.grid.c, r: p.grid.r, o: p.list.map((_, i) => p.off && p.off[i] ? 1 : 0), n: p.list.map(x => x.n), k: p.list.map(x => x.k || 'g'), g: p.list.map(x => x.g || 0), tw: p.tw || MO_T.w, th: p.th || MO_T.h });
 function moGrid(n) { return n <= 1 ? [1, 1] : n === 2 ? [2, 1] : n <= 4 ? [2, 2] : n <= 6 ? [3, 2] : [3, 3]; }
 function moFilter(n, w, h, fps, off) {   // v2.13: off[i] = band camera -> khali khana (input nahi)   // har camera = ek khana (barabar naap, kaali patti), khali khane = gehra rang
   const [c, r] = moGrid(n), parts = [], lab = [], lay = []; let k = 0;
@@ -385,13 +386,19 @@ function moTcp(p, ch) {   // ek input = ek chhota TCP darwaza (sirf 127.0.0.1); 
 }
 function moUnfw(p) { for (const sv of p.srv || []) { try { sv.close(); } catch {} } p.srv = []; for (const f of p.fw || []) { try { const x = srcs.get(f.ch); x && x.subs.delete(f.obj); } catch {} try { f.sock.close(); } catch {} } p.fw = []; }
 function moTell(p) { const mo = moObj(p), sig = JSON.stringify(mo); for (const [id, v] of viewers) if (v.pipe === p && v.moSig !== sig) { v.moSig = sig; REQ.doc(id).set({ mo }, { merge: true }).catch(() => {}); } }
-function startMosaic(codec, kind) {
+function moLite(p) {   // v2.15: 📶 koi 'lite' dekhne wala ho = poori mosaic halki (ek hi ffmpeg) · sab chale jayein = wapas poori
+  if (!p || !p.mo || p.dl) return;
+  let want = 0; for (const v of viewers.values()) if (v.pipe === p && v.lite) { want = 1; break; }
+  p.lite = want; if (!p.ff || (p.liteRun ? 1 : 0) === want) return;
+  log(`📶 ${moLab(p)}: ${want ? 'HALKI (phone ka net kamzor)' : 'poori quality wapas'}`); p.sw = 1; try { p.ff.kill(); } catch {}
+}
+function startMosaic(codec, kind, lite) {
   kind = kind === 'a' ? 'a' : 'g'; const chK = kind === 'a' ? 'ma' : 'mo';
   const key = chK + '|' + codec; let p = pipes.get(key); if (p && p.ff) return p;
-  p = p || { ch: chK, mo: 1, kind, codec, tracks: new Set(), tries: 0, err: '' }; pipes.set(key, p); p.stopped = false;
+  p = p || { ch: chK, mo: 1, kind, codec, tracks: new Set(), tries: 0, err: '' }; pipes.set(key, p); p.stopped = false; if (lite) p.lite = 1;
   const ff = ffPath(); if (!ff) { p.err = 'ffmpeg abhi nahi (bill-clip install kar raha)'; return p; }
   const L = kind === 'a' ? allList() : moList(); if (!L.length) { p.err = kind === 'a' ? 'Koi camera ⚙️ Camera setup mein nahi (counter ↔ camera jorein)' : 'Godam ka koi camera ⚙️ Camera setup mein nahi (gate pass godam camera / 📦 Loading ginti / naam mein "godam")'; pipes.delete(key); return p; }
-  const T = L.length > 6 ? ALL_T : MO_T, FPS = L.length > 6 ? ALL_FPS : MO_FPS, PB = MO_PORT[codec] + (kind === 'a' ? 20 : 0);
+  const LT = p.lite ? 1 : 0, T = L.length > 6 ? ALL_T : MO_T, FPS = LT ? 4 : L.length > 6 ? ALL_FPS : MO_FPS, PB = MO_PORT[codec] + (kind === 'a' ? 20 : 0);   // v2.15: 📶 halki = 4 fps
   const { c, r } = moFilter(L.length, T.w, T.h, FPS); p.list = L; p.grid = { c, r }; p.tw = T.w; p.th = T.h;
   const sock = dgram.createSocket('udp4'); p.sock = sock; p.pk = 0; p.pkSeen = 0; p.pkAt = Date.now(); p.sq = undefined;
   sock.on('message', m => { p.pk++; for (const t of p.tracks) { try { t.writeRtp(m); } catch {} } });
@@ -425,7 +432,7 @@ function startMosaic(codec, kind) {
         inArgs.push(...pre, '-f', 'mpegts', '-i', `udp://127.0.0.1:${fp}?fifo_size=1000000&overrun_nonfatal=1&buffer_size=8388608`); how.push('rec');
       } else { const u = liveUrl(x.ch, false); p.rt.push({ ch: x.ch, n: x.n, t: u.replace(/^rtsp:\/\/[^@]*@/, '') }); inArgs.push(...pre, '-rtsp_transport', 'tcp', '-timeout', '10000000', '-i', u); how.push('rtsp'); }
     });
-    p.how = how; const br = Math.round(400 + 220 * L.length);
+    p.how = how; p.liteRun = LT; const br = LT ? Math.round(250 + 75 * L.length) : Math.round(400 + 220 * L.length);   // v2.15: 📶 9 camera = ~925k (pehle ~2400k)
     const enc = codec === 'vp8' ? ['-c:v', 'libvpx', '-deadline', 'realtime', '-cpu-used', '8', '-b:v', br + 'k', '-g', String(FPS * 2), '-error-resilient', '1']
       : ['-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'zerolatency', '-profile:v', 'baseline', '-pix_fmt', 'yuv420p', '-g', String(FPS * 2), '-bf', '0', '-b:v', br + 'k', '-maxrate', Math.round(br * 1.3) + 'k', '-bufsize', Math.round(br * 0.7) + 'k'];
     const args = ['-hide_banner', '-loglevel', 'error', '-nostdin', ...inArgs, '-filter_complex', f, '-map', '[out]', '-an', ...enc, '-f', 'rtp', '-payload_type', '96', '-pkt_size', '1200', `rtp://127.0.0.1:${port}`];
@@ -435,6 +442,7 @@ function startMosaic(codec, kind) {
     proc.on('close', code => {
       moUnfw(p); p.ff = null; const why = hint((err.trim().split(/\r?\n/).filter(Boolean).pop() || `ffmpeg code ${code}`).replace(/rtsp:\/\/[^@\s]*@/g, 'rtsp://****@'));
       if (p.stopped) return;
+      if (p.sw) { p.sw = 0; try { p.sock && p.sock.close(); } catch {} p.sock = null; if (p.tracks.size) setTimeout(() => { if (!p.stopped) { startMosaic(codec, kind); moTell(p); } }, 200); else closePipe(p); return; }   // v2.15: 📶 halki <-> poori (ghalti nahi)
       // v2.13: ek RTSP camera nakaam = 2 min 'band', mosaic us ke baghair foran dobara (koshish nahi ginti)
       const bad = !/401/.test(why) && (p.rt || []).find(x => err.includes(x.t));
       if (bad && (p.off || []).filter(v => !v).length > 1) { MO_BAD.set(bad.ch, Date.now() + 120000); log(`📵 ${moLab(p)}: ${bad.n} se video nahi (${why}) — us ke baghair dobara`); try { p.sock && p.sock.close(); } catch {} p.sock = null; if (p.tracks.size || (p.idleAt && Date.now() - p.idleAt < 60000)) setTimeout(() => { if (!p.stopped) startMosaic(codec, kind); }, 300); else closePipe(p); return; }
@@ -446,7 +454,7 @@ function startMosaic(codec, kind) {
       if (p.tracks.size && p.tries <= 3) setTimeout(() => { if (p.tracks.size && !p.stopped) { startMosaic(codec, kind); moTell(p); } }, 2000);
       else { failViewers(p, why); closePipe(p); }
     });
-    log(`${kind === 'a' ? '🎛 live sab' : '🏬 live godam'} (${codec}) shuru — ${L.length} camera ${c}x${r}: ${L.map((x, i) => x.n + ' ch' + x.ch + '/' + how[i]).join(', ')}`);
+    log(`${kind === 'a' ? '🎛 live sab' : '🏬 live godam'} (${codec}) shuru${LT ? ' · 📶 halki' : ''} — ${L.length} camera ${c}x${r}: ${L.map((x, i) => x.n + ' ch' + x.ch + '/' + how[i]).join(', ')}`);
     }).catch(e => { log('⚠️ mosaic: ' + (e && e.message)); });
   });
   return p;
@@ -860,13 +868,13 @@ const viewers = new Map();   // reqId → {pc, track, pipe, hb}
 function endViewer(id, why) {
   const v = viewers.get(id); if (!v) return; viewers.delete(id);
   try { v.pipe.tracks.delete(v.track); } catch {} try { v.pc.close(); } catch {}
-  if (!v.pipe.tracks.size) v.pipe.idleAt = Date.now();
+  if (!v.pipe.tracks.size) v.pipe.idleAt = Date.now(); else moLite(v.pipe);
   if (why) log(`👋 dekhne wala gaya (${why}) · baqi ${viewers.size}`); pushSt(true);
 }
 async function answer(id, r) {
   const fail = why => REQ.doc(id).set({ st: 'err', err: why, doneAt: Date.now() }, { merge: true }).catch(() => {});
   const dl = /~$/.test(String(r.pc || '')), pcN = dl ? String(r.pc).slice(0, -1) : String(r.pc || '');   // v2.7: ⏪ '~' = saaf (recording files se, ~2 min peeche)
-  const isMo = isMoPc(pcN);   // v1.9: 🏬 sab godam cameras ek saath · v2.0: 🎛 '@sab' = sab cameras
+  const isMo = isMoPc(pcN), lite = /^lite/.test(String(id)) && isMo && !dl;   // v2.15: 📶   // v1.9: 🏬 sab godam cameras ek saath · v2.0: 🎛 '@sab' = sab cameras
   const dcam = !isMo && CF.onSw ? dcOf(xcOf(pcN)) : null;   // v2.11: 🌐 seedha camera — NVR ka IP / 401 nahi dekhta
   if (!dcam && (!CF.on || !CF.ip)) return fail('Camera setup band / NVR ka IP nahi (malik ⚙️)');
   if (!dcam && AUTHBAD) return fail('NVR ka user / password ghalat (401) — malik ⚙️ mein theek karein');
@@ -875,15 +883,15 @@ async function answer(id, r) {
   const w = werift(); if (!w) return fail('WebRTC abhi install ho raha hai — 1-2 min baad dobara');
   const offer = String(r.offer || ''); if (!/^v=0/.test(offer)) return fail('ghalat offer');
   const codec = /H264/i.test(offer) ? 'h264' : 'vp8';
-  const p = dl ? startDelayed(codec, isMo ? (pcN === ALL ? 'a' : 'g') : 's', isMo ? 0 : ch, pcN) : isMo ? startMosaic(codec, pcN === ALL ? 'a' : 'g') : startPipe(ch, codec); if (!p.ff && !p.sock) return fail(p.err || 'video shuru nahi hui');
+  const p = dl ? startDelayed(codec, isMo ? (pcN === ALL ? 'a' : 'g') : 's', isMo ? 0 : ch, pcN) : isMo ? startMosaic(codec, pcN === ALL ? 'a' : 'g', lite) : startPipe(ch, codec); if (!p.ff && !p.sock) return fail(p.err || 'video shuru nahi hui');
   const pc = new w.RTCPeerConnection({ codecs: { video: [codec === 'vp8' ? w.useVP8() : w.useH264()], audio: [] }, iceServers: STUN });
   const track = new w.MediaStreamTrack({ kind: 'video' });
   pc.addTransceiver(track, { direction: 'sendonly' });
   await pc.setRemoteDescription({ type: 'offer', sdp: offer });
   await pc.setLocalDescription(await pc.createAnswer());
   if (pc.iceGatheringState !== 'complete') await new Promise(res => { const t = setTimeout(res, 1200); pc.iceGatheringStateChange.subscribe(s => { if (s === 'complete') { clearTimeout(t); res(); } }); });
-  const v = { pc, track, pipe: p, hb: Date.now(), pcName: r.pc, ch };
-  viewers.set(id, v); p.tracks.add(track); p.idleAt = 0;
+  const v = { pc, track, pipe: p, hb: Date.now(), pcName: r.pc, ch, lite };
+  viewers.set(id, v); p.tracks.add(track); p.idleAt = 0; moLite(p);
   pc.connectionStateChange.subscribe(s => { if (s === 'failed' || s === 'closed') { if (viewers.has(id)) REQ.doc(id).set({ st: s === 'failed' ? 'err' : 'end', err: s === 'failed' ? 'rabta toot gaya / nahi bana (network)' : '', doneAt: Date.now() }, { merge: true }).catch(() => {}); endViewer(id, s); } });
   const moD = isMo && p.list ? { mo: moObj(p) } : {}; if (isMo) v.moSig = JSON.stringify(moD.mo || null);
   await REQ.doc(id).set({ ans: pc.localDescription.sdp, st: 'ok', codec, okAt: Date.now(), ...moD }, { merge: true });
