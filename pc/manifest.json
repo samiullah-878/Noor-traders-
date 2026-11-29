@@ -1,6 +1,6 @@
 {
- "version": "2026-11-29.2",
- "note": "bill-clip v2.30: ghalat password wala camera har Save par dobara nahi azmata (lock na ho) + MAC likhai sirf jab setting wahi ho",
+ "version": "2026-11-29.3",
+ "note": "wa-parchi v2.45: gahak ki chat mein parchi par reply auto print = A4 + Print auto (number chat se)",
  "files": {
   "thermal-name.js": "862cee96f915cdfa15fb9ee357e0a282f083c9d3463cd7a71f35e6e58371d0d4",
   "KHATA-DOCTOR.bat": "e4f8b3041770b35b19b6a140a00c2b36bfa4b3c175f4d9eb20f7cd30ddc49f2c",
@@ -93,7 +93,7 @@
   "gate-pass-auto.bat": "346f3aaa8be4f1923775d6d9ca364dbc12f7089ba50e90a68c750f98a0f4d751",
   "a4-print.js": "5b5a08c73e29ce77267a57c73c7da4239fdee4bf049ec318a6044c6a283164be",
   "a4-print-auto.bat": "c306dc288a3ab7390fb51fac96175893a7fae3ac93b5e2e26c296621c78ec269",
-  "wa-parchi.js": "499f81ecb43ec56de2f6e79e42446e6e4aad33eaec00ebeacd315c7308320f23",
+  "wa-parchi.js": "b2bec015f87e7bfa116e9d736d06f7cf18b0a037004b1ad2b79a978fe4f0c945",
   "wa-parchi-auto.bat": "0d07e04e51af91a216b5f48e5b22d7e6bcdb0657e493a89ca4a6408dc8439c93",
   "wa-a4.ps1": "9fe9f8407ceaf70eb9c53cfd864aea6397ba2fb810680311757dd07b39b8093e",
   "dhoond.mjs": "967ba20504d1f0cfd9fb7c126800cd7767213989693d3516741983375fd4a4b3",

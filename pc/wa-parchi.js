@@ -97,7 +97,8 @@ const { execFile, exec } = require('child_process');
 const { pathToFileURL } = require('url');
 const UR = require('./urdu-names.js');
 
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47820, VER = '2.44';   // v2.41 (19 Nov): kh-wa v1.12 (📹 live) — sirf version (doctor dobara chalaye) ·   // v2.40 (19 Nov): 🎬 fac-voice.js — factory video ki Urdu awaaz (factory/vq_*, ttsMp3 mein voice) ·   // v2.39 (19 Nov): 🔢 malik ka apna link PIN se bhi (waCmd do 'code' + ph → requestPairingCode, waLink st 'code') — QR ke saath · v2.38 (18 Nov): kh-wa v1.11 (🎥 'video 138841' malik ki apni chat se bhi) — is file mein sirf version (doctor dobara chalaye)
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47820, VER = '2.45';   // v2.45 (29 Nov, malik: 'gahak ki chat mein parchi par reply auto print likhein to auto ho jaye'): replyAuto — reply 'auto print' = A4 + Print auto list (gahak ka number chat se)
+//     // v2.41 (19 Nov): kh-wa v1.12 (📹 live) — sirf version (doctor dobara chalaye) ·   // v2.40 (19 Nov): 🎬 fac-voice.js — factory video ki Urdu awaaz (factory/vq_*, ttsMp3 mein voice) ·   // v2.39 (19 Nov): 🔢 malik ka apna link PIN se bhi (waCmd do 'code' + ph → requestPairingCode, waLink st 'code') — QR ke saath · v2.38 (18 Nov): kh-wa v1.11 (🎥 'video 138841' malik ki apni chat se bhi) — is file mein sirf version (doctor dobara chalaye)
 // v2.44 (20 Nov): sirf kh-wa v1.15 ke liye dobara shuru — is file ka kaam wahi.
 // v2.43 (20 Nov): sirf kh-wa v1.14 (waqt ka naya parser) ke liye dobara shuru — is file ka kaam wahi.
 // v2.42 (20 Nov): sirf kh-wa v1.13 (🕒 live mein waqt ki video) ke liye dobara shuru — is file ka kaam wahi.
@@ -1784,12 +1785,12 @@ async function start(ZINDA) {
     for (const pn of (nums || []).filter(isMob)) { try { const lid = await s.signalRepository.lidMapping.getLIDForPN(pnJid(pn)); if (lid && bare(lid) === bare(jid)) return pn; } catch {} }
     return '';
   }
-  async function trTrack(m, c, to, by) {
+  async function trTrack(m, c, to, by, fx) {
     const wid = m.key.id || ''; if (!wid || TR.par[wid]) return;
     const im = imgOf(c), tx = im ? '' : txtOf(c);
     const sha = im ? shaOf(im) : txtKey(tx), o = sha && TR.inc[sha] && Date.now() - TR.inc[sha].at < 8 * 3600000 ? TR.inc[sha] : null;
     const cap = parseCaption(stripPrint(im ? im.caption || '' : ''));
-    const t = { id: wid, from: (o && o.from) || cap.ph || '', nm: (o && o.nm) || cap.nm || '', to, fwdAt: tsOf(m) || Date.now(), sha, st: 'sent', by, k: im ? 'img' : 'txt', tx: tx.slice(0, 60) };
+    const t = { id: wid, from: (fx && fx.ph) || (o && o.from) || cap.ph || '', nm: (o && o.nm) || cap.nm || '', to, fwdAt: tsOf(m) || Date.now(), sha, st: 'sent', by, k: im ? 'img' : 'txt', tx: tx.slice(0, 60) };
     t.grp = trGroup(t); TR.par[wid] = t; trSave();
     // v2.13 (8 Nov, malik: "usi time ek SMS Mubeen ko, ek mujhe, aur gahak ko 'parchi receive, saman thori der mein'"): track hote hi 3 paigham naye number se (wa-out)
     try {
@@ -2097,6 +2098,21 @@ async function start(ZINDA) {
   }
   // v2.5: 🖨 MALIK KA APNA WhatsApp — Mubeen jaisa (malik: "mera bhi same Mubeen wala"): malik ka REPLY "print" kisi bhi 1:1 chat ki tasveer par +
   // gahak (ijazat list ke ilawa) ki tasveer + caption "print" → A4 + patti. true = sambhal liya (purana raasta nahi).
+  // v2.45: gahak ki chat mein us ki parchi (tasveer) par APNA reply "auto print" = A4 (upar) + Print auto list: gahak = usi chat ka number, Mubeen ko tasveer + khabar,
+  //   gahak ko 'parchi receive'. Sirf apna reply (fromMe), sirf gahak ki chat (apna / Mubeen / malik ka number nahi), ek parchi ek dafa (TR.par[parchi ka id]).
+  async function replyAuto(m, R, jid, pn, s, note, by) {
+    try {
+      if (S.prFrom.includes(pn) || S.prTo.includes(pn)) return;
+      const qid = String((R.ctx && R.ctx.stanzaId) || ''); if (!qid) return;
+      if (TR.par[qid]) { note('ℹ️ yeh parchi pehle se Print auto list mein hai'); return; }
+      const qc = B.normalizeMessageContent(R.ctx.quotedMessage) || R.ctx.quotedMessage;
+      let buf = null; try { buf = await dlBuf(quotedMsg(jid, R.ctx, s), s, 'tasveer download'); } catch {}
+      const m2 = { key: { id: qid, remoteJid: jid }, messageTimestamp: m.messageTimestamp };
+      if (buf) m2._buf = buf;
+      await trTrack(m2, qc, S.prTo[0] || '', by, { ph: pn });
+      note('✅ Print auto: gahak ' + phPretty(pn) + ' — Mubeen ko khabar gayi');
+    } catch (e) { log('⚠️ reply auto: ' + ((e && e.message) || e)); }
+  }
   async function mainExtra(m, s) {
     const jid = m.key.remoteJid || '', wid = m.key.id || '';
     if (badJid(jid) || !wid) return false;
@@ -2107,6 +2123,7 @@ async function start(ZINDA) {
       if (!(await ready(m, wid, prNote))) return true;
       const me = normPh(L.me || ''), p0 = await chatPh(m, s), pn = p0 && p0 !== me && !S.prTo.includes(p0) ? p0 : '';
       await printOne(quotedMsg(jid, R.ctx, s), R.qim, R.rn, pn, jid, R.qim.caption || '', 'reply', s, prNote);
+      if (pn && autoReq(txtOf(c))) await replyAuto(m, R, jid, pn, s, prNote, 'malik');
       return true;
     }
     const im = imgOf(c), n = im ? printReq(im.caption || '') : 0; if (!n) return false;
@@ -2132,6 +2149,7 @@ async function start(ZINDA) {
       if (!(await ready(m, wid, CX2.note))) return;
       const me = me2Of(s), pn = (await chatPh(m, s)) || from, pnC = pn && pn !== me ? pn : '';
       await printOne(quotedMsg(jid, R.ctx, s), R.qim, R.rn, pnC, jid, R.qim.caption || '', 'reply', s, CX2.note);
+      if (fromMe && pnC && autoReq(txtOf(c))) await replyAuto(m, R, jid, pnC, s, CX2.note, 'Mubeen');
       return;
     }
     if (fromMe) { await selfPrint(m, s, CX2); return; }   // Mubeen ki apni chat (purana)
