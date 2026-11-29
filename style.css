@@ -6810,6 +6810,11 @@ html body .pp-cbl{flex:none;height:34px;min-height:0!important;padding:0 12px!im
 .lk-rkset-r b{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .lk-rkset-r select{height:34px;border-radius:10px;max-width:150px}
 .lk-rkset-r small{font-size:11px;opacity:.7}
+/* v2.406.0: 📲 larkon ke number (Ranking) */
+.lk-wa-r{grid-template-columns:minmax(0,1fr) minmax(0,150px) auto}
+.lk-wa-r input{height:34px;min-height:34px;border-radius:10px;padding:0 10px;font-size:15px;font-weight:700;min-width:0;width:100%}
+.lk-wa-r small{font-size:12px;opacity:1;white-space:nowrap}
+.lk-wast{font-size:12px;font-weight:700;opacity:.8;align-self:center;white-space:nowrap}
 .lk-rks .lk-fb{text-decoration:none;padding:0 6px;border-radius:999px;background:rgba(32,80,192,.10);color:#2050c0;white-space:nowrap}
 /* v2.154.0: ⭐ score inaam + behtri */
 .lk-bd{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 0 38px}

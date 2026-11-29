@@ -1,4 +1,6 @@
 // =========================================================
+// v1.37 (29 Nov, malik: 'larkon ka number lagayein — har bill ka number + raqam + total un ko'): kind 'sm' (sm-wa.js) = larke ka apna bill — SIRF malik ke lagaye number
+//        (blueAccess/larkaWa.m) par tez line (apna mulazim, gahak nahi) aur gahak ki din ki hadd mein nahi ginta. Kisi aur number par kind 'sm' = aam gahak wali line.
 // v1.36 (24 Nov): 📊 aaj ki WhatsApp videos ki ginti + KB waLinkOut {vday, vn, vk} — app ke '🔥 PC ka bojh' mein (internet ka sab se bara hissa). Baqi wahi.
 // v1.35 (24 Nov, malik: gate pass ka jawab 12:19 → paigham 12:22 — 'kuch seconds mein la aao' · 'cameras ki videos nahi aa rahi'): DO LINES — 't' tez line SIRF
 //        likhai (gate pass + us ka jawab, malik / Mubeen / jure number ka text) aur 'm' line (video / tasveer / group / gahak) SAATH saath chalti hain; pehle EK line thi
@@ -59,7 +61,7 @@ const path = require('path');
 // v1.2 (8 Nov): .alive heartbeat (zinda.js) — doctor latki hui wa-out ko dobara chalaye (pehle .alive nahi tha: atka node 'zinda' dikhta, naya bat lock (3) par band, app mein 'PC chup')
 const ZINDA = (() => { try { return require('./zinda.js')(__filename, {}); } catch (e) { const f = path.join(__dirname, path.basename(__filename, '.js') + '.alive'); setInterval(() => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }, 30000); return { guard: fn => fn }; } })();
 const { pathToFileURL } = require('url');
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.36';
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.37';
 const MODS = path.join(DIR, 'wa-mods'), AUTH_DIR = path.join(DIR, 'wa-auth-out'), PKG = '@whiskeysockets/baileys';
 const log = (...a) => console.log(`[${new Date().toLocaleTimeString()}]`, ...a);
 const within = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(Error(`${what} ${Math.round(ms / 1000)} sec mein nahi hua`)), ms); })]).finally(() => clearTimeout(t)); };
@@ -211,7 +213,9 @@ async function main() {
   }
   let grpReq = 0; BA.doc('waOutGroupsReq').onSnapshot(sn => { const t = Number(((sn.exists && sn.data()) || {}).at) || 0; if (t > grpReq) { const first = !grpReq; grpReq = t; if (!first || Date.now() - t < 5 * 60000) grpList('app'); } }, e => log('⚠️ waOutGroupsReq: ' + e.message));
   setInterval(() => { if (sock && L.st === 'open') grpList('waqt'); }, 15 * 60000);   // v1.35: naya group (Business number add hua) app ki list mein khud — 🔄 ka intezar nahi
-  const isFast = d => { try { return !!((KHW && KHW.who && KHW.who(normPh(d.to))) || (d && d.kind === 'gate')); } catch { return false; } };   // v1.15 (13 Nov, malik: 'WhatsApp ke jawab mein time lag raha hai'): apne (malik / Mubeen / jure) number = line mein aage, gahak wala faasla nahi
+  let smSet = new Set(); BA.doc('larkaWa').onSnapshot(sn => { const d = (sn.exists && sn.data()) || {}, o = new Set(); if (d.on === true && d.m && typeof d.m === 'object') for (const v of Object.values(d.m)) for (const p of String(v || '').split(/[,;\/\n]+/).map(normPh)) if (isMob(p)) o.add(p); smSet = o; }, () => {});
+  const isSm = d => !!d && d.kind === 'sm' && smSet.has(normPh(d.to));
+  const isFast = d => { try { return !!((KHW && KHW.who && KHW.who(normPh(d.to))) || (d && d.kind === 'gate') || isSm(d)); } catch { return false; } };   // v1.15 (13 Nov, malik: 'WhatsApp ke jawab mein time lag raha hai'): apne (malik / Mubeen / jure) number = line mein aage, gahak wala faasla nahi
   const tLane = d => !!d && !grpOf(d) && plainOf(d) && isFast(d);   // v1.35: tez line sirf LIKHAI — tasveer / video wala apna paigham 'm' line mein (sab se aage)
   // ---------- v1.5: 🚚 DELIVERY ----------
   const CUST_F = path.join(DIR, 'wa-out-cust.json'), DQ = biz.collection('deliveryReq');
@@ -638,7 +642,7 @@ async function main() {
         throw e;
       }
       if (grp) lastGrp = Date.now(); else if (fast) { lastFast = Date.now(); jidOk.set(to, jid); } else lastSent = Date.now();
-      if (!grp) L.n++;   // v1.28: group gahak ki din ki hadd mein nahi
+      if (!grp && !isSm(d)) L.n++;   // v1.28: group gahak ki din ki hadd mein nahi
       if (r && r.key) { sentM.set(id, r); if (sentM.size > 200) sentM.delete(sentM.keys().next().value); if (r.key.id) { ownSent.add(String(r.key.id)); if (ownSent.size > 400) ownSent.delete(ownSent.values().next().value); } }
       if (r && r.key && r.key.id && d.kind === 'gate' && d.gp) { gpWid.set(String(r.key.id), { kind: 'gate', gp: String(d.gp) }); if (gpWid.size > 600) gpWid.delete(gpWid.keys().next().value); }   // v1.35: reply aate hi yaad se
       if (d.kind === 'bill') { CU[to] = { at: Date.now(), nm, bn: String(d.bn || ''), eid: id }; custSave(); }   // v1.5: is gahak ki location 24 ghante tak

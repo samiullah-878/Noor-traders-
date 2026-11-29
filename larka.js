@@ -41,7 +41,7 @@ let data = { sum: null, bills: null, at: 0 }, stop = null, tick = null, loaded =
 const st = { by: 'larka', man: 'all', from: '', to: '', view: 'din', bills: false, ws: (() => { try { return localStorage.getItem('lk-ws') === '1'; } catch { return false; } })() };
 
 export function larkaSetup(o) { cloud = o.cloud || cloud; notice = o.notice || notice; pdfOf = o.pdf || pdfOf; isOwner = o.owner || isOwner; }
-export function larkaStop() { if (stop) { try { stop(); } catch {} stop = null; } if (rkStop) { try { rkStop(); } catch {} rkStop = null; } clearInterval(tick); tick = null; }
+export function larkaStop() { waStopAll(); if (stop) { try { stop(); } catch {} stop = null; } if (rkStop) { try { rkStop(); } catch {} rkStop = null; } clearInterval(tick); tick = null; }
 function watch() {
   if (!stop) {
     loaded = false; err = '';
@@ -170,8 +170,9 @@ function rankHTML(r) {
   const chip = (k, t) => `<button type="button" class="rc${st.rkBy === k ? ' on' : ''}" data-lk-rkby="${k}">${t}</button>`;
   return `<div class="bc-day"><div class="bc-dayhead"><b>🏆 Ranking</b><span>${esc(span(st.from, st.to))}</span></div>
     <div class="mchips lk-rkby"><button type="button" class="rc${st.rkTeam ? ' on' : ''}" data-lk-team="1">👥 Jori ikatthi</button><button type="button" class="rc${st.rkTeam ? '' : ' on'}" data-lk-team="0">👤 Har larka alag</button></div>
-    <div class="mchips lk-rkby">${chip('score', '⭐ Score')}${chip('roz', 'Roz ki sale')}${chip('kul', 'Kul sale')}${chip('bill', 'Bill')}${own ? `<button type="button" class="rc${rkOpen ? ' on' : ''}" data-lk-rkset="1">⚙️ Naam theek karo${rkSt ? ' ' + rkSt : ''}</button>` : ''}</div>
+    <div class="mchips lk-rkby">${chip('score', '⭐ Score')}${chip('roz', 'Roz ki sale')}${chip('kul', 'Kul sale')}${chip('bill', 'Bill')}${own ? `<button type="button" class="rc${rkOpen ? ' on' : ''}" data-lk-rkset="1">⚙️ Naam theek karo${rkSt ? ' ' + rkSt : ''}</button>` : ''}${own && cloud?.saveLarkaWa ? `<button type="button" class="rc${waOpen ? ' on' : ''}" data-lk-waset="1">📲 Larkon ke number</button>` : ''}</div>
     ${rkOpen && own ? rkSetHTML(r) : ''}
+    ${waOpen && own ? waHTML(r) : ''}
     ${rows || '<div class="nt-empty">🧾<b>In tareekhon mein koi larka nahi</b></div>'}
     ${st.rkBy === 'score' ? '<p class="lk-note">⭐ Score: har din usi din ke larkon se muqabla (100 = average, 130 = 30% behtar) · 50% sale + 30% gahak + 20% fi bill · jori = fi banda · 📈 / 📉 = pichhle utne hi dinon se.</p>' : ''}
     <p class="lk-note">${st.rkTeam ? 'Jori ek team ki tarah (poori sale) · fi banda = team ÷ larke' : 'Jori ki sale / bill aadhi-aadhi'} · din = jin din bill banaye · "default" aur 🚫 bahar wale shamil nahi · roz ki sale = kul ÷ din.</p></div>`;
@@ -180,6 +181,41 @@ function rkSetHTML(r) {
   const all = names(r.s), G = guesses(all);
   return `<div class="lk-rkset">${G.length ? `<p class="lk-idle">🤔 Ye ek hi larka to nahi?</p><div class="mchips">${G.map(([a, b]) => `<button type="button" class="rc" data-lk-join="${esc(a)}|${esc(b)}">${esc(a)} = ${esc(b)} ✓</button>`).join('')}</div>` : ''}
     ${all.map(k => `<div class="lk-rkset-r${isOut(k) ? ' off' : ''}"><b>${esc(k)}</b><select data-lk-al="${esc(k)}"><option value="">apna naam</option>${all.filter(x => x !== k && canon(x) !== k).map(x => `<option value="${esc(x)}"${rk.al[k] === x ? ' selected' : ''}>= ${esc(x)}</option>`).join('')}</select>${autoOut(k) ? '<small>khud bahar</small>' : `<button type="button" class="rc" data-lk-out="${esc(k)}">${rk.out[k] ? '↩ Shamil karo' : '🚫 Bahar'}</button>`}</div>`).join('')}</div>`;
+}
+// ---- v2.406.0: 📲 LARKON KE NUMBER (malik: 'larkon ka number lagayein to har bill jo un ke naam ka bane — total raqam + bill number chala jaye · naam PC se · total saath saath') ----
+//   blueAccess/larkaWa {on, m:{<POS SupplyManID>: '03…' (2 tak, comma)}} — sirf malik. PC sm-wa.js: bill POST hote hi larke ko "Bill no · Rs" + aaj ka chalta total. Naam = POS ki list (blueAccess/supplyMen).
+let wa = { on: true, m: {} }, waOpen = false, waDirty = false, waSt = '', waT = 0, waStop = null, waMenStop = null, waPcStop = null, waMen = [], waPc = {};
+const waNorm = p => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('0092')) d = d.slice(4); else if (d.startsWith('92') && d.length === 12) d = d.slice(2); if (d.length === 10 && d[0] === '3') d = '0' + d; return d; };
+const waNums = v => String(v || '').split(/[,;\/\n]+/).map(x => x.trim()).filter(Boolean).map(waNorm);
+const waOk = v => { const a = waNums(v); return a.length > 0 && a.length <= 2 && a.every(p => /^03\d{9}$/.test(p)); };
+const waMark = v => !String(v || '').trim() ? '' : waOk(v) ? '✅' : '✕ number ghalat';
+function waStopAll() { for (const f of [waStop, waMenStop, waPcStop]) { try { f && f(); } catch {} } waStop = waMenStop = waPcStop = null; }
+function waWatch() {
+  const typing = () => !!document.activeElement?.matches?.('[data-lk-wan]');
+  if (!waStop && cloud?.listenLarkaWa) waStop = cloud.listenLarkaWa(x => { if (x && !waDirty && !typing()) { wa = { on: x.on !== false, m: { ...(x.m || {}) } }; if (waOpen) paint(); } });
+  if (!waMenStop && cloud?.listenSupplyMen) waMenStop = cloud.listenSupplyMen(x => { waMen = (Array.isArray(x?.men) ? x.men : []).filter(m => m && m.id != null && String(m.n || '').trim()).map(m => ({ id: String(m.id), n: String(m.n).trim() })); if (waOpen && !typing()) paint(); });
+  if (!waPcStop && cloud?.listenSmWa) waPcStop = cloud.listenSmWa(x => { waPc = x || {}; const el = $('lkWaPc'); if (el) el.textContent = waPcTxt(); });
+}
+function waPcTxt() {
+  if (waPc.err && Number(waPc.errAt) > Number(waPc.at || 0)) return '⚠️ PC: ' + waPc.err;
+  if (waPc.at) return `🖥 PC: aakhri paigham ${new Date(Number(waPc.at)).toLocaleTimeString('en-PK', { hour: 'numeric', minute: '2-digit' })}${waPc.no ? ' · bill ' + waPc.no : ''} · aaj ${num(waPc.n || 0)} paigham`;
+  return waPc.ver ? '🖥 PC tayyar — abhi koi paigham nahi gaya' : '⏳ PC ka jawab abhi nahi aaya (naya version 3-5 min mein lagta hai)';
+}
+function waHTML(r) {
+  const men = waMen.length ? waMen : (r?.s?.men || []).filter(m => m && m.id).map(m => ({ id: String(m.id), n: String(m.name || '').trim() })).filter(m => m.n);
+  const n = men.filter(m => waOk(wa.m[m.id])).length;
+  return `<div class="lk-rkset lk-wa"><div class="mchips"><button type="button" class="rc${wa.on ? ' on' : ''}" data-lk-waon="1">${wa.on ? '🟢 Paigham ON' : '⚪ Paigham BAND'}</button><span class="lk-wast" id="lkWaSt">${waSt || n + ' number lage'}</span></div>
+    ${men.map(m => `<div class="lk-rkset-r lk-wa-r"><b>${esc(m.n)}</b><input type="tel" inputmode="tel" autocomplete="off" maxlength="40" placeholder="03xx-xxxxxxx" data-lk-wan="${esc(m.id)}" value="${esc(wa.m[m.id] || '')}"><small data-lk-wam="${esc(m.id)}">${waMark(wa.m[m.id])}</small></div>`).join('') || '<p class="lk-idle">⏳ Larkon ke naam PC se abhi nahi aaye (POS ki SP Man list).</p>'}
+    <p class="lk-note">Bill POST hote hi us larke ke WhatsApp par: bill number + raqam + aaj ka total (items / rate nahi). Jori = 2 number, beech mein comma. Larka pehle ek dafa dukan ke Business number ko "Hi" bhej de.</p>
+    <p class="lk-note" id="lkWaPc">${esc(waPcTxt())}</p></div>`;
+}
+function waSave() {
+  waDirty = true; waSt = '⏳'; const el = $('lkWaSt'); if (el) el.textContent = waSt; clearTimeout(waT);
+  waT = setTimeout(async () => {
+    const m = {}; for (const [k, v] of Object.entries(wa.m)) if (waOk(v)) m[k] = waNums(v).join(',');
+    try { await cloud.saveLarkaWa({ on: wa.on, m }); waSt = '✅ Save'; } catch (e) { waSt = '✕'; notice('Number save nahi hue: ' + (e?.message || e)); }
+    waDirty = false; const x = $('lkWaSt'); if (x) x.textContent = waSt; setTimeout(() => { if (waSt === '✅ Save') { waSt = ''; const y = $('lkWaSt'); if (y) y.textContent = Object.values(wa.m).filter(waOk).length + ' number lage'; } }, 2500);
+  }, 500);
 }
 let rkT = 0;
 function rkSave() {
@@ -269,12 +305,14 @@ export function renderLarka() {
 document.addEventListener('click', e => {
   if (e.target.closest?.('[data-lk-pdf]')) { if (!data.sum) { notice('Report abhi nahi aayi'); return; } const r = build(); if (!r.all.n) { notice('In tareekhon mein koi bill nahi'); return; } if (pdfOf) pdfOf(pdfHTML(), `Larka sale ${st.from} se ${st.to}`); return; }
   if (!$('lkRoot')) return;
-  const t = e.target.closest?.('[data-lk-by],[data-lk-q],[data-lk-v],[data-lk-bills],[data-lk-ws],[data-lk-rank],[data-lk-rkby],[data-lk-team],[data-lk-rkset],[data-lk-out],[data-lk-join]'); if (!t) return;
+  const t = e.target.closest?.('[data-lk-by],[data-lk-q],[data-lk-v],[data-lk-bills],[data-lk-ws],[data-lk-rank],[data-lk-rkby],[data-lk-team],[data-lk-rkset],[data-lk-out],[data-lk-join],[data-lk-waset],[data-lk-waon]'); if (!t) return;
   const d = t.dataset;
   if (d.lkRank) { st.rank = !st.rank; try { localStorage.setItem('lk-rank', st.rank ? '1' : '0'); } catch {} if (st.rank && st.by !== 'larka') { st.by = 'larka'; st.man = 'all'; } paint(); return; }
   if (d.lkRkby) { st.rkBy = d.lkRkby; paint(); return; }
   if (d.lkTeam != null) { st.rkTeam = d.lkTeam === '1'; try { localStorage.setItem('lk-rkteam', st.rkTeam ? '1' : '0'); } catch {} paint(); return; }
   if (d.lkRkset) { rkOpen = !rkOpen; paint(); return; }
+  if (d.lkWaset) { waOpen = !waOpen; if (waOpen) waWatch(); paint(); return; }
+  if (d.lkWaon) { wa.on = !wa.on; waSave(); paint(); return; }
   if (d.lkOut) { const k = d.lkOut; if (rk.out[k]) delete rk.out[k]; else rk.out[k] = 1; rkSave(); return; }
   if (d.lkJoin) { const [a, b] = d.lkJoin.split('|'); if (a && b) { rk.al[a] = b; rkSave(); } return; }
   if (d.lkWs != null) { st.ws = d.lkWs === '1'; try { localStorage.setItem('lk-ws', st.ws ? '1' : '0'); } catch {} paint(); return; }
@@ -286,6 +324,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target; if (!t?.matches || !$('lkRoot')) return;
+  if (t.matches('[data-lk-wan]')) { const k = t.dataset.lkWan, v = String(t.value || '').trim(); if (v) wa.m[k] = v; else delete wa.m[k]; const mk = document.querySelector(`[data-lk-wam="${k}"]`); if (mk) mk.textContent = waMark(v); if (!v || waOk(v)) waSave(); return; }   // v2.406.0: likhte waqt screen dobara nahi banti
   if (t.matches('[data-lk-al]')) { const k = t.dataset.lkAl; if (t.value) rk.al[k] = t.value; else delete rk.al[k]; rkSave(); return; }
   if (t.matches('[data-lk-man]')) st.man = t.value || 'all';
   else if (t.matches('[data-lk-from]')) { if (isDay(t.value)) st.from = t.value; }
