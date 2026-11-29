@@ -461,7 +461,7 @@ async function onClick(e) {
   if (t.closest('[data-bt-live]')) { window.ntNazarLive?.(); return; }
 }
 
-function openCam() { const td = dayKey(0), L = [...new Set([...[...bills.values()].filter(b => b._d === td && b.pc).sort((a, b) => (Number(b.ct || b.pt) || 0) - (Number(a.ct || a.pt) || 0)).map(b => String(b.pc)), ...(Array.isArray(pcSt?.pcs) ? pcSt.pcs.map(String) : []), ...xcN()])];   /* v2.222.0: camera setting ke counter bhi (bina bill ke live) · v2.329.0: 📹 mazeed cameras bhi */ import('./live.js?v=2.402.0').then(m => m.openLive({ cloud, notice, list: L, cur: fPc, xc: xcN(), sab: canK('nz.sab') /* v2.360.0: 🎛 sab cameras ek screen */ })).catch(e => notice('Live nahi khula: ' + (e?.message || e))); }   // v2.373.0: menu card + ⋮ dono se
+function openCam() { const td = dayKey(0), L = [...new Set([...[...bills.values()].filter(b => b._d === td && b.pc).sort((a, b) => (Number(b.ct || b.pt) || 0) - (Number(a.ct || a.pt) || 0)).map(b => String(b.pc)), ...(Array.isArray(pcSt?.pcs) ? pcSt.pcs.map(String) : []), ...xcN()])];   /* v2.222.0: camera setting ke counter bhi (bina bill ke live) · v2.329.0: 📹 mazeed cameras bhi */ import('./live.js?v=2.403.0').then(m => m.openLive({ cloud, notice, list: L, cur: fPc, xc: xcN(), sab: canK('nz.sab') /* v2.360.0: 🎛 sab cameras ek screen */ })).catch(e => notice('Live nahi khula: ' + (e?.message || e))); }   // v2.373.0: menu card + ⋮ dono se
 // ---------- apni khirki (dialog) — phone back = band ----------
 const xcN = () => (Array.isArray(pcSt?.cams) ? pcSt.cams : []).filter(c => c && c.n && !c.c).map(c => String(c.n));   // v2.329.0: 📹 mazeed cameras (PC bill-clip v2.10)
 function dlg() {
@@ -854,6 +854,7 @@ async function openSetup() {
   d.querySelector('[data-save]').onclick = async ev => {
     const g = k => d.querySelector(`[data-cf="${k}"]`)?.value ?? '';
     const ch = {}; d.querySelectorAll('[data-ch]').forEach(i => { const v = Number(i.value); if (v > 0) ch[i.dataset.ch] = v; });
+    for (const k of Object.keys((cf.ch && typeof cf.ch === 'object') ? cf.ch : {})) if (!(k in ch)) ch[k] = 0;   // v2.403.0: hataya / khali counter — merge mein purana number reh jata tha (Live mein wapas aata)
     const xc = [], hdc = [], seenX = new Set(); let xBad = '';
     const used = new Set(), dcCh = new Set(); d.querySelectorAll('[data-xc]').forEach(r => { const c = Math.floor(Number(r.dataset.xdc ? r.dataset.xchv : r.querySelector('[data-xch]')?.value) || 0); if (c) used.add(c); });   // v2.398.0: 🌐 seedha camera ka pakka number 901–916
     d.querySelectorAll('[data-xc]').forEach(r => { const n = String(r.querySelector('[data-xn]').value || '').replace(/\s+/g, ' ').trim().slice(0, 30);
@@ -874,7 +875,9 @@ async function openSetup() {
     const gc = []; d.querySelectorAll('select[data-gc]').forEach(sl => { const v = String(sl.value || ''); if (v) gc.push({ g: Number(sl.dataset.gc), c: v.slice(0, 30), i: Number(sl.dataset.gi) === 2 ? 2 : 1 }); });   // v2.337.0: 🚪 list (merge mein poori badalti) · v2.338.0: i = 1 / 2 camera
     const out = { xc, hdc, gc, gpv, wa: waA, on, onAt: on ? ((cf.on !== false && cf.ip && cf.onAt) ? cf.onAt : Date.now()) : 0, kind, sub, ip: String(g('ip')).trim(), port: Number(g('port')) || 554, user: String(g('user')).trim() || 'admin', pw: String(g('pw')), pre, post: Number(g('post')) || 20, keep: Number(g('keep')) || 2, rkd: (Number(cf.rkd) > 0 && Number(cf.rkd) < 1 && Number(g('rkd')) === Number(cf.rkd)) ? Number(cf.rkd) : Math.max(1, Math.min(90, Math.round(Number(g('rkd')) || 10))), rep: String(g('rep')).trim() || '20:30', ch };
     ev.currentTarget.disabled = true;
-    try { await cloud.setBillClipCfg(out); notice('💾 Camera setup save — PC 30 s mein uthata hai'); d.close(); }
-    catch (e) { notice('Save nahi hua: ' + (e?.message || e)); ev.currentTarget.disabled = false; }
+    const sb = ev.currentTarget, gone = (Array.isArray(cf.xc) ? cf.xc : []).filter(z => z && z.n && !xc.some(y => y.ch === Number(z.ch)));   // v2.403.0: jo camera is Save mein hate
+    try { await cloud.setBillClipCfg(out); notice(`💾 Save — ${xc.length} camera${gone.length ? ' · hataye: ' + gone.map(z => z.n).join(', ') : ''} · PC 30 s mein uthata hai`); d.close();
+      if (gone.length) setTimeout(async () => { try { const c2 = await cloud.getBillClipCfg(), back = gone.filter(z => (Array.isArray(c2.xc) ? c2.xc : []).some(y => y && Number(y.ch) === Number(z.ch))); if (back.length) notice('⚠️ Hataya camera setting mein WAPAS aa gaya: ' + back.map(z => z.n).join(', ') + ' — is paigham ki photo bhej dein'); } catch {} }, 8000); }
+    catch (e) { notice('Save nahi hua: ' + (e?.message || e)); sb.disabled = false; }
   };
 }

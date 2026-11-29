@@ -67,7 +67,7 @@ const ZINDA = (() => { try { return require('./zinda.js')(__filename, {}); } cat
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const RD = require('./rec-dir.js');   // v2.16: 💽 recording kahan
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47843, VER = '2.29';   // v2.29 (29 Nov, malik: 'sn wala tareeqa hata do · PC khud camera ko apne andar le aaye, hum sirf password lagayein'): 🛰 serial (dh-p2p) HATA · 🔎 camScan — apne network par camera (port 554) khud dhoondo → billClipPc.fnd · MAC se IP ka peecha (macFollow)
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47843, VER = '2.30';   // v2.29 (29 Nov, malik: 'sn wala tareeqa hata do · PC khud camera ko apne andar le aaye, hum sirf password lagayein'): 🛰 serial (dh-p2p) HATA · 🔎 camScan — apne network par camera (port 554) khud dhoondo → billClipPc.fnd · MAC se IP ka peecha (macFollow)
 //     // v2.27 (28 Nov raat): dh-p2p v1.1 (namak 3 dafa + login ka haal) · v2.26 (28 Nov raat, malik: 'doosri factory ka camera — IP ke baghair, serial number se, DMSS jaisa'): 🛰 AZMAISH — billClip.xc[].sn (serial) = dh-p2p.js surang (Dahua P2P) 127.0.0.1:15000+ch par, phir wohi 🌐 seedha camera wala raasta (recording / live copy / WhatsApp); surang na bane = wajah billClipPc.dct mein, recording us camera ki nahi (baqi wahi). · v2.25 (28 Nov raat, malik: 'jab bhi camera ka setup na chale to WhatsApp par SMS aa jaye, har ghante baad'): 📲 camAlarm — recording 10 min ruki = malik ko waOut rp-cam-* (kaun sa camera · kab se · wajah), har 1 ghante dobara, theek = '✅ chal pare'; billClip.wa false = band; haal cam-alarm.json (restart par dohra nahi). · v2.24 (28 Nov, malik: 'galla camera direct system mein · recording bhi'): 🌐 SEEDHA camera — 📹 mazeed camera par IP + password (billClip.xc[].ip / pw, malik-only doc) = PC camera se seedha RTSP (NVR ke baghair): recording (wahi clip-rec\ch<901+>), live ki copy, 📸 tasveer, WhatsApp live / waqt ki video sab wahi; NVR ka 401 / rasta is par asar nahi, is ka 401 = sirf yeh camera ruka (DCBAD); Save par ek dafa 🔎 rabta test (billClipPc.dct). · v2.23 (24 Nov): sirf pc-names v1.2 ke liye dobara shuru (KEIME1D ka camera ab RN6QU6D ka) · v2.22 (23 Nov raat, malik: 'recording ko PC mein save karne ki zaroorat nahi — sab cameras ki screen record ho'): billClip.rkd 1 se kam = GHANTE (0.125 = 3 ghante, kam az kam 3) — har camera ki alag recording sirf bill / gate pass video ke liye; lambi recording = live-cam v2.3 ki 🎛 Sab cameras wali ek video (sab-rec).
 // v2.20 (22 Nov, malik: 'sab model lagao godam wale cameras mein · HD kar do'): 🎞 HD recording — godam ke camera (📦 ginti / 🚪 gate pass / naam se) khud MAIN stream (HD) par record (isHd), malik ⚙️ se har camera HD on/off (billClip.hdc [{ch, hd 0|1}] — list, merge mein poori badalti); counter camera pehle jaisa chhota · HD badla = us channel ki recording naye stream se dobara · 🏬 godam ka HAR WAQIA = video: gintiEv (ginti-cam v2.0: ⬆ / ⬇ maal, 🧍 uthaya) → us godam ke 1-2 camera (gpCam) t0 − 20 s → t1 + 20 s (6 min tak) → billClip/gv~<evId> (+ gv~<evId>b) · 📹 0 (transfer note bana magar camera ne kuch nahi gina) = note ke waqt − 30 s → + 5 min billClip/gv~d-<key> (ms 1) · apni line (gvRun), SIRF apni recording · haal billClipPc.gv.
 // v2.21 (22 Nov, malik: 'AI ko filhal band kar do'): gintiCam.ai (1 = chalu) na ho = godam camera ka AUTO HD band (halki recording) + 🏬 waqie ki nayi video nahi. Malik ka 🎞 HD chip (hdc) phir bhi chalta hai. Recording / bill / gate pass video wahi.
@@ -116,14 +116,17 @@ function cfApply(d) {
     gpv: d.gpv !== false, gc: (Array.isArray(d.gc) ? d.gc : []).reduce((o, x) => { const g = Math.floor(Number(x && x.g) || 0), c = String((x && x.c) || '').trim().slice(0, 30), i = Number(x && x.i) === 2 ? 1 : 0; if (g > 0 && g < 10000 && c) { const k = String(g); o[k] = o[k] || ['', '']; o[k][i] = c; } return o; }, {}) };   // v2.18: 🚪 godam ka camera [{g, c ('-' = koi nahi), i (v2.19: 1 | 2 — doosra camera)}] — list (merge mein poori badalti) → {g: [slot1, slot2]} ('' = auto)
   cfReady = true;
 }
+const dcKey = x => [x.ip, x.port, x.u, x.pw].join('|');   // v2.30: ghalat password wala camera sirf IP / password badalne par dobara azmaya jaye (har Save par nahi — camera lock na ho)
+let cfAt = 0;
 let ON0 = 0;   // v1.2: camera kab ON hua (app `onAt`, purani setting = aakhri save `at`) — us se pehle ke bill nahi; PC restart par bhi wahi
 let AUTHBAD = 0, cfSig = '', TEST = null;   // v1.3: 401 aaya = ruko jab tak user / password / IP / port na badle
 biz.collection('blueAccess').doc('billClip').onSnapshot(s => { const d0 = s.exists ? s.data() : null; cfApply(d0); try { recRoot(); } catch (e) { log('⚠️ jagah: ' + e.message); }
   // v1.5: sig mein cfg.at = har Save naya Rabta test
   const sig = [CF.on, CF.kind, CF.ip, CF.port, CF.user, CF.pw, CF.sub, Number(d0 && d0.at) || 0].join('|'); if (sig !== cfSig) { const first = !cfSig; cfSig = sig; AUTHBAD = 0; NETBAD = 0; netScanAt = 0; for (const [k, v] of known) if (v.st === 'err') known.set(k, { st: 'err', tries: 0, at: 0 }); if (CF.on && CF.ip) setTimeout(() => rabta().catch(e => log('⚠️ rabta: ' + e.message)), first ? 20000 : 1500); recStopAll('setting badli'); }
   if (P2P) P2P.sync(CF.onSw ? (CF.xc || []).filter(x => x.sn) : [], log);   // v2.26: 🛰 serial wale camera ki surang (badla ho to hi dobara)
-  { const ds = (CF.xc || []).filter(x => x.ip).map(x => [x.ch, x.sn || x.ip, x.port, x.u, x.pw, CF.onSw ? 1 : 0].join('|')).join(';') + '#' + (Number(d0 && d0.at) || 0); if (ds !== dcSig) { const first = !dcSig; dcSig = ds; DCBAD.clear(); DCT.clear(); for (const [ch, st] of recs) if (st.p && (ch >= 900 || dcOf(ch))) { try { st.p.kill(); } catch {} } if (CF.onSw && (CF.xc || []).some(x => x.ip)) setTimeout(() => dcTestAll().catch(e => log('⚠️ 🌐 test: ' + e.message)), first ? 25000 : 2500); } }   // v2.24: 🌐 seedha camera badla = dobara test + recording naye URL se
+  { const ds = (CF.xc || []).filter(x => x.ip).map(x => [x.ch, x.sn || x.ip, x.port, x.u, x.pw, CF.onSw ? 1 : 0].join('|')).join(';') + '#' + (Number(d0 && d0.at) || 0); if (ds !== dcSig) { const first = !dcSig; dcSig = ds; { const kp = new Map((CF.xc || []).filter(x => x.ip).map(x => [x.ch, dcKey(x)])); for (const [c0, b0] of DCBAD) if (!b0.k || kp.get(c0) !== b0.k) DCBAD.delete(c0); } DCT.clear(); for (const [ch, st] of recs) if (st.p && (ch >= 900 || dcOf(ch))) { try { st.p.kill(); } catch {} } if (CF.onSw && (CF.xc || []).some(x => x.ip)) setTimeout(() => dcTestAll().catch(e => log('⚠️ 🌐 test: ' + e.message)), first ? 25000 : 2500); } }   // v2.24: 🌐 seedha camera badla = dobara test + recording naye URL se
   { const rq = Number(d0 && d0.scan) || 0; if (rq !== camReq) { const first = camReq < 0; camReq = rq; if (rq && (!first || Date.now() - rq < 120000)) setTimeout(() => camScan('app').catch(() => {}), 500); } }   // v2.29: app ka 🔄 Dobara dhoondo
+  cfAt = Number(d0 && d0.at) || 0;
   recSync(); ON0 = CF.on ? (Number(d0 && (d0.onAt || d0.at)) || Date.now()) : 0; log(`⚙️ setting: ${CF.on ? 'ON' : 'band'} · ${CF.kind} ${CF.ip || '(NVR ka IP nahi)'} · counters ${Object.keys(CF.ch).length} · ${CF.pre === 0 ? 'pehli item' : CF.pre + ' s'}+${CF.post} s`); kick(); }, e => log('⚠️ setting: ' + e.message));
 
 // ---------- haal (app ke liye) ----------
@@ -258,7 +261,7 @@ async function macFollow() {
   }
   if (!ch.length) return;
   const ref = biz.collection('blueAccess').doc('billClip');
-  await db.runTransaction(async t => { const s = await t.get(ref); const a = s.exists && Array.isArray(s.data().xc) ? s.data().xc.map(v => ({ ...v })) : null; if (!a) return; let n = 0;
+  await db.runTransaction(async t => { const s = await t.get(ref); const a = s.exists && Array.isArray(s.data().xc) ? s.data().xc.map(v => ({ ...v })) : null; if (!a) return; if ((Number(s.data().at) || 0) !== cfAt) return; let n = 0;
     for (const c of ch) { const r = a.find(v => Number(v && v.ch) === c.ch && v.ip); if (!r) continue; if (c.mac && !r.mac) { r.mac = c.mac; n++; } if (c.ip && r.ip === c.old) { r.ip = c.ip; n++; } }
     if (n) t.update(ref, { xc: a }); });
   for (const c of ch) if (c.ip) log(`🔎 🌐 ${c.n}: camera ka IP badla ${c.old} → ${c.ip} (MAC wahi) — setting khud theek`);
@@ -318,11 +321,12 @@ async function dcTestAll() {
   if (!CF.onSw) return; if (!ffPath()) { ffInstall(); return; }
   fs.mkdirSync(TMP, { recursive: true });
   for (const x of (CF.xc || []).filter(v => v.ip)) {
+    if (DCBAD.has(x.ch)) { const b0 = DCBAD.get(x.ch); DCT.set(x.ch, { at: b0.at, ok: 0, err: b0.err }); continue; }
     let ok = 0, err = '';
     if (/[\s/?#%]/.test(x.pw) || /[:@\s/?#%]/.test(x.u)) err = 'password mein / ? # % ya space hai — RTSP par nahi chalta; camera par sirf harf + number wala password';
     else if (p2pWait(x.ch)) err = '🛰 ' + (p2pSt(x.ch).st === 'err' ? '' : '⏳ ') + p2pSt(x.ch).why;   // v2.26: surang abhi nahi bani — wajah
     else if (!(await tcp(x.ip, x.port, 3000))) err = `PC camera (${x.ip}:${x.port}) tak nahi pohanch raha — IP ghalat / camera band / alag network (server PC ${myIps().join(', ') || '?'})`;
-    else { const out = path.join(TMP, 'dc-' + x.ch + '.mp4'); const r = await ffCut(liveUrl(x.ch), 2, out); try { fs.unlinkSync(out); } catch {} if (r.ok) ok = 1; else { const e = String(r.err || '').replace(/rtsp:\/\/[^@\s]*@/g, 'rtsp://****@'); err = dcHint(e); if (/401/.test(err)) DCBAD.set(x.ch, { at: Date.now(), err: '🌐 ' + x.n + ': ' + err }); } }
+    else { const out = path.join(TMP, 'dc-' + x.ch + '.mp4'); const r = await ffCut(liveUrl(x.ch), 2, out); try { fs.unlinkSync(out); } catch {} if (r.ok) ok = 1; else { const e = String(r.err || '').replace(/rtsp:\/\/[^@\s]*@/g, 'rtsp://****@'); err = dcHint(e); if (/401/.test(err)) DCBAD.set(x.ch, { at: Date.now(), k: dcKey(x), err: '🌐 ' + x.n + ': ' + err }); } }
     DCT.set(x.ch, { at: Date.now(), ok, err });
     log(`🔎 ${x.sn ? '🛰' : '🌐'} ${x.n} (${x.sn ? 'serial' : x.ip}): ${ok ? '✓ camera se seedhi video mili' : '✕ ' + err}`);
   }
@@ -369,7 +373,7 @@ function recStart(ch) {
     st.p = null; st.dead = Date.now(); st.restarts++; st.lastErr = (err.trim().split(/\r?\n/).filter(Boolean).pop() || `code ${code}`).replace(/rtsp:\/\/[^@\s]*@/g, 'rtsp://****@').slice(0, 200);
     if (Date.now() - st.at < 20000) st.errs++; else st.errs = 0;   // 20 s se pehle gira = ghalti
     if (share) { if (Date.now() - st.at < 20000) { st.shErr = (st.shErr || 0) + 1; if (st.shErr >= 2) { st.noShare = Date.now(); st.shOff = (st.shOff || 0) + 1; st.shErr = 0; log(`🔗 rec ch ${ch}: live ki copy ke saath 2 dafa giri — copy band (recording purane tareeqe se)`); } } else st.shErr = 0; }
-    if (dc && /\b401\b|unauthori[sz]ed/i.test(err)) { DCBAD.set(ch, { at: Date.now(), err: '🌐 ' + dc.n + ': camera ka password ghalat (401) — ruka; ⚙️ mein theek kar ke Save' }); log(`⛔ rec ch ${ch} (🌐 ${dc.n}): 401 — sirf yeh camera ruka`); pushSt(true); return; }   // v2.24
+    if (dc && /\b401\b|unauthori[sz]ed/i.test(err)) { DCBAD.set(ch, { at: Date.now(), k: dcKey(dc), err: '🌐 ' + dc.n + ': camera ka password ghalat (401) — ruka; ⚙️ mein theek kar ke Save' }); log(`⛔ rec ch ${ch} (🌐 ${dc.n}): 401 — sirf yeh camera ruka`); pushSt(true); return; }   // v2.24
     if (/\b401\b|unauthori[sz]ed/i.test(err)) { AUTHBAD = Date.now(); log(`⛔ rec ch ${ch}: 401 — sab recording band (password / lock)`); recStopAll('401'); ST.err = hint(err); pushSt(true); return; }
     log(`🎞 rec ch ${ch} ruk gayi (${st.lastErr}) — ${Math.min(60, 5 * Math.max(1, st.errs))} s baad dobara`);
     setTimeout(() => recSync(), Math.min(60, 5 * Math.max(1, st.errs)) * 1000);
