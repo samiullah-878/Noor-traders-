@@ -1,4 +1,6 @@
 // =========================================================
+//  v2.21 (2026-11-29, malik: 'Auto sale 2878971 ani chahie' — POS report ka POORA): 29 Nov se auto sale = sum.g (cash + udhaar bill poore, Sale Return minus NAHI);
+//    purane din pehle jaise (FULL_FROM). sum.fl 1 + sum.ca (purana cash wala hisaab, paisa). Malik ko bataya: udhaar ka baqi + wapsi galle mein nahi hote.
 //  v2.20.1 (2026-11-27 1:10 pm): sirf chhua — post-pc.js v1.1 (POS posting = 'Cash Received By:' line) naya chale (doctor main file par hi dobara shuru karta hai).
 //  v2.20 (2026-11-27, malik: 'es system ka ilawa koi aur system voucher posting mein involved ho to mujhe WhatsApp par text — time, naam' · 'chip PC script mein'):
 //    🧾 post-pc.js (apni line, har 1 s) — yahan sirf feed(day, cache ki qataren) + pcName / onTime. Doosre PC se posted bill = malik ko WhatsApp. POS mein kuch nahi likhta. AI nahi.
@@ -258,6 +260,8 @@ const isFarqName = n => /stock\s*['"]?\s*f[ae]?r?a?q/i.test(String(n || ''));
 // (bill se zyada nahi) — galla jaisa: sirf MILA HUA cash (malik ne A chuna), udhaar 'whole sale' khate mein hi. Khata-sync DocumentNo 0
 // wale voucher hi laata hai — yeh CRV app mein wasooli nahi bante, do dafa nahi gine jate.
 const isWsName = n => /whole\s*sale/i.test(String(n || ''));
+const FULL_FROM = '2026-11-29';   // v2.21
+function fullOf(day, s) { return s && String(day) >= FULL_FROM ? { ...s, ca: s.amt, amt: Math.round(Number(s.g) || 0) * 100, fl: 1 } : s; }
 function saleSum(rows, crv = new Map(), rets = null) {
   let cash = 0, n = 0, fq = 0, fqRs = 0, cx = 0, cxRs = 0, ws = 0, wsRs = 0, wsCash = 0, rt = 0, rtRs = 0, rtU = 0, gc = 0, gu = 0, un = 0;
   for (const r of rows) {
@@ -405,7 +409,7 @@ async function writeSale(day, s, force = false) {
   const ref = KHATA.doc('possale-' + day), ex = await ref.get(), old = ex.exists ? ex.data() : null, t = Date.now();
   saleSeen.set(day, { key, at: t }); if (saleSeen.size > 10) saleSeen.delete(saleSeen.keys().next().value);
   if (s.amt <= 0) { if (old && !old.deleted) { await ref.set({ deleted: true, updatedAt: t, updatedBy: 'pc-sale' }, { merge: true }); log(`🖥 ${day}: POS sale 0 — auto entry hatayi`); } return; }
-  const note = `🖥 POS ki sale (auto) · ${s.n} bill${s.cx ? ' · ' + s.cx + ' cancel' : ''}${s.ws ? ` · 📦 Wholesale ${s.ws} bill Rs ${s.wsRs.toLocaleString('en-US')} POORA shamil (cash mila ${s.wsCash.toLocaleString('en-US')}${s.wsRs - s.wsCash > 0 ? ' · udhaar ' + (s.wsRs - s.wsCash).toLocaleString('en-US') : ''})` : ''}${s.fq ? ` · stock fraq ke ${s.fq} bill (Rs ${s.fqRs.toLocaleString('en-US')}) nahi gine` : ''}${s.rt ? ` · ↩ wapsi ${s.rt} bill Rs ${s.rtRs.toLocaleString('en-US')} minus` : ''}${s.rtU ? ` · udhaar wapsi ${s.rtU} (cash nahi — minus nahi)` : ''}${(s.rtL || s.rtA) ? ` · 🔎 wapsi: bill se juri ${s.rtL || 0} · alag ${s.rtA || 0}` : ''}`;   // v2.3: 🔎 jaanch · v2.2: ↩
+  const note = `🖥 POS ki sale (auto)${s.fl ? ' · POS report ka POORA (udhaar + wapsi shamil)' : ''} · ${s.n} bill${s.cx ? ' · ' + s.cx + ' cancel' : ''}${s.ws ? ` · 📦 Wholesale ${s.ws} bill Rs ${s.wsRs.toLocaleString('en-US')} POORA shamil (cash mila ${s.wsCash.toLocaleString('en-US')}${s.wsRs - s.wsCash > 0 ? ' · udhaar ' + (s.wsRs - s.wsCash).toLocaleString('en-US') : ''})` : ''}${s.fq ? ` · stock fraq ke ${s.fq} bill (Rs ${s.fqRs.toLocaleString('en-US')}) nahi gine` : ''}${s.rt ? ` · ↩ wapsi ${s.rt} bill Rs ${s.rtRs.toLocaleString('en-US')} minus` : ''}${s.rtU ? ` · udhaar wapsi ${s.rtU} (cash nahi — minus nahi)` : ''}${(s.rtL || s.rtA) ? ` · 🔎 wapsi: bill se juri ${s.rtL || 0} · alag ${s.rtA || 0}` : ''}`;   // v2.3: 🔎 jaanch · v2.2: ↩
   if (old && !old.deleted && old.amount === s.amt && old.note === note) return;
   await ref.set({ id: 'possale-' + day, type: 'entry', kind: 'sale', amount: s.amt, date: day, note, partyId: '', account: '', posAuto: true, posNo: true, deleted: false,
     by: 'pc-sale', updatedBy: 'pc-sale', createdAt: Number(old && old.createdAt) || t, updatedAt: t, rev: (Number(old && old.rev) || 0) + 1 }, { merge: true });
@@ -564,8 +568,8 @@ async function slow() {
   if (!slowDirty && !fullLines) return;
   slowRun = true; slowDirty = false;
   try {
-    const p = await getPool(), rows = [...cache.values()], rets = await retFor(p, d0, d1), sm = saleSum(rows, await crvFor(p, d0, d1), rets);
-    const sum = { amt: sm.amt, n: sm.n, cx: sm.cx, cxRs: sm.cxRs || 0, fq: sm.fq, fqRs: sm.fqRs, ws: sm.ws, wsRs: sm.wsRs, wsCash: sm.wsCash, rt: sm.rt, rtRs: sm.rtRs, rtU: sm.rtU, rtL: sm.rtL, rtA: sm.rtA, rtd: JSON.stringify(sm.rtd || []), auto: AUTO, g: sm.g, gc: sm.gc, gu: sm.gu, un: sm.un };
+    const p = await getPool(), rows = [...cache.values()], rets = await retFor(p, d0, d1), sm = fullOf(day, saleSum(rows, await crvFor(p, d0, d1), rets));
+    const sum = { amt: sm.amt, n: sm.n, cx: sm.cx, cxRs: sm.cxRs || 0, fq: sm.fq, fqRs: sm.fqRs, ws: sm.ws, wsRs: sm.wsRs, wsCash: sm.wsCash, rt: sm.rt, rtRs: sm.rtRs, rtU: sm.rtU, rtL: sm.rtL, rtA: sm.rtA, rtd: JSON.stringify(sm.rtd || []), auto: AUTO, g: sm.g, gc: sm.gc, gu: sm.gu, un: sm.un, fl: sm.fl || 0, ca: sm.ca || 0 };
     const mn = await minusFor(p, d0, d1); if (mn) sum.mn = JSON.stringify(mn);   // v2.11: bill ke andar minus lines (JSON text)   // v2.3: rtd JSON text (list ke andar list nahi)   // v2.2: ↩ wapsi   // v1.8: app milane ke liye (ginti nahi)
     const sh = day + JSON.stringify(sum);
     if (sh !== lastSumHash) { await col.doc(day).set({ sum }, { merge: true }); lastSumHash = sh; }
@@ -584,7 +588,7 @@ lock.on('listening', async () => {
   try { await getPool(); log('SQL se jur gaya'); } catch (e) { log('SQL masla: ' + e.message); process.exit(1); }
   for (let i = 0; i < 50 && !cfgReady; i++) await new Promise(r => setTimeout(r, 200));   // v1.8: setting (10 sec tak)
   try { const p = await getPool(), y1 = new Date(); y1.setHours(0, 0, 0, 0); const y0 = new Date(y1); y0.setDate(y0.getDate() - 1);   // v1.5: kal ki aakhri sale bhi (PC raat ko band ho gaya ho)
-    await writeSale(dayOf(y0), await saleFor(p, y0, y1), true); } catch (e) { log('Kal ki POS sale: ' + e.message); }
+    await writeSale(dayOf(y0), fullOf(dayOf(y0), await saleFor(p, y0, y1)), true); } catch (e) { log('Kal ki POS sale: ' + e.message); }
   log('pos-sales-dekho v2.20 chal raha hai — har 0.15 second (sirf naye / badle bill parhta hai, bill pehle — Daily Sale / items peeche)…');
   if (WSWA) { try { WSWA.start({ db, BUSINESS_ID, getPool, sql, log, DIR, billOf: r => billOf(r, pcNames()), guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('ws-wa start: ' + e.message); } }   // v2.18
   if (POSTPC) { try { POSTPC.start({ db, BUSINESS_ID, getPool, sql, log, DIR, onTime, pcName: h => { const n = pcNames(); return n[h] || n[String(h).toUpperCase()] || String(h).replace(/^DESKTOP-/i, ''); }, guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('post-pc start: ' + e.message); } }   // v2.20
