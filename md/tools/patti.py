@@ -14,8 +14,9 @@ T1 = 112233445570001
 TSW, TMAIN, TEN, TBOOT = T1, T1 + 1, T1 + 2, T1 + 3
 MNAME = "👆 Kinare ki patti"
 # (key, list ki line, macro ka naam, button ka nishan, x %, y %)
-NAMES = [("a0", "📞 Call (list + number likh kar)", "📞 Call", "📞", 78, 48), ("a1", "📋 Clipboard", "📋 Clipboard", "📋", 64, 53),
-         ("a2", "📝 Reminder", "📝 Reminder", "📝", 64, 63), ("a3", "💬 WhatsApp bina save", "💬 WhatsApp bina save", "💬", 78, 68)]
+#   v104 (malik 29 Nov: 'screen ke beech hai, ek side par laga do'): gol daira nahi — daayein kinare par seedhi qatar (◉ ke upar 2, neeche 2), x = MX.
+NAMES = [("a0", "📞 Call (list + number likh kar)", "📞 Call", "📞", 86, 42), ("a1", "📋 Clipboard", "📋 Clipboard", "📋", 86, 50),
+         ("a2", "📝 Reminder", "📝 Reminder", "📝", 86, 66), ("a3", "💬 WhatsApp bina save", "💬 WhatsApp bina save", "💬", 86, 74)]
 MX, MY = 86, 58
 DARK = -13882322
 def tk(i): return T1 + 10 + i
