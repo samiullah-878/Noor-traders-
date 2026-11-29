@@ -18,6 +18,8 @@ MNAME = "👆 Kinare ki patti"
 NAMES = [("a0", "📞 Call (list + number likh kar)", "📞 Call", "📞", 86, 42), ("a1", "📋 Clipboard", "📋 Clipboard", "📋", 86, 50),
          ("a2", "📝 Reminder", "📝 Reminder", "📝", 86, 66), ("a3", "💬 WhatsApp bina save", "💬 WhatsApp bina save", "💬", 86, 74)]
 MX, MY = 86, 58
+#   v105 (malik 29 Nov: 'is ko khatam kar do'): tairta button (◉ + 4 chhote) BAND — sirf swipe wali list. Wapas = FLOAT_ON True.
+FLOAT_ON = False
 DARK = -13882322
 def tk(i): return T1 + 10 + i
 def ident(i): return "ntP%d" % i
@@ -40,12 +42,12 @@ N = range(len(NAMES))
 def hide(): return [cfg(i, 2) for i in N] + [sint("ptOpen", 0)]
 def show(): return [cfg(i, 1) for i in N] + [sint("ptOpen", 1)]
 acts = []
-for t, nm in ((TEN, "Macro Enabled"), (TBOOT, "Device Boot")):
+for t, nm in () if not FLOAT_ON else ((TEN, "Macro Enabled"), (TBOOT, "Device Boot")):
     acts += [iff([trig(t, nm)])] + hide() + [END]
-acts += [iff([trig(TMAIN, "Floating Button")]),
+if FLOAT_ON: acts += [iff([trig(TMAIN, "Floating Button")]),
            iff([gt("ptOpen", 0)])] + hide() + [ELSE] + show() + [END,
          END]
-for i in N:
+for i in (N if FLOAT_ON else ()):
     acts += [iff([trig(tk(i), "Floating Button")])] + hide() + [run(NAMES[i][2]), END]
 acts += [iff([trig(TSW, "Swipe Screen")]),
     expr("oA", "{v=sbAsk}", True), expr("oS", "{v=shAsk}", True),
@@ -62,16 +64,16 @@ for n in NAMES:
 acts += [END]
 PT = {"macroExportVersion": 1, "macro": {
     "m_name": MNAME,
-    "m_description": "Tairta gol button ◉ (jagah pakki): dabao = us ke gird 4 chhote button Call · Clipboard · Reminder · WhatsApp; dobara dabao = band. Upar baayein kinare se swipe = wohi list. AI nahi.",
+    "m_description": "Upar baayein kinare se swipe = chhoti list Call · Clipboard · Reminder · WhatsApp. Tairta button band (malik). AI nahi.",
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
     "localVariables": [lvar("oA"), lvar("oS"), lvar("rk", 2), lvar("rj", 2), DIC],
-    "m_triggerList": [{"m_classType": "SwipeTrigger", "m_SIGUID": TSW, "m_swipeStartArea": 0, "m_swipeMotion": 0},
+    "m_triggerList": [{"m_classType": "SwipeTrigger", "m_SIGUID": TSW, "m_swipeStartArea": 0, "m_swipeMotion": 0}] + ([] if not FLOAT_ON else [
                       {"m_classType": "FloatingButtonTrigger", "m_SIGUID": TMAIN, "identifier": "ntPatti", "m_size": 1, "m_alpha": 45, "m_padding": 8,
                        "m_iconBgColor": DARK, "m_transparentBackground": True, "iconType": 1, "iconText": "◉", "iconTextColor": -7829368,
                        "fixedLocation": True, "forceLocation": True, "usePercentForLocation": True, "useScreenCoordinates": True,
                        "xLocation": MX, "yLocation": MY, "vibrateOnClick": False, "longPressEnabled": False, "m_showOnLockScreen": False},
                       {"m_classType": "MacroEnabledTrigger", "m_SIGUID": TEN},
-                      {"m_classType": "BootTrigger", "m_SIGUID": TBOOT}] + [child_trig(i) for i in N],
+                      {"m_classType": "BootTrigger", "m_SIGUID": TBOOT}] + [child_trig(i) for i in N]),
     "m_actionList": acts, "m_constraintList": []},
     "globalVariables": [var("sbAsk"), var("shAsk"), var("ptOpen")], "userIcons": None}
 if __name__ == '__main__':
