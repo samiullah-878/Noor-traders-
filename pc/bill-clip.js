@@ -67,7 +67,7 @@ const ZINDA = (() => { try { return require('./zinda.js')(__filename, {}); } cat
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const RD = require('./rec-dir.js');   // v2.16: 💽 recording kahan
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47843, VER = '2.33';   // v2.31 (30 Nov): 🔤 OCR (posAdds.o) — video pehli item se, safha item dekh kar (ocChain / ocStart / pageAt) ·   // v2.29 (29 Nov, malik: 'sn wala tareeqa hata do · PC khud camera ko apne andar le aaye, hum sirf password lagayein'): 🛰 serial (dh-p2p) HATA · 🔎 camScan — apne network par camera (port 554) khud dhoondo → billClipPc.fnd · MAC se IP ka peecha (macFollow)
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47843, VER = '2.34';   // v2.34 (30 Nov, malik: 'main problem bill ki length ka hai'): video = pehli item se 4 s pehle -> aakhri item / print ke 4 s baad (post default 20 -> 4, 0 bhi chale) · pehli item OCR na pakre = 20 s ka andaza NAHI, doosri item se pehle wala ADD (na ho = items ka darmiyani faasla) · clip meta ocn / ocm / oh ·     // v2.31 (30 Nov): 🔤 OCR (posAdds.o) — video pehli item se, safha item dekh kar (ocChain / ocStart / pageAt) ·   // v2.29 (29 Nov, malik: 'sn wala tareeqa hata do · PC khud camera ko apne andar le aaye, hum sirf password lagayein'): 🛰 serial (dh-p2p) HATA · 🔎 camScan — apne network par camera (port 554) khud dhoondo → billClipPc.fnd · MAC se IP ka peecha (macFollow)
 //     // v2.27 (28 Nov raat): dh-p2p v1.1 (namak 3 dafa + login ka haal) · v2.26 (28 Nov raat, malik: 'doosri factory ka camera — IP ke baghair, serial number se, DMSS jaisa'): 🛰 AZMAISH — billClip.xc[].sn (serial) = dh-p2p.js surang (Dahua P2P) 127.0.0.1:15000+ch par, phir wohi 🌐 seedha camera wala raasta (recording / live copy / WhatsApp); surang na bane = wajah billClipPc.dct mein, recording us camera ki nahi (baqi wahi). · v2.25 (28 Nov raat, malik: 'jab bhi camera ka setup na chale to WhatsApp par SMS aa jaye, har ghante baad'): 📲 camAlarm — recording 10 min ruki = malik ko waOut rp-cam-* (kaun sa camera · kab se · wajah), har 1 ghante dobara, theek = '✅ chal pare'; billClip.wa false = band; haal cam-alarm.json (restart par dohra nahi). · v2.24 (28 Nov, malik: 'galla camera direct system mein · recording bhi'): 🌐 SEEDHA camera — 📹 mazeed camera par IP + password (billClip.xc[].ip / pw, malik-only doc) = PC camera se seedha RTSP (NVR ke baghair): recording (wahi clip-rec\ch<901+>), live ki copy, 📸 tasveer, WhatsApp live / waqt ki video sab wahi; NVR ka 401 / rasta is par asar nahi, is ka 401 = sirf yeh camera ruka (DCBAD); Save par ek dafa 🔎 rabta test (billClipPc.dct). · v2.23 (24 Nov): sirf pc-names v1.2 ke liye dobara shuru (KEIME1D ka camera ab RN6QU6D ka) · v2.22 (23 Nov raat, malik: 'recording ko PC mein save karne ki zaroorat nahi — sab cameras ki screen record ho'): billClip.rkd 1 se kam = GHANTE (0.125 = 3 ghante, kam az kam 3) — har camera ki alag recording sirf bill / gate pass video ke liye; lambi recording = live-cam v2.3 ki 🎛 Sab cameras wali ek video (sab-rec).
 // v2.20 (22 Nov, malik: 'sab model lagao godam wale cameras mein · HD kar do'): 🎞 HD recording — godam ke camera (📦 ginti / 🚪 gate pass / naam se) khud MAIN stream (HD) par record (isHd), malik ⚙️ se har camera HD on/off (billClip.hdc [{ch, hd 0|1}] — list, merge mein poori badalti); counter camera pehle jaisa chhota · HD badla = us channel ki recording naye stream se dobara · 🏬 godam ka HAR WAQIA = video: gintiEv (ginti-cam v2.0: ⬆ / ⬇ maal, 🧍 uthaya) → us godam ke 1-2 camera (gpCam) t0 − 20 s → t1 + 20 s (6 min tak) → billClip/gv~<evId> (+ gv~<evId>b) · 📹 0 (transfer note bana magar camera ne kuch nahi gina) = note ke waqt − 30 s → + 5 min billClip/gv~d-<key> (ms 1) · apni line (gvRun), SIRF apni recording · haal billClipPc.gv.
 // v2.21 (22 Nov, malik: 'AI ko filhal band kar do'): gintiCam.ai (1 = chalu) na ho = godam camera ka AUTO HD band (halki recording) + 🏬 waqie ki nayi video nahi. Malik ka 🎞 HD chip (hdc) phir bhi chalta hai. Recording / bill / gate pass video wahi.
@@ -87,7 +87,7 @@ const within = (p, ms, what) => { let t; return Promise.race([p, new Promise((_,
 const CHUNK = 900 * 1024;
 
 // ---------- setting (malik, app ⚙️) ----------
-let CF = { on: false, onSw: false, kind: 'dahua', ip: '', port: 554, user: 'admin', pw: '', sub: 1, pre: 45, post: 20, keep: 2, ch: {}, xc: [], rep: '20:30', maxs: 630, rk: 14400, rdrv: '' };
+let CF = { on: false, onSw: false, kind: 'dahua', ip: '', port: 554, user: 'admin', pw: '', sub: 1, pre: 45, post: 4, keep: 2, ch: {}, xc: [], rep: '20:30', maxs: 630, rk: 14400, rdrv: '' };
 let cfReady = false;
 // v2.24 (28 Nov, malik: 'galla camera direct system mein · recording bhi'): 📹 mazeed camera par `ip` ho = 🌐 SEEDHA camera (NVR mein nahi, apne Wi-Fi par) —
 //   PC us ke apne IP se RTSP leta hai (Dahua: /cam/realmonitor?channel=1). ch = app ka diya pakka number 901–916 (recording folder ch<N> + live copy 48500+ch).
@@ -109,7 +109,7 @@ function cfApply(d) {
   d = d || {};
   CF = { on: d.on !== false && !!d.ip, kind: /hik/i.test(d.kind || '') ? 'hik' : 'dahua', ip: String(d.ip || '').trim(), port: Math.max(1, Math.min(65535, Number(d.port) || 554)),
     user: String(d.user || 'admin').trim(), pw: String(d.pw || ''), sub: d.sub === 0 || d.sub === '0' ? 0 : 1,
-    pre: d.pre === 0 || d.pre === '0' ? 0 : Math.max(10, Math.min(600, Number(d.pre) || 300)), post: Math.max(0, Math.min(90, Number(d.post) || 20)), rk: Number(d.rkd) > 0 && Number(d.rkd) < 1 ? Math.max(180, Math.round(Number(d.rkd) * 1440)) : (Number(d.rkd) > 0 ? Math.max(1, Math.min(90, Math.round(Number(d.rkd)))) : 10) * 1440, rdrv: RD.letter(d.rdrv), keep: Math.max(1, Math.min(7, Number(d.keep) || 2)),
+    pre: d.pre === 0 || d.pre === '0' ? 0 : Math.max(10, Math.min(600, Number(d.pre) || 300)), post: d.pst != null && d.pst !== '' && !isNaN(Number(d.pst)) ? Math.max(0, Math.min(90, Math.round(Number(d.pst)))) : 4,   // v2.34: naya khana pst (purana 'post' 20 = purana default, nahi parhte) rk: Number(d.rkd) > 0 && Number(d.rkd) < 1 ? Math.max(180, Math.round(Number(d.rkd) * 1440)) : (Number(d.rkd) > 0 ? Math.max(1, Math.min(90, Math.round(Number(d.rkd)))) : 10) * 1440, rdrv: RD.letter(d.rdrv), keep: Math.max(1, Math.min(7, Number(d.keep) || 2)),
     onSw: d.on !== false, wa: d.wa !== false, xc: xcParse(d.xc),   // v2.10: 📹 mazeed cameras · v2.24: 🌐 seedha camera (ip) — NVR ke baghair
     ch: (d.ch && typeof d.ch === 'object') ? d.ch : {}, rep: /^\d{1,2}:\d{2}$/.test(String(d.rep || '')) ? String(d.rep) : '20:30', maxs: Math.max(30, Math.min(700, Number(d.maxs) || 630)),
     hdc: (Array.isArray(d.hdc) ? d.hdc : []).reduce((o, x) => { const ch = Math.floor(Number(x && x.ch) || 0); if (ch > 0 && ch < 1000 && x && (x.hd === 0 || x.hd === 1 || x.hd === '0' || x.hd === '1')) o[ch] = Number(x.hd) ? 1 : 0; return o; }, {}),   // v2.20: 🎞 HD on/off (malik) — na ho = auto (godam camera HD)
@@ -544,11 +544,18 @@ function ocTimes(b, names) {
   const w = ocWin(b), off = e.off || 0, r = ocChain(names, e.o.map(x => [x[0] + off, x[1]]), w.lo, w.hi);
   return r.k >= Math.max(1, Math.ceil(names.length * 0.5)) ? r : null;
 }
-function ocStart(b) {   // pehli item screen par kab aayi (0 = OCR se nahi mila)
-  const r = ocTimes(b, LN.get(String(b.id))); if (!r) return 0;
-  if (r.T[0]) return r.T[0];
-  const m = r.T.filter(Boolean).sort((p, q) => p - q)[0]; return m ? m - 20000 : 0;   // pehli item nahi mili = jo sab se pehle mili us se 20 s pehle (video ka shuru kabhi na kate)
+function ocFirst(b) {   // v2.34: pehli item kab screen par aayi -> {t, T, k, n, how: 'oc' | 'add' | 'gap'} | null
+  const names = LN.get(String(b.id)), r = ocTimes(b, names); if (!r) return null;
+  const T = r.T, n = T.length; let j = T.findIndex(Boolean); if (j < 0) return null;
+  const out = { T, k: r.k, n, how: 'oc', t: T[0] || 0 };
+  if (T[0]) return out;
+  const tj = T[j], ad = addTimes(b).filter(x => x < tj - 300);   // ADD screen par OCR se pehle hota hai — item j ka apna ADD aakhri, us se j peeche = pehli item
+  if (ad.length >= j + 1) { const t = ad[ad.length - 1 - j]; if (tj - t <= j * 60000) { out.t = t; out.how = 'add'; return out; } }
+  const idx = []; T.forEach((t, i) => { if (t) idx.push(i); });
+  let gap = 8000; if (idx.length >= 2) { const a = idx[0], z = idx[idx.length - 1]; if (z > a) gap = (T[z] - T[a]) / (z - a); }
+  gap = Math.max(3000, Math.min(20000, gap)); out.t = tj - j * gap; out.how = 'gap'; return out;   // items ka darmiyani faasla — 20 s ka andaza nahi
 }
+function ocStart(b) { const f = ocFirst(b); return f ? f.t : 0; }   // purane bulane wale
 const ocHas = b => { const e = ADDS.get(String(b.pc || '')); return !!(e && e.o && e.o.length && e.o[e.o.length - 1][0] + (e.off || 0) > anchorOf(b) - 30 * 60000); };
 async function lnWarm(b) {   // winOf se pehle items ke naam (posSaleLines print ke thori der baad aata hai) — sirf jab is counter ka OCR ho; zyada se zyada ~6 s
   const id = String(b.id); if (CF.pre !== 0 || LN.has(id) || !ocHas(b)) return;
@@ -685,14 +692,20 @@ async function camRun([id, r]) {
 // v2.8: clip ka waqt [t0, t1] — one() aur 🎥 WhatsApp video EK hisaab
 function winOf(b) {
   const an = anchorOf(b), ft = Number(b.ft) || 0, lt = Number(b.lt) || 0;
-  const t1 = (lt > an && lt - an < 20 * 60000 ? lt : an) + CF.post * 1000;   // v2.3: AAKHRI item tak (POS ka 'print' waqt bill khatam hone se pehle ka hota hai — malik: "6 items ke baad video phir se shuru")
+  const of = CF.pre === 0 ? ocFirst(b) : null, oS = of ? of.t : 0;
+  const ocL = of ? Math.max(0, ...of.T.filter(Boolean)) : 0;
+  // v2.34: aakhir = print / aakhri item. lt 10 s upar gol hota hai — saari lines ek saath aayin (lt − ft <= 10 s) to ft (pehli nazar, ~1 s sahi), warna lt (v2.3: print ke baad aur items)
+  let te = an; const lineEnd = lt > 0 && ft > 0 && lt - ft <= 10000 ? ft : lt;
+  if (lineEnd > te && lineEnd - an < 20 * 60000) te = lineEnd;
+  if (ocL > te && ocL - an < 20 * 60000) te = ocL;
+  const t1 = te + CF.post * 1000;
   const as = CF.pre === 0 ? addStart(b) : 0;
   let t0 = CF.pre === 0 ? (as > 0 ? as - 12000 : ft > 0 && ft < an - 20000 && an - ft < 20 * 60000 ? ft - 15000 : an - 120000) : an - CF.pre * 1000;
-  const oS = CF.pre === 0 ? ocStart(b) : 0;   // v2.31: 🔤 OCR — pehli item screen par aane se 5 s pehle (ADD us se pehle ka ho to wohi)
-  if (oS > 0 && oS < an && an - oS < 20 * 60000) t0 = Math.min(oS, as > 0 && as < oS ? as : oS) - 5000;
-  if (t1 - t0 > CF.maxs * 1000) t0 = t1 - CF.maxs * 1000;   // v2.2: pehli item se (ft) — na ho / ajeeb ho to 2 min
-  const dur = Math.min(CF.maxs, Math.max(20, Math.round((t1 - t0) / 1000)));
-  return { an, ft, lt, t1, as, t0, dur, oS };
+  if (oS > 0 && oS < an + 8000 && an - oS < 20 * 60000) t0 = Math.min(oS, as > 0 && as < oS && oS - as <= 8000 ? as : oS) - 4000;   // v2.34: pehli item se 4 s pehle (ADD sirf 8 s ke andar pehle ho to)
+  if (t1 - t0 > CF.maxs * 1000) t0 = t1 - CF.maxs * 1000;
+  const dur = Math.min(CF.maxs, Math.max(10, Math.round((t1 - t0) / 1000)));
+  let ocm = []; if (of) { const nm = LN.get(String(b.id)) || []; ocm = of.T.map((t, i) => t ? '' : String(nm[i] || '').slice(0, 24)).filter(Boolean).slice(0, 6); }
+  return { an, ft, lt, t1, as, t0, dur, oS, ocn: of ? of.k + '/' + of.n : '', ocm, oh: of ? of.how : '' };
 }
 async function one(b, lane) {   // v2.12: lane 'a' = sirf apni recording (NVR ka intezar kabhi nahi)
   const id = String(b.id), ch = PN.chFind(CF.ch, b.pc);
@@ -705,7 +718,7 @@ async function one(b, lane) {   // v2.12: lane 'a' = sirf apni recording (NVR ka
     T.n++; T.err++; ST.last = `#${b.no} skip (counter ${b.pc || '?'} ka channel nahi)`; return;
   }
   await lnWarm(b);   // v2.31
-  const { an, ft, lt, t1, as, t0, dur, oS } = winOf(b), rq = reqs.has(id) ? 1 : 0;   // v2.8: hisaab winOf mein (WhatsApp video bhi wahi)
+  const { an, ft, lt, t1, as, t0, dur, oS, ocn, ocm, oh } = winOf(b), rq = reqs.has(id) ? 1 : 0;   // v2.8: hisaab winOf mein (WhatsApp video bhi wahi)
   fs.mkdirSync(TMP, { recursive: true }); const outDir = path.join(TMP, 'b' + id); rmDir(outDir);
   const tA = Date.now(); let r, src = 'rec', url = '';
   const cov = recCover(ch, t0, t1);
@@ -744,14 +757,14 @@ async function one(b, lane) {   // v2.12: lane 'a' = sirf apni recording (NVR ka
     for (let j = 0; j < n; j++) { const did = `${id}_s${i}_${j}`; await within(CLIP.doc(did).set({ b: buf.subarray(j * CHUNK, (j + 1) * CHUNK), i, j, id }), 60000, 'clip hissa'); pk.push(did); }
     segs.push({ n, sz: buf.length, d: Math.min(60, dur - i * 60) }); sz += buf.length;
   } } finally { rmDir(outDir); }
-  await within(CLIP.doc(id).set({ ...base, st: 'ok', v: 2, segs, pk, n: 0, sz, dur, ch, sub: CF.sub, src, rq, ft, as, oc: oS > 0 ? 1 : 0, lt: Number(b.lt) || 0, t0, ln: lane || '', rd: Date.now(), mk: Date.now() - base.at, err: FieldValue.delete(), raw: FieldValue.delete() }, { merge: true }), 30000, 'clip');
+  await within(CLIP.doc(id).set({ ...base, st: 'ok', v: 2, segs, pk, n: 0, sz, dur, ch, sub: CF.sub, src, rq, ft, as, oc: oS > 0 ? 1 : 0, ocn: ocn || FieldValue.delete(), ocm: ocm.length ? ocm : FieldValue.delete(), oh: oh || FieldValue.delete(), lt: Number(b.lt) || 0, t0, ln: lane || '', rd: Date.now(), mk: Date.now() - base.at, err: FieldValue.delete(), raw: FieldValue.delete() }, { merge: true }), 30000, 'clip');
   if (src === 'nvr') T.nvr = (T.nvr || 0) + 1;
   known.set(id, { st: 'ok', tries, at: Date.now() });
   if (rq) reqDone(id, 'ok');
   gwAdd(b);   // v2.9: 👥 group video
   ST.err = '';   // v2.1: kamyab clip = purana ⚠ (ek bill ki wajah) app mein foran saaf
   if (TEST && !TEST.ok) { TEST = { ...TEST, ok: 1, err: '', raw: 'clip ban gayi — rabta theek' }; }   // v1.5: asal clip ban gayi = purana ✕ test bekar
-  T.n++; T.ok++; ST.last = `#${b.no} ✓ ${Math.round(sz / 1024)} KB · ${dur} s · ${segs.length} hisse (${src}${oS > 0 ? ' · 🔤 OCR se' : ''})`; log(`🎥 bill #${b.no} (${b.pc} ch ${ch}) ${dur} s → ${Math.round(sz / 1024)} KB, ${segs.length} hisse · ${src}${oS > 0 ? ' · 🔤 pehli item OCR se' : ' · OCR nahi'} · ${Math.round((Date.now() - tA) / 1000)} s`);
+  T.n++; T.ok++; ST.last = `#${b.no} ✓ ${Math.round(sz / 1024)} KB · ${dur} s · ${segs.length} hisse (${src}${oS > 0 ? ' · 🔤 OCR se' : ''})`; log(`🎥 bill #${b.no} (${b.pc} ch ${ch}) ${dur} s → ${Math.round(sz / 1024)} KB, ${segs.length} hisse · ${src}${oS > 0 ? ` · 🔤 ${ocn} (${oh})` : ' · OCR nahi'} · ${Math.round((Date.now() - tA) / 1000)} s`);
 }
 
 // ---------- 🚪 v2.18: GATE PASS → GODAM KA CAMERA (malik 21 Nov: 'jis item ka gate pass banta hai us item ka godam ka camera screen ke upar bhi + WhatsApp wali recording mein bhi') ----------

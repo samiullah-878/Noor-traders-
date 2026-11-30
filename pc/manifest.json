@@ -1,6 +1,6 @@
 {
- "version": "2026-11-30.4",
- "note": "bill-clip v2.31 / nt-print v1.40 / nt-posui v1.17: bill video OCR ke waqt se (pehli item se shuru, safha item dekh kar)",
+ "version": "2026-11-30.5",
+ "note": "bill-clip v2.34: video = pehli item se 4 s pehle -> aakhri item ke 4 s baad (bill ki lambai)",
  "files": {
   "thermal-name.js": "862cee96f915cdfa15fb9ee357e0a282f083c9d3463cd7a71f35e6e58371d0d4",
   "KHATA-DOCTOR.bat": "e4f8b3041770b35b19b6a140a00c2b36bfa4b3c175f4d9eb20f7cd30ddc49f2c",
@@ -103,7 +103,7 @@
   "rate-change-auto.bat": "d7200a332dba717aaceb9126e0d03b70efddc262832bd4e6f1ae57070c0b40f9",
   "wa-out.js": "74b36d568ff81a960bf9366467d6d4e0ccc46caa8c393c038d10f21aef0c0019",
   "wa-out-auto.bat": "0e360898f98b844136dbe917ab27295ac020c0e79d59a2ec40e39c5e5aefde66",
-  "bill-clip.js": "0056c4352ad091aa94ca12bc22b0207050573f6bbe746df7c3dbdafbb29de6af",
+  "bill-clip.js": "7274deada7c82003ee88bb15a83077986a0b4d55daae9c8efd6f7c1ea1220c0f",
   "bill-clip-auto.bat": "c6fa1db0ce55a1617105ee4fb3bc63978dd6741cbbf79694b720d8bf6265e8ce",
   "live-cam.js": "d73800b5872bd27fa79c3b4c97e3a780f0985c44a2a69a2abc157dfae9e749b9",
   "live-cam-auto.bat": "3a2ca07837301b56b6a6982297e75aa615895f1f66a92475d2f3d4b5b19f1620",
