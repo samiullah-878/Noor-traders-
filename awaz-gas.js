@@ -1,19 +1,21 @@
-// awaz-gas.js — v2.183.0: 🎙 MERI BAATEIN ka Google Apps Script (malik ke apne Google account / Drive mein chalta hai — PC nahi).
+// awaz-gas.js — v2.409.0 (v1.1: andar ke jagah-folder + 🎧 doGet) · v2.183.0: 🎙 MERI BAATEIN ka Google Apps Script (malik ke apne Google account / Drive mein chalta hai — PC nahi).
 // App (awaz.js ⚙️ Setup) isay chaabi + Firestore URL (+ Gemini key, agar app mein save ho) bhar kar copy karti hai.
 // Is file mein backtick / dollar-brace KABHI mat likho (String.raw) — Apps Script ka code seedha string hai.
-const GAS = String.raw`// NT AWAZ — Meri baatein v1.0 (Blue Khata v2.408.0) · Google Apps Script — aap ke apne Google account mein, Google ke server par.
+const GAS = String.raw`// NT AWAZ — Meri baatein v1.1 (Blue Khata v2.409.0) · Google Apps Script — aap ke apne Google account mein, Google ke server par.
 // Kaam: Drive ke folder "NT Awaz" (MacroDroid ki recording) + "NT Calls" (OnePlus ki call recording) mein NAYI awaz →
 //   📍 jagah ka naam (Sheet ka "Jagahein" tab → warna Google Maps) → file ka naya naam "Jagah - 5 Nov 10-20" →
 //   🤖 Gemini sun kar Roman Urdu notes → Sheet "Meri Baatein" (🎧 recording + 📍 map link) + Blue Khata app (🎙 Meri baatein).
 // Recording kabhi NAHI mitti — phone aur Drive dono par rehti hai. AI sirf Gemini (notes).
 // Chalana: function list mein "setup" chunein → ▶ Run → Allow. Bas. (dobara chalana bhi theek — kuch dohra nahi hota)
+// v1.1: 📍 jagah wale andar ke folder (NT Awaz/<jagah>/) bhi · 🎧 app mein sunna: Deploy → New deployment → ⚙ Web app →
+//   Execute as: Me · Who has access: Anyone → Deploy → link copy → Blue Khata 🎙 ⚙️ Setup ⑥ mein paste. (sirf sahi chaabi par awaz deta hai)
 var BK_KEY = '__BK_KEY__';
 var BK_URL = '__BK_URL__';
 var GEMINI_KEY = '__GEMINI_KEY__';          // khali ho to: Project Settings → Script properties → GEMINI_KEY
 var FOLDERS = [['NT Awaz', 'mic'], ['NT Calls', 'call']];
 var SHEET_NAME = 'Meri Baatein';
 var TZ = 'Asia/Karachi';
-var VER = '1.0';
+var VER = '1.1';
 var P = PropertiesService.getScriptProperties();
 var HEAD = ['Din', 'Waqt', 'Jagah', 'Kis se', 'Unwan', 'Khulasa', 'Wade · paise · maal', 'Kaam', 'Recording', 'Map', 'Qisam', 'id'];
 
@@ -63,20 +65,19 @@ function kaam() {
     if (last > 1) sh.getRange(2, 12, last - 1, 1).getValues().forEach(function (r) { if (r[0]) done[String(r[0])] = 1; });
     var list = [];
     FOLDERS.forEach(function (f) {
-      var it = folderOf(f[0]).getFiles();
-      while (it.hasNext()) {
-        var file = it.next(), id = file.getId();
-        if (done[id] || !isAudio(file.getName())) continue;
-        if (Date.now() - file.getLastUpdated().getTime() < 90000) continue;   // abhi aa rahi hai
-        if (Number(P.getProperty('f_' + id) || 0) >= 3) continue;             // 3 dafa nahi chali — chhor do (log mein)
-        list.push({ file: file, kind: f[1], t: file.getDateCreated().getTime() });
-      }
+      walk(folderOf(f[0]), '', 0, function (file, jg) {
+        var id = file.getId();
+        if (done[id] || !isAudio(file.getName())) return;
+        if (Date.now() - file.getLastUpdated().getTime() < 90000) return;   // abhi aa rahi hai
+        if (Number(P.getProperty('f_' + id) || 0) >= 3) return;             // 3 dafa nahi chali — chhor do (log mein)
+        list.push({ file: file, kind: f[1], jg: jg, t: file.getDateCreated().getTime() });
+      });
     });
-    list.sort(function (a, b) { return a.t - b.t; });
+    list.sort(function (a, b) { return b.t - a.t; });   // v1.1: naya pehle (purani baqi baad mein)
     for (var i = 0; i < list.length; i++) {
       if (Date.now() - t0 > 270000) break;   // Google ki 6 min hadd — baqi agli dafa
       var x = list[i];
-      try { ek(ss, sh, x.file, x.kind); P.deleteProperty('f_' + x.file.getId()); }
+      try { ek(ss, sh, x.file, x.kind, x.jg); P.deleteProperty('f_' + x.file.getId()); }
       catch (e) {
         var n = Number(P.getProperty('f_' + x.file.getId()) || 0) + 1; P.setProperty('f_' + x.file.getId(), String(n));
         console.log('✕ ' + x.file.getName() + ': ' + (e && e.message || e));
@@ -85,11 +86,18 @@ function kaam() {
     }
   } finally { lock.releaseLock(); }
 }
+// v1.1: MacroDroid ab har jagah ka alag folder banata hai (NT Awaz/Ghar/…) — andar ke folder bhi (2 tah tak); Calls (csv) khud chhoot jati hai
+function walk(folder, jg, depth, cb) {
+  var it = folder.getFiles(); while (it.hasNext()) cb(it.next(), jg);
+  if (depth >= 2) return;
+  var sub = folder.getFolders();
+  while (sub.hasNext()) { var s = sub.next(), nm = s.getName(); if (/^calls$/i.test(nm)) continue; walk(s, depth === 0 ? nm : jg, depth + 1, cb); }
+}
 function isAudio(n) { return /\.(aac|m4a|mp3|wav|ogg|opus|flac|amr|3gp|3gpp|mp4)$/i.test(n); }
 
-function ek(ss, sh, file, kind) {
+function ek(ss, sh, file, kind, jg) {
   var name = file.getName(), m = meta(name, kind, file.getDateCreated());
-  var place = kind === 'mic' ? jagah(ss, m.lat, m.lng) : '';
+  var place = kind !== 'mic' ? '' : (jg && !/^doosri jagah$/i.test(jg)) ? jg : jagah(ss, m.lat, m.lng);
   var when = Utilities.formatDate(m.at, TZ, 'd MMM HH-mm'), ext = (name.match(/\.[a-z0-9]+$/i) || [''])[0];
   var nn = kind === 'call' ? ('Call - ' + (m.who || 'number') + ' - ' + when) : ((place || 'Bahar') + ' - ' + when);
   nn = nn.replace(/[\\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 110) + ext;
@@ -113,6 +121,12 @@ function meta(name, kind, created) {
   if (a) {
     var d = new Date(Date.UTC(+a[1], +a[2] - 1, +a[3], +a[4] - 5, +a[5]));   // Pakistan +5
     return { at: d, lat: a[6] ? Number(a[6]) : 0, lng: a[7] ? Number(a[7]) : 0, who: '' };
+  }
+  // v1.1: jagah wala naam — Ghar_30-11-2026_10-20 (+ _32.12345_73.12345 anjaan jagah par)
+  var j = name.match(/_(\d{1,2})-(\d{1,2})-(\d{4})_(\d{1,2})-(\d{1,2})(?:_(-?\d{1,3}\.\d+)_(-?\d{1,3}\.\d+))?/);
+  if (j) {
+    var dj = new Date(Date.UTC(+j[3], +j[2] - 1, +j[1], +j[4] - 5, +j[5]));
+    if (!isNaN(dj.getTime())) return { at: dj, lat: j[6] ? Number(j[6]) : 0, lng: j[7] ? Number(j[7]) : 0, who: '' };
   }
   var b = name.match(/(20\d{2})[-_]?(\d{2})[-_]?(\d{2})[-_ ]?(\d{2})[-_.:]?(\d{2})(?:[-_.:]?(\d{2}))?/);
   if (!b) { b = name.match(/(?:^|\D)(2\d)(0[1-9]|1[0-2])([0-3]\d)([0-2]\d)([0-5]\d)([0-5]\d)?(?=\D|$)/); if (b) b = [b[0], '20' + b[1], b[2], b[3], b[4], b[5], b[6]]; }   // 261105101530 (yyMMddHHmmss)
@@ -211,6 +225,32 @@ function upload(bytes, mime) {   // bari file (lambi call) — Gemini Files API
   return f.uri;
 }
 
+// ---------- 🎧 v1.1: app mein sunna — Blue Khata isi link se awaz mangwati hai (sirf sahi chaabi, sirf NT Awaz / NT Calls ki file) ----------
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  var out = function (o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); };
+  if (!BK_KEY || /^__/.test(BK_KEY) || String(p.k || '') !== BK_KEY) return out({ ok: 0, e: 'chaabi ghalat' });
+  if (p.ping) return out({ ok: 1, v: VER });
+  var id = String(p.id || '').replace(/[^A-Za-z0-9_-]/g, '');
+  if (!id) return out({ ok: 0, e: 'file ka id nahi' });
+  try {
+    var f = DriveApp.getFileById(id);
+    if (!ours(f)) return out({ ok: 0, e: 'yeh file NT Awaz / NT Calls ki nahi' });
+    var by = f.getBlob().getBytes();
+    if (by.length > 40 * 1024 * 1024) return out({ ok: 0, e: 'file bohat bari (' + Math.round(by.length / 1048576) + ' MB)' });
+    return out({ ok: 1, v: VER, n: f.getName(), m: mimeOf(f.getName()), s: by.length, b: Utilities.base64Encode(by) });
+  } catch (er) { return out({ ok: 0, e: String(er && er.message || er).slice(0, 200) }); }
+}
+function ours(f) {
+  var top = FOLDERS.map(function (x) { return x[0]; }), lvl = [f];
+  for (var d = 0; d < 4 && lvl.length; d++) {
+    var nx = [];
+    for (var i = 0; i < lvl.length; i++) { var it = lvl[i].getParents(); while (it.hasNext()) { var q = it.next(); if (top.indexOf(q.getName()) >= 0) return true; nx.push(q); } }
+    lvl = nx;
+  }
+  return false;
+}
+
 // ---------- 📲 Blue Khata app (🎙 Meri baatein) — khufia chaabi se sirf NAYA note ----------
 function bk(id, o) {
   if (!BK_KEY || /^__/.test(BK_KEY)) return;
@@ -242,4 +282,4 @@ function raat() {
 }
 `;
 export const gasCode = ({ key, url, gem }) => GAS.replace('__BK_KEY__', String(key || '')).replace('__BK_URL__', String(url || '')).replace('__GEMINI_KEY__', String(gem || '').replace(/[^A-Za-z0-9_-]/g, ''));
-export const GAS_VER = '1.0';
+export const GAS_VER = '1.1';

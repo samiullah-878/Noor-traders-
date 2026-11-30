@@ -3,12 +3,15 @@
 // Raasta: MacroDroid (bahar, charging / gaana / call / dukan Wi-Fi nahi) → phone folder "NT Awaz" → FolderSync → Drive → malik ka
 //   Google Apps Script (awaz-gas.js: jagah ka naam, file ka naya naam, Gemini notes, Sheet "Meri Baatein") → yahan awazNotes (khufia chaabi).
 // App mein AI NAHI — sirf dikhana, ☐ kaam tick, dhoondo, PDF. Apni <dialog> (web-dukan jaisi), chips ⋮ ke andar (keyboard qaida).
-import { smartFind } from './dukan/dhoond.js?v=2.408.0';
+// v2.409.0 🎧 (malik 30 Nov: 'jahan awaz na ho wo kaat di jaye · ek awaz ka cut piece aur neeche us ka khulasa'): card par ▶ = recording
+//   app ke andar, KHAMOSHI KATI (awaz-cut.js — Apps Script v1.1 doGet se file, phone mein naap kar nayi WAV). Is mein bhi AI nahi.
+import { smartFind } from './dukan/dhoond.js?v=2.409.0';
 
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} return null; };
 const VIEWS = { aaj: ['Aaj', 1], kal: ['Kal', 2], d7: ['7 din', 7], d30: ['30 din', 30] };
+let cfg = null, P = { id: '' }, au = null, wuMsg = '';   // v2.409.0 🎧 player
 let A = null, un = null, notes = null, err = '', view = LS('sam-aw-view') || 'aaj', q = '', onlyKaam = LS('sam-aw-kaam') === '1', showKh = false, mode = 'list', open = '', menu = false, key = null, busyKey = false;
 if (!VIEWS[view]) view = 'aaj';
 
@@ -29,12 +32,17 @@ export function awOpen(ctx) {
     d.addEventListener('click', onClick);
     d.addEventListener('input', e => { if (e.target.id === 'awQ') { q = e.target.value; listPaint(); } });
     d.addEventListener('cancel', e => { e.preventDefault(); back(); });
+    au = document.createElement('audio'); au.preload = 'auto'; au.hidden = true; d.appendChild(au);
+    au.addEventListener('timeupdate', () => plPaint(P.id));
+    au.addEventListener('play', () => { if (P.id) { P.st = 'play'; plPaint(P.id); } });
+    au.addEventListener('pause', () => { if (P.id && P.st === 'play') { P.st = 'pause'; plPaint(P.id); } });
+    au.addEventListener('ended', () => { if (P.id) { P.st = 'pause'; try { au.currentTime = 0; } catch {} plPaint(P.id); } });
   }
   try { d.showModal(); } catch { d.setAttribute('open', ''); }
   window.ntAwClose = () => { back(); return true; };
   watch(); paint(); ntkSend(false);
 }
-function close() { try { un?.(); } catch {} un = null; const d = $('awDlg'); try { d?.close(); } catch {} window.ntAwClose = null; }
+function close() { plStop(); try { un?.(); } catch {} un = null; const d = $('awDlg'); try { d?.close(); } catch {} window.ntAwClose = null; }
 function back() { if (menu) { menu = false; paint(); return; } if (mode !== 'list') { mode = 'list'; paint(); return; } close(); }
 function watch() {
   try { un?.(); } catch {} notes = null; err = '';
@@ -84,10 +92,10 @@ function kaamHTML(n) {
 function cardHTML(n) {
   const isOpen = open === n.id, call = n.src === 'call', nt = n.fn === 'likha';   // v2.280.0: 📝 phone ke popup par likha jawab
   const top = `${nt ? '📝' : call ? '📞' : '🎙'} ${esc(n.tm || '')}${nt ? ' · likha' : ''}${n.pl ? ' · 📍 ' + esc(n.pl) : ''}${n.who && !call ? '' : n.who ? ' · ' + esc(n.who) : ''}`;
-  const btns = `${n.au ? `<a class="aw-c" href="${esc(n.au)}" target="_blank" rel="noopener">▶ Suno</a>` : ''}${n.mp ? `<a class="aw-c" href="${esc(n.mp)}" target="_blank" rel="noopener">📍 Map</a>` : ''}<button type="button" class="aw-c" data-aw-hide="${esc(n.id)}">🙈 Chhupao</button>`;
-  if (n.kh) return `<div class="aw-card kh" data-aw-o="${esc(n.id)}"><div class="aw-l1">🔇 ${top} · khamosh</div>${isOpen ? `<div class="aw-bt">${btns}</div>` : ''}</div>`;
+  const btns = `${n.au ? `<a class="aw-c" href="${esc(n.au)}" target="_blank" rel="noopener">🔗 Drive</a>` : ''}${n.mp ? `<a class="aw-c" href="${esc(n.mp)}" target="_blank" rel="noopener">📍 Map</a>` : ''}<button type="button" class="aw-c" data-aw-hide="${esc(n.id)}">🙈 Chhupao</button>`;
+  if (n.kh) return `<div class="aw-card kh" data-aw-o="${esc(n.id)}"><div class="aw-l1">🔇 ${top} · khamosh</div>${isOpen ? plHTML(n) + `<div class="aw-bt">${btns}</div>` : ''}</div>`;
   return `<div class="aw-card${isOpen ? ' is-in' : ''}${nt ? ' nt' : ''}" data-aw-o="${esc(n.id)}"><div class="aw-l1">${top}</div><b class="aw-tt">${nt ? '❓ ' : ''}${esc(n.tt || '(bina unwan)')}</b>`
-    + `<p class="aw-s">${esc(n.sum || '').replace(/\n/g, '<br>')}</p>`
+    + plHTML(n) + `<p class="aw-s">${esc(n.sum || '').replace(/\n/g, '<br>')}</p>`
     + (isOpen && n.wd ? `<p class="aw-wd">${esc(n.wd).replace(/\n/g, '<br>')}</p>` : '')
     + (!call && n.who && isOpen ? `<p class="aw-wd">👥 ${esc(n.who)}</p>` : '')
     + kaamHTML(n) + (isOpen ? `<div class="aw-bt">${btns}</div>` : '') + '</div>';
@@ -100,7 +108,8 @@ function menuHTML() {
 }
 
 // ---------- ⚙️ setup (ek dafa) ----------
-async function loadKey() { if (!A.cloud.getAwazKey) { key = ''; return; } try { key = (await A.cloud.getAwazKey()) || ''; } catch { key = ''; } if (mode === 'setup') paint(); }
+async function loadKey() { await loadCfg(); key = cfg.k || ''; if (mode === 'setup') paint(); }
+async function loadCfg() { try { cfg = A.cloud.getAwazCfg ? await A.cloud.getAwazCfg() : { k: (await A.cloud.getAwazKey?.()) || '', wu: '' }; } catch { cfg = { k: '', wu: '' }; } return cfg; }
 const restUrl = () => `https://firestore.googleapis.com/v1/projects/${A.projectId}/databases/(default)/documents/businesses/noor-traders/awazNotes?key=${A.apiKey}`;
 function setupHTML() {
   if (key === null) return '<p class="aw-empty">⏳ …</p>';
@@ -122,13 +131,21 @@ function setupHTML() {
       <li>Sab mita kar <button type="button" class="aw-c" data-aw="gas"${key ? '' : ' disabled'}>📋 Script copy</button> paste → 💾 Save.</li>
       <li>Upar function <b>setup</b> → ▶ Run → Allow. Drive mein Sheet <b>"Meri Baatein"</b> ban jayegi.</li>
       ${A.aiKey?.() ? '' : '<li>Gemini key: Project Settings → Script properties → <b>GEMINI_KEY</b> (app Settings ki AI key wali).</li>'}</ol>
+    <h4>⑥ 🎧 App mein suno (khamoshi kati)</h4><ol>
+      <li>Upar ④ wala <b>📋 Script copy</b> dobara karein (naya v1.1) → script.google.com par purana sab mita kar paste → 💾 Save.</li>
+      <li>Upar <b>Deploy</b> → <b>New deployment</b> → ⚙️ <b>Web app</b> → Execute as: <b>Me</b> · Who has access: <b>Anyone</b> → Deploy → Allow.</li>
+      <li>Jo <b>Web app URL</b> mile (aakhir mein <b>/exec</b>) us ko yahan paste karein:</li></ol>
+    <input id="awWu" class="aw-in1" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(cfg?.wu || '')}">
+    <div class="aw-row"><button type="button" class="aw-c pri" data-aw="wusave">💾 Save</button><button type="button" class="aw-c" data-aw="wutest">🔎 Test</button></div>
+    ${wuMsg ? `<p class="aw-note">${esc(wuMsg)}</p>` : ''}
+    <p class="aw-note">Link sirf sahi chaabi par awaz deta hai, aur sirf NT Awaz / NT Calls ki file. Script dobara badlein to Deploy → Manage deployments → ✏️ → Version: <b>New version</b> → Deploy (link wahi rehta hai).</p>
     <h4>📝 Likhe hue notes</h4><p class="aw-note">Phone ke subah 10:15 / raat ke sawal wale popup par <b>✍️ Likho</b> = jawab yahan (upar sawal, neeche jawab). Na aaye to ⋮ → <b>📲 Phone ko chaabi bhejo</b>.</p>
     <h4>⑤ Jagahein (naam)</h4><p class="aw-note">Sheet ke tab <b>Jagahein</b> mein: naam (Ghar, Dukan, Bega home) + location (Google Maps par ungli rakhein → upar ke number copy). Baqi jagah ka naam Google Maps khud deta hai.</p>
     <button type="button" class="aw-c" data-aw="list">‹ Wapas baatein</button></div>`;
 }
 async function copyGas() {
   try {
-    const m = await import('./awaz-gas.js?v=2.408.0');
+    const m = await import('./awaz-gas.js?v=2.409.0');
     const t = m.gasCode({ key, url: restUrl(), gem: A.aiKey?.() || '' });
     try { await navigator.clipboard.writeText(t); A.notice?.('📋 Script copy ho gaya — script.google.com par paste karein'); } catch { prompt('Copy karein:', t); }
   } catch (e) { A.notice?.('✕ ' + (e?.message || e)); }
@@ -168,12 +185,14 @@ function pdf() {
 
 // ---------- 👆 clicks ----------
 function onClick(e) {
+  const sk = e.target.closest('[data-aw-seek]'); if (sk) { plSeek(e, sk); return; }
   const t = e.target.closest('button,[data-aw-o],a'); if (!t) { if (menu && !e.target.closest('#awMenu')) { menu = false; paint(); } return; }
   if (t.tagName === 'A') return;   // ▶ Suno / 📍 Map — seedha Drive / Maps
   const d = t.dataset;
   if (d.awK) { const [id, i] = d.awK.split('|'), n = (notes || []).find(x => x.id === id); if (!n) return;
     const dn = { ...(n.dn || {}) }; if (dn[i]) delete dn[i]; else dn[i] = true; n.dn = dn; listPaint();   // pehle UI
     A.cloud.awazPatch(id, { dn }).catch(er => A.notice?.('✕ Tick save nahi hua: ' + (er?.message || er))); return; }
+  if (d.awPlay) { plGo(d.awPlay); return; }
   if (d.awHide) { const id = d.awHide; notes = (notes || []).filter(x => x.id !== id); listPaint(); A.cloud.awazPatch(id, { hid: true }).catch(er => A.notice?.('✕ ' + (er?.message || er))); return; }
   if (d.awV) { view = d.awV; LS('sam-aw-view', view); menu = false; watch(); paint(); return; }
   if (d.awO !== undefined && !e.target.closest('button')) { open = open === d.awO ? '' : d.awO; listPaint(); return; }
@@ -188,6 +207,81 @@ function onClick(e) {
     case 'mkkey': mkKey(); return;
     case 'gas': copyGas(); return;
     case 'ntk': menu = false; paint(); ntkSend(true); return;
+    case 'wusave': wuSave(); return;
+    case 'wutest': wuTest(); return;
   }
 }
-export const _awTest = { state: () => ({ notes, view, q, onlyKaam, showKh, mode, open, key }) };
+
+// ---------- 🎧 v2.409.0: app mein suno — khamoshi kati (awaz-cut.js) ----------
+const fmt = s => { s = Math.max(0, Math.round(Number(s) || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+const plMeta = id => { const v = LS('sam-aw-c:' + id); if (!v) return null; const [k, d, w, c] = v.split('|'); return { kept: +k || 0, dur: +d || 0, why: w || '', cut: c === '1' }; };
+function plHTML(n) {
+  if (!n.au || n.fn === 'likha' || !(n.src === 'mic' || n.src === 'call')) return '';
+  return `<div class="aw-pl" data-aw-pl="${esc(n.id)}">${plInner(n.id)}</div>`;
+}
+function plInner(id) {
+  const me = P.id === id, M = plMeta(id), dur = (au && isFinite(au.duration)) ? au.duration : 0;
+  const total = dur || (me && P.kept) || 0, cur = me && au ? au.currentTime : 0;
+  let chip, sub = '';
+  if (me && P.st === 'load') chip = `<button type="button" class="aw-c pri" data-aw-play="${esc(id)}" disabled>⏳</button>`, sub = P.msg || '';
+  else if (me && (P.st === 'play' || P.st === 'pause')) {
+    chip = `<button type="button" class="aw-c pri" data-aw-play="${esc(id)}">${P.st === 'play' ? '⏸' : '▶'} ${fmt(cur)} / ${fmt(total)}</button>`;
+    sub = P.cut === false ? 'poori recording (is file ki khamoshi nahi kat saki)' : M && M.dur ? `sirf baat · ${fmt(M.dur)} mein se${M.why === 'ek-jaisi' ? ' (kuch nahi kata)' : ''}` : '';
+  } else if (me && P.st === 'err') chip = `<button type="button" class="aw-c" data-aw-play="${esc(id)}">▶ Dobara</button>`, sub = '✕ ' + (P.msg || '');
+  else if (M && M.cut && !M.kept) chip = `<button type="button" class="aw-c" data-aw-play="${esc(id)}">🔇 Koi baat nahi</button>`, sub = `${fmt(M.dur)} sirf khamoshi / shor`;
+  else chip = `<button type="button" class="aw-c pri" data-aw-play="${esc(id)}">▶ ${M && M.kept ? fmt(M.kept) + ' baat' : 'Suno'}</button>`, sub = M && M.dur ? `${fmt(M.dur)} mein se — khamoshi kati` : 'khamoshi kat kar chalegi';
+  const bar = me && (P.st === 'play' || P.st === 'pause') && total ? `<div class="aw-bar" data-aw-seek="${esc(id)}"><i style="width:${Math.min(100, cur / total * 100).toFixed(1)}%"></i></div>` : '';
+  return chip + (sub ? `<small>${esc(sub)}</small>` : '') + bar;
+}
+function plPaint(id) {
+  if (!id) return;
+  const el = document.querySelector(`#awDlg [data-aw-pl="${CSS.escape(id)}"]`); if (el) el.innerHTML = plInner(id);
+}
+function plStop() {
+  try { au?.pause(); } catch {}
+  if (P.url) { try { URL.revokeObjectURL(P.url); } catch {} }
+  const old = P.id; P = { id: '' }; if (au) { try { au.removeAttribute('src'); au.load(); } catch {} }
+  if (old) plPaint(old);
+}
+async function plGo(id) {
+  if (P.id === id && P.url) { if (au.paused) au.play().catch(e => A.notice?.('✕ ' + (e?.message || e))); else au.pause(); return; }
+  if (P.id === id && P.st === 'load') return;
+  plStop(); P = { id, st: 'load', msg: '⏳ …' }; plPaint(id);
+  if (!cfg || !cfg.wu) await loadCfg();
+  if (!cfg.wu) { P.st = 'err'; P.msg = '⋮ → ⚙️ Setup ⑥ mein Apps Script ka link lagayein'; plPaint(id); A.notice?.('🎧 Pehle ⋮ → ⚙️ Setup ⑥ — ek dafa ka kaam'); return; }
+  try {
+    const m = await import('./awaz-cut.js?v=2.409.0');
+    const r = await m.cutAudio({ id, wu: cfg.wu, key: cfg.k, step: msg => { if (P.id === id) { P.msg = msg; plPaint(id); } } });
+    if (P.id !== id) return;   // beech mein doosri dabayi
+    LS('sam-aw-c:' + id, [Math.round(r.kept || 0), Math.round(r.dur || 0), r.why || '', r.cut ? 1 : 0].join('|'));
+    if (!r.blob) { P = { id: '' }; plPaint(id); A.notice?.('🔇 Is recording mein koi baat nahi — sirf khamoshi / shor'); return; }
+    P.url = URL.createObjectURL(r.blob); P.kept = r.cut ? r.kept : 0; P.cut = !!r.cut; P.st = 'play';
+    au.src = P.url;
+    try { const n = (notes || []).find(x => x.id === id); if (navigator.mediaSession && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: n?.tt || 'Meri baatein', artist: '🎙 ' + [n?.tm, n?.pl].filter(Boolean).join(' · '), album: 'Blue Khata' }); } catch {}
+    await au.play().catch(e => { P.st = 'pause'; if (e?.name !== 'AbortError') A.notice?.('▶ dabayein — ' + (e?.message || e)); });
+    plPaint(id);
+  } catch (e) { if (P.id === id) { P.st = 'err'; P.msg = String(e?.message || e); plPaint(id); } }
+}
+function plSeek(e, el) {
+  if (!au || P.id !== el.dataset.awSeek || !isFinite(au.duration)) return;
+  const r = el.getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientX - r.left) / (r.width || 1)));
+  try { au.currentTime = f * au.duration; } catch {} plPaint(P.id);
+}
+const wuOk = u => /^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[A-Za-z0-9_-]{20,}\/exec\b/.test(u);
+async function wuSave() {
+  const u = String($('awWu')?.value || '').trim();
+  if (u && !wuOk(u)) { wuMsg = '✕ Yeh Web app ka link nahi lagta — aakhir mein /exec hona chahiye (Deploy → Web app ke baad milta hai)'; paint(); return; }
+  try { await A.cloud.setAwazWu(u); cfg = { ...(cfg || {}), wu: u }; wuMsg = u ? '✅ Link save — ab 🔎 Test dabayein' : 'Link hata diya'; } catch (er) { wuMsg = '✕ ' + (er?.message || er); }
+  paint();
+}
+async function wuTest() {
+  const u = String($('awWu')?.value || cfg?.wu || '').trim();
+  if (!wuOk(u)) { wuMsg = '✕ Pehle sahi /exec link paste karein'; paint(); return; }
+  wuMsg = '⏳ Script se poochh rahe hain…'; paint();
+  try {
+    const m = await import('./awaz-cut.js?v=2.409.0'), j = await m.ping(u, cfg?.k || key || '');
+    wuMsg = j?.ok ? `✅ Script juda (v${j.v || '?'}) — ab kisi baat ka ▶ dabayein` : j?.e === 'chaabi ghalat' ? '✕ Script mein chaabi purani — ④ wala 📋 Script copy dobara paste karein, phir Deploy → New version' : '✕ ' + (j?.e || 'jawab nahi');
+  } catch (er) { wuMsg = '✕ Rabta nahi — Deploy mein "Who has access: Anyone" chuna tha? (' + (er?.message || er) + ')'; }
+  paint();
+}
+export const _awTest = { state: () => ({ notes, view, q, onlyKaam, showKh, mode, open, key, P }), plInner };
