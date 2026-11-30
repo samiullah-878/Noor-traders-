@@ -1,4 +1,5 @@
 // =========================================================
+// 2026-11-30 shaam: th-drv v1.1 (thermal parchi ki likhai moti, Epson jaisi) — yeh service dobara shuru ho taake nayi th-drv lage.
 //  a4-print.js  v1.9 (2026-11-30): 🖨 thermal Epson driver wala = parchi th-drv.js se tasveer ban kar driver se (RAW nahi) ·
 //  a4-print.js  v1.7 (2026-11-17 malik: 'abhi tak print nahi hua — taiz treen kar do · spooler ka issue na aaye'): aakhri chalne wala printer
 //                 a4-last.json mein yaad + app ka chuna IP (cfg.prIp) bhi dhoondne mein · printer na mile aur A4 baqi ho = har 30 s SIRF yaad wale IP par

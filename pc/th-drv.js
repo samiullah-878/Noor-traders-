@@ -1,4 +1,7 @@
 // ============================================================
+//  th-drv.js  v1.1 (2026-11-30 shaam, malik: "fonts pehle ki tarah clear nahi"): har harf do dafa (1 dot hat kar) = Epson jaisi moti
+//    lakeer (mota = Bold + do dafa) · printer ke dots par seedha 1:1 (PageUnit Pixel, dpi se; jagah bohat kam ho tab hi chhota) ·
+//    'dpi' + 'Urdu N (font)' th-drv-last mein (app 🖨 dabba) · DLL NtDrv2.
 //  th-drv.js  v1.0 (2026-11-30) — 🖨 THERMAL PARCHI EPSON KE DRIVER SE (POS ki tarah)
 //  Malik (30 Nov): naya printer EPSON TM-T88V (driver "EPSON TM-T88V Receipt5", port ESDPRT001) par hamari parchiyan phans kar
 //  "Thermal print ROKA" laga tha — hamari scripts printer ko kachcha ESC/POS (RAW) bhejti thin, Epson ka driver use nahi leta.
@@ -12,10 +15,10 @@
 //  Aakhri parchi ka haal th-drv-last.json (doctor app ke 🖨 dabbe mein dikhata hai). AI nahi. POS / printer ki setting nahi chhoota.
 // ============================================================
 const fs = require('fs'), path = require('path'), { spawn, execFile } = require('child_process');
-const DIR = __dirname, VER = '1.0';
+const DIR = __dirname, VER = '1.1';
 const SRV = path.join(DIR, 'th-drv-srv.ps1'), ONE = path.join(DIR, 'th-drv-one.ps1'), LAST = path.join(DIR, 'th-drv-last.json');
 
-// ---------- C# — ESC/POS parhne wala + tasveer + driver print (DLL ka naam badlo jab C# badlo: NtDrv1) ----------
+// ---------- C# — ESC/POS parhne wala + tasveer + driver print (DLL ka naam badlo jab C# badlo: NtDrv2) ----------
 const CS = String.raw`using System;using System.Collections.Generic;using System.Drawing;using System.Drawing.Drawing2D;using System.Drawing.Imaging;using System.Drawing.Printing;using System.Drawing.Text;using System.Runtime.InteropServices;using System.Text;
 public class NtDrvR{
  public const int DW=512;
@@ -50,7 +53,7 @@ public class NtDrvR{
    var sf=new StringFormat(StringFormatFlags.NoWrap|StringFormatFlags.NoClip);sf.Alignment=StringAlignment.Center;sf.LineAlignment=StringAlignment.Center;
    foreach(var c in L){int cw0=c.fb?9:12,ch0=c.fb?17:24,cw=cw0*c.wm,chh=ch0*c.hm,y=h-chh;
     if(c.rv){g.FillRectangle(Brushes.Black,x,y,cw,chh);sp=false;}
-    if(c.c!=' '){sp=false;var st=g.Save();g.TranslateTransform(x,y);g.ScaleTransform(c.wm,c.hm);g.DrawString(c.c.ToString(),Fnt(c.fb,c.b),c.rv?Brushes.White:Brushes.Black,new RectangleF(0,0,cw0,ch0),sf);g.Restore(st);}
+    if(c.c!=' '){sp=false;var st=g.Save();g.TranslateTransform(x,y);g.ScaleTransform(c.wm,c.hm);var fn=Fnt(c.fb,c.b);var br=c.rv?Brushes.White:Brushes.Black;string s1=c.c.ToString();g.DrawString(s1,fn,br,new RectangleF(0,0,cw0,ch0),sf);g.DrawString(s1,fn,br,new RectangleF(1,0,cw0,ch0),sf);g.Restore(st);}
     if(c.u){sp=false;g.FillRectangle(Brushes.Black,x,y+chh-2*c.hm,cw,c.hm*2);}
     x+=cw;}
   }
@@ -134,9 +137,10 @@ public class NtDrvR{
    else{Add(Dec((byte)b));i++;}
   }
  }
+ int urN=0;string urF="";
  public void Img(string text,string fonts,float px,bool bold,int width,int align){
   if(L.Count>0)Flush(false,0);if(string.IsNullOrEmpty(text))return;
-  int wd=Math.Max(64,Math.Min(DW,width<=0?DW:width));bool rtl=false;foreach(char c in text)if(c>=0x0600&&c<=0x06FF){rtl=true;break;}
+  int wd=Math.Max(64,Math.Min(DW,width<=0?DW:width));bool rtl=false;foreach(char c in text)if(c>=0x0600&&c<=0x06FF){rtl=true;break;}if(rtl){urN++;urF=Pick(fonts);}
   using(var f=new Font(Pick(fonts),px<=0?24:px,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel)){
    var sf=new StringFormat();sf.Alignment=align==1?StringAlignment.Center:(align==2?StringAlignment.Far:StringAlignment.Near);if(rtl)sf.FormatFlags|=StringFormatFlags.DirectionRightToLeft;
    int h;using(var b0=new Bitmap(10,10))using(var g0=Graphics.FromImage(b0)){h=(int)Math.Ceiling(g0.MeasureString(text,f,wd,sf).Height)+8;}
@@ -165,7 +169,8 @@ public class NtDrvR{
   string info="";int k=0,total=D.Count;
   for(int i=0;i<total;i++){var bm=Doc(i);k++;try{info=PrintOne(printer,bm,(doc??"NT parchi")+(total>1?" "+k:""));}finally{bm.Dispose();}}
   foreach(var ps in D)foreach(var p in ps)p.bm.Dispose();D.Clear();
-  return "docs="+k+" "+info;
+  string ui=urN>0?" · Urdu "+urN+" ("+urF+")":"";urN=0;
+  return "docs="+k+ui+" "+info;
  }
  static string PrintOne(string printer,Bitmap bm,string doc){
   var pd=new PrintDocument();pd.PrinterSettings.PrinterName=printer;pd.DocumentName=doc;pd.PrintController=new StandardPrintController();pd.OriginAtMargins=false;
@@ -175,12 +180,14 @@ public class NtDrvR{
   try{var cur=pd.DefaultPageSettings.PaperSize;int pw=(cur!=null&&cur.Width>=(int)imgW)?cur.Width:Math.Max((int)Math.Ceiling(imgW),315);pd.DefaultPageSettings.PaperSize=new PaperSize("NT",pw,(int)Math.Ceiling(imgH)+4);}catch(Exception ex){pinfo="paper? "+ex.Message+" ";}
   int y=0;
   pd.PrintPage+=delegate(object s,PrintPageEventArgs e){
-   var pa=e.PageSettings.PrintableArea;float sc=(pa.Width>10&&pa.Width<imgW)?pa.Width/imgW:1f;
-   float pageH=pa.Height>10?pa.Height:imgH;
-   int srcH=(int)Math.Floor(pageH/sc/100f*180f);if(srcH<1)srcH=1;if(y+srcH>bm.Height)srcH=bm.Height-y;
-   e.Graphics.InterpolationMode=InterpolationMode.NearestNeighbor;e.Graphics.PixelOffsetMode=PixelOffsetMode.Half;
-   e.Graphics.DrawImage(bm,new RectangleF(0,0,imgW*sc,srcH/180f*100f*sc),new RectangleF(0,y,bm.Width,srcH),GraphicsUnit.Pixel);
-   if(pinfo.Length<2){var z=e.PageSettings.PaperSize;pinfo+="kaghaz "+z.PaperName+" "+z.Width+"x"+z.Height+" · jagah "+(int)pa.Width+"x"+(int)pa.Height;}
+   var G=e.Graphics;float dx=G.DpiX,dy=G.DpiY;if(dx<50)dx=180;if(dy<50)dy=180;G.PageUnit=GraphicsUnit.Pixel;
+   var pa=e.PageSettings.PrintableArea;float paW=pa.Width/100f*dx,paH=pa.Height/100f*dy;
+   float sx=dx/180f,sy=dy/180f;bool fit=false;if(paW>10&&bm.Width*sx>paW+16f){float k=paW/(bm.Width*sx);sx*=k;sy*=k;fit=true;}
+   float pageH=paH>10?paH:bm.Height*sy;
+   int srcH=(int)Math.Floor(pageH/sy);if(srcH<1)srcH=1;if(y+srcH>bm.Height)srcH=bm.Height-y;
+   G.InterpolationMode=InterpolationMode.NearestNeighbor;G.PixelOffsetMode=PixelOffsetMode.Half;
+   G.DrawImage(bm,new RectangleF(0,0,bm.Width*sx,srcH*sy),new RectangleF(0,y,bm.Width,srcH),GraphicsUnit.Pixel);
+   if(pinfo.Length<2){var z=e.PageSettings.PaperSize;pinfo+="kaghaz "+z.PaperName+" "+z.Width+"x"+z.Height+" · jagah "+(int)pa.Width+"x"+(int)pa.Height+" · dpi "+(int)dx+(fit?" (chhota kiya)":" (1:1)");}
    y+=srcH;e.HasMorePages=y<bm.Height-2;
   };
   pd.Print();pd.Dispose();
@@ -190,7 +197,7 @@ public class NtDrvR{
 `;
 
 // ---------- PowerShell (worker + ek dafa wala) ----------
-const DLL_PART = String.raw`$dll=Join-Path $PSScriptRoot 'NtDrv1.dll'
+const DLL_PART = String.raw`$dll=Join-Path $PSScriptRoot 'NtDrv2.dll'
 if(!(Test-Path $dll)){ Add-Type -ReferencedAssemblies System.Drawing -OutputAssembly $dll -TypeDefinition @"
 ` + CS + String.raw`
 "@ }

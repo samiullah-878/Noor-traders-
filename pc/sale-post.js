@@ -1,4 +1,5 @@
 // ============================================================
+// 2026-11-30 shaam: th-drv v1.1 (thermal parchi ki likhai moti, Epson jaisi) — yeh service dobara shuru ho taake nayi th-drv lage.
 //  sale-post.js — Blue Khata app ki "Nayi Sale" -> POS Sale bill (v1)
 //  v1.18 (2026-11-30): 🖨 thermal Epson driver wala (Generic nahi) = rasid th-drv.js se tasveer ban kar driver se (nt-parchi v1.3 + yahan purana raasta bhi).
 //  v1.17 (2026-11-09): 🚚 sale rasid ke upar delivery patti — DELIVERY AVAILABLE HAR GAON + charges, Urdu bari (urdu-names v1.8 dlv; app 🖨 Print setting)

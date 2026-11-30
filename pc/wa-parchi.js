@@ -1,4 +1,5 @@
 // =========================================================
+// 2026-11-30 shaam: th-drv v1.1 (thermal parchi ki likhai moti, Epson jaisi) — yeh service dobara shuru ho taake nayi th-drv lage.
 // 2.37 (17 Nov, malik: 'Parchi A4 ko gayi likha, abhi tak print nahi hua'): WhatsApp ka jawab ab ASAL nateeja — pehle '⏳ A4 printer ko bheji',
 //   phir a4Jobs ka haal dekh kar '✅ Chhap gayi (printer · N s)' ya '✕ Nahi chhapi — wajah'; 90 s tak na chhape to ek dafa '⏳ abhi nahi chhapi — wajah'
 //   (blueAccess/a4Pc: printer nahi mila / PC chup / kaghaz). a4Tell — printOne / printSelf / printIncoming teeno. Printer / spooler ko yeh file nahi chhooti.

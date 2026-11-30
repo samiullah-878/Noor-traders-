@@ -1,4 +1,5 @@
 // =========================================================
+// 2026-11-30 shaam: th-drv v1.1 (thermal parchi ki likhai moti, Epson jaisi) — yeh service dobara shuru ho taake nayi th-drv lage.
 //  transfer-sync.js  (2026-11-30: 🖨 thermal Epson driver wala = parchi th-drv.js se tasveer ban kar driver se) · v3  (2026-09-20: + POS POSTING — postJobs, usp_Voucher_Post, status app mein) — Blue Khata app se POS STOCK TRANSFER NOTE (STN) + PURCHASE BILL PRINT
 //  1) transferJobs: app (Stock -> ⇄ Transfer) ka hukum -> POS ke apne procedures usp_StockTransfer_InsertUpdate +
 //     usp_StockTransferDetail_InsertUpdate (bilkul POS ki Transfer screen jaisa: STN no, dono godam ka stock, ledger, voucher).

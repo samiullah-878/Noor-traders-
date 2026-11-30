@@ -1,4 +1,5 @@
 // v20 (2026-11-30): 🖨 thermal Epson driver wala (Generic nahi) = parchi th-drv.js se tasveer ban kar driver se (RAW se phansti thi).
+// 2026-11-30 shaam: th-drv v1.1 (thermal parchi ki likhai moti, Epson jaisi) — yeh service dobara shuru ho taake nayi th-drv lage.
 // v19 (2026-11-13): ⚖️ stock theek ka Sale — POS se wapas parh kar jaanch ke PartyID = "stock fraq" (na ho = rollback) + _adj doc mein party / mode (app dikhata hai). Malik: "stock theek counter sale account mein jata hai — stock fraq select kare".
 // v18 (2026-10-25): ⚖️ STOCK THEEK (app ⇄ khirki) — larkon ki ginti se ALAG: stockCount/_adj-<id> {type 'adj', status 'new', branch, kind kam|zyada, items[{id,name,qty}], afterTn}
 //   → pehle afterTn wala TN 'done' (failed / 30 min = fail) → WAHI createBill (stock fraq Sale / Return, cost) magar ginti ka _posted ledger NAHI · POS Description
