@@ -52,7 +52,7 @@ var NEW_FROM = Date.UTC(2026, 10, 29, 19, 0);   // v1.7: Ghar ke ilawa sirf 30 N
 var PAR = 3;            // v1.7: ek saath kitni recording Gemini ko
 var SHEET_NAME = 'Meri Baatein';
 var TZ = 'Asia/Karachi';
-var VER = '1.7';
+var VER = '1.7.1';
 var SRC = 'https://samiullah-878.github.io/Noor-traders-/awaz-gas.js';
 var P = PropertiesService.getScriptProperties();
 var HEAD = ['Din', 'Waqt', 'Jagah', 'Kis se', 'Unwan', 'Khulasa', 'Wade · paise · maal', 'Kaam', 'Recording', 'Map', 'Qisam', 'id'];
@@ -121,7 +121,7 @@ function kaam() {
       });
     });
     list.sort(function (a, b) { return b.t - a.t; });   // v1.1: naya pehle (purani baqi baad mein)
-    var i = 0, made = 0, stop = false;
+    var i = 0, made = 0, stop = false, tw = Date.now() - t0, bt = [];   // v1.7.1: waqt ka naap (walk / har batch)
     while (i < list.length && !stop) {
       if (Date.now() - t0 > 225000) break;   // v1.7: ek chakkar ~60 s — Google ki 6 min hadd se pehle ruko (baqi agli dafa)
       var batch = [];
@@ -130,7 +130,7 @@ function kaam() {
         try { var c = ctxOf(ss, x.file, x.kind, x.jg), by = x.file.getBlob().getBytes(); c.x = x; if (by.length > 14 * 1024 * 1024) c.big = 1; else c.req = reqOf(c, by); batch.push(c); }
         catch (e) { if (bad(x, e)) { stop = true; break; } }
       }
-      var par = batch.filter(function (c) { return c.req; }), res = [];
+      var par = batch.filter(function (c) { return c.req; }), res = [], b0 = Date.now();
       if (par.length) { try { res = UrlFetchApp.fetchAll(par.map(function (c) { return c.req; })); } catch (e) { res = []; console.log('fetchAll: ' + e); par.forEach(function (c) { c.big = 1; }); } }
       batch.forEach(function (c) {
         if (stop) return;
@@ -139,9 +139,10 @@ function kaam() {
           put(ss, sh, c, ai); made++; P.deleteProperty('f_' + c.file.getId()); P.deleteProperty('ERR');
         } catch (e) { if (bad(c.x, e)) stop = true; }
       });
+      bt.push(Math.round((Date.now() - b0) / 1000));
     }
     var gh = 0; for (var q = i; q < list.length; q++) if (/^ghar$/i.test(list[q].jg)) gh++;
-    if (i < list.length || made || P.getProperty('PEND')) P.setProperty('PEND', JSON.stringify({ n: list.length - made, gh: gh, made: made, at: Date.now() }));   // v1.7: app mein '⏳ N baqi'
+    if (i < list.length || made || P.getProperty('PEND')) P.setProperty('PEND', JSON.stringify({ n: list.length - made, gh: gh, made: made, at: Date.now(), w: Math.round(tw / 1000), b: bt }));   // v1.7: app mein '⏳ N baqi'
   } finally { lock.releaseLock(); }
 }
 // v1.7: ek file ki ghalti — true = poora chakkar roko (key / hadd)
@@ -489,6 +490,6 @@ function dayKh(day, gh) {   // gh = sirf Ghar ki baatein (app mein tale ke andar
 }
 `;
 export const gasCode = ({ key, url, gem }) => GAS.replace('__BK_KEY__', String(key || '')).replace('__BK_URL__', String(url || '')).replace('__GEMINI_KEY__', String(gem || '').replace(/[^A-Za-z0-9_.\-]/g, ''));   // v2.413.0: '.' bhi (Google ki nayi 'AQ.' key)
-export const GAS_VER = '1.7';
+export const GAS_VER = '1.7.1';
 // v1.2: appsscript.json (ek dafa haath se) — GAS ke andar ke MANIFEST se
 export const gasManifest = () => ((GAS.match(/\/\* MANIFEST([\s\S]*?)MANIFEST \*\//) || [])[1] || '').trim();
