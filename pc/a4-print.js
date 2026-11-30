@@ -1,4 +1,5 @@
 // =========================================================
+//  a4-print.js  v1.9 (2026-11-30): 🖨 thermal Epson driver wala = parchi th-drv.js se tasveer ban kar driver se (RAW nahi) ·
 //  a4-print.js  v1.7 (2026-11-17 malik: 'abhi tak print nahi hua — taiz treen kar do · spooler ka issue na aaye'): aakhri chalne wala printer
 //                 a4-last.json mein yaad + app ka chuna IP (cfg.prIp) bhi dhoondne mein · printer na mile aur A4 baqi ho = har 30 s SIRF yaad wale IP par
 //                 seedha IPP sawal (Windows / spooler ko KABHI nahi chhoota — Get-Printer / Add-Printer purane waqt par hi) · shuru mein pehle yaad wala IP (poore
@@ -29,7 +30,7 @@ const http = require('http');
 const https = require('https');
 const path = require('path');
 const { execFile } = require('child_process');
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47839, VER = '1.8';
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47839, VER = '1.9';
 const TH_PRINTER = (() => { try { return require('./thermal-name.js').name(); } catch (e) { return 'TM-T88IV'; } })();   // dukan ka thermal (pos-khata-sync wala naam)
 const OLD_MS = 30 * 60000, KEEP_MS = 7 * 864e5, SCAN_EVERY = 10 * 60000, ST_EVERY = 60000, BEAT = 5 * 60000;
 const log = (...a) => console.log(`[${new Date().toLocaleTimeString()}]`, ...a);
@@ -506,6 +507,8 @@ function thermalBytes(jpg, ph, copies = 1) {
 }
 async function thermalPrint(jpg, ph, copies) {
   if (process.platform !== 'win32') throw Error('thermal sirf Windows PC par');
+  let TD = null; try { TD = require('./th-drv.js'); } catch { TD = null; }   // v1.9
+  if (TD && TD.isDrv(TH_PRINTER)) { const e = await TD.sendBuf(thermalBytes(jpg, ph, copies), TH_PRINTER, 'A4 screen photo'); if (e) throw Error(('Thermal: ' + e.message).slice(0, 160)); return; }
   const bin = path.join(DIR, 'a4tmp', 'th-' + Date.now() + '.bin'); fs.mkdirSync(path.dirname(bin), { recursive: true });
   fs.writeFileSync(bin, thermalBytes(jpg, ph, copies));
   try {

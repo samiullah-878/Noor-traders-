@@ -1,4 +1,7 @@
 // =========================================================
+//  v3.16 (2026-11-30, app v2.408.0, malik: 'pehla tareeqa se sahi karo'): 🖨 thermal Epson driver (EPSON TM-T88V Receipt5) wala = scripts parchi th-drv.js se TASVEER
+//    bana kar driver se chhaapti hain (RAW nahi — RAW parchi phans kar ROKA lagta tha). Doctor thermal ke driver ka naam thermal-printer.txt mein (thermal-name.save(n, d)),
+//    rok ke dauran bhi asal naam dikhata hai, want.drv = driver se chhapega (▶ chalu button khulta hai), want.last = aakhri parchi ka haal (th-drv-last.json). AI nahi.
 //  v3.15 (2026-11-24, app v2.376.0, malik ki photo: 📊 PC ka bojh mein ↑ 0 KB · ↓ 0 KB): network ab .NET NetworkInterface se (Get-NetAdapter -Physical | Get-NetAdapterStatistics
 //    is PC par khali deta tha) + pcLoad.nic = kaun sa network chal raha (Wi-Fi / LAN taar + link ki raftar) — cameras grey ki jaanch ke liye. AI nahi.
 //  v3.14 (2026-11-24, app v2.373.0): 📊 PC KA BOJH — cpuTick ke naap har 5 min ek nuqta (CPU / RAM average, network ↑ / ↓, har kaam ka CPU + RAM) → blueAccess/pcLoad
@@ -37,7 +40,7 @@ const crypto = require('crypto');
 const { execSync, execFileSync, execFile, spawn } = require('child_process');
 
 const DIR = __dirname;
-const VER = '3.15';
+const VER = '3.16';
 const EVERY = 30 * 60 * 1000;          // GitHub
 const QUICK = 2 * 60 * 1000;           // zinda + atka kaam
 const GITQ = 3 * 60 * 1000;            // v2.7: GitHub naya version? (chhota manifest)
@@ -361,16 +364,17 @@ async function thOnCheck() {   // malik ka '▶ Thermal dobara chalu'
 const prnRef = () => fb()?.collection('businesses').doc('noor-traders').collection('blueAccess').doc('pcPrinters');
 const PRN = { busy: false, last: '', at: 0 };
 const PRN_SKIP = /^(microsoft (print to pdf|xps document writer)|fax|onenote|send to onenote|anydesk printer)/i;
-function prnWant(names) {   // scripts jis naam se chhapti hain
+function thLast() { try { const o = JSON.parse(fs.readFileSync(path.join(DIR, 'th-drv-last.json'), 'utf8')); return o && o.at ? { at: Number(o.at) || 0, ok: o.ok ? 1 : 0, i: String(o.i || '').slice(0, 120), e: String(o.e || '').slice(0, 120) } : null; } catch { return null; } }   // v3.16
+function prnWant(names, drvOf) {   // scripts jis naam se chhapti hain
   let lbl = 'TSC TTP-244 Pro';
   try { const o = JSON.parse(fs.readFileSync(path.join(__dirname, 'label-settings.json'), 'utf8')); if (o && typeof o.printer === 'string' && o.printer.trim()) lbl = o.printer.trim(); } catch {}
-  return [{ k: 'Thermal parchi / bill', n: thName(names), th: 1 }, { k: 'Barcode label', n: lbl }];
+  return [{ k: 'Thermal parchi / bill', n: thName(names, drvOf), th: 1 }, { k: 'Barcode label', n: lbl }];
 }
 // v3.5: 🧾 thermal ka naam khud (thermal-name.js) — "TM-T88IV" na ho to jis ke naam mein TM-T88 ho (naya server: "EPSON TM-T88IV Receipt"). File na aayi ho = purana pakka naam.
 let TH_SAID = '';
-function thName(names) {
-  try { const T = require('./thermal-name.js'), n = (T.isOff && T.isOff()) ? T.DEF : T.pick(names || []); let c = null; try { c = JSON.parse(fs.readFileSync(T.FILE, 'utf8')); } catch {}
-    if (names && names.length && (!c || c.n !== n || Date.now() - (Number(c.at) || 0) > 6 * 3600000)) T.save(n);
+function thName(names, drvOf) {   // v3.16: rok ke dauran bhi asal naam (pehle 'TM-T88IV' dikhta = jhoota 'line nahi') + driver ka naam yaad
+  try { const T = require('./thermal-name.js'), n = T.pick(names || []), dn = typeof drvOf === 'function' ? String(drvOf(n) || '') : undefined; let c = null; try { c = JSON.parse(fs.readFileSync(T.FILE, 'utf8')); } catch {}
+    if (names && names.length && (!c || c.n !== n || (dn !== undefined && String(c.d || '') !== dn) || Date.now() - (Number(c.at) || 0) > 6 * 3600000)) T.save(n, dn);
     if (n !== TH_SAID) { TH_SAID = n; log('🧾 thermal printer: ' + n); }
     return n; } catch (e) { return 'TM-T88IV'; }
 }
@@ -390,7 +394,7 @@ async function prnTick() {
       SPL.qPrev = thN; } catch {}
     list.sort((x, y) => x.n.localeCompare(y.n));
     const low = s => String(s || '').trim().toLowerCase();
-    const want = prnWant(list.map(x => x.n)).map(w => { const f = list.find(x => low(x.n) === low(w.n)); return { k: w.k, n: w.n, ok: f ? 1 : 0, off: f ? f.off : 0, d: f ? f.d : '', ...(w.th ? { th: 1, raw: f && /generic/i.test(f.d) ? 1 : 0 } : {}) }; });   // v3.12: thermal line ka driver + 'raw' (saada driver = hamari parchi nikalti hai)
+    const want = prnWant(list.map(x => x.n), nm => { const z = list.find(x => low(x.n) === low(nm)); return z ? z.d : ''; }).map(w => { const f = list.find(x => low(x.n) === low(w.n)); return { k: w.k, n: w.n, ok: f ? 1 : 0, off: f ? f.off : 0, d: f ? f.d : '', ...(w.th ? { th: 1, raw: f && /generic|text only/i.test(f.d) ? 1 : 0, drv: f && f.d && !/generic|text only/i.test(f.d) ? 1 : 0, last: thLast() } : {}) }; });   // v3.12: thermal line ka driver + 'raw' (saada driver = hamari parchi nikalti hai)
     let thOff = 0; try { thOff = Number(fs.readFileSync(thOffFile(), 'utf8')) || 1; } catch {}
     const sp = thOff ? { off: thOff, ...(SPL.info || {}) } : null;
     const sig = JSON.stringify([list, want, sp]), now = Date.now();

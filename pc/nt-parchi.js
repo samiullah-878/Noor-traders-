@@ -1,5 +1,5 @@
 // ============================================================
-//  nt-parchi.js  v1.2 (2026-10-27: 🧻 kaghaz kam — Urdu tasveer 20% chhoti, kaatne se pehle 1 khali line) · v1.1.1 (2026-10-06: ⚠ v1.1 ka C# compile NAHI hota tha (px naam do dafa) -> print ruk gaya; theek + NtPrint3.dll) · v1.1 (2026-10-06: ⚡ TEZ — PowerShell EK dafa khula (worker), har print seedha; Urdu tasveer LockBits se; parchiyon
+//  nt-parchi.js  v1.3 (2026-11-30: 🖨 server ka thermal Epson driver (Generic nahi) wala ho = th-drv.js se tasveer ban kar driver se; counter par th-drv nahi = pehle jaisa) · v1.2 (2026-10-27: 🧻 kaghaz kam — Urdu tasveer 20% chhoti, kaatne se pehle 1 khali line) · v1.1.1 (2026-10-06: ⚠ v1.1 ka C# compile NAHI hota tha (px naam do dafa) -> print ruk gaya; theek + NtPrint3.dll) · v1.1 (2026-10-06: ⚡ TEZ — PowerShell EK dafa khula (worker), har print seedha; Urdu tasveer LockBits se; parchiyon
 //                     ke beech 150 ms; worker atke to purana tareeqa khud) · v1.0 (2026-10-04) — SAANJHI parchi: ESC/POS segments + Urdu/bara text ka raster + Windows RAW print (har job alag cut)
 //  Istemal: nt-print.js (💻 PC) aur sale-post.js (counter: Abdurehman / Bilal / Mithu) — token parchi dono jagah ek jaisi.
 //  make(opts) -> { Seg, tokenJobs(d), sendJobs(jobs, printer), ESC, GS, line, hr, big, bold, when, FONT_UR }
@@ -168,6 +168,8 @@ function compactJobs(jobs) {
 }
 function sendJobs(jobs, printer) {   // -> null (theek) ya Error
   jobs = compactJobs(jobs);   // v1.2 (2026-10-27): har parchi chhoti
+  let TD = null; try { TD = require('./th-drv.js'); } catch { TD = null; }   // v1.3
+  if (TD && TD.isDrv(printer)) return TD.sendJobs(jobs, printer, 'NT parchi');
   const run = async () => {
     if (process.platform === 'win32' && opts.worker !== false) {
       const r = await viaWorker(jobs, printer);

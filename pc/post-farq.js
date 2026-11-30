@@ -1,3 +1,4 @@
+// v20 (2026-11-30): 🖨 thermal Epson driver wala (Generic nahi) = parchi th-drv.js se tasveer ban kar driver se (RAW se phansti thi).
 // v19 (2026-11-13): ⚖️ stock theek ka Sale — POS se wapas parh kar jaanch ke PartyID = "stock fraq" (na ho = rollback) + _adj doc mein party / mode (app dikhata hai). Malik: "stock theek counter sale account mein jata hai — stock fraq select kare".
 // v18 (2026-10-25): ⚖️ STOCK THEEK (app ⇄ khirki) — larkon ki ginti se ALAG: stockCount/_adj-<id> {type 'adj', status 'new', branch, kind kam|zyada, items[{id,name,qty}], afterTn}
 //   → pehle afterTn wala TN 'done' (failed / 30 min = fail) → WAHI createBill (stock fraq Sale / Return, cost) magar ginti ka _posted ledger NAHI · POS Description
@@ -549,7 +550,9 @@ function printText(text) {
   if (UR && UR.has(text)) return Promise.resolve().then(() => getParchi().sendJobs([UR.toJob(text, { font: getParchi().FONT_UR, dots: 512 })], PRINTER_NAME)).catch(e => (console.log('Urdu parchi masla: ' + e.message + ' — bina Urdu'), printText0(UR.strip(text))));
   return printText0(text);
 }
+const tdOf = () => { try { return require('./th-drv.js'); } catch { return null; } };   // 2026-11-30: 🖨 th-drv — Epson driver wala thermal = parchi tasveer ban kar driver se (RAW nahi)
 function printText0(text) {
+  const TD = tdOf(); if (TD && TD.isDrv(PRINTER_NAME)) return TD.sendText(text, PRINTER_NAME, 'Rasid');   // v20
   const file = path.join(DIR, 'farq-print.bin');
   fs.writeFileSync(file, Buffer.from(text, 'binary'));
   const ps = `

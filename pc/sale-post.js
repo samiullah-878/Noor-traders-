@@ -1,5 +1,6 @@
 // ============================================================
 //  sale-post.js — Blue Khata app ki "Nayi Sale" -> POS Sale bill (v1)
+//  v1.18 (2026-11-30): 🖨 thermal Epson driver wala (Generic nahi) = rasid th-drv.js se tasveer ban kar driver se (nt-parchi v1.3 + yahan purana raasta bhi).
 //  v1.17 (2026-11-09): 🚚 sale rasid ke upar delivery patti — DELIVERY AVAILABLE HAR GAON + charges, Urdu bari (urdu-names v1.8 dlv; app 🖨 Print setting)
 //  v1.16 (2026-11-07): 🧾 rasid table 5 khane — Items | PCS | CTN | Rate | Amt ek qatar, Font B (malik: POS bill jaisa)
 //  v1.15 (2026-11-06): 🔤 gate pass par item ka Urdu naam na ho to bina AI Urdu (urdu-names v1.7 item) — line kabhi gayab nahi ·
@@ -528,11 +529,13 @@ async function receiptFor(saleNo, saleId) {
 }
 
 // RAW print: ESC/POS bytes seedha printer ko (barcode/bara text chalta hai)
+const tdOf = () => { try { return require('./th-drv.js'); } catch { return null; } };   // 2026-11-30: 🖨 th-drv — Epson driver wala thermal = parchi tasveer ban kar driver se (RAW nahi)
 function printText(text, printer = PRINTER_NAME) {   // v1.9: worker se (tez); worker na chale to nt-parchi khud purana tareeqa
   if (UR.has(text)) { try { const P = getParchi(); return P.sendJobs([UR.toJob(text, { font: P.FONT_UR, dots: P.DOTS })], printer || PRINTER_NAME); } catch (e) { text = UR.strip(text); } }   // v1.11: Urdu tasveer
   try { return getParchi().sendRaw(text, printer || PRINTER_NAME); } catch (e) { return printTextOld(text, printer); }
 }
 function printTextOld(text, printer = PRINTER_NAME) {
+  const TD = tdOf(); if (TD && TD.isDrv(printer || PRINTER_NAME)) return TD.sendText(text, printer || PRINTER_NAME, 'Rasid');   // v1.18
   const file = path.join(DIR, 'sale-print.bin');
   fs.writeFileSync(file, Buffer.from(text, 'binary'));
   const ps = `

@@ -1,5 +1,6 @@
 // ============================================================
 //  pos-khata-sync.js — Blue Khata app  <->  POS  (dono taraf)
+//  2026-11-30 (z2): 🖨 thermal Epson driver wala (Generic nahi) = parchi th-drv.js se tasveer ban kar driver se — RAW se parchi phansti thi (Thermal ROKA).
 //  2026-11-27 (z): 🩹 VOUCHER NUMBER WAPAS — voucher POS mein bana (link) magar app entry par posCode mit gaya = har chakkar + 📤 par fixCode number wapas
 //    likhta hai (sirf khali par, minute mein 60 tak). Waleed 6,00,000 CPV-2829 (26 Nov) app par 'POS mein nahi' dikh raha tha. Voucher banana BILKUL nahi chheda.
 //  2026-11-23 (y): 🖨 KHATON KI LIST — khataPrints j.k 'list' (app v2.359.0: khata list ⋮ 🖨 Customers / Suppliers print) -> listSlip: naam + baqaya (mota),
@@ -629,6 +630,7 @@ function receipt({ title, code, date, lines, note, copy, bank, pay }) {
   return out.join('\r\n');
 }
 // RAW print: ESC/POS bytes seedha PRINTER_NAME ko (sale-post.js wala tareeqa, apni alag files)
+const tdOf = () => { try { return require('./th-drv.js'); } catch { return null; } };   // 2026-11-30: 🖨 th-drv — Epson driver wala thermal = parchi tasveer ban kar driver se (RAW nahi)
 const RAW_PS = String.raw`param([string]$Printer, [string]$Bin)
 $ErrorActionPreference='Stop'
 $bytes=[System.IO.File]::ReadAllBytes($Bin)
@@ -687,6 +689,10 @@ async function printReceipt0(text, hi = false) {
     try { const P = getParchi(), e = await P.sendJobs([UR.toJob(text, { font: P.FONT_UR, dots: 512 })], PRINTER_NAME);
       lastPrintErr = e ? String(e.message || e).slice(0, 160) : ''; log(e ? 'Print nahi hua: ' + lastPrintErr : 'Voucher rasid print ho gayi (Urdu)'); return !e; }
     catch (er) { log('Urdu parchi masla: ' + er.message + ' — bina Urdu'); text = UR.strip(text); }
+  }
+  const TD = tdOf(); if (TD && TD.isDrv(PRINTER_NAME)) {   // (z2) Epson driver = tasveer
+    const e = await TD.sendText(text, PRINTER_NAME, 'Voucher'); lastPrintErr = e ? String(e.message || e).slice(0, 160) : '';
+    log(e ? 'Print nahi hua: ' + lastPrintErr : 'Voucher rasid print ho gayi (driver)'); return !e;
   }
   const bin = path.join(DIR, 'khata-print.bin'), ps = path.join(DIR, 'khata-raw-print.ps1');
   fs.writeFileSync(bin, Buffer.from(text, 'latin1'));

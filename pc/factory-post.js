@@ -1,5 +1,5 @@
 // =====================================================================================================
-//  factory-post.js  v1.5 (2026-10-20: Urdu sar-khi + bari Urdu tareekh) · v1.4 (2026-10-19: 🔤 Urdu naam parchi par — urdu-names.js + nt-parchi) · v1.3 (2026-10-17: 📱 SIRF APP batch (status 'app') ki parchi — POS / SQL ko haath nahi, sirf printer; baqi = app ka factory stock) · v1.2 (2026-10-16: 🎁 packing outs (4 kg / 700 g) + 🖨 2 parchi (factory + munshi) bana / laga / BAQI stock) · v1.1 (2026-10-15 raat: ⏳ 'job:' naye item — pehle item bane, phir batch) · v1.0 (2026-10-15) — 🏭 FACTORY PRODUCTION -> POS STOCK (app "🏭 Factory" / stock screen "Factory batch (OK)")
+//  factory-post.js  v1.6 (2026-11-30: 🖨 thermal Epson driver wala = parchi th-drv.js se tasveer ban kar driver se) · v1.5 (2026-10-20: Urdu sar-khi + bari Urdu tareekh) · v1.4 (2026-10-19: 🔤 Urdu naam parchi par — urdu-names.js + nt-parchi) · v1.3 (2026-10-17: 📱 SIRF APP batch (status 'app') ki parchi — POS / SQL ko haath nahi, sirf printer; baqi = app ka factory stock) · v1.2 (2026-10-16: 🎁 packing outs (4 kg / 700 g) + 🖨 2 parchi (factory + munshi) bana / laga / BAQI stock) · v1.1 (2026-10-15 raat: ⏳ 'job:' naye item — pehle item bane, phir batch) · v1.0 (2026-10-15) — 🏭 FACTORY PRODUCTION -> POS STOCK (app "🏭 Factory" / stock screen "Factory batch (OK)")
 //  Malik: "apni factory ki items — formula ke saath batch, larka OK kare to production auto stock mein aa jaye aur raw maal auto minus;
 //          shop ki sale se stock minus hota rahe; batch ka barcode label OK par khud chhap jaye (sub barcode bhi)".
 //  Firestore factoryBatches/<id> status 'new' -> POS mein EK Adjustment (dukan godam, BranchID 1):
@@ -190,7 +190,9 @@ function slipText(b, after, copy, app) {
   out.push(hr, '', copy.startsWith('MUNSHI') ? 'Munshi dastakhat: ____________' : 'Factory dastakhat: ___________', '', GS + 'V\x42\x00');   // 2026-10-27: kaghaz kam
   return out.join('\r\n');
 }
+const tdOf = () => { try { return require('./th-drv.js'); } catch { return null; } };   // 2026-11-30: 🖨 th-drv — Epson driver wala thermal = parchi tasveer ban kar driver se (RAW nahi)
 function printRaw(text, tag) {
+  const TD = tdOf(); if (TD && TD.isDrv(PRINTER_NAME)) return TD.sendText(text, PRINTER_NAME, 'Factory');   // v1.6
   const file = path.join(DIR, `fac-print-${tag}.bin`), psFile = path.join(DIR, `fac-print-${tag}.ps1`);
   fs.writeFileSync(file, Buffer.from(text, 'binary'));
   fs.writeFileSync(psFile, `$ErrorActionPreference='Stop'

@@ -1,5 +1,5 @@
 // =========================================================
-//  transfer-sync.js  v3  (2026-09-20: + POS POSTING — postJobs, usp_Voucher_Post, status app mein) — Blue Khata app se POS STOCK TRANSFER NOTE (STN) + PURCHASE BILL PRINT
+//  transfer-sync.js  (2026-11-30: 🖨 thermal Epson driver wala = parchi th-drv.js se tasveer ban kar driver se) · v3  (2026-09-20: + POS POSTING — postJobs, usp_Voucher_Post, status app mein) — Blue Khata app se POS STOCK TRANSFER NOTE (STN) + PURCHASE BILL PRINT
 //  1) transferJobs: app (Stock -> ⇄ Transfer) ka hukum -> POS ke apne procedures usp_StockTransfer_InsertUpdate +
 //     usp_StockTransferDetail_InsertUpdate (bilkul POS ki Transfer screen jaisa: STN no, dono godam ka stock, ledger, voucher).
 //     op 'delete' -> usp_StockTransfer_Delete. Note thermal printer (TM-T88IV) par bhi chhapta hai.
@@ -255,12 +255,14 @@ function purchaseText(b, entry) {
   out.push('', GS + 'V' + '\x42' + '\x00');   // 2026-10-27: kaghaz kam
   return out.join('\r\n');
 }
+const tdOf = () => { try { return require('./th-drv.js'); } catch { return null; } };   // 2026-11-30: 🖨 th-drv — Epson driver wala thermal = parchi tasveer ban kar driver se (RAW nahi)
 function sendRaw(text, docName) {
   if (UR.NOTE && String(text).includes(UR.NOTE)) return UR.fillNotes(text, 4000).catch(() => UR.strip(text)).then(t => sendRaw(t, docName));   // v4.10: 📝 Note / Wajah Urdu (AI 4 s) pehle
   if (UR.has(text)) {   // v4.8: Urdu tasveer wali parchi — nt-parchi worker (tez). Na chale to bina Urdu purana tareeqa (parchi kabhi na ruke)
     return Promise.resolve().then(() => getParchi().sendJobs([UR.toJob(text, { font: getParchi().FONT_UR, dots: 512 })], PRINTER_NAME))
       .catch(e => (log('Urdu parchi masla: ' + e.message + ' — bina Urdu'), sendRaw(UR.strip(text), docName)));   // printer ki ghalti (Error wapas) = wahi lautao, dobara mat chhapo
   }
+  const TD = tdOf(); if (TD && TD.isDrv(PRINTER_NAME)) return TD.sendText(text, PRINTER_NAME, docName);   // 2026-11-30
   const file = path.join(DIR, 'transfer-print.bin');
   fs.writeFileSync(file, Buffer.from(text, 'binary'));
   const ps = `
