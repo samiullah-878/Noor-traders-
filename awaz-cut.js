@@ -4,6 +4,8 @@
 // Raasta: malik ka Google Apps Script (awaz-gas.js v1.1 doGet, sahi chaabi par) Drive se recording deta hai → yahan phone mein
 //   awaz naap kar (har 50 ms ki loudness) khamosh hisse nikal kar NAYI chhoti WAV banti hai (16 kHz mono — baat ke liye kaafi) →
 //   IndexedDB 'nt-aw' mein aakhri 10 (dobara foran). AI NAHI — sirf awaz ki oonch-neech ka hisaab. Asal file Drive / phone par waisi hi.
+// v2.415.0 (malik 30 Nov: 'cutting wala piece auto'): awaz.js khirki khulte hi nayi recordings peeche kaat-ti hai — ek hi recording do dafa
+//   saath maangi jaye (peeche wali + ▶) to EK hi download (FLY); khamosh nikli recording bhi yaad (dobara download nahi).
 const DB = 'nt-aw', ST = 'cut', KEEP = 10;
 
 function idb() {
@@ -95,10 +97,20 @@ export const fmt = s => { s = Math.max(0, Math.round(Number(s) || 0)); const h =
 
 // ---------- 📥 lao + kaato ----------
 // wu = Apps Script ka web app link, key = khufia chaabi. step(msg) = haal. Wapas {blob, dur, kept, segs, cut, why, cached}
-export async function cutAudio({ id, wu, key, step }) {
+const FLY = new Map();   // v2.415.0: id -> {p, steps} — chalti kataai
+export function cutAudio(o) {
+  const f = FLY.get(o.id);
+  if (f) { if (o.step) f.steps.add(o.step); return f.p; }
+  const steps = new Set(o.step ? [o.step] : []);
+  const p = cutOne({ ...o, step: m => steps.forEach(s => { try { s(m); } catch {} }) }).finally(() => FLY.delete(o.id));
+  FLY.set(o.id, { p, steps });
+  return p;
+}
+export const cutBusy = id => FLY.has(id);
+async function cutOne({ id, wu, key, step }) {
   const say = m => { try { step?.(m); } catch {} };
   const old = await cacheGet(id);
-  if (old?.blob) return { ...old, cached: true };
+  if (old?.blob || (old && old.cut && !old.blob)) return { ...old, cached: true };   // v2.415.0: khamosh bhi yaad
   if (!wu) throw Error('Web app ka link nahi — ⋮ → ⚙️ Setup ⑥');
   say('⏳ Drive se awaz aa rahi hai…');
   const u = new URL(wu); u.searchParams.set('id', id); u.searchParams.set('k', key || ''); u.searchParams.set('t', Date.now());

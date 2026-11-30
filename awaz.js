@@ -7,12 +7,16 @@
 //   app ke andar, KHAMOSHI KATI (awaz-cut.js — Apps Script v1.1 doGet se file, phone mein naap kar nayi WAV). Is mein bhi AI nahi.
 // v2.410.0 🔄 (malik 30 Nov: 'script ka auto treeqa'): khirki khulte hi script ka version poochho (ping) — app ke GAS_VER se purana ho to
 //   ?up=1 = script khud GitHub se naya code + naya Deploy (Apps Script v1.2 nayaVer). Ghalti ho to khamosh nahi — notice + Setup ⑥.
-import { smartFind } from './dukan/dhoond.js?v=2.414.0';
+// v2.415.0 ✂️ (malik 30 Nov: 'cutting wala piece auto ho skta hai' -> OK): khirki khulte hi (aur nayi baat aate hi) sab se nayi 6 recordings
+//   PEECHE ek ek kar ke pehle se kat jati hain (WAHI awaz-cut.js) — ▶ dabate hi foran. Card par '✂️ pehle se kaat rahe hain…', ghalti = '⚠️' (khamosh nahi).
+//   Khamosh (AI ne kaha) / likhe notes nahi; Data Saver ON = nahi; khirki band = ruk. AI NAHI.
+import { smartFind } from './dukan/dhoond.js?v=2.415.0';
 
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} return null; };
 const VIEWS = { aaj: ['Aaj', 1], kal: ['Kal', 2], d7: ['7 din', 7], d30: ['30 din', 30] };
+let PRE = { on: false, cur: '', err: {}, t: 0 };   // v2.415.0 ✂️ peeche ki kataai
 let cfg = null, P = { id: '' }, au = null, wuMsg = '', upMsg = '';   // v2.409.0 🎧 player · v2.410.0 🔄 upMsg
 let A = null, un = null, notes = null, err = '', view = LS('sam-aw-view') || 'aaj', q = '', onlyKaam = LS('sam-aw-kaam') === '1', showKh = false, mode = 'list', open = '', menu = false, key = null, busyKey = false;
 if (!VIEWS[view]) view = 'aaj';
@@ -44,11 +48,11 @@ export function awOpen(ctx) {
   window.ntAwClose = () => { back(); return true; };
   watch(); paint(); ntkSend(false); gasAuto();
 }
-function close() { plStop(); try { un?.(); } catch {} un = null; const d = $('awDlg'); try { d?.close(); } catch {} window.ntAwClose = null; }
+function close() { preStop(); plStop(); try { un?.(); } catch {} un = null; const d = $('awDlg'); try { d?.close(); } catch {} window.ntAwClose = null; }
 function back() { if (menu) { menu = false; paint(); return; } if (mode !== 'list') { mode = 'list'; paint(); return; } close(); }
 function watch() {
   try { un?.(); } catch {} notes = null; err = '';
-  un = A.cloud.listenAwaz(since(), (L, e) => { if (e) { err = String(e?.code || e?.message || e); notes = []; } else notes = (L || []).filter(n => !n.hid); paint(); });
+  un = A.cloud.listenAwaz(since(), (L, e) => { if (e) { err = String(e?.code || e?.message || e); notes = []; } else notes = (L || []).filter(n => !n.hid); paint(); preKick(); });
 }
 
 // ---------- 🖼 screen ----------
@@ -152,14 +156,14 @@ function setupHTML() {
 }
 async function copyGas() {
   try {
-    const m = await import('./awaz-gas.js?v=2.414.0');
+    const m = await import('./awaz-gas.js?v=2.415.0');
     const t = m.gasCode({ key, url: restUrl(), gem: A.aiKey?.() || '' });
     try { await navigator.clipboard.writeText(t); A.notice?.('📋 Script copy ho gaya — script.google.com par paste karein'); } catch { prompt('Copy karein:', t); }
   } catch (e) { A.notice?.('✕ ' + (e?.message || e)); }
 }
 async function copyMani() {
   try {
-    const m = await import('./awaz-gas.js?v=2.414.0'), t = m.gasManifest?.() || '';
+    const m = await import('./awaz-gas.js?v=2.415.0'), t = m.gasManifest?.() || '';
     if (!t) { A.notice?.('✕ Manifest nahi mila'); return; }
     try { await navigator.clipboard.writeText(t); A.notice?.('📋 Manifest copy — appsscript.json mein paste karein'); } catch { prompt('Copy karein:', t); }
   } catch (e) { A.notice?.('✕ ' + (e?.message || e)); }
@@ -173,7 +177,7 @@ async function gasAuto(force) {
     if (!cfg?.wu || !cfg?.k) { if (force) say('✕ Pehle neeche Web app ka link save karein'); return; }
     if (force) say('⏳ Script se poochh rahe hain…');
     try { localStorage.setItem('sam-aw-up', String(Date.now())); } catch {}
-    const g = await import('./awaz-gas.js?v=2.414.0'), want = g.GAS_VER || '0';
+    const g = await import('./awaz-gas.js?v=2.415.0'), want = g.GAS_VER || '0';
     const get = async q => { const r = await fetch(cfg.wu + (cfg.wu.includes('?') ? '&' : '?') + q + '&k=' + encodeURIComponent(cfg.k) + '&t=' + Date.now(), { cache: 'no-store' }); return r.json(); };
     const pg = await get('ping=1');
     if (!pg?.ok) { say('✕ Script: ' + (pg?.e || 'jawab nahi')); if (!force) A.notice?.('⚠️ Meri baatein ka script jawab nahi de raha — ⋮ ⚙️ Setup ⑥'); return; }
@@ -271,7 +275,7 @@ function plInner(id) {
     sub = P.cut === false ? 'poori recording (is file ki khamoshi nahi kat saki)' : M && M.dur ? `sirf baat · ${fmt(M.dur)} mein se${M.why === 'ek-jaisi' ? ' (kuch nahi kata)' : ''}` : '';
   } else if (me && P.st === 'err') chip = `<button type="button" class="aw-c" data-aw-play="${esc(id)}">▶ Dobara</button>`, sub = '✕ ' + (P.msg || '');
   else if (M && M.cut && !M.kept) chip = `<button type="button" class="aw-c" data-aw-play="${esc(id)}">🔇 Koi baat nahi</button>`, sub = `${fmt(M.dur)} sirf khamoshi / shor`;
-  else chip = `<button type="button" class="aw-c pri" data-aw-play="${esc(id)}">▶ ${M && M.kept ? fmt(M.kept) + ' baat' : 'Suno'}</button>`, sub = M && M.dur ? `${fmt(M.dur)} mein se — khamoshi kati` : 'khamoshi kat kar chalegi';
+  else chip = `<button type="button" class="aw-c pri" data-aw-play="${esc(id)}">▶ ${M && M.kept ? fmt(M.kept) + ' baat' : 'Suno'}</button>`, sub = M && M.dur ? `${fmt(M.dur)} mein se — khamoshi kati` : PRE.cur === id ? '✂️ pehle se kaat rahe hain…' : PRE.err[id] ? '⚠️ pehle se nahi kati (' + PRE.err[id] + ') — ▶ dabayein' : 'khamoshi kat kar chalegi';
   const bar = me && (P.st === 'play' || P.st === 'pause') && total ? `<div class="aw-bar" data-aw-seek="${esc(id)}"><i style="width:${Math.min(100, cur / total * 100).toFixed(1)}%"></i></div>` : '';
   return chip + (sub ? `<small>${esc(sub)}</small>` : '') + bar;
 }
@@ -292,7 +296,7 @@ async function plGo(id) {
   if (!cfg || !cfg.wu) await loadCfg();
   if (!cfg.wu) { P.st = 'err'; P.msg = '⋮ → ⚙️ Setup ⑥ mein Apps Script ka link lagayein'; plPaint(id); A.notice?.('🎧 Pehle ⋮ → ⚙️ Setup ⑥ — ek dafa ka kaam'); return; }
   try {
-    const m = await import('./awaz-cut.js?v=2.414.0');
+    const m = await import('./awaz-cut.js?v=2.415.0');
     const r = await m.cutAudio({ id, wu: cfg.wu, key: cfg.k, step: msg => { if (P.id === id) { P.msg = msg; plPaint(id); } } });
     if (P.id !== id) return;   // beech mein doosri dabayi
     LS('sam-aw-c:' + id, [Math.round(r.kept || 0), Math.round(r.dur || 0), r.why || '', r.cut ? 1 : 0].join('|'));
@@ -303,6 +307,41 @@ async function plGo(id) {
     await au.play().catch(e => { P.st = 'pause'; if (e?.name !== 'AbortError') A.notice?.('▶ dabayein — ' + (e?.message || e)); });
     plPaint(id);
   } catch (e) { if (P.id === id) { P.st = 'err'; P.msg = String(e?.message || e); plPaint(id); } }
+}
+// ---------- ✂️ v2.415.0: peeche pehle se kaato ----------
+const PRE_N = 6;
+const preWant = n => n && n.au && !n.kh && n.fn !== 'likha' && (n.src === 'mic' || n.src === 'call');
+function preList() { return (notes || []).filter(preWant).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)).slice(0, PRE_N); }
+function preKick() {
+  clearTimeout(PRE.t);
+  PRE.t = setTimeout(() => { preRun().catch(e => console.warn('pre-cut', e)); }, 1500);
+}
+function preStop() { clearTimeout(PRE.t); PRE.on = false; PRE.stop = true; const c = PRE.cur; PRE.cur = ''; if (c) plPaint(c); }
+async function preRun() {
+  if (PRE.on || !$('awDlg')?.open) return;
+  try { if (navigator.connection?.saveData) return; } catch {}
+  if (!cfg || !cfg.wu) await loadCfg();
+  if (!cfg?.wu) return;
+  PRE.on = true; PRE.stop = false;
+  try {
+    const m = await import('./awaz-cut.js?v=2.415.0');
+    for (const n of preList()) {
+      if (PRE.stop || !$('awDlg')?.open) break;
+      if (P.id === n.id || PRE.err[n.id]) continue;   // ▶ wali khud kat rahi / pehle ghalti
+      const M = plMeta(n.id);
+      if (M && M.cut && !M.kept) continue;             // khamosh nikli thi
+      if (M && (await m.cacheGet(n.id))) continue;      // pehle se kati pari hai
+      PRE.cur = n.id; plPaint(n.id);
+      try {
+        const r = await m.cutAudio({ id: n.id, wu: cfg.wu, key: cfg.k });
+        LS('sam-aw-c:' + n.id, [Math.round(r.kept || 0), Math.round(r.dur || 0), r.why || '', r.cut ? 1 : 0].join('|'));
+      } catch (e) {
+        PRE.err[n.id] = String(e?.message || e).slice(0, 70);
+        PRE.cur = ''; plPaint(n.id); break;            // script / net ki ghalti = aaj ke liye ruk (har recording par dobara koshish nahi)
+      }
+      PRE.cur = ''; plPaint(n.id);
+    }
+  } finally { PRE.on = false; PRE.cur = ''; }
 }
 function plSeek(e, el) {
   if (!au || P.id !== el.dataset.awSeek || !isFinite(au.duration)) return;
@@ -321,9 +360,9 @@ async function wuTest() {
   if (!wuOk(u)) { wuMsg = '✕ Pehle sahi /exec link paste karein'; paint(); return; }
   wuMsg = '⏳ Script se poochh rahe hain…'; paint();
   try {
-    const m = await import('./awaz-cut.js?v=2.414.0'), j = await m.ping(u, cfg?.k || key || '');
+    const m = await import('./awaz-cut.js?v=2.415.0'), j = await m.ping(u, cfg?.k || key || '');
     wuMsg = j?.ok ? `✅ Script juda (v${j.v || '?'}) — ab kisi baat ka ▶ dabayein` + (j.err?.m ? ` · ⚠️ Notes nahi ban rahe: ${j.err.m}` : '') : j?.e === 'chaabi ghalat' ? '✕ Script mein chaabi purani — ④ wala 📋 Script copy dobara paste karein, phir Deploy → New version' : '✕ ' + (j?.e || 'jawab nahi');
   } catch (er) { wuMsg = '✕ Rabta nahi — Deploy mein "Who has access: Anyone" chuna tha? (' + (er?.message || er) + ')'; }
   paint();
 }
-export const _awTest = { state: () => ({ notes, view, q, onlyKaam, showKh, mode, open, key, P }), plInner, vNewer };
+export const _awTest = { state: () => ({ notes, view, q, onlyKaam, showKh, mode, open, key, P, PRE }), plInner, vNewer, preList, preRun, setNotes: L => { notes = L; }, setA: x => { A = x; } };
