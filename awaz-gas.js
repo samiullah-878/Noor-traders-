@@ -25,6 +25,8 @@ const GAS = String.raw`// NT AWAZ — Meri baatein v1.7 (Blue Khata v2.419.0) ·
 // v1.7: 3 recording EK SAATH Gemini ko (fetchAll) = ~3 guna tez · purani recording SIRF 'Ghar' folder ki (30 din), baqi folder sirf
 //   30 Nov se nayi (malik: 'baqi purani rehne do') · raat ka din ka khulasa gir raha tha (txt naam ki takrar) — theek; Ghar ki baatein
 //   alag 'Ghar ka khulasa' mein (app ka tala) · app se ?day=YYYY-MM-DD (&gh=1) = abhi khulasa · ping mein baqi ginti (pend).
+// v1.7.2: Drive ka poora chakkar ~100 s leta tha (hazaron purani files) — ab har 3 ghante ek dafa; beech mein yaad ki list (Cache) +
+//   sirf aakhri 8 ghante ki nayi files. PEND mein waqt: w (chakkar) · p (files tayyar) · b (Gemini batch).
 /* MANIFEST
 {
   "timeZone": "Asia/Karachi",
@@ -52,7 +54,7 @@ var NEW_FROM = Date.UTC(2026, 10, 29, 19, 0);   // v1.7: Ghar ke ilawa sirf 30 N
 var PAR = 3;            // v1.7: ek saath kitni recording Gemini ko
 var SHEET_NAME = 'Meri Baatein';
 var TZ = 'Asia/Karachi';
-var VER = '1.7.1';
+var VER = '1.7.2';
 var SRC = 'https://samiullah-878.github.io/Noor-traders-/awaz-gas.js';
 var P = PropertiesService.getScriptProperties();
 var HEAD = ['Din', 'Waqt', 'Jagah', 'Kis se', 'Unwan', 'Khulasa', 'Wade · paise · maal', 'Kaam', 'Recording', 'Map', 'Qisam', 'id'];
@@ -108,29 +110,34 @@ function kaam() {
     if (P.getProperty('RSND') !== '1.6') { try { resend(sh); } catch (e) { console.log('resend: ' + e); } P.setProperty('RSND', '1.6'); }   // v1.6: ek dafa
     var last = sh.getLastRow(), done = {};
     if (last > 1) sh.getRange(2, 12, last - 1, 1).getValues().forEach(function (r) { if (r[0]) done[String(r[0])] = 1; });
-    var list = [];
+    // v1.7.2: poora Drive ka chakkar (~100 s, hazaron files) har 3 ghante; beech mein yaad ki list + sirf aakhri 8 ghante ki nayi files
+    var CH = CacheService.getScriptCache(), memo = null, full = false, seen = {}, list = [];
+    try { memo = JSON.parse(CH.get('TODO') || 'null'); } catch (e) { memo = null; }
+    if (!memo || Date.now() - Number(P.getProperty('WALKAT') || 0) > 3 * 3600e3) full = true;
+    var add = function (x) { if (seen[x.id] || done[x.id] || Number(P.getProperty('f_' + x.id) || 0) >= 3) return; seen[x.id] = 1; list.push(x); };
     FOLDERS.forEach(function (f) {
       walk(folderOf(f[0]), '', 0, function (file, jg) {
         var id = file.getId();
-        if (done[id] || !isAudio(file.getName())) return;
+        if (done[id] || seen[id] || !isAudio(file.getName())) return;
         if (Date.now() - file.getLastUpdated().getTime() < 90000) return;   // abhi aa rahi hai
         var t = file.getDateCreated().getTime();
         if (t < floorOf(jg, f[1])) return;   // v1.7: purani sirf Ghar (30 din), baqi sirf 30 Nov se
-        if (Number(P.getProperty('f_' + id) || 0) >= 3) return;             // 3 dafa nahi chali — chhor do (log mein)
-        list.push({ file: file, kind: f[1], jg: jg, t: t });
-      });
+        add({ id: id, file: file, kind: f[1], jg: jg, t: t });
+      }, full ? 0 : Date.now() - 8 * 3600e3);   // FolderSync der se bheje to bhi (8 ghante)
     });
+    if (!full) memo.forEach(function (r) { add({ id: r[0], kind: r[1], jg: r[2], t: r[3] }); });
     list.sort(function (a, b) { return b.t - a.t; });   // v1.1: naya pehle (purani baqi baad mein)
-    var i = 0, made = 0, stop = false, tw = Date.now() - t0, bt = [];   // v1.7.1: waqt ka naap (walk / har batch)
+    if (full) P.setProperty('WALKAT', String(Date.now()));
+    var i = 0, made = 0, stop = false, tw = Date.now() - t0, bt = [], tp = 0;   // v1.7.1: waqt ka naap (walk / har batch)
     while (i < list.length && !stop) {
       if (Date.now() - t0 > 225000) break;   // v1.7: ek chakkar ~60 s — Google ki 6 min hadd se pehle ruko (baqi agli dafa)
-      var batch = [];
+      var batch = [], p0 = Date.now();
       while (batch.length < PAR && i < list.length) {
         var x = list[i++];
-        try { var c = ctxOf(ss, x.file, x.kind, x.jg), by = x.file.getBlob().getBytes(); c.x = x; if (by.length > 14 * 1024 * 1024) c.big = 1; else c.req = reqOf(c, by); batch.push(c); }
+        try { if (!x.file) x.file = DriveApp.getFileById(x.id); var c = ctxOf(ss, x.file, x.kind, x.jg), by = x.file.getBlob().getBytes(); c.x = x; if (by.length > 14 * 1024 * 1024) c.big = 1; else c.req = reqOf(c, by); batch.push(c); }
         catch (e) { if (bad(x, e)) { stop = true; break; } }
       }
-      var par = batch.filter(function (c) { return c.req; }), res = [], b0 = Date.now();
+      var par = batch.filter(function (c) { return c.req; }), res = [], b0 = Date.now(); tp += b0 - p0;
       if (par.length) { try { res = UrlFetchApp.fetchAll(par.map(function (c) { return c.req; })); } catch (e) { res = []; console.log('fetchAll: ' + e); par.forEach(function (c) { c.big = 1; }); } }
       batch.forEach(function (c) {
         if (stop) return;
@@ -141,8 +148,9 @@ function kaam() {
       });
       bt.push(Math.round((Date.now() - b0) / 1000));
     }
-    var gh = 0; for (var q = i; q < list.length; q++) if (/^ghar$/i.test(list[q].jg)) gh++;
-    if (i < list.length || made || P.getProperty('PEND')) P.setProperty('PEND', JSON.stringify({ n: list.length - made, gh: gh, made: made, at: Date.now(), w: Math.round(tw / 1000), b: bt }));   // v1.7: app mein '⏳ N baqi'
+    var gh = 0, keep = []; for (var q = i; q < list.length; q++) { if (/^ghar$/i.test(list[q].jg)) gh++; if (keep.length < 1300) keep.push([list[q].id, list[q].kind, list[q].jg, list[q].t]); }
+    try { CH.put('TODO', JSON.stringify(keep), 21600); } catch (e) { P.deleteProperty('WALKAT'); }   // v1.7.2: yaad na rahi = agli dafa poora chakkar
+    if (i < list.length || made || P.getProperty('PEND')) P.setProperty('PEND', JSON.stringify({ n: list.length - made, gh: gh, made: made, at: Date.now(), w: Math.round(tw / 1000), p: Math.round(tp / 1000), b: bt, f: full ? 1 : 0 }));   // v1.7: app mein '⏳ N baqi'
   } finally { lock.releaseLock(); }
 }
 // v1.7: ek file ki ghalti — true = poora chakkar roko (key / hadd)
@@ -158,14 +166,14 @@ function bad(x, e) {
 // v1.7 (malik: 'only Ghar ki bana de, baqi purani recording rehne de · Ghar wali sirf folder hai'): Ghar folder = 30 din, baqi = 30 Nov se
 function floorOf(jg, kind) { return kind === 'mic' && /^ghar$/i.test(String(jg || '')) ? Date.now() - OLD_DAYS * 864e5 : NEW_FROM; }
 // v1.1: MacroDroid ab har jagah ka alag folder banata hai (NT Awaz/Ghar/…) — andar ke folder bhi (2 tah tak); Calls (csv) khud chhoot jati hai
-function walk(folder, jg, depth, cb) {
-  var it = null, fl = depth === 0 ? NEW_FROM : floorOf(jg, 'mic');
+function walk(folder, jg, depth, cb, since) {
+  var it = null, fl = Math.max(depth === 0 ? NEW_FROM : floorOf(jg, 'mic'), since ? since + 864e5 : 0);   // v1.7.2: since = sirf nayi
   try { it = folder.searchFiles("modifiedDate > '" + Utilities.formatDate(new Date(fl - 864e5), 'UTC', "yyyy-MM-dd'T'HH:mm:ss") + "' and trashed = false"); it.hasNext(); } catch (e) { it = null; }   // v1.7: sirf zaroori din ki files (hazaron purani file har dafa nahi gin-ni) — na chale to purana raasta
   if (!it) it = folder.getFiles();
   while (it.hasNext()) cb(it.next(), jg);
   if (depth >= 2) return;
   var sub = folder.getFolders();
-  while (sub.hasNext()) { var s = sub.next(), nm = s.getName(); if (/^calls$/i.test(nm)) continue; walk(s, depth === 0 ? (/\{v=/.test(nm) ? '' : nm) : jg, depth + 1, cb); }
+  while (sub.hasNext()) { var s = sub.next(), nm = s.getName(); if (/^calls$/i.test(nm)) continue; walk(s, depth === 0 ? (/\{v=/.test(nm) ? '' : nm) : jg, depth + 1, cb, since); }
 }
 function isAudio(n) { return /\.(aac|m4a|mp3|wav|ogg|opus|flac|amr|3gp|3gpp|mp4)$/i.test(n); }
 
@@ -490,6 +498,6 @@ function dayKh(day, gh) {   // gh = sirf Ghar ki baatein (app mein tale ke andar
 }
 `;
 export const gasCode = ({ key, url, gem }) => GAS.replace('__BK_KEY__', String(key || '')).replace('__BK_URL__', String(url || '')).replace('__GEMINI_KEY__', String(gem || '').replace(/[^A-Za-z0-9_.\-]/g, ''));   // v2.413.0: '.' bhi (Google ki nayi 'AQ.' key)
-export const GAS_VER = '1.7.1';
+export const GAS_VER = '1.7.2';
 // v1.2: appsscript.json (ek dafa haath se) — GAS ke andar ke MANIFEST se
 export const gasManifest = () => ((GAS.match(/\/\* MANIFEST([\s\S]*?)MANIFEST \*\//) || [])[1] || '').trim();
