@@ -10,7 +10,7 @@
 //   khate ke upar mahine ka calendar · report sab larkon ki · roti WhatsApp se'): ⏰ duty = hzCmd 'sched' (PC -> hazri bluein) · data hzMon/<ym> (PC) ·
 //   📲 hzSet.to ['2:3'] (code 2 ke paigham code 3 ke phone par) · 📒 Khate = party.hzc (app.js hzKhataNew / hzKhataLink) · 📊 report + PDF. Calendar khud hz-cal.js.
 
-import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.418.0';
+import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.419.0';
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

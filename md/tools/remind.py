@@ -11,6 +11,8 @@
 #     falsafa neeche, ye upar' + 'us ki peeli likhai ho' + OK): unlock ka popup ab 🧠 Falsafa (qaide.py) dikhata hai — EK SelectionDialog: upar
 #     reminder, neeche falsafa, 😴 Sona hai / ✕ Nahi; "Baad mein" HATA; 15 s = Nahi. Yahan sirf likhna (tile / shortcut) + BUILD / DIALOG / DEL ka maal.
 #   v84 (26 Nov): BUILD mein qaide.py ke 💧 sehat button (lv sj: s1…s4) bhi; DIALOG ka message = global skM (neeli sehat lines + reminder ki sar-khi).
+#   v107 (1 Dec, malik: 'chhota button reminder ka bhi — jo MacroDroid wala reminder se jur jaye'): naya chhota macro RMA '📝 Reminder · app se' —
+#     Blue Khata 🎙 Meri baatein ka 📝 / 🔔 → webhook nt_rem?rmA=<likhai> (Falcon wala device link) → global rmA → yahan rmT mein (dohra nahi, 40 tak).
 #   Reminder ki likhai SIRF phone mein (md/ PUBLIC). Blue Khata ki Reminder screen / WhatsApp reminder se alag. AI nahi. Phone par azmaya nahi.
 import json, os, re
 from cb import iff, END, ELSE, expr, lvar, var, NOW, strne, trig, gt, pause
@@ -93,7 +95,24 @@ DEL = '\n'.join([
  '  return "" + left;',
  '} catch (Throwable e) { return "x"; }'])
 
-for _j in (ADD, BUILD, DEL):
+# Java (v107): app ka reminder (global rmA, webhook se) rmT mein jodo. ok · dup (pehle se) · full · "" (khali)
+ADDA = '\n'.join([
+ 'try {',
+ '  String s = magicText.evaluateString("{" + "v=rmA}"); if (s == null) s = "";',
+ '  variableSetter.setString("rmA", "", 2);',
+ '  s = s.replace("\\r", " ").replace("\\n", " ").trim();',
+ '  if (s.length() > 200) s = s.substring(0, 200);',
+ '  if (s.length() == 0) return "";',
+ '  String t = magicText.evaluateString("{" + "v=rmT}"); if (t == null) t = "";',
+ '  String[] a = t.split("\\n");',
+ '  int n = 0; for (int i = 0; i < a.length; i++) { String x = a[i].trim(); if (x.length() == 0) continue; n++; if (x.equals(s)) return "dup"; }',
+ '  if (n >= 40) return "full";',
+ '  t = t.trim(); t = t.length() == 0 ? s : t + "\\n" + s;',
+ '  variableSetter.setString("rmT", t, 2);',
+ '  return "ok";',
+ '} catch (Throwable e) { return "err " + e; }'])
+
+for _j in (ADD, BUILD, DEL, ADDA):
     _bad = [m.start() for m in re.finditer(r'\{(?![\s"])', _j)]
     assert not _bad, ('magic text jaisa {', [_j[i:i + 20] for i in _bad])
 
@@ -131,6 +150,19 @@ RM = {"macroExportVersion": 1, "macro": {
     "m_actionList": acts},
     "globalVariables": [var("rmT", 2), var("sbAsk"), var("shAsk")], "userIcons": None}
 
+T4 = 112233445568004
+RMA = {"macroExportVersion": 1, "macro": {
+    "m_name": "📝 Reminder · app se",
+    "m_description": "Blue Khata (🎙 Meri baatein ka 📝 / 🔔) webhook nt_rem se reminder bhejta hai — yahan 📝 Reminder ki list (rmT) mein jud jata hai, unlock popup mein peeli likhai. AI nahi.",
+    "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
+    "localVariables": [lvar("rr", 2)],
+    "m_triggerList": [{"m_classType": "WebHookTrigger", "m_SIGUID": T4, "identifier": "nt_rem", "variableWhiteListEnabled": True, "variableWhiteList": ["rmA"]}],
+    "m_actionList": [java(ADDA, "rr"),
+                     iff([streq("rr", "ok", True)]), toast("📝 Blue Khata se reminder jura — unlock par dikhega"), END,
+                     iff([streq("rr", "full", True)]), toast("⚠️ 40 reminder ho gaye — pehle purane ✓ karein"), END]},
+    "globalVariables": [var("rmT", 2), var("rmA", 2)], "userIcons": None}
+
 if __name__ == '__main__':
     json.dump(RM, open(os.path.join(D, 'remind.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+    json.dump(RMA, open(os.path.join(D, 'remind_app.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     print('remind ok', len(acts))

@@ -7323,6 +7323,27 @@ html.dk body #awDlg .aw-pl small{color:#94a3b8}
 #awDlg .aw-set li{margin-bottom:4px}
 #awDlg .aw-note{font-size:12.5px;color:#475569;background:#fff;border:1px solid #e1e7f0;border-radius:11px;padding:8px 10px;margin:6px 0}
 #awDlg .aw-ok{font-size:13px;font-weight:800;color:#047857;margin:4px 0}
+/* v2.419.0 🔒 Ghar ka tala (baayein ⋮) · 📝 phone reminder · 🔔 kaam se reminder · 📅 din ka khulasa chip */
+#awDlg .aw-lkb{position:relative}
+#awDlg .aw-lkb i{position:absolute;top:-4px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;font-size:10px;font-style:normal;font-weight:900;line-height:17px;text-align:center;box-sizing:border-box;box-shadow:0 0 0 2px #1d3159}
+#awDlg .aw-lkb i:empty{display:none}
+#awDlg .aw-lkb::after{content:'🔒';position:absolute;bottom:-5px;left:-4px;font-size:10px;line-height:1}
+html body #awDlg.aw-ghm .aw-h{background:linear-gradient(180deg,#3a2510,#7a4a16)!important}
+html body #awDlg.aw-ghm .aw-x.aw-lkb{background:rgba(251,191,36,.28)!important;border-color:rgba(251,191,36,.6)!important}
+html body #awDlg .aw-x.aw-rmb{font-size:15px}
+#awDlg .aw-lkin b{display:block;font-size:14px;font-weight:900;color:#223b6d;margin-bottom:6px}
+#awDlg .aw-lkin .aw-row{flex-wrap:nowrap;align-items:center}
+#awDlg .aw-lkin .aw-in1{flex:1;min-width:0;margin:0}
+html body #awDlg .aw-code{letter-spacing:5px;font-size:17px!important;text-align:center}
+#awDlg .aw-err{margin:6px 0 0;font-size:12.5px;font-weight:800;color:#b91c1c}
+#awDlg .aw-hint{display:block;margin-top:6px;font-size:11.5px;line-height:1.4;color:#64748b}
+#awDlg .aw-kw{display:inline-flex;align-items:center;gap:3px;max-width:100%;min-width:0}
+#awDlg .aw-kw .aw-k{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #awDlg .aw-kr{flex:none;width:30px;height:30px;min-height:30px!important;padding:0!important;border-radius:999px!important;border:1px solid #c7d2fe!important;background:linear-gradient(135deg,#eef2ff,#e0e7ff)!important;color:#3730a3!important;font-size:13px;box-shadow:none!important}
+html body #awDlg .aw-kr.is-in{width:auto;padding:0 8px!important;border-color:#9fd8bf!important;background:#ecfdf5!important;color:#047857!important;font-size:11px;font-weight:800}
+html body #awDlg .aw-dk{display:inline-flex;align-items:center;height:26px;min-height:26px!important;margin-left:8px;padding:0 10px!important;border-radius:999px!important;border:1px solid #c7d2fe!important;background:linear-gradient(135deg,#eef2ff,#f5f3ff)!important;color:#3730a3!important;font-size:11.5px;font-weight:800;white-space:nowrap;vertical-align:middle;letter-spacing:0;box-shadow:none!important}
+html body #awDlg .aw-dk.is-run{opacity:.8}
+html body #awDlg .aw-dk.is-x{border-color:#fecaca!important;background:#fef2f2!important;color:#b91c1c!important;max-width:68%;overflow:hidden;text-overflow:ellipsis}
 /* v2.191.0: 🧠 Falsafa card (qaide.js) — premium, animated, khud gayab (popover, khuli khirki ke upar bhi). Pehle v2.183.1 6 qaide. */
 html body #qdCard{position:fixed;inset:auto 10px auto 10px;top:calc(10px + env(safe-area-inset-top,0px));margin:0 auto;max-width:520px;width:auto;padding:12px 14px 14px;border:1px solid rgba(255,255,255,.14)!important;border-radius:20px;background:linear-gradient(145deg,#0f1a3a 0%,#1a1f4e 55%,#0b1226 100%)!important;color:#fff!important;box-shadow:0 18px 44px rgba(2,6,23,.55),0 0 0 1px rgba(99,102,241,.25),inset 0 1px 0 rgba(255,255,255,.08);z-index:2147483000;overflow:hidden;opacity:0;transform:translateY(-18px) scale(.97);transition:opacity .42s cubic-bezier(.2,.8,.2,1),transform .55s cubic-bezier(.2,.8,.2,1)}
 html body #qdCard.is-in{opacity:1;transform:none}

@@ -1,7 +1,7 @@
-// awaz-gas.js — v2.414.0 (v1.6: khulasa list ho to bhi app mein · sheet ki baatein ek dafa app mein dobara) · v2.413.0 (v1.5: Gemini key mein '.' bhi (naya AQ. key) + key header mein) · v2.412.0 (v1.4: Gemini ki asal ghalti dikhao · setup ki ghalti par file ki ginti nahi) · v2.411.0 (v1.3: Drive ka 'Sam' folder bhi · naam nahi badalta · 30 din se purani file nahi) · v2.410.0 (v1.2: 🔄 khud update — GitHub se naya code + naya Deploy) · v2.409.0 (v1.1: andar ke jagah-folder + 🎧 doGet) · v2.183.0: 🎙 MERI BAATEIN ka Google Apps Script (malik ke apne Google account / Drive mein chalta hai — PC nahi).
+// awaz-gas.js — v2.419.0 (v1.7: 3 recording ek saath · purani sirf Ghar · din ka khulasa theek + Ghar ka alag · ?day= · baqi ginti) · v2.414.0 (v1.6: khulasa list ho to bhi app mein · sheet ki baatein ek dafa app mein dobara) · v2.413.0 (v1.5: Gemini key mein '.' bhi (naya AQ. key) + key header mein) · v2.412.0 (v1.4: Gemini ki asal ghalti dikhao · setup ki ghalti par file ki ginti nahi) · v2.411.0 (v1.3: Drive ka 'Sam' folder bhi · naam nahi badalta · 30 din se purani file nahi) · v2.410.0 (v1.2: 🔄 khud update — GitHub se naya code + naya Deploy) · v2.409.0 (v1.1: andar ke jagah-folder + 🎧 doGet) · v2.183.0: 🎙 MERI BAATEIN ka Google Apps Script (malik ke apne Google account / Drive mein chalta hai — PC nahi).
 // App (awaz.js ⚙️ Setup) isay chaabi + Firestore URL (+ Gemini key, agar app mein save ho) bhar kar copy karti hai.
 // Is file mein backtick / dollar-brace KABHI mat likho (String.raw) — Apps Script ka code seedha string hai.
-const GAS = String.raw`// NT AWAZ — Meri baatein v1.6 (Blue Khata v2.418.0) · Google Apps Script — aap ke apne Google account mein, Google ke server par.
+const GAS = String.raw`// NT AWAZ — Meri baatein v1.7 (Blue Khata v2.419.0) · Google Apps Script — aap ke apne Google account mein, Google ke server par.
 // Kaam: Drive ke folder "NT Awaz" (MacroDroid ki recording) + "NT Calls" (OnePlus ki call recording) mein NAYI awaz →
 //   📍 jagah ka naam (Sheet ka "Jagahein" tab → warna Google Maps) → file ka naya naam "Jagah - 5 Nov 10-20" →
 //   🤖 Gemini sun kar Roman Urdu notes → Sheet "Meri Baatein" (🎧 recording + 📍 map link) + Blue Khata app (🎙 Meri baatein).
@@ -22,6 +22,9 @@ const GAS = String.raw`// NT AWAZ — Meri baatein v1.6 (Blue Khata v2.418.0) ·
 //   rehta hai aur key URL mein nahi, header (x-goog-api-key) mein jati hai.
 // v1.6: Gemini kabhi khulasa / unwan LIST bana deta hai — app ka rule likhai (string) maangta hai = 403, baat Sheet mein thi app mein nahi.
 //   Ab list = lines jor kar likhai; Sheet ki aakhri 2 din ki baatein ek dafa app ko dobara (jo pehle ja chuki woh waise hi).
+// v1.7: 3 recording EK SAATH Gemini ko (fetchAll) = ~3 guna tez · purani recording SIRF 'Ghar' folder ki (30 din), baqi folder sirf
+//   30 Nov se nayi (malik: 'baqi purani rehne do') · raat ka din ka khulasa gir raha tha (txt naam ki takrar) — theek; Ghar ki baatein
+//   alag 'Ghar ka khulasa' mein (app ka tala) · app se ?day=YYYY-MM-DD (&gh=1) = abhi khulasa · ping mein baqi ginti (pend).
 /* MANIFEST
 {
   "timeZone": "Asia/Karachi",
@@ -44,10 +47,12 @@ var BK_URL = '__BK_URL__';
 var GEMINI_KEY = '__GEMINI_KEY__';          // khali ho to: Project Settings → Script properties → GEMINI_KEY
 var FOLDERS = [['NT Awaz|Sam', 'mic'], ['NT Calls', 'call']];   // v1.3: 'a|b' = jo pehle se ho (na ho to pehla banta hai)
 var RENAME = false;     // v1.3: Drive mein file ka naam mat badlo (FolderSync)
-var OLD_DAYS = 30;      // v1.3: is se purani file nahi suni jati
+var OLD_DAYS = 30;      // v1.3: is se purani file nahi suni jati (v1.7: sirf Ghar folder)
+var NEW_FROM = Date.UTC(2026, 10, 29, 19, 0);   // v1.7: Ghar ke ilawa sirf 30 Nov 2026 (Pakistan) se nayi
+var PAR = 3;            // v1.7: ek saath kitni recording Gemini ko
 var SHEET_NAME = 'Meri Baatein';
 var TZ = 'Asia/Karachi';
-var VER = '1.6';
+var VER = '1.7';
 var SRC = 'https://samiullah-878.github.io/Noor-traders-/awaz-gas.js';
 var P = PropertiesService.getScriptProperties();
 var HEAD = ['Din', 'Waqt', 'Jagah', 'Kis se', 'Unwan', 'Khulasa', 'Wade · paise · maal', 'Kaam', 'Recording', 'Map', 'Qisam', 'id'];
@@ -109,52 +114,95 @@ function kaam() {
         var id = file.getId();
         if (done[id] || !isAudio(file.getName())) return;
         if (Date.now() - file.getLastUpdated().getTime() < 90000) return;   // abhi aa rahi hai
-        if (Date.now() - file.getDateCreated().getTime() > OLD_DAYS * 864e5) return;   // v1.3: bohat purani
+        var t = file.getDateCreated().getTime();
+        if (t < floorOf(jg, f[1])) return;   // v1.7: purani sirf Ghar (30 din), baqi sirf 30 Nov se
         if (Number(P.getProperty('f_' + id) || 0) >= 3) return;             // 3 dafa nahi chali — chhor do (log mein)
-        list.push({ file: file, kind: f[1], jg: jg, t: file.getDateCreated().getTime() });
+        list.push({ file: file, kind: f[1], jg: jg, t: t });
       });
     });
     list.sort(function (a, b) { return b.t - a.t; });   // v1.1: naya pehle (purani baqi baad mein)
-    for (var i = 0; i < list.length; i++) {
-      if (Date.now() - t0 > 270000) break;   // Google ki 6 min hadd — baqi agli dafa
-      var x = list[i];
-      try { ek(ss, sh, x.file, x.kind, x.jg); P.deleteProperty('f_' + x.file.getId()); P.deleteProperty('ERR'); }
-      catch (e) {
-        var em = String(e && e.message || e);
-        console.log('✕ ' + x.file.getName() + ': ' + em);
-        if (/^SETUP:|Gemini key nahi/.test(em)) { P.setProperty('ERR', JSON.stringify({ at: Date.now(), m: em.replace(/^SETUP:\s*/, '').slice(0, 300) })); break; }   // v1.4: key / model ka masla — file ka qasoor nahi
-        if (/limit|quota|429|RESOURCE_EXHAUSTED/i.test(em)) break;   // Gemini ki hadd — baad mein (ginti nahi)
-        var n = Number(P.getProperty('f_' + x.file.getId()) || 0) + 1; P.setProperty('f_' + x.file.getId(), String(n));
+    var i = 0, made = 0, stop = false;
+    while (i < list.length && !stop) {
+      if (Date.now() - t0 > 225000) break;   // v1.7: ek chakkar ~60 s — Google ki 6 min hadd se pehle ruko (baqi agli dafa)
+      var batch = [];
+      while (batch.length < PAR && i < list.length) {
+        var x = list[i++];
+        try { var c = ctxOf(ss, x.file, x.kind, x.jg), by = x.file.getBlob().getBytes(); c.x = x; if (by.length > 14 * 1024 * 1024) c.big = 1; else c.req = reqOf(c, by); batch.push(c); }
+        catch (e) { if (bad(x, e)) { stop = true; break; } }
       }
+      var par = batch.filter(function (c) { return c.req; }), res = [];
+      if (par.length) { try { res = UrlFetchApp.fetchAll(par.map(function (c) { return c.req; })); } catch (e) { res = []; console.log('fetchAll: ' + e); par.forEach(function (c) { c.big = 1; }); } }
+      batch.forEach(function (c) {
+        if (stop) return;
+        try {
+          var ai = c.big ? suno(c.file.getBlob(), c.mime, c.kind, c.m, c.place) : aiOf(res[par.indexOf(c)], c);
+          put(ss, sh, c, ai); made++; P.deleteProperty('f_' + c.file.getId()); P.deleteProperty('ERR');
+        } catch (e) { if (bad(c.x, e)) stop = true; }
+      });
     }
+    var gh = 0; for (var q = i; q < list.length; q++) if (/^ghar$/i.test(list[q].jg)) gh++;
+    if (i < list.length || made || P.getProperty('PEND')) P.setProperty('PEND', JSON.stringify({ n: list.length - made, gh: gh, made: made, at: Date.now() }));   // v1.7: app mein '⏳ N baqi'
   } finally { lock.releaseLock(); }
 }
+// v1.7: ek file ki ghalti — true = poora chakkar roko (key / hadd)
+function bad(x, e) {
+  var em = String(e && e.message || e);
+  console.log('✕ ' + x.file.getName() + ': ' + em);
+  if (/^SETUP:|Gemini key nahi/.test(em)) { P.setProperty('ERR', JSON.stringify({ at: Date.now(), m: em.replace(/^SETUP:\s*/, '').slice(0, 300) })); return true; }   // v1.4: key / model ka masla — file ka qasoor nahi
+  if (/limit|quota|429|RESOURCE_EXHAUSTED/i.test(em)) return true;   // Gemini ki hadd — baad mein (ginti nahi)
+  if (/Gemini 5\d\d|timed out|Timeout|Address unavailable|DNS/i.test(em)) return false;   // v1.7: Google / net ka waqti masla — ginti nahi, agli dafa phir
+  var n = Number(P.getProperty('f_' + x.file.getId()) || 0) + 1; P.setProperty('f_' + x.file.getId(), String(n));
+  return false;
+}
+// v1.7 (malik: 'only Ghar ki bana de, baqi purani recording rehne de · Ghar wali sirf folder hai'): Ghar folder = 30 din, baqi = 30 Nov se
+function floorOf(jg, kind) { return kind === 'mic' && /^ghar$/i.test(String(jg || '')) ? Date.now() - OLD_DAYS * 864e5 : NEW_FROM; }
 // v1.1: MacroDroid ab har jagah ka alag folder banata hai (NT Awaz/Ghar/…) — andar ke folder bhi (2 tah tak); Calls (csv) khud chhoot jati hai
 function walk(folder, jg, depth, cb) {
-  var it = folder.getFiles(); while (it.hasNext()) cb(it.next(), jg);
+  var it = null, fl = depth === 0 ? NEW_FROM : floorOf(jg, 'mic');
+  try { it = folder.searchFiles("modifiedDate > '" + Utilities.formatDate(new Date(fl - 864e5), 'UTC', "yyyy-MM-dd'T'HH:mm:ss") + "' and trashed = false"); it.hasNext(); } catch (e) { it = null; }   // v1.7: sirf zaroori din ki files (hazaron purani file har dafa nahi gin-ni) — na chale to purana raasta
+  if (!it) it = folder.getFiles();
+  while (it.hasNext()) cb(it.next(), jg);
   if (depth >= 2) return;
   var sub = folder.getFolders();
   while (sub.hasNext()) { var s = sub.next(), nm = s.getName(); if (/^calls$/i.test(nm)) continue; walk(s, depth === 0 ? (/\{v=/.test(nm) ? '' : nm) : jg, depth + 1, cb); }
 }
 function isAudio(n) { return /\.(aac|m4a|mp3|wav|ogg|opus|flac|amr|3gp|3gpp|mp4)$/i.test(n); }
 
-function ek(ss, sh, file, kind, jg) {
+function ek(ss, sh, file, kind, jg) {   // ek file (purana seedha raasta)
+  var c = ctxOf(ss, file, kind, jg);
+  put(ss, sh, c, suno(file.getBlob(), c.mime, kind, c.m, c.place));
+}
+function ctxOf(ss, file, kind, jg) {
   var name = file.getName(), m = meta(name, kind, file.getDateCreated());
   var place = kind !== 'mic' ? '' : (jg && !/^doosri jagah$/i.test(jg)) ? jg : jagah(ss, m.lat, m.lng);
   var when = Utilities.formatDate(m.at, TZ, 'd MMM HH-mm'), ext = (name.match(/\.[a-z0-9]+$/i) || [''])[0];
   var nn = kind === 'call' ? ('Call - ' + (m.who || 'number') + ' - ' + when) : ((place || 'Bahar') + ' - ' + when);
   nn = nn.replace(/[\\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 110) + ext;
   if (RENAME && name !== nn && !/^NT_/.test(nn)) { try { file.setName(nn); } catch (e) { console.log('naam nahi badla: ' + e); } }
-  var ai = suno(file.getBlob(), mimeOf(name), kind, m, place);
+  return { file: file, kind: kind, m: m, place: place, nn: nn, mime: mimeOf(name) };
+}
+function reqOf(c, bytes) {   // v1.7: fetchAll ke liye Gemini ki darkhwast (ask jaisi)
+  return { url: 'https://generativelanguage.googleapis.com/v1beta/models/' + model() + ':generateContent', method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: gh(),
+    payload: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: c.mime, data: Utilities.base64Encode(bytes) } }, { text: promptOf(c.kind, c.m, c.place) }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } }) };
+}
+function aiOf(r, c) {
+  if (!r) throw Error('Gemini 500: jawab nahi aaya');
+  var code = r.getResponseCode(), t = r.getContentText();
+  if (code === 404 || (code === 400 && c.mime === 'audio/mp4')) return suno(c.file.getBlob(), c.mime, c.kind, c.m, c.place);   // model badla / m4a — purana raasta khud sambhalta hai
+  return jsonOf(code, t);
+}
+function put(ss, sh, c, ai) {
+  var file = c.file, kind = c.kind, m = c.m, place = c.place, nn = c.nn;
   var day = Utilities.formatDate(m.at, TZ, 'yyyy-MM-dd'), tm = Utilities.formatDate(m.at, TZ, 'HH:mm');
   var map = m.lat ? 'https://maps.google.com/?q=' + m.lat + ',' + m.lng : '';
   var wd = [].concat(ai.wade || [], ai.paise || [], ai.maal || []).map(String).filter(String).join('\n');
   var who = kind === 'call' ? (m.who || '') : [].concat(ai.log || []).map(String).join(', ');
   var kaamL = [].concat(ai.kaam || []).map(String).filter(String);
-  sh.insertRowAfter(1);
   ai.unwan = txt(ai.unwan); ai.khulasa = txt(ai.khulasa);   // v1.6: list ho to bhi likhai
-  sh.getRange(2, 1, 1, HEAD.length).setValues([[day, tm, place || (kind === 'call' ? 'Call' : ''), who, ai.khamosh ? '(khamosh / sirf shor)' : (ai.unwan || ''), ai.khulasa || '', wd,
-    kaamL.map(function (k) { return '☐ ' + k; }).join('\n'), '=HYPERLINK("' + file.getUrl() + '","▶ Suno")', map ? '=HYPERLINK("' + map + '","📍 Map")' : '', kind === 'call' ? 'Call' : 'Awaz', file.getId()]]).setWrap(true).setVerticalAlignment('top');
+  var row = [[day, tm, place || (kind === 'call' ? 'Call' : ''), who, ai.khamosh ? '(khamosh / sirf shor)' : (ai.unwan || ''), ai.khulasa || '', wd,
+    kaamL.map(function (k) { return '☐ ' + k; }).join('\n'), '=HYPERLINK("' + file.getUrl() + '","▶ Suno")', map ? '=HYPERLINK("' + map + '","📍 Map")' : '', kind === 'call' ? 'Call' : 'Awaz', file.getId()]];
+  sh.insertRowAfter(1);   // v1.7: qatar banate hi foran likho (beech mein ruk jaye to khali qatar na rahe)
+  sh.getRange(2, 1, 1, HEAD.length).setValues(row).setWrap(true).setVerticalAlignment('top');
   if (ai.khamosh) sh.getRange(2, 1, 1, HEAD.length).setFontColor('#9aa3b2');
   bk(file.getId(), { at: m.at.getTime(), day: day, tm: tm, pl: place, lat: m.lat, lng: m.lng, src: kind, who: who, tt: ai.unwan || '', sum: ai.khulasa || '', wd: wd, ks: kaamL, au: file.getUrl(), mp: map, kh: !!ai.khamosh, fn: nn });
 }
@@ -239,20 +287,26 @@ function ask(parts, tries) {
   var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + mdl + ':generateContent', {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: gh(),
     payload: JSON.stringify({ contents: [{ role: 'user', parts: parts }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } }) });
-  var code = r.getResponseCode(), txt = r.getContentText();
+  var code = r.getResponseCode(), t = r.getContentText();
   if (code === 404 && tries !== 9) return ask(parts, 9);   // model band ho gaya — Google ki list se naya
+  return jsonOf(code, t);
+}
+function jsonOf(code, t) {
   if (code === 429) throw Error('Gemini limit (429) — baad mein');
-  if (code !== 200) throw Error('Gemini ' + code + ': ' + txt.slice(0, 200));
-  var j = JSON.parse(txt), out = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(function (p) { return p.text || ''; }).join('');
+  if (code !== 200) throw Error('Gemini ' + code + ': ' + t.slice(0, 200));
+  var j = JSON.parse(t), out = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(function (p) { return p.text || ''; }).join('');
   try { return JSON.parse(out.replace(/^[^{]*/, '').replace(/[^}]*$/, '')); } catch (e) { return { khulasa: out.slice(0, 1500) }; }
 }
-function suno(blob, mime, kind, m, place) {
+function promptOf(kind, m, place) {   // v1.7: alag (fetchAll bhi isi se)
   var when = Utilities.formatDate(m.at, TZ, 'd MMM yyyy, h:mm a');
-  var prompt = 'Ye Pakistan ke ek dukandar (Samiullah, Noor Traders — kiryana / wholesale) ke phone ki RECORDING hai' + (kind === 'call' ? ' — PHONE CALL' + (m.who ? ' (' + m.who + ')' : '') : '') + '. Waqt: ' + when + (place ? ', jagah: ' + place : '') + '.\n'
+  return 'Ye Pakistan ke ek dukandar (Samiullah, Noor Traders — kiryana / wholesale) ke phone ki RECORDING hai' + (kind === 'call' ? ' — PHONE CALL' + (m.who ? ' (' + m.who + ')' : '') : '') + '. Waqt: ' + when + (place ? ', jagah: ' + place : '') + '.\n'
     + 'Baatein Urdu, Punjabi ya English mein ho sakti hain. Sirf jo SAAF sunai de us se likho — apni taraf se kuch mat banao, naam / raqam andaze se mat likho.\n'
     + 'SIRF ye JSON do. Sab likhai ROMAN URDU mein (Latin harf) — Urdu ya Hindi script KABHI nahi:\n'
     + '{"khamosh": false, "unwan": "8 lafz tak", "khulasa": "2-6 chhoti lines — kya baat hui", "log": ["jin se baat hui — naam / rishta / dukan"], "wade": ["kis ne kya wada kiya, kab tak"], "paise": ["raqam + kis cheez ki / kis ko"], "maal": ["item + tadad / rate"], "kaam": ["malik ke karne wale kaam — chhota hukum"]}\n'
     + 'Agar sirf khamoshi, shor, gaana, TV ya be-maani awaz ho (koi kaam ki baat nahi) to sirf: {"khamosh": true}';
+}
+function suno(blob, mime, kind, m, place) {
+  var prompt = promptOf(kind, m, place);
   var bytes = blob.getBytes(), part;
   if (bytes.length > 14 * 1024 * 1024) part = { file_data: { mime_type: mime, file_uri: upload(bytes, mime) } };
   else part = { inline_data: { mime_type: mime, data: Utilities.base64Encode(bytes) } };
@@ -280,7 +334,8 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   var out = function (o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); };
   if (!BK_KEY || /^__/.test(BK_KEY) || String(p.k || '') !== BK_KEY) return out({ ok: 0, e: 'chaabi ghalat' });
-  if (p.ping) { var er = null; try { er = JSON.parse(P.getProperty('ERR') || 'null'); } catch (x) { er = null; } return out({ ok: 1, v: VER, up: upLast(), err: er }); }
+  if (p.ping) { var er = null, pd = null; try { er = JSON.parse(P.getProperty('ERR') || 'null'); pd = JSON.parse(P.getProperty('PEND') || 'null'); } catch (x) { er = null; } return out({ ok: 1, v: VER, up: upLast(), err: er, pend: pd }); }
+  if (p.day) { try { return out(dayKh(String(p.day), p.gh === '1')); } catch (x) { return out({ ok: 0, e: String(x && x.message || x).slice(0, 200) }); } }   // v1.7: app ka 📅 Khulasa chip
   if (p.up) return out(nayaVer('app'));
   var id = String(p.id || '').replace(/[^A-Za-z0-9_-]/g, '');
   if (!id) return out({ ok: 0, e: 'file ka id nahi' });
@@ -409,20 +464,31 @@ function resend(sh) {
 }
 
 // ---------- 🌙 raat: din ka khulasa ----------
-function raat() {
-  var ss = book(), sh = ss.getSheetByName('Baatein'), today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), last = sh.getLastRow();
-  if (last < 2) return;
-  var rows = sh.getRange(2, 1, Math.min(last - 1, 400), 8).getDisplayValues().filter(function (r) { return r[0] === today && r[4] && r[4].indexOf('(khamosh') !== 0; });
-  if (!rows.length) return;
-  var txt = rows.reverse().map(function (r) { return r[1] + ' · ' + (r[2] || '-') + ' · ' + (r[3] || '') + ' — ' + r[4] + ': ' + r[5] + (r[6] ? ' | ' + r[6] : '') + (r[7] ? ' | ' + r[7] : ''); }).join('\n').slice(0, 30000);
-  var ai = ask([{ text: 'Neeche aaj ki recordings ke notes hain (dukandar Samiullah, Noor Traders). Din ka KHULASA do — Roman Urdu (Latin harf) mein, Urdu / Hindi script nahi. SIRF JSON: {"khulasa": "5-10 lines — aaj kya kya hua, kis se kya tay hua", "kaam": ["kal / aage karne wale kaam"]}\n\n' + txt }]);
-  var ks = [].concat(ai.kaam || []).map(String); ai.khulasa = txt(ai.khulasa);
+function raat() {   // v1.7: 'txt' naam ki takrar se gir raha tha (TypeError) — ab dayKh; Ghar ka alag khulasa
+  var today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  try { dayKh(today, false); } catch (e) { console.log('raat: ' + e); }
+  try { dayKh(today, true); } catch (e) { console.log('raat ghar: ' + e); }
+}
+function mins(s) { var m = String(s || '').match(/(\d{1,2}):(\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : 0; }
+function dayKh(day, gh) {   // gh = sirf Ghar ki baatein (app mein tale ke andar) · warna Ghar ke ilawa sab
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { ok: 0, e: 'din ghalat' };
+  var ss = book(), sh = ss.getSheetByName('Baatein'), last = sh.getLastRow();
+  if (last < 2) return { ok: 0, e: 'koi baat nahi' };
+  var rows = sh.getRange(2, 1, Math.min(last - 1, 2500), 8).getDisplayValues().filter(function (r) {
+    return r[0] === day && r[4] && r[4].indexOf('(khamosh') !== 0 && (/^ghar$/i.test(String(r[2]).trim()) === !!gh);
+  });
+  if (!rows.length) return { ok: 0, e: gh ? 'is din Ghar ki koi baat nahi' : 'is din koi baat nahi' };
+  rows.sort(function (a, b) { return mins(a[1]) - mins(b[1]); });
+  var lines = rows.map(function (r) { return r[1] + ' · ' + (r[2] || '-') + ' · ' + (r[3] || '') + ' — ' + r[4] + ': ' + r[5] + (r[6] ? ' | ' + r[6] : '') + (r[7] ? ' | ' + r[7] : ''); }).join('\n').slice(0, 30000);
+  var ai = ask([{ text: 'Neeche ' + day + ' ki recordings ke notes hain (dukandar Samiullah, Noor Traders)' + (gh ? ' — sirf GHAR ki baatein' : '') + '. Din ka KHULASA do — Roman Urdu (Latin harf) mein, Urdu / Hindi script nahi. Apni taraf se kuch mat jodo. SIRF JSON: {"khulasa": "5-10 lines — kya kya hua, kis se kya tay hua", "kaam": ["aage karne wale kaam"]}\n\n' + lines }]);
+  var ks = [].concat(ai.kaam || []).map(String).filter(String), sum = txt(ai.khulasa);
   ss.getSheetByName('Khulasa').insertRowAfter(1);
-  ss.getSheetByName('Khulasa').getRange(2, 1, 1, 3).setValues([[today, ai.khulasa || '', ks.map(function (k) { return '☐ ' + k; }).join('\n')]]).setWrap(true).setVerticalAlignment('top');
-  bk('day-' + today + '-' + Date.now(), { at: Date.now(), day: today, tm: Utilities.formatDate(new Date(), TZ, 'HH:mm'), pl: '', lat: 0, lng: 0, src: 'day', who: '', tt: 'Din ka khulasa', sum: ai.khulasa || '', wd: '', ks: ks, au: '', mp: '', kh: false, fn: '' });
+  ss.getSheetByName('Khulasa').getRange(2, 1, 1, 3).setValues([[day + (gh ? ' (Ghar)' : ''), sum || '', ks.map(function (k) { return '☐ ' + k; }).join('\n')]]).setWrap(true).setVerticalAlignment('top');
+  var at = Date.now(), c = bk('day-' + day + (gh ? '-gh' : '') + '-' + at, { at: at, day: day, tm: Utilities.formatDate(new Date(), TZ, 'HH:mm'), pl: gh ? 'Ghar' : '', lat: 0, lng: 0, src: 'day', who: '', tt: gh ? 'Ghar ka khulasa' : 'Din ka khulasa', sum: sum || '', wd: '', ks: ks, au: '', mp: '', kh: false, fn: '' });
+  return { ok: c === 200 ? 1 : 0, n: rows.length, c: c, e: c === 200 ? '' : 'app mein nahi gaya (' + c + ')' };
 }
 `;
 export const gasCode = ({ key, url, gem }) => GAS.replace('__BK_KEY__', String(key || '')).replace('__BK_URL__', String(url || '')).replace('__GEMINI_KEY__', String(gem || '').replace(/[^A-Za-z0-9_.\-]/g, ''));   // v2.413.0: '.' bhi (Google ki nayi 'AQ.' key)
-export const GAS_VER = '1.6';
+export const GAS_VER = '1.7';
 // v1.2: appsscript.json (ek dafa haath se) — GAS ke andar ke MANIFEST se
 export const gasManifest = () => ((GAS.match(/\/\* MANIFEST([\s\S]*?)MANIFEST \*\//) || [])[1] || '').trim();
