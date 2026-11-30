@@ -6395,3 +6395,4 @@ Saath ka waqia (sabaq): maine 🌐 seedha camera ke liye likha 'server PC aur ca
 - 403 log line ab khanon ki qism dikhati hai ([k:string sum:array …]) — likhai / chaabi nahi.
 - Apps Script mein naya code: editor mein paste (chaabi / link / Gemini key purane wahi), Save, phir Deploy -> Manage deployments -> naya version (doGet / ▶ awaz).
 - AI: Gemini sirf notes banane mein (pehle jaisa).
+- ASAL GOOGLE PAR JAANCHA (30 Nov raat): editor mein v1.6 (chaabi / link / Gemini key purane wahi, sirf lambai dekhi) + Save + kaam: '↻ app mein dobara: 5 nayi / 14 {"200":5,"409":9}' — 403 khatam (wajah pakki: list wala khulasa). App: Aaj 6 baatein · ☐ 8. Web app Deploy -> Manage deployments -> Version 2 'Meri baatein v1.6' (link wahi). ▶ Suno chala: 9:42 ki recording khamoshi kat kar 6:55.
