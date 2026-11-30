@@ -39,7 +39,7 @@ let FA = null, FF = null; try { FA = require('firebase-admin/app'); FF = require
 const { initializeApp, cert, getApps } = FA || {};
 const { getFirestore, FieldValue } = FF || {};
 
-const VER = '1.39';   // v1.39 (2026-11-26): 🔤 POS screen ka OCR -> posLive/<naam>__ocr ·   // v1.37 (2026-11-24): 🩺 scan doc mein ok / bad / sc + har 60 s · v1.36: 🧾 Live dekhte waqt har scan ka barcode posLive/<naam>__scan
+const VER = '1.40';   // v1.40 (2026-11-30): 🔤 OCR hamesha (sirf naam + waqt) -> posAdds.o — bill video pehli item se, safha item dekh kar ·   // v1.39 (2026-11-26): 🔤 POS screen ka OCR -> posLive/<naam>__ocr ·   // v1.37 (2026-11-24): 🩺 scan doc mein ok / bad / sc + har 60 s · v1.36: 🧾 Live dekhte waqt har scan ka barcode posLive/<naam>__scan
 // pehle: const VER 1.35 · v1.28 (2026-11-10): 🖥 Live camera ke saath POS screen ki tasveer (nt-posui v1.13 shot) — sirf jab koi dekh raha ho
 // pehle: const VER 1.27   // v1.27 (2026-11-09): 🚚 sale rasid ke upar delivery patti — DELIVERY AVAILABLE HAR GAON + charges, Urdu bari (urdu-names v1.8 dlv)
 //   // v1.26 (2026-11-07): 🧾 rasid table 5 khane (Rate + Amt ek qatar, Font B)   // v1.23 (2026-10-26): 🧾 rasid ki items table dabbe (side lines) mein — boxTable
@@ -355,8 +355,22 @@ function listen() {
   // v1.32: 🎯 POS screen par item judne ka WAQT (har ADD) -> posAdds/<HOST> {a: aakhri 300 waqt, now} — server bill-clip is se bill ki PEHLI item ka asal waqt nikalta hai
   //   (POS SQL mein sirf Print par likhta hai). 12 s mein ek dafa se zyada nahi, sirf jab naya ADD ho.
   const ADDS = []; let addT = null;
-  const addNote = () => { if (!base) return; ADDS.push(Date.now()); if (ADDS.length > 300) ADDS.splice(0, ADDS.length - 300);
-    if (!addT) addT = setTimeout(() => { addT = null; base.collection('posAdds').doc(os.hostname().toUpperCase()).set({ a: ADDS.slice(), now: Date.now(), host: os.hostname().toUpperCase(), ver: VER }).catch(e => log('🎯 posAdds: ' + e.message)); }, 12000); };
+  // v1.40: 🔤 OCR ka har NAYA naam + waqt (POS ki Sale list par item aate hi) -> wahi posAdds doc `o` (JSON [[waqt, naam]] aakhri 260 / 40 min) — server bill-clip
+  //   bill ki items ke naam se mila kar: video pehli item se, patti ka safha agle safhe ki pehli item aate hi. Sirf naam (hindse / rate nahi), tasveer nahi.
+  const OL = [], olSeen = new Map(); let olPrev = new Set(), olN = 0;
+  const addsPut = ms => { if (!base || addT) return; addT = setTimeout(() => { addT = null; const now = Date.now(); while (OL.length && now - OL[0][0] > 40 * 60000) OL.shift();
+    base.collection('posAdds').doc(os.hostname().toUpperCase()).set({ a: ADDS.slice(), o: JSON.stringify(OL), on: olN, now, host: os.hostname().toUpperCase(), ver: VER }).catch(e => log('🎯 posAdds: ' + e.message)); }, ms); };
+  const addNote = () => { if (!base) return; ADDS.push(Date.now()); if (ADDS.length > 300) ADDS.splice(0, ADDS.length - 300); addsPut(OL.length ? 6000 : 12000); };
+  const olFeed = rows => { const now = Date.now(), cur = new Set(); let fresh = 0;
+    for (const r of Array.isArray(rows) ? rows : []) {
+      const nm = (Array.isArray(r && r[2]) ? r[2] : []).map(w => String((w && w[2]) || '')).filter(t => /[A-Za-z]/.test(t)).join(' ').replace(/\s+/g, ' ').trim().slice(0, 48), k = nm.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (k.length < 4 || cur.has(k)) continue; cur.add(k);
+      const last = olSeen.get(k) || 0; olSeen.set(k, now);
+      if (!olPrev.has(k) && now - last > 2500) { OL.push([now, nm]); fresh++; }   // pichhli shakal mein nahi tha = abhi aaya (OCR ki pal bhar ki chook = naya nahi)
+    }
+    olPrev = cur; if (OL.length > 260) OL.splice(0, OL.length - 260);
+    if (olSeen.size > 800) for (const [k, t] of olSeen) if (now - t > 120000) olSeen.delete(k);
+    if (fresh) { olN += fresh; addsPut(6000); } };
   let lastScanOk = 0, lastScanBad = 0;   // v1.11: scan ki tik baj chuki ho (1.5 s) to POS patti badalne par dobara nahi
   let lastScanCode = '', lastScanAt = 0;   // v1.16: Search khirki kis scan ki
   let scanLive = () => {};   // v1.36: Live dekha ja raha ho to scan ka barcode posLive/<naam>__scan (neeche)
@@ -433,11 +447,12 @@ function listen() {
     //   {on, r: JSON [[y, h, [[x, w, 'lafz'], ...]], ...], n, ms, w, h, mode, lg, hb} — sirf badle to (0.4 s mein ek), chalte waqt har 20 s hb.
     //   Live band / POS screen band / ghalti = {on: 0, why} (purani qataren kabhi 'chalu' na lagein). local-config posOcr: false = band.
     const PU = require('./nt-posui.js'), OCR_ON = cfg().posOcr !== false && typeof PU.ocrRows === 'function';
+    const LOG_ON = OCR_ON && cfg().posOcrLog !== false; let live = false;   // v1.40: Live na ho tab bhi OCR (sirf naam + waqt, tasveer nahi) — local-config posOcrLog: false = band
     let oLast = '', oAt = 0, oPend = null, oT = null, oLg = '', oErr = '', oErrAt = 0;
     const oRef = () => col.doc((nm.replace(/\//g, '_').slice(0, 100) || HOSTU) + '__ocr');
     const oSet = (d, merge) => { if (!nm || !OCR_ON) return; oRef().set({ ...d, at: Date.now(), host: HOSTU, ver: VER }, merge ? { merge: true } : {}).catch(e => log('🔤 POS OCR likhai: ' + e.message)); };
     const oOff = why => { if (oT) { clearTimeout(oT); oT = null; } oPend = null; if (!oLast && why === oErr) return; oLast = ''; oErr = why; oSet({ on: 0, why }); };
-    const oFlush = () => { oT = null; const p = oPend; oPend = null; if (!p || !sh.on()) return; oAt = Date.now(); oSet({ on: 1, r: p.r, n: p.n, ms: p.ms, w: p.w, h: p.h, mode: p.mode, lg: oLg, hb: oAt }); };
+    const oFlush = () => { oT = null; const p = oPend; oPend = null; if (!p || !live) return; oAt = Date.now(); oSet({ on: 1, r: p.r, n: p.n, ms: p.ms, w: p.w, h: p.h, mode: p.mode, lg: oLg, hb: oAt }); };
     const ocrMsg = m => {
       if (m.k === 'ocron') { oLg = String(m.lg || '').slice(0, 20); log('🔤 POS OCR chalu (' + (oLg || '?') + ', ' + (m.mx || '?') + ' px)'); return; }
       if (m.k === 'ocrerr') { const w = String(m.why || '').slice(0, 200); if (!(w === oErr && Date.now() - oErrAt < 60000)) { oErrAt = Date.now(); log('🔤 POS OCR: ' + w); } oOff(w); return; }
@@ -447,18 +462,20 @@ function listen() {
       if (!oT) oT = setTimeout(oFlush, Math.max(0, 400 - (Date.now() - oAt)));
     };
     const sh = PU.shot({ dir: DIR, log, cfg, ocr: OCR_ON, onMsg: m => {
-      if (!sh.on()) return;
+      if (m.k === 'ocr' && LOG_ON) { try { olFeed(PU.ocrRows(JSON.parse(m.j || '[]'))); } catch {} }   // v1.40
+      if (!live) return;
       got++;
       if (m.k === 'ocr' || m.k === 'ocron' || m.k === 'ocrerr') { ocrMsg(m); return; }   // v1.39
       if (m.k === 'img') { const im = Buffer.from(m.b64, 'base64'); if (im.length > 700000) return; lastK = 'img'; lastAt = Date.now(); put({ on: 1, im, w: m.w, h: m.h, mode: m.mode, dg: String(m.dg || '').slice(0, 120), n: lastAt }); }
       else { if (m.k === 'off' || m.k === 'err') oOff('POS screen: ' + String(m.why || '').slice(0, 150)); const k = m.k + ':' + m.why; if (k === lastK && Date.now() - lastAt < 20000) return; lastK = k; lastAt = Date.now(); put({ on: 0, why: String(m.why || '').slice(0, 200), err: m.k === 'err' ? 1 : 0 }); } } });
     col.doc('_want').onSnapshot(d => { const h = ((d.exists && d.data()) || {}).hosts || {}, bare = x => String(x || '').toUpperCase().replace(/^[A-Z]+-/, ''), hk = h[HOSTU] ? HOSTU : Object.keys(h).find(k => bare(k) === bare(HOSTU)), n = String((hk && h[hk]) || '').slice(0, 40); seen = Date.now();
-      if (n && !sh.on()) { nm = n; lastK = ''; startAt = Date.now(); got = 0; log('🖥 Live dekha ja raha hai (' + n + ') — POS screen ki tasveer chalu'); put({ on: 0, why: 'counter PC ne hukum sun liya — POS screen dhoond raha…' }); oLast = ''; oErr = ''; oSet({ on: 0, why: 'OCR shuru ho raha…' }); sh.set(true); }
-      else if (!n && sh.on()) { sh.set(false); oOff('Live band'); log('🖥 Live band — POS screen ki tasveer band'); } }, e => log('🖥 posLive/_want: ' + e.message));
-    setInterval(() => { if (!sh.on()) return; if (Date.now() - seen > 75000) { sh.set(false); oOff('Live band (server chup)'); log('🖥 server se 75 s khabar nahi — POS tasveer band'); return; }
+      if (n && !live) { live = true; nm = n; lastK = ''; startAt = Date.now(); got = 0; log('🖥 Live dekha ja raha hai (' + n + ') — POS screen ki tasveer chalu'); put({ on: 0, why: 'counter PC ne hukum sun liya — POS screen dhoond raha…' }); oLast = ''; oErr = ''; oSet({ on: 0, why: 'OCR shuru ho raha…' }); sh.set(true, true); }
+      else if (!n && live) { live = false; sh.set(LOG_ON, false); oOff('Live band'); log('🖥 Live band — POS screen ki tasveer band'); } }, e => log('🖥 posLive/_want: ' + e.message));
+    setInterval(() => { if (!live) return; if (Date.now() - seen > 75000) { live = false; sh.set(LOG_ON, false); oOff('Live band (server chup)'); log('🖥 server se 75 s khabar nahi — POS tasveer band'); return; }
       if (!got && startAt && Date.now() - startAt > 25000) { startAt = Date.now(); put({ on: 0, err: 1, why: 'tasveer wala program 25 s se chup — POS ki screen dhoondne mein atka (' + (sh.alive() ? 'chal raha' : 'band') + ')' }); }
       if (lastK === 'img' && Date.now() - lastAt > 14000) { lastAt = Date.now(); put({ hb: lastAt }, true); }
       if (oLast && !oT && sh.alive() && Date.now() - oAt > 20000) { oAt = Date.now(); oSet({ hb: oAt }, true); } }, 5000);
+    if (LOG_ON) { sh.set(true, false); log('🔤 POS OCR (sirf naam + waqt) hamesha chalu — bill ki video pehli item se, safha item dekh kar'); }   // v1.40
   } } catch (e) { log('🖥 POS tasveer shuru nahi hui: ' + e.message); }
   // v1.36: 🧾 LIVE SCAN — Live camera mein YEH counter dekha ja raha ho (posLive/_want) to har sahi scan ka barcode posLive/<naam>__scan
   //   {a: JSON [[waqt, code]] aakhri 40 (30 min ke andar), at, host, ver} — app barcode se item ka naam nikaal kar camera ke khane par dikhati hai.

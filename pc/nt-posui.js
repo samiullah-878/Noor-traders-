@@ -253,7 +253,9 @@ Add-Type -Path $dll
 //  SIRF jab koi Live dekh raha ho (nt-print set(true)) — warna yeh PowerShell chalta hi nahi. Sirf screen PARHTA hai, POS ko haath nahi lagata.
 //  Alag PowerShell (bina C# compile) — fail ho to awaz system par asar nahi. local-config "posShot": false = band.
 // ============================================================
-const SHOT_TXT = String.raw`param([string]$Title='Retail Solution',[int]$Pp=0,[int]$Ocr=0)
+// v1.17 (2026-11-30, malik: 'OCR ko connect karo — video pehli item se, safha aakhri item dekh kar'): shot() -Pic 0 = SIRF OCR (tasveer / base64 nahi, har 0.5 s jaanch)
+//   — NT-PRINT v1.40 har bante bill ki items ka naam + waqt posAdds mein likhta hai (Live na dekha ja raha ho tab bhi). set(on, pic): tareeqa badle = dobara shuru.
+const SHOT_TXT = String.raw`param([string]$Title='Retail Solution',[int]$Pp=0,[int]$Ocr=0,[int]$Pic=1)
 $ErrorActionPreference='Stop'
 function Say($s){ [Console]::Out.WriteLine($s); [Console]::Out.Flush() }
 try{
@@ -382,6 +384,7 @@ while($true){
  try{
   if($Pp -gt 0 -and -not (Get-Process -Id $Pp -ErrorAction SilentlyContinue)){ exit 0 }
   $now=[long]$sw.ElapsedMilliseconds
+  if($Pic -ne 1 -and -not $OCRON){ exit 6 }
   if($OCRON -and ($now-$memAt) -gt 60000){ $memAt=$now; $wsz=0; try{ $wsz=(Get-Process -Id $PID).WorkingSet64 }catch{}; if($wsz -gt 700MB){ Say ("OCRINFO"+$T+"memory "+[int]($wsz/1MB)+" MB - dobara shuru"); exit 5 } }
   if($w -eq $null){ $w=FindWin; $gt=$now; $wkey='' }
   elseif(($now-$gt) -gt 15000){ $w=FindWin; $gt=$now }
@@ -408,7 +411,7 @@ while($true){
    $sig=[BitConverter]::ToString($md5.ComputeHash($buf))
    $gap=350; if($mode -eq 'w'){ $gap=1200 }
    $since=$now-$lastSend
-   if($sig -ne $last -and $since -ge $gap){
+   if($Pic -eq 1 -and $sig -ne $last -and $since -ge $gap){
     $ow=$cw; $oh=$ch
     if($cw -gt 900){ $ow=900; $oh=[int]($ch*900/$cw) }
     $out=$bmp; $own=$false
@@ -441,7 +444,7 @@ while($true){
    }
   }finally{ $bmp.Dispose() }
   $bad=0
-  Start-Sleep -Milliseconds 200
+  if($Pic -eq 1){ Start-Sleep -Milliseconds 200 }else{ Start-Sleep -Milliseconds 500 }
  }catch{
   $bad++; $oj=''
   try{ Say ("ERR"+$T+$_.Exception.Message) }catch{ exit 3 }
@@ -454,7 +457,7 @@ while($true){
 function shot({ dir, log, cfg, onMsg, ocr }) {   // v1.16: ocr = true sirf naya NT-PRINT (v1.39+) bhejta hai — purana NT-PRINT OCR ki line ko ghalti samajhta
   const C = () => { try { return cfg() || {}; } catch { return {}; } };
   const PS = path.join(dir, 'nt-posshot.ps1');
-  let k = null, want = false, buf = '', fails = 0, timer = null;
+  let k = null, want = false, buf = '', fails = 0, timer = null, pic = true, sw = false;   // v1.17: pic false = sirf OCR (har bante bill ka waqt), tasveer nahi
   const emit = m => { try { onMsg && onMsg(m); } catch (e) { log('🖥 POS tasveer: ' + (e.message || e)); } };
   const line = l => {
     if (l.startsWith('IMG\t')) { const a = l.split('\t'); if (a.length >= 6 && a[5]) { fails = 0; emit({ k: 'img', mode: a[1], w: Number(a[2]) || 0, h: Number(a[3]) || 0, dg: a[4], b64: a[5] }); } }
@@ -472,18 +475,20 @@ function shot({ dir, log, cfg, onMsg, ocr }) {   // v1.16: ocr = true sirf naya 
     const TXT = '﻿' + SHOT_TXT.replace(/\r?\n/g, '\r\n');
     try { if (!fs.existsSync(PS) || fs.readFileSync(PS, 'utf8') !== TXT) fs.writeFileSync(PS, TXT); } catch (e) { log('🖥 POS tasveer: ' + e.message); emit({ k: 'err', why: e.message }); return; }
     let err = '';
-    const w = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', PS, '-Title', String(C().posTitle || 'Retail Solution'), '-Pp', String(process.pid), '-Ocr', ocr && C().posOcr !== false ? '1' : '0'], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
-    k = w; buf = '';
+    const w = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', PS, '-Title', String(C().posTitle || 'Retail Solution'), '-Pp', String(process.pid), '-Ocr', ocr && C().posOcr !== false ? '1' : '0', '-Pic', pic ? '1' : '0'], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    k = w; buf = ''; const born = Date.now();
     w.stdout.setEncoding('utf8');
     w.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i).replace(/\r$/, ''); buf = buf.slice(i + 1); line(l); } if (buf.length > 4e6) buf = ''; });
     w.stderr.on('data', d => { err = (err + d).slice(-1500); });
     w.on('error', e => { log('🖥 POS tasveer shuru nahi hui: ' + e.message); });
-    w.on('exit', code => { if (k === w) k = null; if (!want) return; fails++;
+    w.on('exit', code => { if (k === w) k = null; if (sw) { sw = false; if (want && !timer) timer = setTimeout(run, 300); return; } if (!want) return; if (Date.now() - born > 300000) fails = 0; fails++;
       const el = err.trim().split(/\r?\n/).filter(Boolean).slice(0, 2).join(' | ').slice(0, 200);
       log(`🖥 POS tasveer band (code ${code})${el ? ' — ' + el : ''}`); emit({ k: 'err', why: 'tasveer wala program band (code ' + code + ')' + (el ? ' — ' + el : '') });
       if (fails < 8 && !timer) timer = setTimeout(run, 6000); });
   };
-  return { set(on) { on = !!on; if (on === want) return; want = on; if (on) { fails = 0; run(); } else { if (timer) { clearTimeout(timer); timer = null; } try { k && k.kill(); } catch {} } }, on: () => want, alive: () => !!k };
+  return { set(on, p) { on = !!on; p = p !== false; if (on === want && (!on || p === pic)) return; const was = want; want = on; pic = p;
+      if (on && was && k) { sw = true; fails = 0; try { k.kill(); } catch { sw = false; } return; }   // tareeqa badla (Live <-> sirf OCR) = dobara shuru, ghalti nahi ginti
+      if (on) { fails = 0; if (!k) run(); } else { sw = false; if (timer) { clearTimeout(timer); timer = null; } try { k && k.kill(); } catch {} } }, on: () => want, alive: () => !!k, pic: () => pic };
 }
 // v1.16: OCR ke lafz -> qataren. words [[x, y, w, h, 'lafz'], ...] (grid ke asal pixel) -> [[y, h, [[x, w, 'lafz'], ...]], ...]
 //   upar se neeche, har qatar baayein se daayein. Qatar = lafz jin ka beech (cy) ek doosre se 0.6 x aam oonchai ke andar.

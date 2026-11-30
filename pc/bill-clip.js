@@ -67,7 +67,7 @@ const ZINDA = (() => { try { return require('./zinda.js')(__filename, {}); } cat
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const RD = require('./rec-dir.js');   // v2.16: 💽 recording kahan
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47843, VER = '2.30';   // v2.29 (29 Nov, malik: 'sn wala tareeqa hata do · PC khud camera ko apne andar le aaye, hum sirf password lagayein'): 🛰 serial (dh-p2p) HATA · 🔎 camScan — apne network par camera (port 554) khud dhoondo → billClipPc.fnd · MAC se IP ka peecha (macFollow)
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47843, VER = '2.31';   // v2.31 (30 Nov): 🔤 OCR (posAdds.o) — video pehli item se, safha item dekh kar (ocChain / ocStart / pageAt) ·   // v2.29 (29 Nov, malik: 'sn wala tareeqa hata do · PC khud camera ko apne andar le aaye, hum sirf password lagayein'): 🛰 serial (dh-p2p) HATA · 🔎 camScan — apne network par camera (port 554) khud dhoondo → billClipPc.fnd · MAC se IP ka peecha (macFollow)
 //     // v2.27 (28 Nov raat): dh-p2p v1.1 (namak 3 dafa + login ka haal) · v2.26 (28 Nov raat, malik: 'doosri factory ka camera — IP ke baghair, serial number se, DMSS jaisa'): 🛰 AZMAISH — billClip.xc[].sn (serial) = dh-p2p.js surang (Dahua P2P) 127.0.0.1:15000+ch par, phir wohi 🌐 seedha camera wala raasta (recording / live copy / WhatsApp); surang na bane = wajah billClipPc.dct mein, recording us camera ki nahi (baqi wahi). · v2.25 (28 Nov raat, malik: 'jab bhi camera ka setup na chale to WhatsApp par SMS aa jaye, har ghante baad'): 📲 camAlarm — recording 10 min ruki = malik ko waOut rp-cam-* (kaun sa camera · kab se · wajah), har 1 ghante dobara, theek = '✅ chal pare'; billClip.wa false = band; haal cam-alarm.json (restart par dohra nahi). · v2.24 (28 Nov, malik: 'galla camera direct system mein · recording bhi'): 🌐 SEEDHA camera — 📹 mazeed camera par IP + password (billClip.xc[].ip / pw, malik-only doc) = PC camera se seedha RTSP (NVR ke baghair): recording (wahi clip-rec\ch<901+>), live ki copy, 📸 tasveer, WhatsApp live / waqt ki video sab wahi; NVR ka 401 / rasta is par asar nahi, is ka 401 = sirf yeh camera ruka (DCBAD); Save par ek dafa 🔎 rabta test (billClipPc.dct). · v2.23 (24 Nov): sirf pc-names v1.2 ke liye dobara shuru (KEIME1D ka camera ab RN6QU6D ka) · v2.22 (23 Nov raat, malik: 'recording ko PC mein save karne ki zaroorat nahi — sab cameras ki screen record ho'): billClip.rkd 1 se kam = GHANTE (0.125 = 3 ghante, kam az kam 3) — har camera ki alag recording sirf bill / gate pass video ke liye; lambi recording = live-cam v2.3 ki 🎛 Sab cameras wali ek video (sab-rec).
 // v2.20 (22 Nov, malik: 'sab model lagao godam wale cameras mein · HD kar do'): 🎞 HD recording — godam ke camera (📦 ginti / 🚪 gate pass / naam se) khud MAIN stream (HD) par record (isHd), malik ⚙️ se har camera HD on/off (billClip.hdc [{ch, hd 0|1}] — list, merge mein poori badalti); counter camera pehle jaisa chhota · HD badla = us channel ki recording naye stream se dobara · 🏬 godam ka HAR WAQIA = video: gintiEv (ginti-cam v2.0: ⬆ / ⬇ maal, 🧍 uthaya) → us godam ke 1-2 camera (gpCam) t0 − 20 s → t1 + 20 s (6 min tak) → billClip/gv~<evId> (+ gv~<evId>b) · 📹 0 (transfer note bana magar camera ne kuch nahi gina) = note ke waqt − 30 s → + 5 min billClip/gv~d-<key> (ms 1) · apni line (gvRun), SIRF apni recording · haal billClipPc.gv.
 // v2.21 (22 Nov, malik: 'AI ko filhal band kar do'): gintiCam.ai (1 = chalu) na ho = godam camera ka AUTO HD band (halki recording) + 🏬 waqie ki nayi video nahi. Malik ka 🎞 HD chip (hdc) phir bhi chalta hai. Recording / bill / gate pass video wahi.
@@ -498,7 +498,8 @@ biz.collection('posAdds').onSnapshot(s => { const names = pcNames(), now = Date.
   s.docChanges().forEach(c => { if (c.type === 'removed') return; const x = c.doc.data() || {}, host = String(x.host || c.doc.id).toUpperCase(), nm = String(names[host] || host.replace(/^DESKTOP-/i, ''));
     const a = (Array.isArray(x.a) ? x.a : []).map(Number).filter(t => t > 0).sort((p, q) => p - q), o = ADDS.get(nm) || { off: 0, n: 0 };
     if (!addsFirst && Number(x.now) > 0) { const d = now - Number(x.now); if (Math.abs(d) < 6 * 3600000) { o.off = o.n ? Math.min(o.off, d) : d; o.n++; } }
-    o.a = a; ADDS.set(nm, o); });
+    o.a = a; try { o.o = x.o ? JSON.parse(x.o).filter(e => Array.isArray(e) && Number(e[0]) > 0).map(e => [Number(e[0]), String(e[1] || '')]).sort((p, q) => p[0] - q[0]) : []; } catch { o.o = []; }   // v2.31: 🔤 OCR [[waqt, naam]]
+    ADDS.set(nm, o); });
   addsFirst = false; }, e => log('⚠️ posAdds: ' + e.message));
 function addTimes(b) {   // v2.13: is bill ke SAARE ADD waqt (pehli item → print), purane se naye — counter ki ghari ka farq (off) jor kar
   const pc = String(b.pc || ''), e = ADDS.get(pc); if (!e || !e.a || !e.a.length) return [];
@@ -509,6 +510,49 @@ function addTimes(b) {   // v2.13: is bill ke SAARE ADD waqt (pehli item → pri
   return out.reverse();
 }
 function addStart(b) { const a = addTimes(b); return a.length ? a[0] : 0; }
+// v2.31 (30 Nov, malik: 'OCR ko connect karo — video first item se start, last item print par khatam · agla page last item dekh kar aaye, randomly nahi'):
+//   counter NT-PRINT v1.40 POS ki Sale list ka OCR hamesha chalata hai — har naye naam ka waqt posAdds.o. Yahan bill ki items (posSaleLines) ke naam se mila kar
+//   har item ka waqt: pehli nazar (first sighting) + bill ki tarteeb mein sab se lambi barhti zanjeer (search list mein pehle dikha naam / der se dobara parha = bahar).
+//   Aadhi se kam items milein = purana tareeqa (ADD ginti / 5 s). AI nahi.
+let OCN = null; try { OCN = require('./oc-naam.js'); } catch {}
+const LN = new Map();   // SaleID -> items ke naam (linesOf bharta hai)
+const ocFold = s => { const t = String(s || '').split(/\s+/).filter(w => /[A-Za-z]/.test(w)).join(' '); return OCN && OCN.fold ? OCN.fold(t) : t.toLowerCase().replace(/[^a-z0-9 ]+/g, '').replace(/\s+/g, ' ').trim(); };
+const ocGr = s => { const p = ' ' + s + ' ', g = new Set(); for (let i = 0; i < p.length - 1; i++) g.add(p.slice(i, i + 2)); return g; };
+function ocSim(A, B) { let n = 0; for (const x of A) if (B.has(x)) n++; return n ? Math.max(2 * n / (A.size + B.size), 0.9 * n / A.size) : 0; }   // A = bill ka naam (qatar mein unit / faltu lafz ho sakte hain)
+function ocChain(names, ents, lo, hi) {   // ents [[waqt (server), naam]] purane se naye -> {T: har item ka waqt (0 = nahi mila), k: mile}
+  const N = names.map(n => { const f = ocFold(n); return f.replace(/ /g, '').length >= 3 ? ocGr(f) : null; }), F = names.map(() => 0), memo = new Map();
+  for (const [t, nm] of ents) {
+    if (t < lo || t > hi) continue;
+    let hit = memo.get(nm);
+    if (!hit) { hit = []; const f = ocFold(nm); if (f.replace(/ /g, '').length >= 3) { const G = ocGr(f); let best = 0; const sc = N.map(g => { const v = g ? ocSim(g, G) : 0; if (v > best) best = v; return v; }); if (best >= 0.72) sc.forEach((v, i) => { if (v >= best - 0.04) hit.push(i); }); } memo.set(nm, hit); }
+    for (const i of hit) if (!F[i]) F[i] = t;
+  }
+  const idx = []; F.forEach((t, i) => { if (t) idx.push(i); });
+  const len = idx.map(() => 1), prv = idx.map(() => -1); let bi = -1;   // sab se lambi barhti zanjeer (3 s ki chhoot)
+  for (let a = 0; a < idx.length; a++) { for (let c = 0; c < a; c++) if (F[idx[c]] <= F[idx[a]] + 3000 && len[c] + 1 > len[a]) { len[a] = len[c] + 1; prv[a] = c; } if (bi < 0 || len[a] > len[bi]) bi = a; }
+  const T = names.map(() => 0); let k = 0; for (let a = bi; a >= 0; a = prv[a]) { T[idx[a]] = F[idx[a]]; k++; }
+  return { T, k };
+}
+function ocWin(b) {   // is bill ki khirki: usi counter ke pichhle bill ke baad -> print + 8 s (addTimes jaisi)
+  const pc = String(b.pc || ''), an = anchorOf(b), id = String(b.id); let prev = 0;
+  for (const x of bills) { if (!x || x.x || String(x.pc || '') !== pc || String(x.id) === id) continue; const a2 = anchorOf(x); if (a2 < an - 1000 && a2 > prev) prev = a2; }
+  return { lo: Math.max(prev + 1500, an - 20 * 60000), hi: an + 8000 };
+}
+function ocTimes(b, names) {
+  const e = ADDS.get(String(b.pc || '')); if (!e || !e.o || !e.o.length || !Array.isArray(names) || !names.length || !(anchorOf(b) > 0)) return null;
+  const w = ocWin(b), off = e.off || 0, r = ocChain(names, e.o.map(x => [x[0] + off, x[1]]), w.lo, w.hi);
+  return r.k >= Math.max(1, Math.ceil(names.length * 0.5)) ? r : null;
+}
+function ocStart(b) {   // pehli item screen par kab aayi (0 = OCR se nahi mila)
+  const r = ocTimes(b, LN.get(String(b.id))); if (!r) return 0;
+  if (r.T[0]) return r.T[0];
+  const m = r.T.filter(Boolean).sort((p, q) => p - q)[0]; return m ? m - 20000 : 0;   // pehli item nahi mili = jo sab se pehle mili us se 20 s pehle (video ka shuru kabhi na kate)
+}
+const ocHas = b => { const e = ADDS.get(String(b.pc || '')); return !!(e && e.o && e.o.length && e.o[e.o.length - 1][0] + (e.off || 0) > anchorOf(b) - 30 * 60000); };
+async function lnWarm(b) {   // winOf se pehle items ke naam (posSaleLines print ke thori der baad aata hai) — sirf jab is counter ka OCR ho; zyada se zyada ~6 s
+  const id = String(b.id); if (CF.pre !== 0 || LN.has(id) || !ocHas(b)) return;
+  for (let i = 0; i < 3 && !LN.has(id); i++) { await linesOf(id); if (!LN.has(id) && i < 2) await sleep(2000); }
+}
 function kick() { kickLane('a'); kickLane('b'); armDue(); }   // v2.12: dono line · v2.13: agla tayyar bill ka timer
 const REC_WAIT = 8;   // v2.13: apni recording (fragmented mp4 har keyframe par likhta hai) — 20 s ki zaroorat nahi
 function dueOf(b) {   // bill kab clip ke qabil (aakhri item + post + recording / NVR ka intezar)
@@ -643,9 +687,11 @@ function winOf(b) {
   const t1 = (lt > an && lt - an < 20 * 60000 ? lt : an) + CF.post * 1000;   // v2.3: AAKHRI item tak (POS ka 'print' waqt bill khatam hone se pehle ka hota hai — malik: "6 items ke baad video phir se shuru")
   const as = CF.pre === 0 ? addStart(b) : 0;
   let t0 = CF.pre === 0 ? (as > 0 ? as - 12000 : ft > 0 && ft < an - 20000 && an - ft < 20 * 60000 ? ft - 15000 : an - 120000) : an - CF.pre * 1000;
+  const oS = CF.pre === 0 ? ocStart(b) : 0;   // v2.31: 🔤 OCR — pehli item screen par aane se 5 s pehle (ADD us se pehle ka ho to wohi)
+  if (oS > 0 && oS < an && an - oS < 20 * 60000) t0 = Math.min(oS, as > 0 && as < oS ? as : oS) - 5000;
   if (t1 - t0 > CF.maxs * 1000) t0 = t1 - CF.maxs * 1000;   // v2.2: pehli item se (ft) — na ho / ajeeb ho to 2 min
   const dur = Math.min(CF.maxs, Math.max(20, Math.round((t1 - t0) / 1000)));
-  return { an, ft, lt, t1, as, t0, dur };
+  return { an, ft, lt, t1, as, t0, dur, oS };
 }
 async function one(b, lane) {   // v2.12: lane 'a' = sirf apni recording (NVR ka intezar kabhi nahi)
   const id = String(b.id), ch = PN.chFind(CF.ch, b.pc);
@@ -657,7 +703,8 @@ async function one(b, lane) {   // v2.12: lane 'a' = sirf apni recording (NVR ka
     if (reqs.has(id)) reqDone(id, 'err', `counter "${b.pc || '?'}" ka camera channel ⚙️ mein nahi`);
     T.n++; T.err++; ST.last = `#${b.no} skip (counter ${b.pc || '?'} ka channel nahi)`; return;
   }
-  const { an, ft, lt, t1, as, t0, dur } = winOf(b), rq = reqs.has(id) ? 1 : 0;   // v2.8: hisaab winOf mein (WhatsApp video bhi wahi)
+  await lnWarm(b);   // v2.31
+  const { an, ft, lt, t1, as, t0, dur, oS } = winOf(b), rq = reqs.has(id) ? 1 : 0;   // v2.8: hisaab winOf mein (WhatsApp video bhi wahi)
   fs.mkdirSync(TMP, { recursive: true }); const outDir = path.join(TMP, 'b' + id); rmDir(outDir);
   const tA = Date.now(); let r, src = 'rec', url = '';
   const cov = recCover(ch, t0, t1);
@@ -696,14 +743,14 @@ async function one(b, lane) {   // v2.12: lane 'a' = sirf apni recording (NVR ka
     for (let j = 0; j < n; j++) { const did = `${id}_s${i}_${j}`; await within(CLIP.doc(did).set({ b: buf.subarray(j * CHUNK, (j + 1) * CHUNK), i, j, id }), 60000, 'clip hissa'); pk.push(did); }
     segs.push({ n, sz: buf.length, d: Math.min(60, dur - i * 60) }); sz += buf.length;
   } } finally { rmDir(outDir); }
-  await within(CLIP.doc(id).set({ ...base, st: 'ok', v: 2, segs, pk, n: 0, sz, dur, ch, sub: CF.sub, src, rq, ft, as, lt: Number(b.lt) || 0, t0, ln: lane || '', rd: Date.now(), mk: Date.now() - base.at, err: FieldValue.delete(), raw: FieldValue.delete() }, { merge: true }), 30000, 'clip');
+  await within(CLIP.doc(id).set({ ...base, st: 'ok', v: 2, segs, pk, n: 0, sz, dur, ch, sub: CF.sub, src, rq, ft, as, oc: oS > 0 ? 1 : 0, lt: Number(b.lt) || 0, t0, ln: lane || '', rd: Date.now(), mk: Date.now() - base.at, err: FieldValue.delete(), raw: FieldValue.delete() }, { merge: true }), 30000, 'clip');
   if (src === 'nvr') T.nvr = (T.nvr || 0) + 1;
   known.set(id, { st: 'ok', tries, at: Date.now() });
   if (rq) reqDone(id, 'ok');
   gwAdd(b);   // v2.9: 👥 group video
   ST.err = '';   // v2.1: kamyab clip = purana ⚠ (ek bill ki wajah) app mein foran saaf
   if (TEST && !TEST.ok) { TEST = { ...TEST, ok: 1, err: '', raw: 'clip ban gayi — rabta theek' }; }   // v1.5: asal clip ban gayi = purana ✕ test bekar
-  T.n++; T.ok++; ST.last = `#${b.no} ✓ ${Math.round(sz / 1024)} KB · ${dur} s · ${segs.length} hisse (${src})`; log(`🎥 bill #${b.no} (${b.pc} ch ${ch}) ${dur} s → ${Math.round(sz / 1024)} KB, ${segs.length} hisse · ${src} · ${Math.round((Date.now() - tA) / 1000)} s`);
+  T.n++; T.ok++; ST.last = `#${b.no} ✓ ${Math.round(sz / 1024)} KB · ${dur} s · ${segs.length} hisse (${src}${oS > 0 ? ' · 🔤 OCR se' : ''})`; log(`🎥 bill #${b.no} (${b.pc} ch ${ch}) ${dur} s → ${Math.round(sz / 1024)} KB, ${segs.length} hisse · ${src}${oS > 0 ? ' · 🔤 pehli item OCR se' : ' · OCR nahi'} · ${Math.round((Date.now() - tA) / 1000)} s`);
 }
 
 // ---------- 🚪 v2.18: GATE PASS → GODAM KA CAMERA (malik 21 Nov: 'jis item ka gate pass banta hai us item ka godam ka camera screen ke upar bhi + WhatsApp wali recording mein bhi') ----------
@@ -1031,13 +1078,24 @@ async function linesOf(sid) {   // posSaleLines/<SaleID> {lines:[{i,n,q,r,g}]} �
     const sn = await within(biz.collection('posSaleLines').doc(String(sid)).get(), 15000, 'items');
     if (!sn.exists) return null;   // abhi PC (pos-sales-dekho) ne nahi likha
     const L = Array.isArray((sn.data() || {}).lines) ? sn.data().lines : [];
-    return L.map(x => ({ n: String((x && (x.n || x.i)) || '').replace(/\s+/g, ' ').trim(), q: Number(x && x.q) || 0 })).filter(x => x.n);
+    const out = L.map(x => ({ n: String((x && (x.n || x.i)) || '').replace(/\s+/g, ' ').trim(), q: Number(x && x.q) || 0 })).filter(x => x.n);
+    if (out.length) { LN.set(String(sid), out.map(x => x.n)); if (LN.size > 500) LN.delete(LN.keys().next().value); }   // v2.31
+    return out;
   } catch (e) { log('⚠️ items parhna: ' + e.message); return null; }
 }
 const fq = q => Number.isInteger(q) ? String(q) : String(+Number(q).toFixed(3));
 const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
-function pageAt(b, n, t0, dur, R0) {   // v2.13: safha kab badle (video ke second) — pichhle safhe ki AAKHRI item NT-PRINT par judne ke 2 s baad; agli item pehle aaye to usi waqt
+function pageAt(b, n, t0, dur, R0, items) {   // v2.13: safha kab badle (video ke second) — pichhle safhe ki AAKHRI item NT-PRINT par judne ke 2 s baad; agli item pehle aaye to usi waqt
   const R = R0 || OV.R, pages = Math.ceil(n / R); if (pages < 2 || !(t0 > 0) || !(dur > 0)) return null;
+  const oc = Array.isArray(items) && items.length === n ? ocTimes(b, items.map(x => String((x && x.n) || ''))) : null;   // v2.31: 🔤 OCR — agle safhe ki PEHLI item screen par aate hi safha (na mili ho to pichhle safhe ki aakhri item + 2 s)
+  if (oc) { const T = oc.T, s = [0]; let ok = true;
+    for (let p = 1; p < pages && ok; p++) {
+      let last = 0; for (let i = p * R - 1; i >= 0 && !last; i--) last = T[i];
+      let w = T[p * R] || 0; if (!w || (last && w < last)) w = last ? last + 2000 : 0;
+      const sec = w ? Math.round((w - t0) / 100) / 10 : -1;
+      if (sec < 0.5 || sec > dur - 1.5) ok = false; else s.push(Math.max(sec, s[p - 1] + 1.5));
+    }
+    if (ok && s[s.length - 1] <= dur - 1) return s; }
   const A = addTimes(b); if (A.length < 2 || A.length < n * 0.6 || A.length > n * 2 + 4) return null;   // ADD na milein / ginti ajeeb = purana chakkar
   const at = k => A[Math.max(0, Math.min(A.length - 1, A.length === n ? k : Math.round(k * (A.length - 1) / Math.max(1, n - 1))))];
   const s = [0];
@@ -1066,7 +1124,7 @@ function ovPlan(dir, b, items, dayTag, t0, dur, o) {   // filter ka likha hissa 
   P.push(`drawbox=x=${x0 + 12}:y=${y0 + 101}:w=${cw - 24}:h=1:color=white@0.6:t=fill`);
   if (!items || !items.length) P.push(dt(F.r, items ? 'Items nahi mile' : 'Items abhi nahi aaye', 14, x0 + 12, y0 + 112, 'white'));
   else {
-    const pages = Math.ceil(items.length / R), cyc = pages * PAGE, ps = pageAt(b, items.length, t0, dur, R);
+    const pages = Math.ceil(items.length / R), cyc = pages * PAGE, ps = pageAt(b, items.length, t0, dur, R, items);
     for (let p = 0; p < pages; p++) {
       const en = pages < 2 ? '' : ps ? (p === 0 ? `lt(t,${ps[1]})` : p === pages - 1 ? `gte(t,${ps[p]})` : `between(t,${ps[p]},${+(ps[p + 1] - 0.01).toFixed(2)})`)
         : `between(mod(t,${cyc}),${p * PAGE},${p * PAGE + PAGE - 0.01})`;
@@ -1106,6 +1164,7 @@ async function ovRender(b, items, src, out, dayTag, o) {
 }
 // v2.9: EK raasta — maangi hui video (malik + Mubeen) aur group dono. Pehle PC ki apni recording (behtar, download nahi), na ho to bani clip; patti hamesha.
 async function mkVideo(b, out, dayTag, step) {
+  await lnWarm(b);   // v2.31
   const bid = String(b.id), w = winOf(b), ch = PN.chFind(CF.ch, b.pc);
   const covNow = () => (ch ? recCover(ch, w.t0, w.t1) : null);
   let items = await linesOf(bid), cov = covNow(), meta = null;
