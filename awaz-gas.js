@@ -1,7 +1,7 @@
-// awaz-gas.js — v2.410.0 (v1.2: 🔄 khud update — GitHub se naya code + naya Deploy) · v2.409.0 (v1.1: andar ke jagah-folder + 🎧 doGet) · v2.183.0: 🎙 MERI BAATEIN ka Google Apps Script (malik ke apne Google account / Drive mein chalta hai — PC nahi).
+// awaz-gas.js — v2.411.0 (v1.3: Drive ka 'Sam' folder bhi · naam nahi badalta · 30 din se purani file nahi) · v2.410.0 (v1.2: 🔄 khud update — GitHub se naya code + naya Deploy) · v2.409.0 (v1.1: andar ke jagah-folder + 🎧 doGet) · v2.183.0: 🎙 MERI BAATEIN ka Google Apps Script (malik ke apne Google account / Drive mein chalta hai — PC nahi).
 // App (awaz.js ⚙️ Setup) isay chaabi + Firestore URL (+ Gemini key, agar app mein save ho) bhar kar copy karti hai.
 // Is file mein backtick / dollar-brace KABHI mat likho (String.raw) — Apps Script ka code seedha string hai.
-const GAS = String.raw`// NT AWAZ — Meri baatein v1.2 (Blue Khata v2.410.0) · Google Apps Script — aap ke apne Google account mein, Google ke server par.
+const GAS = String.raw`// NT AWAZ — Meri baatein v1.3 (Blue Khata v2.411.0) · Google Apps Script — aap ke apne Google account mein, Google ke server par.
 // Kaam: Drive ke folder "NT Awaz" (MacroDroid ki recording) + "NT Calls" (OnePlus ki call recording) mein NAYI awaz →
 //   📍 jagah ka naam (Sheet ka "Jagahein" tab → warna Google Maps) → file ka naya naam "Jagah - 5 Nov 10-20" →
 //   🤖 Gemini sun kar Roman Urdu notes → Sheet "Meri Baatein" (🎧 recording + 📍 map link) + Blue Khata app (🎙 Meri baatein).
@@ -13,6 +13,9 @@ const GAS = String.raw`// NT AWAZ — Meri baatein v1.2 (Blue Khata v2.410.0) ·
 //   web app link naye version par khud Deploy karta hai. Chaabi / Gemini key wahi rehti hain (GitHub par kabhi nahi jatin).
 //   Ek dafa: script.google.com/home/usersettings → Google Apps Script API: ON · Project Settings → ☑ Show appsscript.json → neeche ka
 //   MANIFEST appsscript.json mein. Nayi ijazat (scope) wala update khud nahi lagta — app batati hai, setup dobara Run.
+// v1.3: FolderSync phone ka NT Awaz Drive ke 'Sam' folder mein bhejta hai — dono naam chalte hain (naya folder nahi banta) ·
+//   file ka NAAM ab nahi badalta (phone ka naam pehle se 'Ghar_30-11-2026_20-45' — Drive mein naam badle to FolderSync dohri file
+//   bana sakta hai) · 30 din se purani file nahi (purani video waghera) · '{v=jgNm}' folder (17-18 Nov) = jagah khali.
 /* MANIFEST
 {
   "timeZone": "Asia/Karachi",
@@ -33,10 +36,12 @@ MANIFEST */
 var BK_KEY = '__BK_KEY__';
 var BK_URL = '__BK_URL__';
 var GEMINI_KEY = '__GEMINI_KEY__';          // khali ho to: Project Settings → Script properties → GEMINI_KEY
-var FOLDERS = [['NT Awaz', 'mic'], ['NT Calls', 'call']];
+var FOLDERS = [['NT Awaz|Sam', 'mic'], ['NT Calls', 'call']];   // v1.3: 'a|b' = jo pehle se ho (na ho to pehla banta hai)
+var RENAME = false;     // v1.3: Drive mein file ka naam mat badlo (FolderSync)
+var OLD_DAYS = 30;      // v1.3: is se purani file nahi suni jati
 var SHEET_NAME = 'Meri Baatein';
 var TZ = 'Asia/Karachi';
-var VER = '1.2';
+var VER = '1.3';
 var SRC = 'https://samiullah-878.github.io/Noor-traders-/awaz-gas.js';
 var P = PropertiesService.getScriptProperties();
 var HEAD = ['Din', 'Waqt', 'Jagah', 'Kis se', 'Unwan', 'Khulasa', 'Wade · paise · maal', 'Kaam', 'Recording', 'Map', 'Qisam', 'id'];
@@ -53,8 +58,9 @@ function setup() {
 }
 
 function folderOf(name) {
-  var it = DriveApp.getFoldersByName(name);
-  return it.hasNext() ? it.next() : DriveApp.createFolder(name);
+  var L = String(name).split('|');
+  for (var i = 0; i < L.length; i++) { var it = DriveApp.getFoldersByName(L[i]); if (it.hasNext()) return it.next(); }
+  return DriveApp.createFolder(L[0]);
 }
 function book() {
   var id = P.getProperty('SHEET'), ss = null;
@@ -93,6 +99,7 @@ function kaam() {
         var id = file.getId();
         if (done[id] || !isAudio(file.getName())) return;
         if (Date.now() - file.getLastUpdated().getTime() < 90000) return;   // abhi aa rahi hai
+        if (Date.now() - file.getDateCreated().getTime() > OLD_DAYS * 864e5) return;   // v1.3: bohat purani
         if (Number(P.getProperty('f_' + id) || 0) >= 3) return;             // 3 dafa nahi chali — chhor do (log mein)
         list.push({ file: file, kind: f[1], jg: jg, t: file.getDateCreated().getTime() });
       });
@@ -115,7 +122,7 @@ function walk(folder, jg, depth, cb) {
   var it = folder.getFiles(); while (it.hasNext()) cb(it.next(), jg);
   if (depth >= 2) return;
   var sub = folder.getFolders();
-  while (sub.hasNext()) { var s = sub.next(), nm = s.getName(); if (/^calls$/i.test(nm)) continue; walk(s, depth === 0 ? nm : jg, depth + 1, cb); }
+  while (sub.hasNext()) { var s = sub.next(), nm = s.getName(); if (/^calls$/i.test(nm)) continue; walk(s, depth === 0 ? (/\{v=/.test(nm) ? '' : nm) : jg, depth + 1, cb); }
 }
 function isAudio(n) { return /\.(aac|m4a|mp3|wav|ogg|opus|flac|amr|3gp|3gpp|mp4)$/i.test(n); }
 
@@ -125,7 +132,7 @@ function ek(ss, sh, file, kind, jg) {
   var when = Utilities.formatDate(m.at, TZ, 'd MMM HH-mm'), ext = (name.match(/\.[a-z0-9]+$/i) || [''])[0];
   var nn = kind === 'call' ? ('Call - ' + (m.who || 'number') + ' - ' + when) : ((place || 'Bahar') + ' - ' + when);
   nn = nn.replace(/[\\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 110) + ext;
-  if (name !== nn && !/^NT_/.test(nn)) { try { file.setName(nn); } catch (e) { console.log('naam nahi badla: ' + e); } }
+  if (RENAME && name !== nn && !/^NT_/.test(nn)) { try { file.setName(nn); } catch (e) { console.log('naam nahi badla: ' + e); } }
   var ai = suno(file.getBlob(), mimeOf(name), kind, m, place);
   var day = Utilities.formatDate(m.at, TZ, 'yyyy-MM-dd'), tm = Utilities.formatDate(m.at, TZ, 'HH:mm');
   var map = m.lat ? 'https://maps.google.com/?q=' + m.lat + ',' + m.lng : '';
@@ -267,7 +274,7 @@ function doGet(e) {
   } catch (er) { return out({ ok: 0, e: String(er && er.message || er).slice(0, 200) }); }
 }
 function ours(f) {
-  var top = FOLDERS.map(function (x) { return x[0]; }), lvl = [f];
+  var top = [].concat.apply([], FOLDERS.map(function (x) { return x[0].split('|'); })), lvl = [f];
   for (var d = 0; d < 4 && lvl.length; d++) {
     var nx = [];
     for (var i = 0; i < lvl.length; i++) { var it = lvl[i].getParents(); while (it.hasNext()) { var q = it.next(); if (top.indexOf(q.getName()) >= 0) return true; nx.push(q); } }
@@ -372,6 +379,6 @@ function raat() {
 }
 `;
 export const gasCode = ({ key, url, gem }) => GAS.replace('__BK_KEY__', String(key || '')).replace('__BK_URL__', String(url || '')).replace('__GEMINI_KEY__', String(gem || '').replace(/[^A-Za-z0-9_-]/g, ''));
-export const GAS_VER = '1.2';
+export const GAS_VER = '1.3';
 // v1.2: appsscript.json (ek dafa haath se) — GAS ke andar ke MANIFEST se
 export const gasManifest = () => ((GAS.match(/\/\* MANIFEST([\s\S]*?)MANIFEST \*\//) || [])[1] || '').trim();
