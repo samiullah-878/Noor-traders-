@@ -67,7 +67,7 @@ const ZINDA = (() => { try { return require('./zinda.js')(__filename, {}); } cat
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const RD = require('./rec-dir.js');   // v2.16: 💽 recording kahan
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47843, VER = '2.31';   // v2.31 (30 Nov): 🔤 OCR (posAdds.o) — video pehli item se, safha item dekh kar (ocChain / ocStart / pageAt) ·   // v2.29 (29 Nov, malik: 'sn wala tareeqa hata do · PC khud camera ko apne andar le aaye, hum sirf password lagayein'): 🛰 serial (dh-p2p) HATA · 🔎 camScan — apne network par camera (port 554) khud dhoondo → billClipPc.fnd · MAC se IP ka peecha (macFollow)
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47843, VER = '2.32';   // v2.31 (30 Nov): 🔤 OCR (posAdds.o) — video pehli item se, safha item dekh kar (ocChain / ocStart / pageAt) ·   // v2.29 (29 Nov, malik: 'sn wala tareeqa hata do · PC khud camera ko apne andar le aaye, hum sirf password lagayein'): 🛰 serial (dh-p2p) HATA · 🔎 camScan — apne network par camera (port 554) khud dhoondo → billClipPc.fnd · MAC se IP ka peecha (macFollow)
 //     // v2.27 (28 Nov raat): dh-p2p v1.1 (namak 3 dafa + login ka haal) · v2.26 (28 Nov raat, malik: 'doosri factory ka camera — IP ke baghair, serial number se, DMSS jaisa'): 🛰 AZMAISH — billClip.xc[].sn (serial) = dh-p2p.js surang (Dahua P2P) 127.0.0.1:15000+ch par, phir wohi 🌐 seedha camera wala raasta (recording / live copy / WhatsApp); surang na bane = wajah billClipPc.dct mein, recording us camera ki nahi (baqi wahi). · v2.25 (28 Nov raat, malik: 'jab bhi camera ka setup na chale to WhatsApp par SMS aa jaye, har ghante baad'): 📲 camAlarm — recording 10 min ruki = malik ko waOut rp-cam-* (kaun sa camera · kab se · wajah), har 1 ghante dobara, theek = '✅ chal pare'; billClip.wa false = band; haal cam-alarm.json (restart par dohra nahi). · v2.24 (28 Nov, malik: 'galla camera direct system mein · recording bhi'): 🌐 SEEDHA camera — 📹 mazeed camera par IP + password (billClip.xc[].ip / pw, malik-only doc) = PC camera se seedha RTSP (NVR ke baghair): recording (wahi clip-rec\ch<901+>), live ki copy, 📸 tasveer, WhatsApp live / waqt ki video sab wahi; NVR ka 401 / rasta is par asar nahi, is ka 401 = sirf yeh camera ruka (DCBAD); Save par ek dafa 🔎 rabta test (billClipPc.dct). · v2.23 (24 Nov): sirf pc-names v1.2 ke liye dobara shuru (KEIME1D ka camera ab RN6QU6D ka) · v2.22 (23 Nov raat, malik: 'recording ko PC mein save karne ki zaroorat nahi — sab cameras ki screen record ho'): billClip.rkd 1 se kam = GHANTE (0.125 = 3 ghante, kam az kam 3) — har camera ki alag recording sirf bill / gate pass video ke liye; lambi recording = live-cam v2.3 ki 🎛 Sab cameras wali ek video (sab-rec).
 // v2.20 (22 Nov, malik: 'sab model lagao godam wale cameras mein · HD kar do'): 🎞 HD recording — godam ke camera (📦 ginti / 🚪 gate pass / naam se) khud MAIN stream (HD) par record (isHd), malik ⚙️ se har camera HD on/off (billClip.hdc [{ch, hd 0|1}] — list, merge mein poori badalti); counter camera pehle jaisa chhota · HD badla = us channel ki recording naye stream se dobara · 🏬 godam ka HAR WAQIA = video: gintiEv (ginti-cam v2.0: ⬆ / ⬇ maal, 🧍 uthaya) → us godam ke 1-2 camera (gpCam) t0 − 20 s → t1 + 20 s (6 min tak) → billClip/gv~<evId> (+ gv~<evId>b) · 📹 0 (transfer note bana magar camera ne kuch nahi gina) = note ke waqt − 30 s → + 5 min billClip/gv~d-<key> (ms 1) · apni line (gvRun), SIRF apni recording · haal billClipPc.gv.
 // v2.21 (22 Nov, malik: 'AI ko filhal band kar do'): gintiCam.ai (1 = chalu) na ho = godam camera ka AUTO HD band (halki recording) + 🏬 waqie ki nayi video nahi. Malik ka 🎞 HD chip (hdc) phir bhi chalta hai. Recording / bill / gate pass video wahi.
@@ -1107,6 +1107,19 @@ function pageAt(b, n, t0, dur, R0, items) {   // v2.13: safha kab badle (video k
   }
   return s;
 }
+function ovHl(b, items, t0, dur) {   // v2.32: 💛 jo item us waqt scan hui (OCR ka waqt) wo poori peeli — agli mili item tak; OCR ne na pakri = kabhi peeli nahi. [[shuru s, khatam s] | null]
+  if (!(t0 > 0) || !(dur > 0) || !Array.isArray(items) || !items.length) return null;
+  let oc = null; try { oc = ocTimes(b, items.map(x => String((x && x.n) || ''))); } catch (e) { oc = null; }
+  if (!oc || !Array.isArray(oc.T)) return null;
+  const T = oc.T, all = T.filter(Boolean).sort((a, c) => a - c), out = []; let any = false;
+  for (let i = 0; i < items.length; i++) {
+    const w = T[i]; if (!w) { out.push(null); continue; }
+    const nx = all.find(x => x > w), a = Math.max(0, Math.round((w - t0) / 100) / 10), e = nx ? Math.round((nx - t0) / 100) / 10 - 0.01 : dur;
+    if (a >= dur - 0.3 || e <= a + 0.2) { out.push(null); continue; }
+    out.push([a, +Math.min(dur, e).toFixed(2)]); any = true;
+  }
+  return any ? out : null;
+}
 function ovPlan(dir, b, items, dayTag, t0, dur, o) {   // filter ka likha hissa + text files (dir mein) · v2.19: o {W, y0, R} (godam video: patti camera ki ghari ke neeche)
   const F = ovFonts(); if (!F) return null; o = o || {};
   const W = o.W || OV.W, R = o.R || OV.R, PAGE = OV.PAGE, nr = items && items.length ? Math.min(R, items.length) : 1, many = !!(items && items.length > R);   // kam items = chhoti patti (video zyada nazar aaye)
@@ -1125,14 +1138,18 @@ function ovPlan(dir, b, items, dayTag, t0, dur, o) {   // filter ka likha hissa 
   if (!items || !items.length) P.push(dt(F.r, items ? 'Items nahi mile' : 'Items abhi nahi aaye', 14, x0 + 12, y0 + 112, 'white'));
   else {
     const pages = Math.ceil(items.length / R), cyc = pages * PAGE, ps = pageAt(b, items.length, t0, dur, R, items);
+    const hl = ovHl(b, items, t0, dur);
     for (let p = 0; p < pages; p++) {
       const en = pages < 2 ? '' : ps ? (p === 0 ? `lt(t,${ps[1]})` : p === pages - 1 ? `gte(t,${ps[p]})` : `between(t,${ps[p]},${+(ps[p + 1] - 0.01).toFixed(2)})`)
         : `between(mod(t,${cyc}),${p * PAGE},${p * PAGE + PAGE - 0.01})`;
       items.slice(p * R, (p + 1) * R).forEach((it, i) => {
         const y = y0 + 110 + i * 23;
         const qs = it.qs && /ctn/.test(it.qs) ? it.qs.replace(' ctn', 'ctn').replace(' + ', '+') : 'x' + fq(it.q);   // v2.18: 🚪 godam patti par carton (2ctn+3)
-        P.push(dt(F.r, cut(it.n, qs.length > 4 ? 15 : 18), 15, x0 + 12, y, 'white', en));
-        P.push(dt(F.b, qs, 15, `${x0 + cw - 12}-tw`, y, '0xFFE278', en));
+        const h = hl && hl[p * R + i], nm = cut(it.n, qs.length > 4 ? 15 : 18);
+        if (!h) { P.push(dt(F.r, nm, 15, x0 + 12, y, 'white', en)); P.push(dt(F.b, qs, 15, `${x0 + cw - 12}-tw`, y, '0xFFE278', en)); return; }
+        const win = `between(t,${h[0]},${h[1]})`, pg = en ? `(${en})*` : '', off = `${pg}(1-${win})`, on = `${pg}${win}`;
+        P.push(dt(F.r, nm, 15, x0 + 12, y, 'white', off)); P.push(dt(F.b, qs, 15, `${x0 + cw - 12}-tw`, y, '0xFFE278', off));
+        P.push(dt(F.b, nm, 15, x0 + 12, y, '0xFFEA00', on)); P.push(dt(F.b, qs, 15, `${x0 + cw - 12}-tw`, y, '0xFFEA00', on));
       });
       if (pages > 1) P.push(dt(F.r, ps ? `safha ${p + 1}/${pages}${p < pages - 1 ? ' - agla khud' : ''}` : `safha ${p + 1}/${pages} - 5 sec agla`, 12, x0 + 12, y0 + 112 + nr * 23, 'white@0.85', en));
     }
