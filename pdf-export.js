@@ -21,7 +21,17 @@ async function textPdf(source,table,{figs=[],onProg}={}){const doc=new window.js
  const line=(txt,size,bold,color,gap)=>{if(AR.test(txt)){const h=size*1.45;if(y+h>H-M){doc.addPage();y=M}urImg(doc,txt,M,y,IW,h,{size,bold,color:color||'#000'});y+=h+(gap||0);return}
   doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);doc.setTextColor(color||'#000');const L=doc.splitTextToSize(wa(txt),IW);for(const l of L){if(y+size>H-M){doc.addPage();y=M}doc.text(l,M,y+size*0.85);y+=size*1.25}y+=gap||0};
  const thead=()=>{doc.setFont('helvetica','bold');doc.setFontSize(8.5);const TL=ths.map((t,i)=>doc.splitTextToSize(wa(t),cw[i]-6).slice(0,3)),th=6+10*Math.max(1,...TL.map(l=>l.length));doc.setFillColor(238,242,247);doc.rect(M,y,IW,th,'F');doc.setTextColor('#111');let x=M;TL.forEach((L,i)=>{L.forEach((tt,k)=>doc.text(tt,right[i]?x+cw[i]-4:x+4,y+11+k*10,{align:right[i]?'right':'left'}));x+=cw[i]});y+=th;doc.setDrawColor(219,227,236);doc.line(M,y,M+IW,y)};
- for(const e of head){if(foot.includes(e))continue;const t=e.textContent.replace(/\s+/g,' ').trim();if(!t)continue;if(e.matches('h1'))line(t,18,true,'#1e3a8a',2);else if(e.matches('h2'))line(t,13,true,'#111',2);else line(t,9.5,false,'#444',4)}
+ const calHex={P:'1f9d55',L:'1f9d55',H:'2f6fdb',C:'e2a400',A:'d64545',O:'c3c9d4',B:'c3c9d4',W:'c3c9d4'},rgb=h=>[0,2,4].map(i=>parseInt(String(h).replace('#','').slice(i,i+2),16)||0);
+ const drawCal=e=>{let J=null;try{J=JSON.parse(e.getAttribute('data-cal')||'')}catch{}if(!J||!J.days)return;   // v2.417.0: 📅 larke ke khate ka calendar (hz-cal.js pdfHTML) — rangeen khane
+  const cw=Math.min(46,IW/7),ch=17,rows=Math.ceil(((Number(J.w0)||0)+J.days)/7);if(y+40+ch*rows>H-M){doc.addPage();y=M}
+  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor('#13285a');doc.text(wa(String(J.t||'Hazri')),M,y+11);y+=16;
+  if(J.warn){doc.setTextColor('#b42332');doc.setFontSize(10);doc.text(wa('! '+J.warn),M,y+10);y+=14}
+  doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor('#556677');['Peer','Mng','Budh','Jum','Juma','Haf','Itw'].forEach((w,i)=>doc.text(w,M+i*cw+cw/2,y+8,{align:'center'}));y+=11;
+  let k=Number(J.w0)||0;for(let i=1;i<=J.days;i++){const c=String(J.d||'')[i-1]||'-',h=calHex[c],cx=M+(k%7)*cw,cy=y+Math.floor(k/7)*ch;
+   if(h){doc.setFillColor(...rgb(h));doc.roundedRect(cx+1,cy+1,cw-2,ch-2,2,2,'F')}else{doc.setDrawColor(221,226,234);doc.roundedRect(cx+1,cy+1,cw-2,ch-2,2,2,'S')}
+   doc.setFontSize(8.5);doc.setTextColor(h&&!/^c3/.test(h)?'#ffffff':'#223344');doc.text(String(i),cx+cw/2,cy+ch/2+3,{align:'center'});k++}
+  y+=rows*ch+5;doc.setFontSize(9);let x=M;for(const q of (J.cnt||[])){const s=wa(`${q[0]}: ${q[1]}`)+'    ';doc.setTextColor(q[2]||'#000');const w=doc.getTextWidth(s);if(x+w>M+IW){x=M;y+=12}doc.text(s,x,y+9);x+=w}y+=18};
+ for(const e of head){if(foot.includes(e))continue;if(e.matches('.pdf-cal')){drawCal(e);continue}const t=e.textContent.replace(/\s+/g,' ').trim();if(!t)continue;if(e.matches('h1'))line(t,18,true,'#1e3a8a',2);else if(e.matches('h2'))line(t,13,true,'#111',2);else line(t,9.5,false,'#444',4)}
  y+=4;thead();const FS=8.5,LH=10.5,prog=k=>{try{onProg&&onProg(`PDF bana rahi hai… safha ${doc.getNumberOfPages()} · ${Math.round(k*100/Math.max(1,rows.length))}%`)}catch{}};
  for(let ri=0;ri<rows.length;ri++){const r=rows[ri];if(ri&&ri%40===0){prog(ri);await new Promise(z=>setTimeout(z,0))}
   const tds=[...r.children];if(tds.length===1&&tds[0].colSpan>1){const t=cellLines(tds[0]).join(' ');if(y+15>H-M){doc.addPage();y=M;thead()}doc.setFillColor(241,245,249);doc.rect(M,y,IW,14,'F');doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor('#334155');doc.text(t.toUpperCase(),M+4,y+10);y+=14;continue}

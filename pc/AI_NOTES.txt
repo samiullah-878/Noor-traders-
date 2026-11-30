@@ -6434,3 +6434,31 @@ hazri app bari hai, do apps kholna mushkil — Blue Khata mein hi."
   kaam, warnings, waqt) + h.html (camera → bhejo, fields im + at) PASS. Asal PC / camera / WhatsApp / Firebase par AZMAYA NAHI.
 - Baqi / dhyan: PC (wa-out) 9 bje band = raat ki chhutti scan / selfie PC ke aane tak ruk-ti hai (kiosk 20 s baad saaf likhta hai). Do approvers mein se
   ek 'nahi' aur doosra 'haan' kahe to 'haan' jeet-ta (chhutti lag jati hai).
+
+
+== v2.417.0 (1 Dec 2026) — ⏰ Duty + Juma · 📲 bina mobile · 📒 larkon ke khate · 📅 calendar · 📊 report · 🍽 roti · 📒 link mein khata ==
+Malik (30 Nov / 1 Dec): 'Duty ka time set karo · Friday ki duty alehda · khata jodne ka option (kuch larkon ke khate pehle se hain) · larkon ke khate customers jaise search mein, rang alag ·
+  khate ke andar hazri: kitna kaam, kitni chhuttiyan, month-wise calendar khate ke upar (chutti peeli, nahi aaya laal, aadha din neela), PDF mein bhi, neeche days count · report sab larkon ki ·
+  jis larke ke paas mobile nahi us ka link kisi aur larke ke mobile par (Imran ka Mithu ke) · hazri link se khata bhi dikhe (chip) · app pehle se install ho to masla na bane ·
+  WhatsApp par roti likhein to waqt shuru (minute hum khud rakhenge) · 5 min reh jayein to sab ko code ke saath "beta jaldi kaam par jao" · khatam par Mubeen + mujhe list, reply mein late ke code,
+  0 = sab time par · late ko SMS · 6 se zyada = khate par ghair zimmedar'. Calendar malik + Full mulazim dekhein ('Ha Dekh sake'). Hazri app pehle wali se hi juri rahe (malik: option 1).
+HAZRI REPO (nt-traders-, v257 + functions v257): core onDate (Juma) + bluein sched / month — tafseel us repo ke AI_NOTES mein.
+- rules 2.116: hzMon/<ym> parhna malik / asal Full (realStaff + blueStaff), likhna PC · hzCmd create: malik (sched | mon), Full sirf mon; {a,d,by,at,st new}.
+- cloud.js: listenHzMon · hzCmdAdd(a, d, by) · listenHzCmd.
+- PC hz-card v1.1: route() (hzSet.to ['a:b'] -> larke ka paigham doosre larke ke phone par, upar '👤 Naam (code N) ke liye') · put0 wrap (sab kind 'hz') ·
+  coOf(row) = row.e (duty khatam) || cfg.co || 19:00 · hzCmd (sched -> bluein sched; mon -> monPull) · monTick har 30 min + naya mahina = pichhla bhi · hzMon {d, at, j, rt} ·
+  khSnap(code): blueKhata party (hzc) + entries (kh-wa ka sgn / skip) -> hzLink.kh JSON {n, b, op, e [[date, note, amt, sgn, bal]] aakhri 30, at}; khRefresh har 10 min khule links ·
+  roti: rotiStart(min) (hazir = i aur o nahi) · rotiStop · rotiTick (5 min pehle / khatam par list rt / 20 min yaad) · rotiAns (codes; 0 = sab time par; rotiAdd transaction hzMon.rt[code] din) · ROTI_MAX 6.
+- PC hz-wa v1.3: ROTI / NUMS regex · roti() + rotiReply() (sirf approvers; fromMe = malik) · putL (route) larke wale do raaston par.
+- PC wa-out v1.39: HZ_NEW mein roti · HZ_ANS mein codes ki list · onMsgs / hzOwn lambai (codes 160 tak).
+- App: hz-cal.js (naya) — counts / parse / mount (khate ke upar, ‹ ›, 🔄 = hzCmd mon, ▴ chhota, din par tap = tafseel, roti 7+ = laal patti) / pdfHTML (.pdf-cal data-cal).
+  pdf-export textPdf: .pdf-cal = drawCal (rangeen khane, Peer se hafta, counts line).
+  app.js: partyRowHTML hz-acct + '👥 Mulazim · code N' · summary hz-mark · list ke upar hzCalBox + hzCalKick · report() khata pdfTop = calendar · openHazri props parties / khataNew / khataLink / khataOpen
+  (hzParties, hzKhataNew — naam dohra = mana, POS ON, Customer; hzKhataLink — ek code ek khata).
+  hazri.js: ⏰ Duty + qaide (sab ki + Juma · har larke ki apni ✏️ · 📲 bina mobile select · qaide + 📒 Link par khata) · 📒 Larkon ke khate (✅ jura / 🔗 mashwara / 🔗 Jodo list + search / ➕ Naya / ➕ Sab ke) ·
+  📊 Mahine ki report (‹ ›, dots, tap = waqt, 🔄, PDF 2 tables) · hzCmd chip ⏳ / ✅ / ✕ (1 min chup = saaf paigham).
+  h.html v1.1: hzLink.kh -> '📒 Mera khata' chip (baqaya + entries, sirf dekhna).
+  style.css: .hz-acct / .hz-mark (jamni) · .hzc-* calendar · #hzDlg naye hisse.
+- Test: /tmp/hzt3 run1 (purana card flow) + run2 (Juma chhutti 13:00, route Imran -> Mithu, link khata, hzCmd sched / mon, roti poora: kitne minute / gahak nahi / shuru / pehle se /
+  5 min / list dono ko / reply / dohra jawab / band / 20 min yaad / 7th ghair zimmedar) PASS · headless Chrome (calendar, duty save, apni duty, bina mobile, khate, report + PDF, khata PDF calendar raster, h.html khata) PASS.
+  Asal PC / WhatsApp / hazri Firebase par NAHI azmaya.

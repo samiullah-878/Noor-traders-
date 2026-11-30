@@ -9493,3 +9493,59 @@ html.dk body #summary .bq-all{background:linear-gradient(180deg,#1e293b,#0f172a)
 @keyframes hzIn{from{transform:translateY(-6px);opacity:0}}
 html.dk #hzDlg .hz-card{background:#ffffff0c}html.dk #hzDlg .hz-card.st-ok{background:#2fa86622}html.dk #hzDlg .hz-card.st-x{background:#e5484d22}html.dk #hzDlg .hz-card.st-ask{background:#f08c0022}
 html.dk #hzDlg .hz-c{background:#3d7bff33;color:#cfe0ff;border-color:#3d7bff66}html.dk #hzDlg .hz-pk.is-in{background:#2fa86633;color:#bff0d3}
+/* v2.417.0: 👥 LARKE KA KHATA (party.hzc) — rang JAMNI (malik: 'hazri wale khaton ka colour change ho') */
+html body .party.hz-acct{background:linear-gradient(90deg,#f3ecff,#faf6ff 60%,#fff)!important;border-color:#c7b0f5!important;box-shadow:inset 5px 0 0 #7c3aed,0 6px 14px -12px rgba(91,33,182,.55)!important}
+html body .party.hz-acct .avatar{background:linear-gradient(145deg,#a78bfa,#6d28d9)!important;color:#fff!important}
+html body .party.hz-acct .name small{color:#6d28d9!important;font-weight:800}
+html body #summary:has(.hz-mark){background:linear-gradient(135deg,#5b21b6,#7c3aed 70%,#a78bfa)!important;border-color:#6d28d9!important;color:#fff!important}
+html body #summary:has(.hz-mark) :is(strong,small,b,span){color:#fff!important}
+html body #summary:has(.hz-mark)::before{content:"👥 Mulazim ka khata";display:inline-block;margin:0 0 4px;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.22);color:#fff;font-weight:800;font-size:11.5px}
+/* 📅 khate ke upar mahine ka calendar (hz-cal.js) */
+html body .hz-calbox{margin:0 0 8px;min-width:0}
+html body .hzc{border:1px solid #d9ccf7;border-radius:16px;background:linear-gradient(#fbf9ff,#fff);padding:8px 10px;color:#1e1b3a;box-shadow:0 6px 18px -14px #5b21b6}
+html body .hzc-h{display:flex;align-items:center;gap:6px;min-width:0}
+html body .hzc-h b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body .hzc-at{margin-left:auto;font-size:11px;opacity:.65;white-space:nowrap}
+html body .hzc .hzc-b{height:30px!important;min-height:0!important;min-width:30px;padding:0 8px!important;border-radius:999px!important;border:1px solid #cbbcf2!important;background:linear-gradient(#fff,#f1ebff)!important;color:#4c1d95!important;font-weight:800;font-size:14px;line-height:1;box-shadow:none!important}
+html body .hzc .hzc-b:disabled{opacity:.35}
+html body .hzc-w{margin:6px 0 2px;padding:6px 10px;border-radius:10px;background:linear-gradient(90deg,#fde2e2,#fff0f0);border:1px solid #f3a6a6;color:#a11d1d;font-weight:900;font-size:13px}
+html body .hzc-e{padding:10px 4px;font-size:13px;opacity:.8}
+html body .hzc-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:6px}
+html body .hzc-wd{text-align:center;font-size:10.5px;font-weight:800;color:#6b6290}
+html body .hzc-wd.fri{color:#0f766e}
+html body .hzc .hzc-d{position:relative;height:34px!important;min-height:0!important;padding:0!important;border-radius:8px!important;border:1px solid #e3ddf2!important;background:#fff!important;color:#2a2547!important;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;box-shadow:none!important}
+html body .hzc .hzc-d i{font-style:normal;font-weight:900;font-size:12.5px}
+html body .hzc .hzc-d small{font-size:9px;opacity:.9;font-weight:700}
+html body .hzc .hzc-d.c-g{background:linear-gradient(#2fbf6a,#1f9d55)!important;border-color:#1a8a4a!important;color:#fff!important}
+html body .hzc .hzc-d.c-y{background:linear-gradient(#ffd34d,#e2a400)!important;border-color:#c99200!important;color:#3d2c00!important}
+html body .hzc .hzc-d.c-r{background:linear-gradient(#f06a6a,#d64545)!important;border-color:#b83232!important;color:#fff!important}
+html body .hzc .hzc-d.c-b{background:linear-gradient(#5a8ff0,#2f6fdb)!important;border-color:#2559b8!important;color:#fff!important}
+html body .hzc .hzc-d.c-w{background:#eceff4!important;color:#6b7280!important}
+html body .hzc .hzc-d.late::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:99px;background:#ff9f1c;box-shadow:0 0 0 1.5px #fff}
+html body .hzc .hzc-d.wait{outline:2px dashed #7c3aed;outline-offset:-3px}
+html body .hzc .hzc-d.is-in{box-shadow:0 0 0 2px #4c1d95!important}
+html body .hzc-det{margin-top:6px;padding:6px 10px;border-radius:10px;background:#f3ecff;font-size:12.5px}
+html body .hzc-n{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+html body .hzc-k{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;border-radius:999px;border:1px solid #ddd5f3;background:#fff;font-size:12px;white-space:nowrap}
+html body .hzc-k.k-g{border-color:#9fdcb8;background:#ecfaf2}html body .hzc-k.k-y{border-color:#f0d27a;background:#fff8e2}html body .hzc-k.k-r{border-color:#f3a6a6;background:#fff0f0;color:#a11d1d}html body .hzc-k.k-b{border-color:#a9c3f5;background:#eef4ff}
+html body .hzc-own{font-size:11.5px;opacity:.75;align-self:center}
+html.dk body .hzc{background:linear-gradient(#211a38,#191428);border-color:#3b2f63;color:#ece8ff}html.dk body .hzc-k{background:#ffffff10;border-color:#ffffff22;color:#ece8ff}html.dk body .hzc .hzc-d{background:#ffffff12!important;color:#ece8ff!important;border-color:#ffffff1f!important}html.dk body .hzc-det{background:#ffffff14}
+/* hazri.js — duty / bina mobile / khate / report */
+#hzDlg .hz-h{margin:6px 0 0;font-size:13.5px;color:#4c1d95}
+#hzDlg .hz-t{width:auto;min-width:0;max-width:120px;height:34px}
+#hzDlg .hz-duf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:13px}
+#hzDlg .hz-sel{max-width:min(260px,58vw);height:32px;font-size:12.5px;margin-left:auto}
+#hzDlg .hz-cmd{max-width:100%;overflow:hidden;text-overflow:ellipsis}#hzDlg .hz-cmd.ok{border-color:#46b37a88;background:#46b37a1a;color:#145c35}
+#hzDlg .hz-mrow b{font-size:14px}
+#hzDlg .hz-leg{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:11.5px}#hzDlg .hz-leg span{display:inline-flex;align-items:center;gap:4px}
+#hzDlg .hzr-dots{display:flex;flex-wrap:wrap;gap:2px;margin-top:5px}
+#hzDlg .hzr-dot,#hzDlg .hz-leg .hzr-dot{position:relative;display:inline-block;width:9px;height:9px;border-radius:3px;background:#e5e7eb}
+#hzDlg .hzr-dot.c-g{background:#1f9d55}#hzDlg .hzr-dot.c-y{background:#e2a400}#hzDlg .hzr-dot.c-r{background:#d64545}#hzDlg .hzr-dot.c-b{background:#2f6fdb}#hzDlg .hzr-dot.c-w{background:#c3c9d4}#hzDlg .hzr-dot.c-n{background:transparent;border:1px solid #e5e7eb}
+#hzDlg .hzr-dot.late{box-shadow:inset 0 -3px 0 #ff9f1c}
+#hzDlg .hzr-k{flex:none;display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:999px;border:1px solid #8883;font-size:11.5px;font-weight:700;white-space:nowrap}
+#hzDlg .hzr-k.k-g{border-color:#9fdcb8;background:#ecfaf2}#hzDlg .hzr-k.k-y{border-color:#f0d27a;background:#fff8e2}#hzDlg .hzr-k.k-r{border-color:#f3a6a6;background:#fff0f0;color:#a11d1d}#hzDlg .hzr-k.k-b{border-color:#a9c3f5;background:#eef4ff}
+#hzDlg .hz-rep,#hzDlg .hz-khp{display:block;width:100%;text-align:left;font:inherit;color:inherit}
+#hzDlg .hz-rep .gn-l1{flex-wrap:wrap}
+#hzDlg .hz-khp.sug{border-left-color:#7c3aed;background:linear-gradient(#faf6ff,#fff)}
+#hzDlg .hz-kh{border-left-color:#7c3aed}
+#hzDlg .hz-rep,#hzDlg .hz-khp{min-height:0!important;height:auto!important;box-shadow:none!important}

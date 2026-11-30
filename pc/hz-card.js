@@ -1,5 +1,5 @@
 'use strict';
-// hz-card.js v1.0 (30 Nov 2026) — 🪪 CARD WALI HAZRI (Blue Khata ki 'Hazri' screen) · 🤳 link selfie · ⚠️ hazri na lagi = warning · 📋 kaam ka reminder
+// hz-card.js v1.1 (1 Dec 2026; v1.0 30 Nov) — 🪪 CARD WALI HAZRI (Blue Khata ki 'Hazri' screen) · 🤳 link selfie · ⚠️ hazri na lagi = warning · 📋 kaam ka reminder
 // Malik: "larkon ka card — PC ke camera par scan = hazri · bahar jaye to bhi scan · chhutti ka waqt fix (7 bje), us ke baad scan = chhutti ·
 //         pehle jana ho to request WhatsApp par, main reply mein OK · link par selfie = hazri pakki · jo hazri na lagaye us ko WhatsApp, malik / Mubeen ko
 //         na bataye to 3 warning ke baad chutti (faisla malik ka) · kaam ka waqt par reminder + link, tasveer AI jaanche, malik ko report".
@@ -13,7 +13,16 @@
 //   · aaj ki list (kiosk + app) hzDay/<din> — sirf code, naam, kaam, waqt (number nahi)
 // AI: sirf kaam ki tasveer jaanchne mein (Gemini, blueAccess/aiConfig — key kabhi log mein nahi). Hazri / warning / faisla = qaide, AI nahi.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const VER = '1.0';
+const VER = '1.1';
+// v1.1 (1 Dec 2026, malik: 'duty ka time + Friday alag + har larke ka apna · jis larke ke paas mobile nahi us ka link kisi aur larke ke phone par ·
+//   larkon ke khate + mahine ka calendar · link mein khata ka chip · roti ka waqt WhatsApp se (roti 30) · 5 min pehle yaad · late walon ke code reply · 6 se zyada = ghair zimmedar'):
+//   · chhutti ka waqt ab har larke ki DUTY KHATAM (hazri khulasa row.e — Juma ko Juma wali); cfg.co sirf jab duty khatam ka waqt na ho
+//   · hzCmd/<id> {a: 'sched' | 'mon', d: JSON, by, st 'new'} (malik ki app) -> hazri bluein sched / month -> st ok | x + r
+//   · hzMon/<ym> {d, at, j: JSON {days, cfg, r: {code: {n, r, a, d, t, own}}}, rt: {code: ['DD', …]} (roti se late ke din)} — har 30 min + hukum par. Number NAHI.
+//   · blueAccess/hzSet.to {code: code} = us larke ke saare paigham (selfie / kaam / warning / roti) doosre larke ke phone par, upar '👤 Naam ke liye'
+//   · hzLink.kh = larke ka khata (party.hzc == code): baqaya + aakhri 30 entries (h.html '📒 Mera khata'), har 10 min taza jab tak link khula · cfg.kh BAND = nahi
+//   · 🍽 roti: rotiStart / rotiStop (hz-wa ka 'roti 30' / 'roti band') · khatam se 5 min pehle har larke ko · khatam = malik + Mubeen ko list (reply = late codes, 0 = sab time par)
+//     · 20 min jawab nahi = ek yaad · late = larke ko paigham + hzMon.rt (mahine ki ginti) · 7th dafa = 'Ghair zimmedar' (khate par app dikhati hai) + malik ko khabar
 const LINK = 'https://samiullah-878.github.io/Noor-traders-/h.html#';
 const QR_RE = /^\s*NT1\|(\d{1,3})\|([A-Za-z0-9]{6,20})\s*$/;
 const pad2 = n => String(n).padStart(2, '0');
@@ -23,8 +32,15 @@ const minOf = v => { const m = String(v ?? '').trim().match(/^(\d{1,2})[:.](\d{2
 const t12 = v => { const n = typeof v === 'number' ? v : minOf(v); return n == null ? String(v || '') : `${((Math.floor(n / 60) + 11) % 12) + 1}:${pad2(n % 60)} ${n < 720 ? 'am' : 'pm'}`; };
 const dur = m => m >= 60 ? `${Math.floor(m / 60)} gh ${m % 60} min` : `${m} min`;
 const first = n => String(n || '').trim().split(/\s+/)[0].slice(0, 20);
+const toOf = o => { const r = {}; if (o && typeof o === 'object') for (const k of Object.keys(o).slice(0, 80)) { const a = Number(k), b = Number(o[k]); if (a > 0 && b > 0 && a !== b && a < 1000 && b < 1000) r[a] = b; } return r; };
 const cfgOf = d => { d = d || {}; return { co: minOf(d.co) != null ? String(d.co) : '19:00', lm: Math.min(240, Math.max(15, Number(d.lm) || 60)), wh: Math.min(10, Math.max(1, Number(d.wh) || 3)),
-  sf: d.sf !== false, wa: d.wa !== false, wn: d.wn !== false, sm: Math.min(120, Math.max(10, Number(d.sm) || 30)) }; };
+  sf: d.sf !== false, wa: d.wa !== false, wn: d.wn !== false, sm: Math.min(120, Math.max(10, Number(d.sm) || 30)), to: toOf(d.to), kh: d.kh !== false }; };
+const ROTI_MAX = 6;   // malik: '6 dafa se zyada late = khate par ghair zimmedar'
+// 📒 khata (app / kh-wa jaisa hisaab, raqam PAISA): + = hum ne lene hain (larke ke zimme), − = dene hain
+const KH_FROM = '2026-09-20', khBill = e => (Array.isArray(e.posBillIds) && e.posBillIds.length > 0) || !!e.posBill;
+const khSkip = e => e.purchase === true && e.kind === 'borrow' && !String(e.id || '').startsWith('pos-') && khBill(e);
+const khSgn = e => (['credit', 'payment'].includes(e.kind) || (e.kind === 'purchaseCash' && String(e.date || '') >= KH_FROM && khBill(e))) ? 1 : ['borrow', 'collection'].includes(e.kind) ? -1 : 0;
+const khAsc = x => String(x == null ? '' : x).replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim();
 
 // Pure faisla (test ke liye alag): scan par kya karna hai
 //   row = hazri khulasa (i aamad, o chhutti, b bahar [[k, waqt, mins (-1 = abhi bahar), wajah]]) · l = PC ki apni taza yaad (row se nayi) · now = minute · co = chhutti ka minute
@@ -41,9 +57,21 @@ function decide(row, l, now, co) {
   return 'ask';
 }
 
-function makeCard({ biz, log, put, dir, hz, call, approvers, codesGet, tell, goOut, goBack, reasons, now }) {
+function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tell, goOut, goBack, reasons, now }) {
   const BA = biz.collection('blueAccess'), SC = biz.collection('hzScan'), HL = biz.collection('hzLink'), HU = biz.collection('hzUp');
   const HK = biz.collection('hzKaam'), KL = biz.collection('hzKaamLog'), HD = biz.collection('hzDay');
+  const HC = biz.collection('hzCmd'), HM = biz.collection('hzMon'), KH = biz.collection('blueKhata');
+  // v1.1: 📲 jis larke ke paas mobile nahi — malik ne chuna kis larke ke phone par (hzSet.to {code: code}); har larke wala paigham wahan, upar naam
+  async function route(o) {
+    try {
+      if (!o || o.kind !== 'hz' || !o.to) return o;
+      const c = await codesGet(), code = Number(c.m[o.to]); if (!code) return o;
+      const tc = cfg.to[code]; if (!tc) return o;
+      const p2 = Object.keys(c.m).find(k => Number(c.m[k]) === Number(tc)); if (!p2 || p2 === o.to) return o;
+      return { ...o, to: p2, txt: `👤 *${String(c.nm[o.to] || 'Larka')}* (code ${code}) ke liye:\n` + String(o.txt || '') };
+    } catch { return o; }
+  }
+  const put = async (id, o) => put0(id, await route(o));
   const clock = () => (now ? now() : new Date());
   const today = () => dayOf(clock()), nowMin = () => { const t = clock(); return t.getHours() * 60 + t.getMinutes(); };
   let cfg = cfgOf(null), sec = {}, AI = { key: '', model: '' }, kaams = [];
@@ -61,15 +89,42 @@ function makeCard({ biz, log, put, dir, hz, call, approvers, codesGet, tell, goO
   const rowOf = p => { const h = hz(); return h ? (h.rows || []).find(r => String(r.p || '') === p) || null : null; };
   const staffOf = async n => { const c = await codesGet(), p = Object.keys(c.m).find(k => Number(c.m[k]) === Number(n)); return p ? { phone: p, code: Number(n), name: String(c.nm[p] || p) } : null; };
   const toLarka = async (id, p, txt, extra) => { if (!cfg.wa || !p) return; await put(id, { to: p, kind: 'hz', txt, ...(extra || {}) }); };
-  const coMin = () => minOf(cfg.co) ?? 19 * 60;
+  const coOf = r => minOf(r && r.e) ?? minOf(cfg.co) ?? 19 * 60;   // v1.1: chhutti = us larke ki duty khatam (Juma ko Juma wali)
 
   // ---------- 🔗 bina-login link ----------
   async function linkMake(st, w, extra) {
     const tok = crypto.randomBytes(24).toString('base64').replace(/[^A-Za-z0-9]/g, '').slice(0, 32);
     const exp = Date.now() + (w === 't' ? 3 * 3600000 : cfg.sm * 60000);
     TOK[tok] = { p: st.phone, c: st.code, n: st.name, d: today(), w, exp, ...(extra || {}) }; tokSave();
-    await HL.doc(tok).set({ k: w === 't' ? 't' : 's', w, n: first(st.name), t: String((extra && extra.t) || '').slice(0, 80), exp, st: 'open', at: Date.now() });
+    let kh = null; try { kh = await khSnap(st.code); } catch (e) { log('⚠️ hz khata: ' + e.message); }
+    await HL.doc(tok).set({ k: w === 't' ? 't' : 's', w, n: first(st.name), t: String((extra && extra.t) || '').slice(0, 80), exp, st: 'open', at: Date.now(), ...(kh ? { kh } : {}) });
+    if (kh) KHL.set(tok, kh);
     return LINK + tok;
+  }
+  // ---------- 📒 link mein larke ka khata (sirf jis ka khata jura ho · cfg.kh) ----------
+  const KHL = new Map();   // token -> aakhri likha khata (har 10 min sirf badla ho to)
+  async function khSnap(code) {
+    if (!cfg.kh || !code) return null;
+    const q = await KH.where('hzc', '==', Number(code)).limit(5).get();
+    const p = q.docs.map(x => ({ ...(x.data() || {}), id: x.id })).find(x => x.type === 'party' && !x.deleted); if (!p) return null;
+    const E = (await KH.where('partyId', '==', p.id).get()).docs.map(x => ({ ...(x.data() || {}), id: x.id })).filter(e => e.type === 'entry' && !e.deleted && !khSkip(e));
+    E.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+    let bal = Number(p.opening) || 0; const L = [];
+    for (const e of E) { const s = khSgn(e), a = Number(e.amount) || 0; bal += s * a; if (s) L.push([String(e.date || '').slice(0, 10), khAsc(e.note).slice(0, 60), a, s, bal]); }
+    return JSON.stringify({ n: String(p.name || '').slice(0, 40), b: bal, op: Number(p.opening) || 0, e: L.slice(-30).reverse(), at: Date.now() });
+  }
+  let khAt = 0;
+  async function khRefresh() {
+    if (Date.now() - khAt < 10 * 60000) return; khAt = Date.now();
+    const tn = Date.now();
+    for (const tok of Object.keys(TOK)) {
+      const t = TOK[tok]; if (!(Number(t.exp) > tn)) { KHL.delete(tok); continue; }
+      let kh = null; try { kh = await khSnap(t.c); } catch (e) { log('⚠️ hz khata: ' + e.message); continue; }
+      const old = KHL.get(tok) || '', strip = j => String(j || '').replace(/,"at":\d+\}$/, '}');
+      if (strip(old) === strip(kh || '')) continue;
+      KHL.set(tok, kh || '');
+      await HL.doc(tok).set({ kh: kh || '' }, { merge: true }).catch(e => log('⚠️ hz khata likhna: ' + e.message));
+    }
   }
 
   // ---------- 🪪 scan ----------
@@ -98,7 +153,7 @@ function makeCard({ biz, log, put, dir, hz, call, approvers, codesGet, tell, goO
   }
   async function act(ref, st, d, depth) {
     const S = st0(), l = S.loc[st.phone] || (S.loc[st.phone] = {}), by = String(d.by || 'Card').slice(0, 30), base = { c: st.code, n: st.name };
-    const what = decide(rowOf(st.phone), l, nowMin(), coMin());
+    const row0 = rowOf(st.phone), what = decide(row0, l, nowMin(), coOf(row0));
     if (depth > 3) return res(ref, { ...base, st: 'x', k: 'err', r: '⚠️ Samajh nahi aaya — dobara scan karein' });
     if (what === 'in') {
       const r = await call({ a: 'in', phones: [st.phone], by: 'Card · ' + by, via: 'card' });
@@ -135,7 +190,7 @@ function makeCard({ biz, log, put, dir, hz, call, approvers, codesGet, tell, goO
     }
     // ask: bahar jana hai ya jaldi ghar?
     const o = reasons.map((x, i) => [String(i), x[0]]).concat([['home', '🏠 Ghar (jaldi chhutti)']]);
-    return res(ref, { ...base, st: 'ask', k: 'ask', r: '🚶 Kahan ja rahe ho?', s: `chhutti ${t12(coMin())} par`, o: JSON.stringify(o) });
+    return res(ref, { ...base, st: 'ask', k: 'ask', r: '🚶 Kahan ja rahe ho?', s: `chhutti ${t12(coOf(row0))} par`, o: JSON.stringify(o) });
   }
   async function scanGo(ref, d) {
     const st = await staffOf(Number(d.c)); if (!st) return res(ref, { st: 'x', k: 'err', r: '✕ Larka nahi mila' });
@@ -153,7 +208,7 @@ function makeCard({ biz, log, put, dir, hz, call, approvers, codesGet, tell, goO
   async function homeAsk(ref, st, by) {
     const base = { c: st.code, n: st.name };
     await res(ref, { ...base, st: 'wait', k: 'home', r: '⏳ Jaldi chhutti — malik / Mubeen se poocha', s: 'jawab WhatsApp par aayega' });
-    await tell(`hzh-${ref.id}`, `🏠 ${st.code} ${st.name} JALDI GHAR jana chahta hai — abhi ${t12(nowMin())}, chhutti ka waqt ${t12(coMin())}.\n\nIS paigham par reply karein:\n1 = haan (ja sakta hai)\n2 = nahi`, { he: st.phone, hc: st.code, hn: st.name, hs: ref.id });
+    await tell(`hzh-${ref.id}`, `🏠 ${st.code} ${st.name} JALDI GHAR jana chahta hai — abhi ${t12(nowMin())}, chhutti ka waqt ${t12(coOf(rowOf(st.phone)))}.\n\nIS paigham par reply karein:\n1 = haan (ja sakta hai)\n2 = nahi`, { he: st.phone, hc: st.code, hn: st.name, hs: ref.id });
     await toLarka(`hzc-h-${ref.id}`, st.phone, `⏳ *${st.name}* — jaldi chhutti ki ijazat maangi hai. Jawab yahin WhatsApp par aayega. Tab tak dukan par rahein.`);
   }
   // malik / Mubeen ka jawab (hz-wa decide se) — text wapas (jawab dene wale ke liye)
@@ -259,7 +314,7 @@ function makeCard({ biz, log, put, dir, hz, call, approvers, codesGet, tell, goO
       const i = pick(l, r, 'i'), oo = pick(l, r, 'o'); if (i) o.i = String(i).slice(0, 5); if (oo) o.o = String(oo).slice(0, 5);
       if (out) o.out = String(out === true ? 'bahar' : out).slice(0, 20);
       if (r.l) o.l = Number(r.l) || 0; if (r.lv) o.lv = r.lv; if (r.off) o.off = 1; if (l.sf || r.sf) o.sf = 1; if (l.of || r.of) o.of = 1;
-      if (r.v) o.v = r.v; if (S.wn[r.p]) o.w1 = 1; if (S.told[r.p]) o.tb = String(S.told[r.p]).slice(0, 20);
+      if (r.v) o.v = r.v; if (r.e) o.e = String(r.e).slice(0, 5); if (S.wn[r.p]) o.w1 = 1; if (S.told[r.p]) o.tb = String(S.told[r.p]).slice(0, 20);
       const wn = (W[r.p] || []).length; if (wn) o.wn = wn;
       if (r.q) o.q = 1; return o; }).sort((a, b) => a.c - b.c);
     const doc = { d: today(), at: Date.now(), co: cfg.co, sf: cfg.sf ? 1 : 0, closed: h && h.closed ? 1 : 0, hzAt: h ? Number(h.at) || 0 : 0, rows, ver: VER };
@@ -344,16 +399,135 @@ function makeCard({ biz, log, put, dir, hz, call, approvers, codesGet, tell, goO
         }
       }
     }
+    await rotiTick().catch(e => log('⚠️ hz roti: ' + e.message));
     await publish().catch(e => log('⚠️ hzDay: ' + e.message));
+    await monTick().catch(e => log('⚠️ hzMon: ' + e.message));
+    await khRefresh().catch(e => log('⚠️ hz khata: ' + e.message));
     await poll();
+  }
+
+  // ---------- 📅 mahine ki hazri (larkon ke khate ka calendar / report) ----------
+  const ymOf = d => String(d).slice(0, 7), ymPrev = ym => { let [y, m] = ym.split('-').map(Number); m -= 1; if (!m) { m = 12; y -= 1; } return `${y}-${pad2(m)}`; };
+  let monAt = 0, monLast = '';
+  async function monPull(ym) {
+    const r = await call({ a: 'month', ym });
+    if (!r || !r.ok || !r.g) return { ok: false, err: (r && r.err) || 'khali' };
+    const c = await codesGet(), R = {};
+    for (const x of (r.g.rows || [])) { const code = Number(c.m[x.p]); if (!code) continue;
+      R[code] = { n: String(x.n || '').slice(0, 40), r: String(x.r || '').slice(0, 24), a: x.a ? 1 : 0, d: String(x.d || ''), t: Array.isArray(x.t) ? x.t.slice(0, 31) : [], own: x.own || null }; }
+    const j = JSON.stringify({ days: Number(r.g.days) || 30, cfg: r.g.cfg || {}, r: R });
+    await HM.doc(ym).set({ d: ym, at: Date.now(), j }, { merge: true });
+    return { ok: true, n: Object.keys(R).length };
+  }
+  async function monTick() {
+    const ym = ymOf(today());
+    if (monLast !== ym) { monLast = ym; monAt = 0; await monPull(ymPrev(ym)).catch(() => {}); }   // naya mahina = pichhla bhi aakhri dafa taza
+    if (Date.now() - monAt < 30 * 60000) return; monAt = Date.now();
+    const r = await monPull(ym); if (!r.ok) log('⚠️ hzMon ' + ym + ': ' + errTxt(r.err));
+  }
+  // ---------- 🧾 app ke hukum (hzCmd) ----------
+  const cmdBusy = new Set();
+  const cmdRes = (ref, o) => ref.set({ ...o, done: Date.now() }, { merge: true }).catch(e => log('⚠️ hzCmd jawab: ' + e.message));
+  const schedErr = e => e === 'time' ? 'Waqt sahi likhein (jaise 09:15)' : e === 'same' ? 'Shuru aur khatam ka waqt ek jaisa hai' : e === 'staff' ? 'Yeh larka hazri app mein nahi' : e === 'a' ? 'Hazri app purani hai (update ka intezar)' : errTxt(e);
+  async function cmdOne(doc) {
+    const id = doc.id, d = doc.data() || {};
+    if (d.st !== 'new' || cmdBusy.has(id) || did.has('cmd|' + id)) return; cmdBusy.add(id); didOnce('cmd|' + id);
+    try {
+      if (Date.now() - Number(d.at) > 30 * 60000) return cmdRes(doc.ref, { st: 'x', r: '⌛ Purana hukum — dobara karein' });
+      let x = {}; try { x = JSON.parse(String(d.d || '{}')) || {}; } catch {}
+      const by = String(d.by || 'Blue Khata').slice(0, 40);
+      if (d.a === 'sched') {
+        const body = { a: 'sched', by };
+        if (x.all) body.all = x.all;
+        else { const st = await staffOf(Number(x.c)); if (!st) return cmdRes(doc.ref, { st: 'x', r: '✕ Larka nahi mila' }); body.phone = st.phone; if (x.reset) body.reset = 1; else body.own = x.own; }
+        const r = await call(body);
+        if (!r || !r.ok) return cmdRes(doc.ref, { st: 'x', r: '⚠️ ' + schedErr(r && r.err) });
+        await cmdRes(doc.ref, { st: 'ok', r: x.all ? '✅ Sab ki duty badal gayi' : x.reset ? `✅ ${r.name || ''} — ab sab wali duty` : `✅ ${r.name || ''} ki apni duty lag gayi` });
+        monAt = 0; setTimeout(() => monTick().catch(() => {}), 1500);
+        return;
+      }
+      if (d.a === 'mon') {
+        const ym = /^\d{4}-\d\d$/.test(String(x.ym || '')) ? String(x.ym) : ymOf(today());
+        const r = await monPull(ym);
+        return cmdRes(doc.ref, r.ok ? { st: 'ok', r: `✅ ${ym} taza (${r.n} larke)` } : { st: 'x', r: '⚠️ ' + schedErr(r.err) });
+      }
+      return cmdRes(doc.ref, { st: 'x', r: '✕ Anjaan hukum' });
+    } catch (e) { log('⚠️ hzCmd: ' + e.message); cmdRes(doc.ref, { st: 'x', r: '⚠️ ' + String(e.message || e).slice(0, 80) }); }
+    finally { cmdBusy.delete(id); }
+  }
+
+  // ---------- 🍽 roti ka waqt (WhatsApp 'roti 30' — malik / Mubeen) ----------
+  const nameOf = (c, p) => String(c.nm[p] || p);
+  async function rotiStart(min, by) {
+    const S = st0(), h = hz(), c = await codesGet(), tn = clock().getTime();
+    const R0 = S.roti; if (R0 && !R0.x && tn < R0.e) return `🍽 Roti pehle se chal rahi hai — ${t12(hmOf(new Date(R0.e)))} tak (${R0.by}).\nBand karni ho to: *roti band*`;
+    if (!h) return '⚠️ Aaj ka hazri data abhi nahi aaya — thori der baad dobara likhein.';
+    const L = (h.rows || []).filter(r => { if (!r.p || !c.m[r.p]) return false; const l = S.loc[r.p] || {}; return !!pick(l, r, 'i') && !pick(l, r, 'o'); }).map(r => r.p);
+    if (!L.length) return '⚠️ Abhi koi larka hazir nahi (hazri lagi ho, chhutti na hui ho).';
+    const id = 'r' + tn.toString(36), e = tn + min * 60000, s1 = hmOf(new Date(tn)), e1 = hmOf(new Date(e));
+    S.roti = { id, s: tn, e, min, by, L, w5: 0, ask: 0, rm: 0, ans: null, x: 0 }; stSave();
+    for (const p of L) await toLarka(`hzr-s-${id}-${p.slice(-6)}`, p, `🍽 *${nameOf(c, p)}* (code ${c.m[p]}) — roti ka waqt: *${t12(s1)} se ${t12(e1)} tak* (${min} min).\n${t12(e1)} tak wapas kaam par aa jayein.`);
+    return `🍽 Roti shuru — ${t12(s1)} se ${t12(e1)} tak (${min} min).\n${L.length} larkon ko paigham gaya. Khatam par late walon ki list aayegi.\nBand karni ho to: *roti band*`;
+  }
+  function rotiStop(by) {
+    const S = st0(), R = S.roti, tn = clock().getTime();
+    if (!R || R.x || tn >= R.e) return '• Abhi koi roti ka waqt nahi chal raha.';
+    R.x = 1; R.e = tn; stSave();
+    return `🍽 Roti ka waqt band kar diya (${by}). Late ki list nahi aayegi.`;
+  }
+  const rotiList = (R, c) => R.L.map(p => `${c.m[p] || '?'}  ${nameOf(c, p)}`).join('\n');
+  async function rotiTick() {
+    const S = st0(), R = S.roti; if (!R || R.x) return;
+    const tn = clock().getTime(), c = await codesGet();
+    if (!R.w5 && R.min > 5 && tn >= R.e - 5 * 60000 && tn < R.e) {
+      R.w5 = 1; stSave();
+      for (const p of R.L) { const row = rowOf(p), l = S.loc[p] || {}; if (row && pick(l, row, 'o')) continue;
+        await toLarka(`hzr-5-${R.id}-${p.slice(-6)}`, p, `⏳ (${c.m[p] || '?'}) *${nameOf(c, p)}* — 5 minute reh gaye, beta jaldi jaldi kaam par jao.`); }
+    }
+    const msg = `🍽 Roti ka waqt khatam (${t12(hmOf(new Date(R.e)))}). Kaun late aaya?\n\nIS paigham par reply mein late walon ke code likhein, jaise:  3 7\n0 = sab time par\n\n` + rotiList(R, c);
+    if (!R.ask && tn >= R.e) { R.ask = tn; stSave(); await tell(`hzr-a-${R.id}`, msg, { rt: R.id }); return; }
+    if (R.ask && !R.ans && !R.rm && tn - R.ask > 20 * 60000) { R.rm = tn; stSave(); await tell(`hzr-m-${R.id}`, '⏰ Yaad dihani — ' + msg, { rt: R.id }); }
+  }
+  async function rotiAdd(code, day) {
+    const ref = HM.doc(day.slice(0, 7)); let n = 0;
+    await biz.firestore.runTransaction(async tx => {
+      const s = await tx.get(ref), d = (s.exists && s.data()) || {}, rt = d.rt && typeof d.rt === 'object' ? { ...d.rt } : {};
+      const L = Array.isArray(rt[code]) ? rt[code].filter(x => typeof x === 'string') : []; L.push(day.slice(8, 10)); rt[code] = L.slice(-40); n = rt[code].length;
+      tx.set(ref, { d: day.slice(0, 7), rt }, { merge: true });
+    });
+    return n;
+  }
+  // malik / Mubeen ka reply (hz-wa) — text wapas
+  async function rotiAns(job, nums, me) {
+    const S = st0(), R = S.roti;
+    if (!R || R.id !== String(job.rt || '')) return '✕ Yeh purani roti ki list hai (aaj ki nahi).';
+    if (R.ans) return `ℹ️ Is roti ka jawab pehle ho chuka (${R.ans.by}).`;
+    nums = [...new Set(nums)];
+    R.ans = { by: me.n, at: Date.now(), n: nums }; stSave();
+    if (!nums.length || (nums.length === 1 && nums[0] === 0)) return '👍 Sab roti se time par aaye — likh diya.';
+    const L = [], bad = [], c = await codesGet(), d = S.d;
+    for (const n of nums) {
+      if (!n) continue;
+      const st = await staffOf(n); if (!st) { L.push(`✕ code ${n} nahi mila`); continue; }
+      let cnt = 0; try { cnt = await rotiAdd(String(st.code), d); } catch (e) { log('⚠️ roti ginti: ' + e.message); }
+      L.push(`⏰ ${st.code} ${st.name} — late (is mahine ${cnt || '?'} dafa)${cnt > ROTI_MAX ? ' ⚠️ GHAIR ZIMMEDAR' : ''}`);
+      await toLarka(`hzr-l-${R.id}-${st.code}`, st.phone, `⏰ *${st.name}* — aap roti se late aaye (${t12(hmOf(new Date(R.e)))} tak aana tha).${cnt ? ` Is mahine ${cnt} dafa.` : ''}` +
+        (cnt > ROTI_MAX ? `\n⚠️ ${ROTI_MAX} se zyada dafa — khate par "Ghair zimmedar" likh diya gaya.` : cnt >= ROTI_MAX - 1 ? `\nDhyan rakhein — ${ROTI_MAX} se zyada dafa par khate par "Ghair zimmedar" likha jayega.` : ''));
+      if (cnt === ROTI_MAX + 1) bad.push(`${st.code} ${st.name}`);
+    }
+    void c;
+    if (bad.length) await tell(`hzr-g-${R.id}`, `⚠️ Roti se ${ROTI_MAX} se zyada dafa late (is mahine): ${bad.join(', ')}\nKhate par "Ghair zimmedar" patti lag gayi.`);
+    return `🍽 Roti ka jawab likh diya:\n` + L.join('\n');
   }
   // onSnapshot ke saath poll (chup snapshot par bharosa nahi — wa-out v1.3 ka qaida)
   async function poll() {
     try { const q = await SC.where('st', 'in', ['new', 'go']).limit(30).get(); q.docs.forEach(x => scanOne(x)); } catch (e) { log('⚠️ hzScan poll: ' + e.message); }
     try { const q = await HU.limit(20).get(); q.docs.forEach(x => upOne(x)); } catch (e) { log('⚠️ hzUp poll: ' + e.message); }
+    try { const q = await HC.where('st', '==', 'new').limit(20).get(); q.docs.forEach(x => cmdOne(x)); } catch (e) { log('⚠️ hzCmd poll: ' + e.message); }
   }
   try { SC.where('st', 'in', ['new', 'go']).onSnapshot(s => s.docChanges().forEach(ch => { if (ch.type !== 'removed') scanOne(ch.doc); }), e => log('⚠️ hzScan: ' + e.message)); } catch (e) { log('⚠️ hzScan sun: ' + e.message); }
   try { HU.onSnapshot(s => s.docChanges().forEach(ch => { if (ch.type === 'added') upOne(ch.doc); }), e => log('⚠️ hzUp: ' + e.message)); } catch (e) { log('⚠️ hzUp sun: ' + e.message); }
+  try { HC.where('st', '==', 'new').onSnapshot(s => s.docChanges().forEach(ch => { if (ch.type !== 'removed') cmdOne(ch.doc); }), e => log('⚠️ hzCmd: ' + e.message)); } catch (e) { log('⚠️ hzCmd sun: ' + e.message); }
   // purane scan / link saaf (din mein ek dafa)
   let cleanD = '';
   async function clean() {
@@ -361,7 +535,8 @@ function makeCard({ biz, log, put, dir, hz, call, approvers, codesGet, tell, goO
     const lim = Date.now() - 3 * 86400000;
     try { const q = await SC.where('at', '<', lim).limit(300).get(); for (const x of q.docs) await x.ref.delete(); } catch (e) { log('⚠️ hzScan saaf: ' + e.message); }
     try { const q = await HL.where('exp', '<', lim).limit(300).get(); for (const x of q.docs) await x.ref.delete(); } catch (e) { log('⚠️ hzLink saaf: ' + e.message); }
+    try { const q = await HC.where('at', '<', lim).limit(300).get(); for (const x of q.docs) await x.ref.delete(); } catch (e) { log('⚠️ hzCmd saaf: ' + e.message); }
   }
-  return { tick: async () => { await tick(); await clean(); }, told, homeDecide, outDecided, ver: VER, _: { decide, publish, scanOne, upOne, aiCheck, st0 } };
+  return { tick: async () => { await tick(); await clean(); }, told, homeDecide, outDecided, route, rotiStart, rotiStop, rotiAns, ver: VER, _: { decide, publish, scanOne, upOne, aiCheck, st0, cmdOne, monPull, khSnap, rotiTick } };
 }
 module.exports = makeCard; module.exports.decide = decide; module.exports.QR_RE = QR_RE; module.exports.VER = VER;

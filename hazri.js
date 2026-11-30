@@ -6,6 +6,11 @@
 //   har scan = hzScan/<id> naya doc, PC jawab usi doc mein — wajah ki chips = st 'go' + w) · ⋮ 🪪 Cards (PDF, QR = NT1|code|raaz, raaz blueAccess/hzCard)
 //   · ⏰ Waqt (blueAccess/hzSet) · 📋 Kaam (hzKaam + hzKaamLog — AI ka nateeja PC banata hai) · ⚠️ Warnings (blueAccess/hzWarn).
 // Likhna hazri app mein SIRF PC karta hai (hazri ka bluein). App mein AI NAHI — kaam ki tasveer ki jaanch PC ka Gemini.
+// v2.417.0 (1 Dec, malik: 'duty ka time + Friday alag + har larke ka apna · bina mobile wale ka link doosre larke ke phone par · larkon ke khate (jamni) ·
+//   khate ke upar mahine ka calendar · report sab larkon ki · roti WhatsApp se'): ⏰ duty = hzCmd 'sched' (PC -> hazri bluein) · data hzMon/<ym> (PC) ·
+//   📲 hzSet.to ['2:3'] (code 2 ke paigham code 3 ke phone par) · 📒 Khate = party.hzc (app.js hzKhataNew / hzKhataLink) · 📊 report + PDF. Calendar khud hz-cal.js.
+
+import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.417.0';
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -21,6 +26,8 @@ const DEV = (() => { try { let d = localStorage.getItem('sam-hz-dev'); if (!d) {
 let cloud = null, notice = () => {}, own = false, canKaam = false, whoF = () => '', pdfF = null;
 let view = 'list', menu = false, help = false, day = null, dayErr = '', unsubs = [], q = '';
 let kaams = [], klog = [], kForm = null, kOpen = '', set = null, setErr = '', warn = null, codes = null, cardSel = new Set(), cardBusy = '';
+let partiesF = () => [], khNewF = null, khLinkF = null, khOpenF = null;
+let mon = { ym: ymNow(), M: null, err: '', unsub: null, asked: {} }, du = null, duEdit = 0, duOwn = null, cmdSt = null, cmdUn = null, khBusy = {}, khPick = 0, khQ = '', repOpen = 0;
 
 function dlg() {
   let d = $('hzDlg');
@@ -32,17 +39,20 @@ function dlg() {
   }
   return d;
 }
-function stopAll() { kioskStop(); unsubs.forEach(u => { try { u(); } catch {} }); unsubs = []; }
+function stopAll() { kioskStop(); unsubs.forEach(u => { try { u(); } catch {} }); unsubs = []; monStop(); try { cmdUn && cmdUn(); } catch {} cmdUn = null; }
 window.ntHzClose = () => {   // phone back = ek qadam
   const d = $('hzDlg'); if (!d?.open) return false;
   if (menu) { menu = false; paint(); return true; }
   if (kForm) { kForm = null; paint(); return true; }
+  if (duEdit) { duEdit = 0; paintBody(); return true; }
+  if (khPick) { khPick = 0; paintBody(); return true; }
   if (view !== 'list') { if (view === 'kiosk') kioskStop(); view = 'list'; paint(); return true; }
   d.close(); return true;
 };
 
 export function openHazri(o) {
   cloud = o.cloud; notice = o.notice || notice; own = !!o.owner; canKaam = own || !!o.kaam; whoF = o.who || whoF; pdfF = o.pdf || null;
+  partiesF = o.parties || partiesF; khNewF = o.khataNew || null; khLinkF = o.khataLink || null; khOpenF = o.khataOpen || null;
   view = o.tab === 'kiosk' ? 'kiosk' : 'list'; menu = false; help = false; kForm = null;
   const d = dlg(); if (!d.open) d.showModal();
   watch(); paint();
@@ -59,7 +69,7 @@ function watch() {
 }
 
 // ---------- haal + ⋮ ----------
-const TITLES = { list: '👥 Hazri', kiosk: '📷 Card scan', cards: '🪪 Cards', set: '⏰ Waqt / qaide', kaam: '📋 Kaam', warn: '⚠️ Warnings' };
+const TITLES = { list: '👥 Hazri', kiosk: '📷 Card scan', cards: '🪪 Cards', set: '⏰ Duty + qaide', kaam: '📋 Kaam', warn: '⚠️ Warnings', khate: '📒 Larkon ke khate', rep: '📊 Mahine ki report' };
 function head() {
   const back = `<button type="button" class="gn-chip gn-bk" data-hz-back="1">‹</button>`;
   const mi = (k, t, on) => `<button type="button" class="gn-mi${on ? ' is-in' : ''}" data-hz-v="${k}">${t}</button>`;
@@ -68,12 +78,13 @@ function head() {
     <button type="button" class="gn-x" data-hz-menu="1" aria-label="Aur">⋮</button></span>
     ${menu ? `<div class="gn-menu">${mi('list', '👥 Aaj ki list', view === 'list')}${mi('kiosk', '📷 Card scan (kiosk)', view === 'kiosk')}
       ${own ? mi('cards', '🪪 Larkon ke cards (PDF)', view === 'cards') : ''}${canKaam ? mi('kaam', '📋 Kaam + reminder', view === 'kaam') : ''}
-      ${own ? mi('warn', '⚠️ Warnings', view === 'warn') + mi('set', '⏰ Chhutti ka waqt / qaide', view === 'set') : ''}
+      ${canKaam ? mi('rep', '📊 Mahine ki report (sab larke)', view === 'rep') : ''}${own ? mi('khate', '📒 Larkon ke khate', view === 'khate') : ''}
+      ${own ? mi('warn', '⚠️ Warnings', view === 'warn') + mi('set', '⏰ Duty ka waqt (Juma alag) / qaide', view === 'set') : ''}
       <button type="button" class="gn-mi" data-hz-help="1">❓ Kaise kaam karta hai</button></div>` : ''}</div>`;
 }
 function helpHTML() {
   return `<div class="gn-help" data-hz-help="1">🪪 Har larke ka card (⋮ → Cards). Card PC ke camera ke saamne = <b>pehli dafa hazri</b>, phir <b>bahar</b> (wajah chunein) · bahar se aa kar = <b>wapsi</b> ·
-  chhutti ke waqt (${esc(t12(day?.co || '19:00'))}) ke baad = <b>chhutti</b>. Pehle ghar jana ho = 🏠 chunein → malik / Mubeen ko WhatsApp, reply 1 = ijazat.<br>
+  har larke ki <b>duty khatam</b> ke baad (Juma ko Juma wali) = <b>chhutti</b>. Pehle ghar jana ho = 🏠 chunein → malik / Mubeen ko WhatsApp, reply 1 = ijazat.<br>
   📲 Har hazri / chhutti par larke ko WhatsApp + selfie ka link (bina login, sirf live camera) — selfie = 🤳 hazri pakki.<br>
   ⚠️ Duty ke ${esc(String(set?.lm || 60))} min baad hazri na ho = larke ko WhatsApp; malik / Mubeen <b>bataya 3 7</b> likhein to us din warning nahi. 3 warning = malik ko khabar (app kisi ko nahi nikalti).<br>
   📋 Kaam: waqt par larke ko link — tasveer lagaye, 🤖 PC ka AI dekh kar malik ko tasveer ke saath report.<span class="gn-mut"> · tap = band</span></div>`;
@@ -92,11 +103,11 @@ function patHTML() {
   const R = day?.rows || [], came = R.filter(r => r.i).length, out = R.filter(r => r.out && !r.o).length, gone = R.filter(r => r.o).length, lv = R.filter(r => !r.i && (r.lv === 'f' || r.off)).length;
   const live = day && Date.now() - Number(day.at || 0) < 12 * 60000;
   return `<div class="gn-pat" id="hzPat"><span class="gn-k">✅ ${came}/${Math.max(0, R.length - lv)}</span>${out ? `<span class="gn-k">🚶 ${out}</span>` : ''}${gone ? `<span class="gn-k">🏠 ${gone}</span>` : ''}${lv ? `<span class="gn-k">🌴 ${lv}</span>` : ''}
-    <span class="gn-k">⏰ chhutti ${esc(t12(day?.co || '19:00'))}</span>${day && !live ? `<span class="gn-pc off">🔴 PC chup (${ago(day.at)})</span>` : ''}${day?.closed ? '<span class="gn-k al">🔒 aaj dukan band (hazri app)</span>' : ''}</div>`;
+    <span class="gn-k">⏰ chhutti = duty khatam</span>${day && !live ? `<span class="gn-pc off">🔴 PC chup (${ago(day.at)})</span>` : ''}${day?.closed ? '<span class="gn-k al">🔒 aaj dukan band (hazri app)</span>' : ''}</div>`;
 }
 function rowHTML(r) {
   const [st, cl] = stOf(r);
-  const l2 = [r.r ? esc(r.r) : '', r.l ? `⏰ ${dur(Number(r.l))} late` : '', r.i && !r.sf && day?.sf ? '🤳 selfie baqi' : '', r.o && r.of ? '🤳 chhutti selfie' : '', r.v === 'card' ? '🪪 card' : r.v === 'wa' ? '📲 WhatsApp' : '',
+  const l2 = [r.r ? esc(r.r) : '', r.e ? `🏠 ${esc(t12(r.e))}` : '', r.l ? `⏰ ${dur(Number(r.l))} late` : '', r.i && !r.sf && day?.sf ? '🤳 selfie baqi' : '', r.o && r.of ? '🤳 chhutti selfie' : '', r.v === 'card' ? '🪪 card' : r.v === 'wa' ? '📲 WhatsApp' : '',
     !r.i && r.w1 ? '⚠️ WhatsApp gaya' : '', r.tb ? `👍 bata diya (${esc(r.tb)})` : '', r.wn ? `⚠️ ${r.wn} warning` : '', r.q ? '⏳ request' : ''].filter(Boolean).join(' · ');
   return `<div class="gn-r hz-r st-${cl === 'bina' ? 'bina' : cl === 'ok' ? 'ok' : cl === 'kam' ? 'kam' : 'wait'}"><div class="gn-l1"><span class="hz-c">${esc(r.c)}</span><b>${esc(r.n)}</b><span class="gn-p"></span><span class="gn-st ${cl === 'done' ? 'wait' : cl}">${esc(st)}</span></div>${l2 ? `<div class="gn-l2">${l2}</div>` : ''}</div>`;
 }
@@ -117,7 +128,7 @@ function kioskHTML() {
     <label class="hz-usb"><span>⌨️</span><input id="hzUsb" data-hz-usb="1" placeholder="USB scanner — yahan click kar ke scan" autocomplete="off" spellcheck="false"></label>
     <div class="hz-res" id="hzRes">${resHTML()}</div></div>`;
 }
-function patKiosk() { const R = day?.rows || []; return `<div class="gn-pat" id="hzKPat"><span class="gn-k">✅ ${R.filter(r => r.i).length} aaye</span><span class="gn-k">🚶 ${R.filter(r => r.out && !r.o).length} bahar</span><span class="gn-k">⏰ chhutti ${esc(t12(day?.co || '19:00'))}</span><span class="gn-mut">card camera ke saamne · ek ke baad ek</span></div>`; }
+function patKiosk() { const R = day?.rows || []; return `<div class="gn-pat" id="hzKPat"><span class="gn-k">✅ ${R.filter(r => r.i).length} aaye</span><span class="gn-k">🚶 ${R.filter(r => r.out && !r.o).length} bahar</span><span class="gn-k">⏰ chhutti = duty khatam</span><span class="gn-mut">card camera ke saamne · ek ke baad ek</span></div>`; }
 function paintKioskPat() { const p = $('hzKPat'); if (p) p.outerHTML = patKiosk(); }
 function resHTML() {
   if (!K.res.length) return '<div class="hz-hint">🪪 Card ka QR camera ke saamne karein — awaaz aayegi, naam yahan aayega.</div>';
@@ -263,23 +274,195 @@ function cardImg(x) {
   return cv.toDataURL('image/jpeg', 0.92);
 }
 
-// ---------- ⏰ waqt / qaide (sirf malik) ----------
-async function setLoad() { setErr = ''; try { set = { co: '19:00', lm: 60, wh: 3, sm: 30, sf: true, wa: true, wn: true, ...(await cloud.getHzBA('hzSet')) }; } catch (e) { setErr = String(e.message || e); set = null; } paintBody(); }
+// ---------- 📅 mahine ka data (hzMon — PC likhe) ----------
+function monStop() { try { mon.unsub && mon.unsub(); } catch {} mon.unsub = null; }
+function monWatch(ym) {
+  monStop(); mon.ym = ym; mon.M = null; mon.err = '';
+  mon.unsub = cloud.listenHzMon(ym, (d, e) => {
+    if (e) mon.err = /permission/i.test(String(e.message || e)) ? 'Is data ki ijazat nahi (malik / Full mulazim)' : String(e.message || e);
+    else { mon.err = ''; mon.M = d ? parse(d) : null; if (!d) monAsk(ym); }
+    if (['set', 'rep'].includes(view)) paintBody();
+  });
+}
+async function monAsk(ym, force) {
+  if (!canKaam || (!force && mon.asked[ym])) return; mon.asked[ym] = Date.now();
+  try { await cmdGo('mon', { ym }, true); } catch { mon.asked[ym] = 0; }
+}
+// hzCmd (PC ko hukum) — chip ⏳ / ✅ / ✕
+async function cmdGo(a, d, quiet) {
+  const id = await cloud.hzCmdAdd(a, d, String(whoF() || '').slice(0, 40));
+  if (quiet) return id;
+  try { cmdUn && cmdUn(); } catch {}
+  cmdSt = { id, st: 'new', r: '⏳ PC ko bheja…', at: Date.now() };
+  cmdUn = cloud.listenHzCmd(id, x => { if (!x || !cmdSt || cmdSt.id !== id) return; if (x.st !== 'new') { cmdSt = { ...cmdSt, st: x.st, r: x.r || '' }; try { cmdUn && cmdUn(); } catch {} cmdUn = null; } paintCmd(); });
+  setTimeout(() => { if (cmdSt && cmdSt.id === id && cmdSt.st === 'new') { cmdSt.r = '⚠️ 1 min mein PC ka jawab nahi — server PC on hai? (data save hai, PC aate hi lagega)'; paintCmd(); } }, 60000);
+  paintCmd(); return id;
+}
+const cmdHTML = () => cmdSt ? `<span class="gn-k hz-cmd ${cmdSt.st === 'ok' ? 'ok' : cmdSt.st === 'x' ? 'al' : ''}" id="hzCmd">${cmdSt.st === 'new' ? '⏳' : cmdSt.st === 'ok' ? '✅' : '✕'} ${esc(String(cmdSt.r || '').replace(/^[⏳✅✕⚠️\s]+/u, ''))}</span>` : '<span id="hzCmd"></span>';
+function paintCmd() { const n = $('hzCmd'); if (n) n.outerHTML = cmdHTML(); }
+const hhmm = v => { const m = minOf(v); return m == null ? '' : `${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`; };
+const dutyTxt = o => o ? `${t12(o.s)}–${t12(o.e)}${o.fs || o.fe ? ` · Juma ${t12(o.fs || o.s)}–${t12(o.fe || o.e)}` : ''}` : '';
+
+// ---------- ⏰ duty + qaide (sirf malik) ----------
+async function setLoad() {
+  setErr = '';
+  try { const d = await cloud.getHzBA('hzSet'); set = { co: '19:00', lm: 60, wh: 3, sm: 30, sf: true, wa: true, wn: true, kh: true, ...d }; set.toL = Array.isArray(d.to) ? d.to.filter(x => /^\d{1,3}:\d{1,3}$/.test(String(x))) : []; }
+  catch (e) { setErr = String(e.message || e); set = null; }
+  if (own && (!codes || !codes.m)) { try { const c = await cloud.getHzCodes(); codes = { ...(codes || {}), m: c.m || {}, nm: c.nm || {}, sec: codes?.sec || {} }; } catch {} }
+  paintBody();
+}
+function larkeList() {
+  const R = mon.M?.r || {}, out = new Map();
+  for (const [c, x] of Object.entries(R)) out.set(Number(c), { c: Number(c), n: x.n, own: x.own || null, a: x.a });
+  for (const r of (day?.rows || [])) if (!out.has(Number(r.c))) out.set(Number(r.c), { c: Number(r.c), n: r.n, own: null, a: 1 });
+  if (codes?.m) for (const p of Object.keys(codes.m)) { const c = Number(codes.m[p]); if (!out.has(c)) out.set(c, { c, n: String(codes.nm?.[p] || p), own: null, a: 1 }); }
+  return [...out.values()].sort((a, b) => a.c - b.c);
+}
 function setHTML() {
   if (setErr) return `<p class="gn-warn">${esc(setErr)}</p>`; if (!set) return '<div class="gn-empty">⏳</div>';
+  const cf = mon.M?.cfg || null;
+  if (!du && cf) du = { s: hhmm(cf.s), e: hhmm(cf.e), fs: hhmm(cf.fs), fe: hhmm(cf.fe) };
+  const D = du || { s: '', e: '', fs: '', fe: '' };
+  const ti = (k, v, attr) => `<input type="time" class="gn-in hz-t" ${attr}="${k}" value="${esc(v || '')}">`;
   const chips = (k, L, f) => L.map(v => `<button type="button" class="gn-tg${Number(set[k]) === v ? ' is-in' : ''}" data-hz-set="${k}|${v}">${f(v)}</button>`).join('');
   const tg = (k, t) => `<button type="button" class="gn-tg${set[k] !== false ? ' is-in' : ''}" data-hz-tg="${k}">${set[k] !== false ? '✓' : '○'} ${t}</button>`;
-  return `<div class="gn-row"><span class="gn-lb">🏠 Chhutti ka waqt</span><input type="time" class="gn-in" data-hz-co="1" value="${esc(set.co || '19:00')}"><span class="gn-mut">is ke baad scan = chhutti · pehle = bahar / 🏠 ijazat</span></div>
+  const L = larkeList(), toM = new Map(set.toL.map(x => x.split(':').map(Number)));
+  const ownRows = L.map(x => {
+    const ed = duEdit === x.c;
+    const line = `<div class="gn-l1"><span class="hz-c">${x.c}</span><b>${esc(x.n)}</b><span class="gn-p">${x.own ? '⏰ ' + esc(dutyTxt(x.own)) : 'sab wali'}</span><button type="button" class="gn-chip hz-sm" data-hz-duo="${x.c}">${ed ? '✕' : '✏️'}</button></div>`;
+    if (!ed) return `<div class="gn-r hz-r${x.own ? ' st-kam' : ' st-wait'}">${line}</div>`;
+    const O = duOwn || {};
+    return `<div class="gn-r hz-r st-ok">${line}<div class="hz-duf"><span class="gn-lb">Rozana</span>${ti('s', O.s, 'data-hz-dof')}<span>se</span>${ti('e', O.e, 'data-hz-dof')}</div>
+      <div class="hz-duf"><span class="gn-lb">🕌 Juma</span>${ti('fs', O.fs, 'data-hz-dof')}<span>se</span>${ti('fe', O.fe, 'data-hz-dof')}<span class="gn-mut">khali = dukan wala Juma</span></div>
+      <div class="hz-duf"><button type="button" class="gn-save is-in" data-hz-dosave="${x.c}">💾 Apni duty</button>${x.own ? `<button type="button" class="gn-chip" data-hz-doreset="${x.c}">↺ Sab wali</button>` : ''}</div></div>`;
+  }).join('');
+  const toRows = L.map(x => `<div class="gn-r hz-r"><div class="gn-l1"><span class="hz-c">${x.c}</span><b>${esc(x.n)}</b><span class="gn-p"></span>
+    <select class="gn-in hz-sel" data-hz-to="${x.c}"><option value="">📱 apna phone</option>${L.filter(y => y.c !== x.c).map(y => `<option value="${y.c}"${toM.get(x.c) === y.c ? ' selected' : ''}>📲 ${y.c} ${esc(String(y.n).split(' ')[0])} ka phone</option>`).join('')}</select></div></div>`).join('');
+  return `<h4 class="hz-h">🕘 Duty ka waqt (sab ki)</h4>
+    ${!cf ? `<p class="gn-mut">${mon.err ? '⚠️ ' + esc(mon.err) : '⏳ abhi ki duty PC se aa rahi hai (server PC on ho)…'}</p>` : ''}
+    <div class="gn-row"><span class="gn-lb">Rozana</span>${ti('s', D.s, 'data-hz-du')}<span>se</span>${ti('e', D.e, 'data-hz-du')}</div>
+    <div class="gn-row"><span class="gn-lb">🕌 Juma</span>${ti('fs', D.fs, 'data-hz-du')}<span>se</span>${ti('fe', D.fe, 'data-hz-du')}<span class="gn-mut">khali = rozana wala</span></div>
+    <div class="gn-row"><button type="button" class="gn-save is-in" data-hz-dsave="1">💾 Duty save</button>${cmdHTML()}</div>
+    <p class="gn-mut">🏠 Card scan = chhutti sirf <b>duty khatam</b> ke baad (har larke ki apni; Juma ko Juma wali). Late bhi isi duty se — hazri app mein bhi.</p>
+    <h4 class="hz-h">👤 Har larke ki apni duty</h4><div class="gn-list">${ownRows || '<div class="gn-empty">Larkon ki list abhi nahi aayi.</div>'}</div>
+    <h4 class="hz-h">📲 Jis larke ke paas mobile nahi</h4><p class="gn-mut">Us ke saare paigham (selfie / kaam / warning / roti) chune hue larke ke phone par jayenge — upar "👤 Naam ke liye" likha hoga. Ek phone par do larke bhi theek.</p>
+    <div class="gn-list">${toRows}</div>
+    <h4 class="hz-h">⚙️ Qaide</h4>
     <div class="gn-row"><span class="gn-lb">⚠️ Duty ke baad WhatsApp</span>${chips('lm', [30, 45, 60, 90, 120], v => v + ' min')}</div>
     <div class="gn-row"><span class="gn-lb">⚠️ Phir warning (na bataya)</span>${chips('wh', [2, 3, 4, 6], v => v + ' ghante')}</div>
     <div class="gn-row"><span class="gn-lb">🤳 Selfie ka waqt</span>${chips('sm', [15, 30, 60], v => v + ' min')}</div>
-    <div class="gn-row">${tg('sf', '🤳 Selfie link')}${tg('wa', '📲 Larke ko WhatsApp')}${tg('wn', '⚠️ Warning')}</div>
-    <div class="gn-row"><button type="button" class="gn-save is-in" data-hz-save="1">💾 Save</button><span class="gn-mut">Server PC 1 min mein khud le leta hai.</span></div>`;
+    <div class="gn-row">${tg('sf', '🤳 Selfie link')}${tg('wa', '📲 Larke ko WhatsApp')}${tg('wn', '⚠️ Warning')}${tg('kh', '📒 Link par khata')}</div>
+    <div class="gn-row"><span class="gn-lb">🏠 Duty khatam na likhi ho to chhutti</span><input type="time" class="gn-in" data-hz-co="1" value="${esc(set.co || '19:00')}"></div>
+    <div class="gn-row"><button type="button" class="gn-save is-in" data-hz-save="1">💾 Qaide save</button><span class="gn-mut">🍽 Roti: Mubeen / aap Business number par <b>roti 30</b> likhein (band: <b>roti band</b>).</span></div>`;
 }
 async function setSave() {
   const co = document.querySelector('#hzDlg [data-hz-co]')?.value || set.co;
-  try { await cloud.setHzBA('hzSet', { co, lm: Number(set.lm) || 60, wh: Number(set.wh) || 3, sm: Number(set.sm) || 30, sf: set.sf !== false, wa: set.wa !== false, wn: set.wn !== false }); set.co = co; notice('✅ Save ho gaya'); }
+  try { await cloud.setHzBA('hzSet', { co, lm: Number(set.lm) || 60, wh: Number(set.wh) || 3, sm: Number(set.sm) || 30, sf: set.sf !== false, wa: set.wa !== false, wn: set.wn !== false, kh: set.kh !== false }); set.co = co; notice('✅ Save ho gaya'); }
   catch (e) { notice('Save nahi hua: ' + (e?.message || e)); }
+}
+async function toSave(c, to) {
+  const L = set.toL.filter(x => Number(x.split(':')[0]) !== c); if (to) L.push(`${c}:${to}`);
+  try { await cloud.setHzBA('hzSet', { to: L }); set.toL = L; notice(to ? `📲 Code ${c} ke paigham ab code ${to} ke phone par` : `📱 Code ${c} — apna phone`); }
+  catch (e) { notice('Save nahi hua: ' + (e?.message || e)); }
+  paintBody();
+}
+async function dutySave() {
+  const D = du || {};
+  if (minOf(D.s) == null || minOf(D.e) == null) { notice('Rozana ka shuru aur khatam dono likhein'); return; }
+  if (D.s === D.e) { notice('Shuru aur khatam ek jaisa nahi ho sakta'); return; }
+  if ((D.fs && !D.fe) || (!D.fs && D.fe)) { if (!confirm('Juma ka sirf ek waqt likha hai — doosra rozana wala lagega. Theek?')) return; }
+  try { await cmdGo('sched', { all: { s: D.s, e: D.e, fs: D.fs || '', fe: D.fe || '' } }); } catch (e) { notice('Nahi gaya: ' + (/permission/i.test(String(e.message || e)) ? 'ijazat nahi' : (e?.message || e))); }
+}
+async function ownSave(c, reset) {
+  const O = duOwn || {};
+  if (!reset) { if (minOf(O.s) == null || minOf(O.e) == null) { notice('Shuru aur khatam dono likhein'); return; } if (O.s === O.e) { notice('Shuru aur khatam ek jaisa nahi'); return; } }
+  try { await cmdGo('sched', reset ? { c, reset: 1 } : { c, own: { s: O.s, e: O.e, fs: O.fs || '', fe: O.fe || '' } }); duEdit = 0; paintBody(); } catch (e) { notice('Nahi gaya: ' + (e?.message || e)); }
+}
+
+// ---------- 📒 larkon ke khate (sirf malik) ----------
+const nk = v => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+function khRows() {
+  const P = (() => { try { return partiesF() || []; } catch { return []; } })(), L = larkeList();
+  return L.map(x => {
+    const linked = P.find(p => p.hzc === x.c);
+    const w = String(x.n || '').trim().split(/\s+/)[0], key = nk(x.n), kw = nk(w);
+    const sug = linked ? null : P.filter(p => !p.hzc && !p.kh && !p.bank && p.act).map(p => ({ p, s: nk(p.name) === key ? 3 : kw.length >= 3 && nk(p.name).startsWith(kw) ? 2 : kw.length >= 3 && nk(p.name).includes(kw) ? 1 : 0 })).filter(z => z.s).sort((a, b) => b.s - a.s).slice(0, 2).map(z => z.p);
+    return { ...x, linked, sug, phone: codes?.m ? Object.keys(codes.m).find(p => Number(codes.m[p]) === x.c) || '' : '' };
+  });
+}
+const balTxt = b => `Rs ${Math.round(Math.abs(Number(b) || 0) / 100).toLocaleString('en-PK')} ${b > 0 ? 'lene' : b < 0 ? 'dene' : '· barabar'}`;
+function khateHTML() {
+  const R = khRows(), un = R.filter(x => !x.linked);
+  if (!R.length) return '<div class="gn-empty">Larkon ki list abhi nahi aayi (hazri app juri ho).</div>';
+  const pick = khPick ? R.find(x => x.c === khPick) : null;
+  if (pick) {
+    const P = (() => { try { return partiesF() || []; } catch { return []; } })().filter(p => !p.kh && !p.bank && (!p.hzc || p.hzc === pick.c));
+    const q = nk(khQ), L = (q ? P.filter(p => nk(p.name).includes(q)) : P).sort((a, b) => (pick.sug || []).includes(b) - (pick.sug || []).includes(a) || String(a.name).localeCompare(String(b.name))).slice(0, 60);
+    return `<div class="gn-row"><b>🔗 ${esc(pick.c)} ${esc(pick.n)}</b> — kaun sa khata?<button type="button" class="gn-chip" data-hz-khx="1">✕</button></div>
+      <label class="gn-search hz-s"><input type="search" data-hz-khq="1" placeholder="🔍 khate ka naam" value="${esc(khQ)}"></label>
+      <div class="gn-list">${L.map(p => `<button type="button" class="gn-r hz-r hz-khp${(pick.sug || []).includes(p) ? ' sug' : ''}" data-hz-khl="${esc(p.id)}"><div class="gn-l1"><b>${esc(p.name)}</b><span class="gn-p">${esc(balTxt(p.bal))}</span>${(pick.sug || []).includes(p) ? '<span class="gn-st ok">mashwara</span>' : ''}${p.act ? '' : '<span class="gn-st wait">band</span>'}</div></button>`).join('') || '<div class="gn-empty">Koi khata nahi mila.</div>'}</div>`;
+  }
+  return `<p class="gn-mut">Larke ka khata baqi khaton jaisa (search, baqaya, PDF) — rang <b>jamni</b>, upar mahine ka calendar. Naya khata POS mein bhi banta hai.</p>
+    ${un.length ? `<div class="gn-row"><button type="button" class="gn-save is-in" data-hz-khall="1">➕ Sab ke naye khate (${un.length})</button><span class="gn-mut">jin ka pehle se khata hai un ko pehle 🔗 Jodo se jorein</span></div>` : ''}
+    <div class="gn-list">${R.map(x => {
+      const b = khBusy[x.c] || '';
+      if (x.linked) return `<div class="gn-r hz-r hz-kh st-ok"><div class="gn-l1"><span class="hz-c">${x.c}</span><b>${esc(x.n)}</b><span class="gn-p">📒 ${esc(x.linked.name)} · ${esc(balTxt(x.linked.bal))}</span>
+        <button type="button" class="gn-chip hz-sm" data-hz-kho="${esc(x.linked.id)}">Kholo ›</button><button type="button" class="gn-chip hz-sm gn-no" data-hz-khu="${x.c}" title="Khata alag karo">✕</button></div>${b ? `<div class="gn-l2">${esc(b)}</div>` : ''}</div>`;
+      return `<div class="gn-r hz-r st-wait"><div class="gn-l1"><span class="hz-c">${x.c}</span><b>${esc(x.n)}</b><span class="gn-p"></span>
+        ${(x.sug || []).map(p => `<button type="button" class="gn-chip hz-sm" data-hz-khs="${x.c}|${esc(p.id)}">🔗 ${esc(p.name)}</button>`).join('')}
+        <button type="button" class="gn-chip hz-sm" data-hz-khp="${x.c}">🔗 Jodo</button><button type="button" class="gn-chip hz-sm" data-hz-khn="${x.c}">➕ Naya</button></div>${b ? `<div class="gn-l2">${esc(b)}</div>` : ''}</div>`;
+    }).join('')}</div>`;
+}
+async function khLink(c, id) {
+  khBusy[c] = '⏳ jor rahe hain…'; khPick = 0; paintBody();
+  try { await khLinkF(id, c); khBusy[c] = '✅ jur gaya'; } catch (e) { khBusy[c] = '✕ ' + (e?.message || e); }
+  paintBody();
+}
+async function khUnlink(c) {
+  const x = khRows().find(r => r.c === c); if (!x?.linked || !confirm(`${x.n} se khata "${x.linked.name}" alag karein?\nKhata aur entries wahi rahengi — sirf jor hatega.`)) return;
+  khBusy[c] = '⏳'; paintBody();
+  try { await khLinkF(x.linked.id, 0); khBusy[c] = ''; } catch (e) { khBusy[c] = '✕ ' + (e?.message || e); }
+  paintBody();
+}
+async function khNew(c, quiet) {
+  const x = khRows().find(r => r.c === c); if (!x || x.linked) return true;
+  if (!quiet && !confirm(`"${x.n}" ka naya khata banayein? (POS mein bhi banega)`)) return false;
+  khBusy[c] = '⏳ ban raha…'; paintBody();
+  try { await khNewF({ name: x.n, code: c, phone: x.phone }); khBusy[c] = '✅ khata ban gaya (POS mein 1–2 min)'; } catch (e) { khBusy[c] = '✕ ' + (e?.message || e); paintBody(); return false; }
+  paintBody(); return true;
+}
+async function khAll() {
+  const un = khRows().filter(x => !x.linked); if (!un.length) return;
+  if (!confirm(`${un.length} larkon ke naye khate banayein (POS mein bhi)?\n\n` + un.map(x => `${x.c} ${x.n}`).join('\n'))) return;
+  for (const x of un) await khNew(x.c, true);
+}
+
+// ---------- 📊 mahine ki report (sab larke) ----------
+function repData() {
+  const M = mon.M; if (!M) return [];
+  return Object.entries(M.r).map(([c, x]) => ({ c: Number(c), n: x.n, x, k: counts(x), roti: rotiOf(M, c) })).filter(r => r.x.a || r.k.aaya).sort((a, b) => a.c - b.c);
+}
+const gh = m => { m = Math.round(Number(m) || 0); return `${Math.floor(m / 60)}:${pad2(m % 60)}`; };
+function repHTML() {
+  const head = `<div class="gn-row hz-mrow"><button type="button" class="gn-chip" data-hz-ym="-1">‹</button><b>${esc(ymLabel(mon.ym))}</b><button type="button" class="gn-chip" data-hz-ym="1" ${mon.ym >= ymNow() ? 'disabled' : ''}>›</button>
+    <button type="button" class="gn-chip" data-hz-mref="1">🔄 Taza</button><button type="button" class="gn-chip" data-hz-rpdf="1" ${mon.M ? '' : 'disabled'}>📄 PDF</button>${cmdHTML()}</div>`;
+  if (mon.err) return head + `<p class="gn-warn">${esc(mon.err)}</p>`;
+  if (!mon.M) return head + '<div class="gn-empty">⏳ Is mahine ka data PC se aa raha hai (server PC on ho to 1-2 min)…</div>';
+  const R = repData();
+  const legend = `<div class="hz-leg">${[['P', 'aaya'], ['L', 'late'], ['H', 'aadha'], ['C', 'chutti'], ['A', 'nahi aaya'], ['O', 'off']].map(([k, t]) => `<span><i class="hzr-dot c-${MARK[k][1]}${k === 'L' ? ' late' : ''}"></i>${t}</span>`).join('')}<span class="gn-mut">🔄 ${esc(new Date(mon.M.at).toLocaleString('en-PK', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' }))}</span></div>`;
+  return head + legend + `<div class="gn-list">${R.map(r => {
+    const dots = String(r.x.d || '').split('').map(ch => `<i class="hzr-dot c-${(MARK[ch] || MARK['-'])[1]}${ch === 'L' ? ' late' : ''}"></i>`).join('');
+    return `<button type="button" class="gn-r hz-r hz-rep${r.roti > ROTI_MAX ? ' st-bina' : ''}" data-hz-ro="${r.c}"><div class="gn-l1"><span class="hz-c">${r.c}</span><b>${esc(r.n)}</b><span class="gn-p"></span>
+      <span class="hzr-k k-g">🟢 ${r.k.aaya}</span>${r.k.L ? `<span class="hzr-k k-g">⏰ ${r.k.L}</span>` : ''}${r.k.H ? `<span class="hzr-k k-b">🔵 ${r.k.H}</span>` : ''}${r.k.C ? `<span class="hzr-k k-y">🟡 ${r.k.C}</span>` : ''}${r.k.A ? `<span class="hzr-k k-r">🔴 ${r.k.A}</span>` : ''}<span class="hzr-k">⏱ ${gh(r.k.mins)}</span>${r.roti ? `<span class="hzr-k ${r.roti > ROTI_MAX ? 'k-r' : 'k-y'}">🍽 ${r.roti}</span>` : ''}</div>
+      <div class="hzr-dots">${dots}</div>${repOpen === r.c ? `<div class="gn-l2">${(r.x.t || []).map(t => `${t[0]}: ${t12(t[1])}${t[2] ? '–' + t12(t[2]) : ''}${Number(t[4]) ? ' (' + t[4] + 'm late)' : ''}`).join(' · ') || 'koi aamad nahi'}${r.x.own ? ' · ⏰ apni duty ' + esc(dutyTxt(r.x.own)) : ''}${r.roti > ROTI_MAX ? ' · ⚠️ GHAIR ZIMMEDAR (roti)' : ''}</div>` : ''}</button>`;
+  }).join('') || '<div class="gn-empty">Koi larka nahi.</div>'}</div>`;
+}
+function repPdf() {
+  const R = repData(); if (!R.length) { notice('Data nahi'); return; }
+  const M = mon.M, days = M.days, td = (t, st) => `<td${st ? ` style="${st}"` : ''}>${esc(t)}</td>`, colOf = ch => ({ g: '#147548', y: '#9a6b00', r: '#b42332', b: '#223b6d' })[(MARK[ch] || MARK['-'])[1]] || '#888';
+  const sum = `<h2>Hazri — ${esc(ymLabel(mon.ym))} (${R.length} larke)</h2><table><thead><tr><th>Code</th><th>Naam</th><th>Aaya</th><th>Late</th><th>Aadha din</th><th>Chutti</th><th>Nahi aaya</th><th>Off / band</th><th>Kaam (gh:min)</th><th>Late kul</th><th>Roti late</th></tr></thead><tbody>${R.map(r => `<tr>${td(r.c)}${td(r.n)}${td(r.k.aaya, 'color:#147548;font-weight:600;text-align:right')}${td(r.k.L, 'text-align:right')}${td(r.k.H, 'color:#223b6d;text-align:right')}${td(r.k.C, 'color:#9a6b00;text-align:right')}${td(r.k.A, 'color:#b42332;font-weight:600;text-align:right')}${td(r.k.O + r.k.B, 'text-align:right')}${td(gh(r.k.mins), 'text-align:right')}${td(gh(r.k.late), 'text-align:right')}${td(r.roti ? r.roti + (r.roti > ROTI_MAX ? ' GHAIR ZIMMEDAR' : '') : '', r.roti > ROTI_MAX ? 'color:#b42332;font-weight:600' : '')}</tr>`).join('')}</tbody></table>`;
+  const dayT = `<h2>Har din (P aaya · L late · H aadha · C chutti · A nahi aaya · O off · B band)</h2><table><thead><tr><th>Naam</th>${Array.from({ length: days }, (_, i) => `<th>${i + 1}</th>`).join('')}</tr></thead><tbody>${R.map(r => `<tr>${td(String(r.n).split(' ')[0])}${Array.from({ length: days }, (_, i) => { const ch = (r.x.d || '')[i] || ''; return td(ch === '-' || ch === 'W' ? '' : ch, `color:${colOf(ch)};font-weight:600;text-align:center`); }).join('')}</tr>`).join('')}</tbody></table>`;
+  if (pdfF) pdfF(sum + dayT, 'Hazri report ' + ymLabel(mon.ym), { filename: `Noor-Traders-hazri-${mon.ym}.pdf` });
 }
 
 // ---------- ⚠️ warnings (sirf malik) ----------
@@ -340,6 +523,8 @@ function bodyHTML() {
   if (view === 'set') return top + setHTML();
   if (view === 'warn') return top + warnHTML();
   if (view === 'kaam') return top + kaamHTML();
+  if (view === 'khate') return top + khateHTML();
+  if (view === 'rep') return top + repHTML();
   return top + patHTML() + listHTML();
 }
 function paint() {
@@ -349,16 +534,18 @@ function paint() {
 function paintBody() {
   if (view === 'kiosk') { paintKioskPat(); return; }
   const b = $('hzBody'); if (!b) return;
-  const a = document.activeElement, k = a && b.contains(a) ? (a.dataset.hzQ ? '[data-hz-q]' : a.dataset.hzKf ? `[data-hz-kf="${a.dataset.hzKf}"]` : '') : '', pos = k && a.selectionStart;
+  const a = document.activeElement, k = a && b.contains(a) ? (a.dataset.hzQ ? '[data-hz-q]' : a.dataset.hzKhq ? '[data-hz-khq]' : a.dataset.hzKf ? `[data-hz-kf="${a.dataset.hzKf}"]` : '') : '', pos = k && a.selectionStart;
   b.innerHTML = bodyHTML();
   if (k) { const n = b.querySelector(k); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } }
 }
 function go(v) {
   if (v === view) { menu = false; paint(); return; }
   if (view === 'kiosk') kioskStop();
-  view = v; menu = false; kForm = null; kOpen = '';
+  view = v; menu = false; kForm = null; kOpen = ''; duEdit = 0; khPick = 0; khQ = ''; repOpen = 0; cmdSt = null;
+  if (v === 'set') du = null;
   paint();
-  if (v === 'kiosk') kioskStart(); else if (v === 'cards') cardsLoad(); else if (v === 'set') setLoad(); else if (v === 'warn') warnLoad(); else if ((v === 'list' || v === 'kaam') && own) setLoad();
+  if (v === 'set' || v === 'rep' || v === 'khate') { if (!mon.unsub || (v !== 'rep' && mon.ym !== ymNow())) monWatch(ymNow()); }
+  if (v === 'kiosk') kioskStart(); else if (v === 'cards') cardsLoad(); else if (v === 'set' || v === 'khate') setLoad(); else if (v === 'warn') warnLoad(); else if ((v === 'list' || v === 'kaam') && own) setLoad();
 }
 function onClick(e) {
   const t = e.target, g = s => t.closest(s);
@@ -376,6 +563,22 @@ function onClick(e) {
   if ((b = g('[data-hz-set]'))) { const [k, v] = b.dataset.hzSet.split('|'); set[k] = Number(v); paintBody(); return; }
   if ((b = g('[data-hz-tg]'))) { const k = b.dataset.hzTg; set[k] = set[k] === false; paintBody(); return; }
   if (g('[data-hz-save]')) { setSave(); return; }
+  if (g('[data-hz-dsave]')) { dutySave(); return; }
+  if ((b = g('[data-hz-duo]'))) { const c = Number(b.dataset.hzDuo); if (duEdit === c) duEdit = 0; else { duEdit = c; const x = larkeList().find(y => y.c === c), o = x?.own || mon.M?.cfg || {}; duOwn = { s: hhmm(o.s), e: hhmm(o.e), fs: hhmm(o.fs), fe: hhmm(o.fe) }; } paintBody(); return; }
+  if ((b = g('[data-hz-dosave]'))) { ownSave(Number(b.dataset.hzDosave)); return; }
+  if ((b = g('[data-hz-doreset]'))) { ownSave(Number(b.dataset.hzDoreset), true); return; }
+  if ((b = g('[data-hz-kho]'))) { if (khOpenF) khOpenF(b.dataset.hzKho); return; }
+  if ((b = g('[data-hz-khu]'))) { khUnlink(Number(b.dataset.hzKhu)); return; }
+  if ((b = g('[data-hz-khs]'))) { const [c, id] = b.dataset.hzKhs.split('|'); khLink(Number(c), id); return; }
+  if ((b = g('[data-hz-khp]'))) { khPick = Number(b.dataset.hzKhp); khQ = ''; paintBody(); return; }
+  if ((b = g('[data-hz-khl]'))) { khLink(khPick, b.dataset.hzKhl); return; }
+  if (g('[data-hz-khx]')) { khPick = 0; paintBody(); return; }
+  if ((b = g('[data-hz-khn]'))) { khNew(Number(b.dataset.hzKhn)); return; }
+  if (g('[data-hz-khall]')) { khAll(); return; }
+  if ((b = g('[data-hz-ym]'))) { const n = ymAdd(mon.ym, Number(b.dataset.hzYm)); if (n <= ymNow()) { monWatch(n); paintBody(); } return; }
+  if (g('[data-hz-mref]')) { cmdGo('mon', { ym: mon.ym }).catch(er => notice('Nahi gaya: ' + (er?.message || er))); return; }
+  if (g('[data-hz-rpdf]')) { repPdf(); return; }
+  if ((b = g('[data-hz-ro]'))) { const c = Number(b.dataset.hzRo); repOpen = repOpen === c ? 0 : c; paintBody(); return; }
   if ((b = g('[data-hz-wclr]'))) { warnClear(b.dataset.hzWclr); return; }
   if (g('[data-hz-knew]')) { kForm = { t: '', ai: '', at: '', r: 'roz', cs: new Set(), q: '' }; paintBody(); return; }
   if ((b = g('[data-hz-kr]'))) { kForm.r = b.dataset.hzKr; paintBody(); return; }
@@ -389,6 +592,9 @@ function onClick(e) {
 function onInput(e) {
   const t = e.target;
   if (t.dataset.hzQ) { q = t.value; paintBody(); return; }
+  if (t.dataset.hzKhq) { khQ = t.value; paintBody(); return; }
+  if (t.dataset.hzDu) { du = { ...(du || {}), [t.dataset.hzDu]: t.value }; return; }
+  if (t.dataset.hzDof) { duOwn = { ...(duOwn || {}), [t.dataset.hzDof]: t.value }; return; }
   if (t.dataset.hzKf && kForm) { kForm[t.dataset.hzKf] = t.value; if (t.dataset.hzKf === 'q') paintBody(); }
 }
 function onChange(e) {
@@ -396,9 +602,12 @@ function onChange(e) {
   if (t.dataset.hzCk) { if (t.checked) cardSel.add(t.dataset.hzCk); else cardSel.delete(t.dataset.hzCk); paintBody(); return; }
   if (t.dataset.hzKc && kForm) { const c = Number(t.dataset.hzKc); if (t.checked) kForm.cs.add(c); else kForm.cs.delete(c); paintBody(); return; }
   if (t.dataset.hzKf && kForm) kForm[t.dataset.hzKf] = t.value;
+  if (t.dataset.hzDu) du = { ...(du || {}), [t.dataset.hzDu]: t.value };
+  if (t.dataset.hzDof) duOwn = { ...(duOwn || {}), [t.dataset.hzDof]: t.value };
+  if (t.dataset.hzTo) toSave(Number(t.dataset.hzTo), Number(t.value) || 0);
 }
 function onKey(e) {
   const t = e.target;
   if (t.dataset && t.dataset.hzUsb && e.key === 'Enter') { e.preventDefault(); const v = t.value; t.value = ''; onCode(v); }
 }
-export const _t = { stOf, minOf, t12 };
+export const _t = { stOf, minOf, t12, khRows, repData, larkeList, dutyTxt };
