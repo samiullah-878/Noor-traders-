@@ -1,7 +1,7 @@
-// awaz-gas.js — v2.409.0 (v1.1: andar ke jagah-folder + 🎧 doGet) · v2.183.0: 🎙 MERI BAATEIN ka Google Apps Script (malik ke apne Google account / Drive mein chalta hai — PC nahi).
+// awaz-gas.js — v2.410.0 (v1.2: 🔄 khud update — GitHub se naya code + naya Deploy) · v2.409.0 (v1.1: andar ke jagah-folder + 🎧 doGet) · v2.183.0: 🎙 MERI BAATEIN ka Google Apps Script (malik ke apne Google account / Drive mein chalta hai — PC nahi).
 // App (awaz.js ⚙️ Setup) isay chaabi + Firestore URL (+ Gemini key, agar app mein save ho) bhar kar copy karti hai.
 // Is file mein backtick / dollar-brace KABHI mat likho (String.raw) — Apps Script ka code seedha string hai.
-const GAS = String.raw`// NT AWAZ — Meri baatein v1.1 (Blue Khata v2.409.0) · Google Apps Script — aap ke apne Google account mein, Google ke server par.
+const GAS = String.raw`// NT AWAZ — Meri baatein v1.2 (Blue Khata v2.410.0) · Google Apps Script — aap ke apne Google account mein, Google ke server par.
 // Kaam: Drive ke folder "NT Awaz" (MacroDroid ki recording) + "NT Calls" (OnePlus ki call recording) mein NAYI awaz →
 //   📍 jagah ka naam (Sheet ka "Jagahein" tab → warna Google Maps) → file ka naya naam "Jagah - 5 Nov 10-20" →
 //   🤖 Gemini sun kar Roman Urdu notes → Sheet "Meri Baatein" (🎧 recording + 📍 map link) + Blue Khata app (🎙 Meri baatein).
@@ -9,22 +9,45 @@ const GAS = String.raw`// NT AWAZ — Meri baatein v1.1 (Blue Khata v2.409.0) ·
 // Chalana: function list mein "setup" chunein → ▶ Run → Allow. Bas. (dobara chalana bhi theek — kuch dohra nahi hota)
 // v1.1: 📍 jagah wale andar ke folder (NT Awaz/<jagah>/) bhi · 🎧 app mein sunna: Deploy → New deployment → ⚙ Web app →
 //   Execute as: Me · Who has access: Anyone → Deploy → link copy → Blue Khata 🎙 ⚙️ Setup ⑥ mein paste. (sirf sahi chaabi par awaz deta hai)
+// v1.2: 🔄 KHUD UPDATE — roz subah 4 baje (aur app ke kehne par) GitHub se naya code dekhta hai; naya ho to apna code badal kar wohi
+//   web app link naye version par khud Deploy karta hai. Chaabi / Gemini key wahi rehti hain (GitHub par kabhi nahi jatin).
+//   Ek dafa: script.google.com/home/usersettings → Google Apps Script API: ON · Project Settings → ☑ Show appsscript.json → neeche ka
+//   MANIFEST appsscript.json mein. Nayi ijazat (scope) wala update khud nahi lagta — app batati hai, setup dobara Run.
+/* MANIFEST
+{
+  "timeZone": "Asia/Karachi",
+  "dependencies": {},
+  "exceptionLogging": "STACKDRIVER",
+  "runtimeVersion": "V8",
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/drive",
+    "https://www.googleapis.com/auth/spreadsheets",
+    "https://www.googleapis.com/auth/script.external_request",
+    "https://www.googleapis.com/auth/script.scriptapp",
+    "https://www.googleapis.com/auth/script.projects",
+    "https://www.googleapis.com/auth/script.deployments"
+  ],
+  "webapp": { "executeAs": "USER_DEPLOYING", "access": "ANYONE_ANONYMOUS" }
+}
+MANIFEST */
 var BK_KEY = '__BK_KEY__';
 var BK_URL = '__BK_URL__';
 var GEMINI_KEY = '__GEMINI_KEY__';          // khali ho to: Project Settings → Script properties → GEMINI_KEY
 var FOLDERS = [['NT Awaz', 'mic'], ['NT Calls', 'call']];
 var SHEET_NAME = 'Meri Baatein';
 var TZ = 'Asia/Karachi';
-var VER = '1.1';
+var VER = '1.2';
+var SRC = 'https://samiullah-878.github.io/Noor-traders-/awaz-gas.js';
 var P = PropertiesService.getScriptProperties();
 var HEAD = ['Din', 'Waqt', 'Jagah', 'Kis se', 'Unwan', 'Khulasa', 'Wade · paise · maal', 'Kaam', 'Recording', 'Map', 'Qisam', 'id'];
 
 function setup() {
   FOLDERS.forEach(function (f) { folderOf(f[0]); });
   var ss = book();
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (['kaam', 'raat'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t); });
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (['kaam', 'raat', 'nayaVer'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('kaam').timeBased().everyMinutes(10).create();
   ScriptApp.newTrigger('raat').timeBased().atHour(23).nearMinute(30).everyDays(1).inTimezone(TZ).create();
+  ScriptApp.newTrigger('nayaVer').timeBased().atHour(4).everyDays(1).inTimezone(TZ).create();
   console.log('✅ Tayyar. Sheet: ' + ss.getUrl());
   kaam();
 }
@@ -60,6 +83,7 @@ function book() {
 function kaam() {
   var lock = LockService.getScriptLock(); if (!lock.tryLock(2000)) return;
   try {
+    upTrig();
     var ss = book(), sh = ss.getSheetByName('Baatein'), t0 = Date.now();
     var last = sh.getLastRow(), done = {};
     if (last > 1) sh.getRange(2, 12, last - 1, 1).getValues().forEach(function (r) { if (r[0]) done[String(r[0])] = 1; });
@@ -230,7 +254,8 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   var out = function (o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); };
   if (!BK_KEY || /^__/.test(BK_KEY) || String(p.k || '') !== BK_KEY) return out({ ok: 0, e: 'chaabi ghalat' });
-  if (p.ping) return out({ ok: 1, v: VER });
+  if (p.ping) return out({ ok: 1, v: VER, up: upLast() });
+  if (p.up) return out(nayaVer('app'));
   var id = String(p.id || '').replace(/[^A-Za-z0-9_-]/g, '');
   if (!id) return out({ ok: 0, e: 'file ka id nahi' });
   try {
@@ -249,6 +274,71 @@ function ours(f) {
     lvl = nx;
   }
   return false;
+}
+
+// ---------- 🔄 v1.2: khud update (GitHub ka naya code → isi project mein → wohi web app link naye version par) ----------
+function upLast() { try { return JSON.parse(P.getProperty('UPD') || 'null'); } catch (e) { return null; } }
+function upTrig() {   // purane setup wale project mein roz ka trigger khud
+  if (P.getProperty('UPT') === VER) return;
+  try { if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'nayaVer'; })) ScriptApp.newTrigger('nayaVer').timeBased().atHour(4).everyDays(1).inTimezone(TZ).create(); P.setProperty('UPT', VER); } catch (e) { console.log('upTrig: ' + e); }
+}
+function vNum(v) { return String(v || '0').split('.').map(function (x) { return Number(x) || 0; }); }
+function vNewer(a, b) { var x = vNum(a), y = vNum(b); for (var i = 0; i < Math.max(x.length, y.length); i++) { var d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; }
+function apiErr(r, what) {
+  var c = r.getResponseCode(), t = r.getContentText();
+  if (c === 403 && /has not (been )?(used|enabled)|SERVICE_DISABLED|Apps Script API/i.test(t)) return 'Apps Script API band — script.google.com/home/usersettings par Google Apps Script API: ON';
+  if (c === 403 || c === 401) return 'ijazat nahi (' + what + ') — appsscript.json ka MANIFEST lagayein aur setup dobara Run';
+  return what + ' ' + c + ': ' + t.slice(0, 160);
+}
+function nayaVer(why) {
+  var st = { at: Date.now(), v: VER, why: typeof why === 'string' ? why : 'roz', ok: 0 }, old = upLast();
+  if (why === 'app' && old && Date.now() - old.at < 60000) return old;   // app baar baar na dabaye
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) { st.m = 'pehle se chal raha hai'; return st; }
+  try {
+    var r = UrlFetchApp.fetch(SRC + '?t=' + Date.now(), { muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) throw Error('GitHub ' + r.getResponseCode());
+    var js = r.getContentText(), bt = String.fromCharCode(96), a = js.indexOf('String.raw' + bt);
+    if (a < 0) throw Error('GitHub par naya code nahi mila');
+    a += 11; var b = js.indexOf(bt, a); if (b < 0) throw Error('GitHub ka code adhoora');
+    var src = js.slice(a, b), nv = (src.match(/var VER = '([0-9.]+)'/) || [])[1];
+    if (!nv || src.indexOf('function doGet') < 0 || src.indexOf('function kaam') < 0) throw Error('GitHub ka code theek nahi');
+    st.nv = nv;
+    if (!vNewer(nv, VER)) { st.ok = 1; st.m = 'taza hai (v' + VER + ')'; return st; }
+    var U = '__', g0 = /^__/.test(GEMINI_KEY) ? U + 'GEMINI_KEY' + U : GEMINI_KEY;
+    src = src.replace(U + 'BK_KEY' + U, BK_KEY).replace(U + 'BK_URL' + U, BK_URL).replace(U + 'GEMINI_KEY' + U, g0);
+    var id = ScriptApp.getScriptId(), H = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, API = 'https://script.googleapis.com/v1/projects/' + id;
+    var g = UrlFetchApp.fetch(API + '/content', { headers: H, muteHttpExceptions: true });
+    if (g.getResponseCode() !== 200) throw Error(apiErr(g, 'code parhna'));
+    var files = (JSON.parse(g.getContentText()).files || []).map(function (f) { return { name: f.name, type: f.type, source: f.source }; });
+    var js2 = files.filter(function (f) { return f.type === 'SERVER_JS'; }), main = js2.filter(function (f) { return /NT AWAZ/.test(f.source || ''); })[0] || js2[0];
+    if (!main) throw Error('project mein code ki file nahi');
+    main.source = src;
+    var mf = files.filter(function (f) { return f.type === 'JSON' && f.name === 'appsscript'; })[0], nm = (src.match(/\/\* MANIFEST([\s\S]*?)MANIFEST \*\//) || [])[1];
+    if (mf && nm) {
+      var nj = JSON.parse(nm), oj = JSON.parse(mf.source || '{}'), have = oj.oauthScopes || [];
+      var extra = (nj.oauthScopes || []).filter(function (x) { return have.indexOf(x) < 0; });
+      if (extra.length) { st.need = 'ijazat'; throw Error('naye version ko nayi ijazat chahiye — app ⚙️ Setup ⑥ se script dobara lagayein (' + extra.length + ')'); }
+      mf.source = JSON.stringify(nj, null, 2);
+    }
+    var J = function (m, url, body) { return UrlFetchApp.fetch(url, { method: m, contentType: 'application/json', headers: H, payload: JSON.stringify(body), muteHttpExceptions: true }); };
+    var pu = J('put', API + '/content', { files: files });
+    if (pu.getResponseCode() !== 200) throw Error(apiErr(pu, 'code likhna'));
+    var vr = J('post', API + '/versions', { description: 'v' + nv + ' khud (Blue Khata)' });
+    if (vr.getResponseCode() !== 200) throw Error(apiErr(vr, 'version'));
+    var vn = JSON.parse(vr.getContentText()).versionNumber;
+    var dl = UrlFetchApp.fetch(API + '/deployments', { headers: H, muteHttpExceptions: true });
+    if (dl.getResponseCode() !== 200) throw Error(apiErr(dl, 'deploy list'));
+    var deps = (JSON.parse(dl.getContentText()).deployments || []).filter(function (d) {
+      return d.deploymentConfig && d.deploymentConfig.versionNumber && (d.entryPoints || []).some(function (e) { return e.entryPointType === 'WEB_APP'; });
+    }), n = 0;
+    deps.forEach(function (d) {
+      var x = J('put', API + '/deployments/' + d.deploymentId, { deploymentConfig: { scriptId: id, versionNumber: vn, manifestFileName: 'appsscript', description: 'v' + nv + ' khud' } });
+      if (x.getResponseCode() === 200) n++; else console.log('deploy: ' + apiErr(x, 'deploy'));
+    });
+    st.ok = 1; st.v = nv; st.m = '✅ v' + VER + ' → v' + nv + (deps.length ? ' · web app ' + n + '/' + deps.length : ' · web app abhi nahi bana');
+    return st;
+  } catch (e) { st.ok = 0; st.m = String(e && e.message || e).slice(0, 240); return st; }
+  finally { try { P.setProperty('UPD', JSON.stringify(st)); } catch (e) {} lock.releaseLock(); console.log('🔄 ' + JSON.stringify(st)); }
 }
 
 // ---------- 📲 Blue Khata app (🎙 Meri baatein) — khufia chaabi se sirf NAYA note ----------
@@ -282,4 +372,6 @@ function raat() {
 }
 `;
 export const gasCode = ({ key, url, gem }) => GAS.replace('__BK_KEY__', String(key || '')).replace('__BK_URL__', String(url || '')).replace('__GEMINI_KEY__', String(gem || '').replace(/[^A-Za-z0-9_-]/g, ''));
-export const GAS_VER = '1.1';
+export const GAS_VER = '1.2';
+// v1.2: appsscript.json (ek dafa haath se) — GAS ke andar ke MANIFEST se
+export const gasManifest = () => ((GAS.match(/\/\* MANIFEST([\s\S]*?)MANIFEST \*\//) || [])[1] || '').trim();

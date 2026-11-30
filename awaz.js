@@ -5,13 +5,15 @@
 // App mein AI NAHI — sirf dikhana, ☐ kaam tick, dhoondo, PDF. Apni <dialog> (web-dukan jaisi), chips ⋮ ke andar (keyboard qaida).
 // v2.409.0 🎧 (malik 30 Nov: 'jahan awaz na ho wo kaat di jaye · ek awaz ka cut piece aur neeche us ka khulasa'): card par ▶ = recording
 //   app ke andar, KHAMOSHI KATI (awaz-cut.js — Apps Script v1.1 doGet se file, phone mein naap kar nayi WAV). Is mein bhi AI nahi.
-import { smartFind } from './dukan/dhoond.js?v=2.409.0';
+// v2.410.0 🔄 (malik 30 Nov: 'script ka auto treeqa'): khirki khulte hi script ka version poochho (ping) — app ke GAS_VER se purana ho to
+//   ?up=1 = script khud GitHub se naya code + naya Deploy (Apps Script v1.2 nayaVer). Ghalti ho to khamosh nahi — notice + Setup ⑥.
+import { smartFind } from './dukan/dhoond.js?v=2.410.0';
 
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} return null; };
 const VIEWS = { aaj: ['Aaj', 1], kal: ['Kal', 2], d7: ['7 din', 7], d30: ['30 din', 30] };
-let cfg = null, P = { id: '' }, au = null, wuMsg = '';   // v2.409.0 🎧 player
+let cfg = null, P = { id: '' }, au = null, wuMsg = '', upMsg = '';   // v2.409.0 🎧 player · v2.410.0 🔄 upMsg
 let A = null, un = null, notes = null, err = '', view = LS('sam-aw-view') || 'aaj', q = '', onlyKaam = LS('sam-aw-kaam') === '1', showKh = false, mode = 'list', open = '', menu = false, key = null, busyKey = false;
 if (!VIEWS[view]) view = 'aaj';
 
@@ -40,7 +42,7 @@ export function awOpen(ctx) {
   }
   try { d.showModal(); } catch { d.setAttribute('open', ''); }
   window.ntAwClose = () => { back(); return true; };
-  watch(); paint(); ntkSend(false);
+  watch(); paint(); ntkSend(false); gasAuto();
 }
 function close() { plStop(); try { un?.(); } catch {} un = null; const d = $('awDlg'); try { d?.close(); } catch {} window.ntAwClose = null; }
 function back() { if (menu) { menu = false; paint(); return; } if (mode !== 'list') { mode = 'list'; paint(); return; } close(); }
@@ -131,25 +133,62 @@ function setupHTML() {
       <li>Sab mita kar <button type="button" class="aw-c" data-aw="gas"${key ? '' : ' disabled'}>📋 Script copy</button> paste → 💾 Save.</li>
       <li>Upar function <b>setup</b> → ▶ Run → Allow. Drive mein Sheet <b>"Meri Baatein"</b> ban jayegi.</li>
       ${A.aiKey?.() ? '' : '<li>Gemini key: Project Settings → Script properties → <b>GEMINI_KEY</b> (app Settings ki AI key wali).</li>'}</ol>
-    <h4>⑥ 🎧 App mein suno (khamoshi kati)</h4><ol>
-      <li>Upar ④ wala <b>📋 Script copy</b> dobara karein (naya v1.1) → script.google.com par purana sab mita kar paste → 💾 Save.</li>
-      <li>Upar <b>Deploy</b> → <b>New deployment</b> → ⚙️ <b>Web app</b> → Execute as: <b>Me</b> · Who has access: <b>Anyone</b> → Deploy → Allow.</li>
+    <h4>⑥ 🎧 App mein suno + 🔄 script khud update (ek dafa)</h4><ol>
+      <li><b>script.google.com/home/usersettings</b> → Google Apps Script API: <b>ON</b>.</li>
+      <li>Upar ④ wala <b>📋 Script copy</b> dobara (naya v1.2) → script.google.com par purana sab mita kar paste → 💾 Save.</li>
+      <li>⚙️ Project Settings → ☑ <b>Show "appsscript.json"</b> → editor mein appsscript.json → sab mita kar <button type="button" class="aw-c" data-aw="mani">📋 Manifest copy</button> paste → 💾 Save.</li>
+      <li>Function <b>setup</b> → ▶ Run → Allow.</li>
+      <li><b>Deploy</b> → <b>New deployment</b> → ⚙️ <b>Web app</b> → Execute as: <b>Me</b> · Who has access: <b>Anyone</b> → Deploy.</li>
       <li>Jo <b>Web app URL</b> mile (aakhir mein <b>/exec</b>) us ko yahan paste karein:</li></ol>
     <input id="awWu" class="aw-in1" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(cfg?.wu || '')}">
     <div class="aw-row"><button type="button" class="aw-c pri" data-aw="wusave">💾 Save</button><button type="button" class="aw-c" data-aw="wutest">🔎 Test</button></div>
     ${wuMsg ? `<p class="aw-note">${esc(wuMsg)}</p>` : ''}
-    <p class="aw-note">Link sirf sahi chaabi par awaz deta hai, aur sirf NT Awaz / NT Calls ki file. Script dobara badlein to Deploy → Manage deployments → ✏️ → Version: <b>New version</b> → Deploy (link wahi rehta hai).</p>
+    <div class="aw-row"><button type="button" class="aw-c" data-aw="gasup">🔄 Script ka naya version dekho</button></div>
+    ${upMsg ? `<p class="aw-note">${esc(upMsg)}</p>` : ''}
+    <p class="aw-note">Link sirf sahi chaabi par awaz deta hai, aur sirf NT Awaz / NT Calls ki file. Is ke baad script roz subah 4 baje aur yeh khirki khulne par khud naya version lagata hai (link wahi rehta hai) — aap ko kuch nahi karna.</p>
     <h4>📝 Likhe hue notes</h4><p class="aw-note">Phone ke subah 10:15 / raat ke sawal wale popup par <b>✍️ Likho</b> = jawab yahan (upar sawal, neeche jawab). Na aaye to ⋮ → <b>📲 Phone ko chaabi bhejo</b>.</p>
     <h4>⑤ Jagahein (naam)</h4><p class="aw-note">Sheet ke tab <b>Jagahein</b> mein: naam (Ghar, Dukan, Bega home) + location (Google Maps par ungli rakhein → upar ke number copy). Baqi jagah ka naam Google Maps khud deta hai.</p>
     <button type="button" class="aw-c" data-aw="list">‹ Wapas baatein</button></div>`;
 }
 async function copyGas() {
   try {
-    const m = await import('./awaz-gas.js?v=2.409.0');
+    const m = await import('./awaz-gas.js?v=2.410.0');
     const t = m.gasCode({ key, url: restUrl(), gem: A.aiKey?.() || '' });
     try { await navigator.clipboard.writeText(t); A.notice?.('📋 Script copy ho gaya — script.google.com par paste karein'); } catch { prompt('Copy karein:', t); }
   } catch (e) { A.notice?.('✕ ' + (e?.message || e)); }
 }
+async function copyMani() {
+  try {
+    const m = await import('./awaz-gas.js?v=2.410.0'), t = m.gasManifest?.() || '';
+    if (!t) { A.notice?.('✕ Manifest nahi mila'); return; }
+    try { await navigator.clipboard.writeText(t); A.notice?.('📋 Manifest copy — appsscript.json mein paste karein'); } catch { prompt('Copy karein:', t); }
+  } catch (e) { A.notice?.('✕ ' + (e?.message || e)); }
+}
+// 🔄 v2.410.0: script ka version app ke GAS_VER se purana = script ko kaho khud update ho (nayaVer). force = Setup ka button.
+async function gasAuto(force) {
+  const say = m => { upMsg = m; if (mode === 'setup') paint(); };
+  try {
+    if (!force) { try { if (Date.now() - Number(localStorage.getItem('sam-aw-up') || 0) < 30 * 60000) return; } catch {} }
+    if (!cfg) await loadCfg();
+    if (!cfg?.wu || !cfg?.k) { if (force) say('✕ Pehle neeche Web app ka link save karein'); return; }
+    if (force) say('⏳ Script se poochh rahe hain…');
+    try { localStorage.setItem('sam-aw-up', String(Date.now())); } catch {}
+    const g = await import('./awaz-gas.js?v=2.410.0'), want = g.GAS_VER || '0';
+    const get = async q => { const r = await fetch(cfg.wu + (cfg.wu.includes('?') ? '&' : '?') + q + '&k=' + encodeURIComponent(cfg.k) + '&t=' + Date.now(), { cache: 'no-store' }); return r.json(); };
+    const pg = await get('ping=1');
+    if (!pg?.ok) { say('✕ Script: ' + (pg?.e || 'jawab nahi')); if (!force) A.notice?.('⚠️ Meri baatein ka script jawab nahi de raha — ⋮ ⚙️ Setup ⑥'); return; }
+    const last = pg.up ? ` · aakhri jaanch: ${pg.up.m || ''}` : '';
+    if (!vNewer(want, pg.v) && !force) return;
+    if (!vNewer(want, pg.v)) { say(`✅ Script taza hai (v${pg.v})${last}`); return; }
+    if (!pg.up && vNewer('1.2', pg.v)) { say(`⚠️ Script purana (v${pg.v}) — khud update wala hissa v1.2 se hai: upar ki qadam ek dafa haath se`); if (!force) A.notice?.('⚠️ Meri baatein ka script purana — ⋮ ⚙️ Setup ⑥ ek dafa'); return; }
+    say(`⏳ Script v${pg.v} → v${want} khud lag raha hai…`);
+    const u = await get('up=1');
+    if (u?.ok && u.v && !vNewer(want, u.v)) { say(`✅ Script khud update: ${u.m || 'v' + u.v}`); A.notice?.(`🔄 Meri baatein ka script khud update hua (v${u.v})`); return; }
+    say('✕ Script update nahi hua: ' + (u?.m || u?.e || 'jawab nahi'));
+    A.notice?.('⚠️ Meri baatein ka script update nahi hua — ⋮ ⚙️ Setup ⑥ dekhein');
+  } catch (e) { say('✕ Script se rabta nahi: ' + (e?.message || e)); }
+}
+function vNewer(a, b) { const x = String(a || '0').split('.').map(Number), y = String(b || '0').split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; }
 async function mkKey() {
   if (busyKey) return; busyKey = true; paint();
   const a = new Uint8Array(18); crypto.getRandomValues(a); const k = Array.from(a, b => b.toString(36).padStart(2, '0')).join('').slice(0, 32);
@@ -208,6 +247,8 @@ function onClick(e) {
     case 'gas': copyGas(); return;
     case 'ntk': menu = false; paint(); ntkSend(true); return;
     case 'wusave': wuSave(); return;
+    case 'gasup': gasAuto(true); return;
+    case 'mani': copyMani(); return;
     case 'wutest': wuTest(); return;
   }
 }
@@ -250,7 +291,7 @@ async function plGo(id) {
   if (!cfg || !cfg.wu) await loadCfg();
   if (!cfg.wu) { P.st = 'err'; P.msg = '⋮ → ⚙️ Setup ⑥ mein Apps Script ka link lagayein'; plPaint(id); A.notice?.('🎧 Pehle ⋮ → ⚙️ Setup ⑥ — ek dafa ka kaam'); return; }
   try {
-    const m = await import('./awaz-cut.js?v=2.409.0');
+    const m = await import('./awaz-cut.js?v=2.410.0');
     const r = await m.cutAudio({ id, wu: cfg.wu, key: cfg.k, step: msg => { if (P.id === id) { P.msg = msg; plPaint(id); } } });
     if (P.id !== id) return;   // beech mein doosri dabayi
     LS('sam-aw-c:' + id, [Math.round(r.kept || 0), Math.round(r.dur || 0), r.why || '', r.cut ? 1 : 0].join('|'));
@@ -279,9 +320,9 @@ async function wuTest() {
   if (!wuOk(u)) { wuMsg = '✕ Pehle sahi /exec link paste karein'; paint(); return; }
   wuMsg = '⏳ Script se poochh rahe hain…'; paint();
   try {
-    const m = await import('./awaz-cut.js?v=2.409.0'), j = await m.ping(u, cfg?.k || key || '');
+    const m = await import('./awaz-cut.js?v=2.410.0'), j = await m.ping(u, cfg?.k || key || '');
     wuMsg = j?.ok ? `✅ Script juda (v${j.v || '?'}) — ab kisi baat ka ▶ dabayein` : j?.e === 'chaabi ghalat' ? '✕ Script mein chaabi purani — ④ wala 📋 Script copy dobara paste karein, phir Deploy → New version' : '✕ ' + (j?.e || 'jawab nahi');
   } catch (er) { wuMsg = '✕ Rabta nahi — Deploy mein "Who has access: Anyone" chuna tha? (' + (er?.message || er) + ')'; }
   paint();
 }
-export const _awTest = { state: () => ({ notes, view, q, onlyKaam, showKh, mode, open, key, P }), plInner };
+export const _awTest = { state: () => ({ notes, view, q, onlyKaam, showKh, mode, open, key, P }), plInner, vNewer };
