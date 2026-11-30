@@ -6407,3 +6407,30 @@ Saath ka waqia (sabaq): maine 🌐 seedha camera ke liye likha 'server PC aur ca
 - _awTest mein preList / preRun / setNotes / setA (node test: 6 chuni, khamosh / likha / day bahar, ghalti par ruk, ek download).
 - Data: har nayi recording ek dafa Drive se aati hai (pehle bhi ▶ par aati thi) — sirf ab pehle se. Kati hui WAV phone ke IndexedDB mein (aakhri 10), Drive mein kuch nahi badla.
 - AI: nahi (sirf awaz ki oonch-neech).
+
+============================================================
+v2.416.0 (30 Nov 2026) — 🪪 HAZRI CARD · 📷 KIOSK SCAN · 🤳 SELFIE LINK · ⚠️ WARNING · 📋 KAAM REMINDER (rules 2.115)
+============================================================
+Malik: "larkon ka card banao (naam, kaam, code, phone + QR) · PC ke camera par scan = hazri, kai larke jaldi jaldi · bahar jaye to bhi scan, wapsi bhi ·
+chhutti ka waqt fix (7 bje) — us ke baad scan = chhutti · pehle jana ho to request WhatsApp par, main reply mein OK · link par selfie = hazri pakki ·
+hazri na lagi = larke ko WhatsApp, malik / Mubeen ko na bataye = 3 warning de kar chutti · kaam ka reminder + link, tasveer AI jaanche, malik ko report ·
+hazri app bari hai, do apps kholna mushkil — Blue Khata mein hi."
+- App: hazri.js (☰ 👥 Hazri, CAP app.hazri OPT_IN, apni <dialog id=hzDlg>, gn-* styles) — list · 📷 kiosk (BarcodeDetector / ZXing QR + USB scanner Enter,
+  nateeja cards: ✅ / ✕ / wajah chips / ⏳) · ⋮ 🪪 Cards PDF (A4 par 8, jsPDF + qrcode.js, kholo + bhejo) · ⏰ Waqt · 📋 Kaam · ⚠️ Warnings.
+  h.html = larke ka bina-login safha (REST: hzLink GET → live camera → JPEG ≤ 280 KB → hzUp POST documentId=token). cloud.js: listenHzDay, hzScanAdd,
+  listenHzScan, hzScanPick, getHzBA / setHzBA, listenHzKaam, saveHzKaam, delHzKaam, listenHzKaamLog.
+- PC: pc/hz-card.js v1.0 (naya, hz-wa bulata hai) — hzScan sunna + 20 s poll · card ka raaz jaanch · decide() · hazri ka bluein (in via card / out / back / co
+  / selfie) · hzLink + hz-tok.json · hzUp → selfie (bluein) ya kaam (Gemini, blueAccess/aiConfig) → hzKaamLog + malik ko tasveer + AI ki line ·
+  warning: shift start + lm (60) min = larke ko WhatsApp + malik / Mubeen ko list ('bataya 3 7'), + wh (3) ghante = blueAccess/hzWarn (3 = malik ko 🚨) ·
+  kaam: waqt par link (3 ghante), 45 min baad yaad. hzDay publish (badla ho ya 5 min). Purane hzScan / hzLink 3 din baad saaf.
+  pc/hz-wa.js v1.2: makeCard, 'bataya', job.he (jaldi chhutti ka jawab), card wali bahar request (job.hp / hs), isStaff. pc/wa-out.js v1.38: kind 'hz' tez line +
+  din ki hadd se bahar (sirf hzCodes number), 'bataya' HZ_NEW mein.
+- Hazri app (alag repo nt-traders-, functions v256): bluein a in (via card), co, selfie · blueSummary mein sf / of / v / r.
+- Rules 2.115: hzScan (kiosk sirf naya + ask→go) · hzDay (parhna) · hzLink (public get, 24+) · hzUp (public ek dafa, link khula + waqt) · hzKaam (Full likhe) ·
+  hzKaamLog (Full parhe). blueAccess hzSet / hzCard / hzWarn = malik (purana generic rule).
+- AI: SIRF kaam ki tasveer (PC). Hazri / bahar / chhutti / warning = qaide. App KHUD kisi ko nahi nikalti.
+- Test: PC — naqli Firestore + naqli bluein (scan ghalat / purana card / in / dohra / ask → Namaz / wapsi / selfie / jaldi chhutti + malik ka 1 / had /
+  warning 1 + 2 + bataya / co 19:05 / kaam link + tasveer) ALL PASS. App — headless Chrome (list, kiosk + USB scan + chips, cards PDF + QR ZXing se parha,
+  kaam, warnings, waqt) + h.html (camera → bhejo, fields im + at) PASS. Asal PC / camera / WhatsApp / Firebase par AZMAYA NAHI.
+- Baqi / dhyan: PC (wa-out) 9 bje band = raat ki chhutti scan / selfie PC ke aane tak ruk-ti hai (kiosk 20 s baad saaf likhta hai). Do approvers mein se
+  ek 'nahi' aur doosra 'haan' kahe to 'haan' jeet-ta (chhutti lag jati hai).

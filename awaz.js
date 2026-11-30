@@ -10,7 +10,7 @@
 // v2.415.0 ✂️ (malik 30 Nov: 'cutting wala piece auto ho skta hai' -> OK): khirki khulte hi (aur nayi baat aate hi) sab se nayi 6 recordings
 //   PEECHE ek ek kar ke pehle se kat jati hain (WAHI awaz-cut.js) — ▶ dabate hi foran. Card par '✂️ pehle se kaat rahe hain…', ghalti = '⚠️' (khamosh nahi).
 //   Khamosh (AI ne kaha) / likhe notes nahi; Data Saver ON = nahi; khirki band = ruk. AI NAHI.
-import { smartFind } from './dukan/dhoond.js?v=2.415.0';
+import { smartFind } from './dukan/dhoond.js?v=2.416.0';
 
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
@@ -156,14 +156,14 @@ function setupHTML() {
 }
 async function copyGas() {
   try {
-    const m = await import('./awaz-gas.js?v=2.415.0');
+    const m = await import('./awaz-gas.js?v=2.416.0');
     const t = m.gasCode({ key, url: restUrl(), gem: A.aiKey?.() || '' });
     try { await navigator.clipboard.writeText(t); A.notice?.('📋 Script copy ho gaya — script.google.com par paste karein'); } catch { prompt('Copy karein:', t); }
   } catch (e) { A.notice?.('✕ ' + (e?.message || e)); }
 }
 async function copyMani() {
   try {
-    const m = await import('./awaz-gas.js?v=2.415.0'), t = m.gasManifest?.() || '';
+    const m = await import('./awaz-gas.js?v=2.416.0'), t = m.gasManifest?.() || '';
     if (!t) { A.notice?.('✕ Manifest nahi mila'); return; }
     try { await navigator.clipboard.writeText(t); A.notice?.('📋 Manifest copy — appsscript.json mein paste karein'); } catch { prompt('Copy karein:', t); }
   } catch (e) { A.notice?.('✕ ' + (e?.message || e)); }
@@ -177,7 +177,7 @@ async function gasAuto(force) {
     if (!cfg?.wu || !cfg?.k) { if (force) say('✕ Pehle neeche Web app ka link save karein'); return; }
     if (force) say('⏳ Script se poochh rahe hain…');
     try { localStorage.setItem('sam-aw-up', String(Date.now())); } catch {}
-    const g = await import('./awaz-gas.js?v=2.415.0'), want = g.GAS_VER || '0';
+    const g = await import('./awaz-gas.js?v=2.416.0'), want = g.GAS_VER || '0';
     const get = async q => { const r = await fetch(cfg.wu + (cfg.wu.includes('?') ? '&' : '?') + q + '&k=' + encodeURIComponent(cfg.k) + '&t=' + Date.now(), { cache: 'no-store' }); return r.json(); };
     const pg = await get('ping=1');
     if (!pg?.ok) { say('✕ Script: ' + (pg?.e || 'jawab nahi')); if (!force) A.notice?.('⚠️ Meri baatein ka script jawab nahi de raha — ⋮ ⚙️ Setup ⑥'); return; }
@@ -296,7 +296,7 @@ async function plGo(id) {
   if (!cfg || !cfg.wu) await loadCfg();
   if (!cfg.wu) { P.st = 'err'; P.msg = '⋮ → ⚙️ Setup ⑥ mein Apps Script ka link lagayein'; plPaint(id); A.notice?.('🎧 Pehle ⋮ → ⚙️ Setup ⑥ — ek dafa ka kaam'); return; }
   try {
-    const m = await import('./awaz-cut.js?v=2.415.0');
+    const m = await import('./awaz-cut.js?v=2.416.0');
     const r = await m.cutAudio({ id, wu: cfg.wu, key: cfg.k, step: msg => { if (P.id === id) { P.msg = msg; plPaint(id); } } });
     if (P.id !== id) return;   // beech mein doosri dabayi
     LS('sam-aw-c:' + id, [Math.round(r.kept || 0), Math.round(r.dur || 0), r.why || '', r.cut ? 1 : 0].join('|'));
@@ -324,7 +324,7 @@ async function preRun() {
   if (!cfg?.wu) return;
   PRE.on = true; PRE.stop = false;
   try {
-    const m = await import('./awaz-cut.js?v=2.415.0');
+    const m = await import('./awaz-cut.js?v=2.416.0');
     for (const n of preList()) {
       if (PRE.stop || !$('awDlg')?.open) break;
       if (P.id === n.id || PRE.err[n.id]) continue;   // ▶ wali khud kat rahi / pehle ghalti
@@ -360,7 +360,7 @@ async function wuTest() {
   if (!wuOk(u)) { wuMsg = '✕ Pehle sahi /exec link paste karein'; paint(); return; }
   wuMsg = '⏳ Script se poochh rahe hain…'; paint();
   try {
-    const m = await import('./awaz-cut.js?v=2.415.0'), j = await m.ping(u, cfg?.k || key || '');
+    const m = await import('./awaz-cut.js?v=2.416.0'), j = await m.ping(u, cfg?.k || key || '');
     wuMsg = j?.ok ? `✅ Script juda (v${j.v || '?'}) — ab kisi baat ka ▶ dabayein` + (j.err?.m ? ` · ⚠️ Notes nahi ban rahe: ${j.err.m}` : '') : j?.e === 'chaabi ghalat' ? '✕ Script mein chaabi purani — ④ wala 📋 Script copy dobara paste karein, phir Deploy → New version' : '✕ ' + (j?.e || 'jawab nahi');
   } catch (er) { wuMsg = '✕ Rabta nahi — Deploy mein "Who has access: Anyone" chuna tha? (' + (er?.message || er) + ')'; }
   paint();

@@ -1,0 +1,404 @@
+// hazri.js — 👥 HAZRI (v2.416.0, 2026-11-30)
+// Malik (30 Nov): "larkon ka card banao — naam, kaam, code, phone + QR · PC ke camera par scan = hazri, ek ke baad ek jaldi · bahar jaye to bhi scan ·
+//   chhutti ka waqt fix (7 bje) — us ke baad scan = chhutti, pehle jana ho to request WhatsApp par, main OK karoon · link par selfie = hazri pakki ·
+//   hazri na lagi to larke ko WhatsApp, na bataye to 3 warning · kaam ka reminder + link, tasveer AI jaanche · hazri app bari hai, do apps kholna mushkil".
+// Yahan: aaj ki list (hzDay — PC pc/hz-card.js likhta hai, sirf code / naam / kaam / waqt, number nahi) · 📷 Scan kiosk (PC / phone camera ya USB scanner,
+//   har scan = hzScan/<id> naya doc, PC jawab usi doc mein — wajah ki chips = st 'go' + w) · ⋮ 🪪 Cards (PDF, QR = NT1|code|raaz, raaz blueAccess/hzCard)
+//   · ⏰ Waqt (blueAccess/hzSet) · 📋 Kaam (hzKaam + hzKaamLog — AI ka nateeja PC banata hai) · ⚠️ Warnings (blueAccess/hzWarn).
+// Likhna hazri app mein SIRF PC karta hai (hazri ka bluein). App mein AI NAHI — kaam ki tasveer ki jaanch PC ka Gemini.
+
+const $ = id => document.getElementById(id);
+const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad2 = n => String(n).padStart(2, '0');
+const dayOf = t => { const d = new Date(t); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+const minOf = v => { const m = String(v ?? '').match(/^(\d{1,2}):(\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+const t12 = v => { const n = typeof v === 'number' ? v : minOf(v); return n == null ? String(v || '') : `${((Math.floor(n / 60) + 11) % 12) + 1}:${pad2(n % 60)} ${n < 720 ? 'am' : 'pm'}`; };
+const ago = t => { const s = Math.max(0, Math.round((Date.now() - Number(t || 0)) / 1000)); return s < 90 ? s + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : Math.round(s / 3600) + ' ghante'; };
+const dur = m => m >= 60 ? `${Math.floor(m / 60)} gh ${m % 60} min` : `${m} min`;
+const isPc = () => !!window.ntPcm || (window.innerWidth >= 900 && !('ontouchstart' in window));
+const DEV = (() => { try { let d = localStorage.getItem('sam-hz-dev'); if (!d) { d = 'k' + Math.random().toString(36).slice(2, 8); localStorage.setItem('sam-hz-dev', d); } return d; } catch { return 'k' + Date.now().toString(36).slice(-6); } })();
+
+let cloud = null, notice = () => {}, own = false, canKaam = false, whoF = () => '', pdfF = null;
+let view = 'list', menu = false, help = false, day = null, dayErr = '', unsubs = [], q = '';
+let kaams = [], klog = [], kForm = null, kOpen = '', set = null, setErr = '', warn = null, codes = null, cardSel = new Set(), cardBusy = '';
+
+function dlg() {
+  let d = $('hzDlg');
+  if (!d) {
+    d = document.createElement('dialog'); d.id = 'hzDlg'; d.className = 'gn-dlg hz-dlg'; document.body.append(d);
+    d.addEventListener('close', () => { stopAll(); });
+    d.addEventListener('cancel', e => { if (view !== 'list' || menu) { e.preventDefault(); window.ntHzClose(); } });
+    d.addEventListener('click', onClick); d.addEventListener('input', onInput); d.addEventListener('change', onChange); d.addEventListener('keydown', onKey);
+  }
+  return d;
+}
+function stopAll() { kioskStop(); unsubs.forEach(u => { try { u(); } catch {} }); unsubs = []; }
+window.ntHzClose = () => {   // phone back = ek qadam
+  const d = $('hzDlg'); if (!d?.open) return false;
+  if (menu) { menu = false; paint(); return true; }
+  if (kForm) { kForm = null; paint(); return true; }
+  if (view !== 'list') { if (view === 'kiosk') kioskStop(); view = 'list'; paint(); return true; }
+  d.close(); return true;
+};
+
+export function openHazri(o) {
+  cloud = o.cloud; notice = o.notice || notice; own = !!o.owner; canKaam = own || !!o.kaam; whoF = o.who || whoF; pdfF = o.pdf || null;
+  view = o.tab === 'kiosk' ? 'kiosk' : 'list'; menu = false; help = false; kForm = null;
+  const d = dlg(); if (!d.open) d.showModal();
+  watch(); paint();
+  if (view === 'kiosk') kioskStart();
+}
+function watch() {
+  stopAll();
+  const dd = dayOf(Date.now());
+  unsubs.push(cloud.listenHzDay(dd, (x, e) => { if (e) { dayErr = /permission/i.test(String(e.message || e)) ? 'Hazri screen ki ijazat nahi (malik se 👥 Hazri ON karwayein)' : String(e.message || e); } else { day = x; dayErr = ''; } if (view === 'list') paintBody(); else if (view === 'kiosk') paintKioskPat(); }));
+  if (canKaam) {
+    unsubs.push(cloud.listenHzKaam((rows, e) => { if (!e) { kaams = rows || []; if (view === 'kaam') paintBody(); } }));
+    unsubs.push(cloud.listenHzKaamLog(dd, (rows, e) => { if (!e) { klog = rows || []; if (view === 'kaam') paintBody(); } }));
+  }
+}
+
+// ---------- haal + ⋮ ----------
+const TITLES = { list: '👥 Hazri', kiosk: '📷 Card scan', cards: '🪪 Cards', set: '⏰ Waqt / qaide', kaam: '📋 Kaam', warn: '⚠️ Warnings' };
+function head() {
+  const back = `<button type="button" class="gn-chip gn-bk" data-hz-back="1">‹</button>`;
+  const mi = (k, t, on) => `<button type="button" class="gn-mi${on ? ' is-in' : ''}" data-hz-v="${k}">${t}</button>`;
+  return `<div class="gn-head">${back}<b class="gn-t">${TITLES[view] || '👥 Hazri'}</b><span class="gn-hx">
+    ${view === 'list' ? `<button type="button" class="gn-save is-in hz-scanb" data-hz-v="kiosk">📷 Scan</button>` : ''}
+    <button type="button" class="gn-x" data-hz-menu="1" aria-label="Aur">⋮</button></span>
+    ${menu ? `<div class="gn-menu">${mi('list', '👥 Aaj ki list', view === 'list')}${mi('kiosk', '📷 Card scan (kiosk)', view === 'kiosk')}
+      ${own ? mi('cards', '🪪 Larkon ke cards (PDF)', view === 'cards') : ''}${canKaam ? mi('kaam', '📋 Kaam + reminder', view === 'kaam') : ''}
+      ${own ? mi('warn', '⚠️ Warnings', view === 'warn') + mi('set', '⏰ Chhutti ka waqt / qaide', view === 'set') : ''}
+      <button type="button" class="gn-mi" data-hz-help="1">❓ Kaise kaam karta hai</button></div>` : ''}</div>`;
+}
+function helpHTML() {
+  return `<div class="gn-help" data-hz-help="1">🪪 Har larke ka card (⋮ → Cards). Card PC ke camera ke saamne = <b>pehli dafa hazri</b>, phir <b>bahar</b> (wajah chunein) · bahar se aa kar = <b>wapsi</b> ·
+  chhutti ke waqt (${esc(t12(day?.co || '19:00'))}) ke baad = <b>chhutti</b>. Pehle ghar jana ho = 🏠 chunein → malik / Mubeen ko WhatsApp, reply 1 = ijazat.<br>
+  📲 Har hazri / chhutti par larke ko WhatsApp + selfie ka link (bina login, sirf live camera) — selfie = 🤳 hazri pakki.<br>
+  ⚠️ Duty ke ${esc(String(set?.lm || 60))} min baad hazri na ho = larke ko WhatsApp; malik / Mubeen <b>bataya 3 7</b> likhein to us din warning nahi. 3 warning = malik ko khabar (app kisi ko nahi nikalti).<br>
+  📋 Kaam: waqt par larke ko link — tasveer lagaye, 🤖 PC ka AI dekh kar malik ko tasveer ke saath report.<span class="gn-mut"> · tap = band</span></div>`;
+}
+
+// ---------- aaj ki list ----------
+function stOf(r) {
+  if (r.o) return ['🏠 ' + t12(r.o), 'done'];
+  if (r.out) return ['🚶 ' + r.out, 'kam'];
+  if (r.i) return ['✅ ' + t12(r.i) + (r.sf ? ' 🤳' : ''), 'ok'];
+  if (r.lv === 'f') return ['🌴 chutti', 'wait'];
+  if (r.off) return ['😴 off', 'wait'];
+  return ['⬜ nahi aaya', 'bina'];
+}
+function patHTML() {
+  const R = day?.rows || [], came = R.filter(r => r.i).length, out = R.filter(r => r.out && !r.o).length, gone = R.filter(r => r.o).length, lv = R.filter(r => !r.i && (r.lv === 'f' || r.off)).length;
+  const live = day && Date.now() - Number(day.at || 0) < 12 * 60000;
+  return `<div class="gn-pat" id="hzPat"><span class="gn-k">✅ ${came}/${Math.max(0, R.length - lv)}</span>${out ? `<span class="gn-k">🚶 ${out}</span>` : ''}${gone ? `<span class="gn-k">🏠 ${gone}</span>` : ''}${lv ? `<span class="gn-k">🌴 ${lv}</span>` : ''}
+    <span class="gn-k">⏰ chhutti ${esc(t12(day?.co || '19:00'))}</span>${day && !live ? `<span class="gn-pc off">🔴 PC chup (${ago(day.at)})</span>` : ''}${day?.closed ? '<span class="gn-k al">🔒 aaj dukan band (hazri app)</span>' : ''}</div>`;
+}
+function rowHTML(r) {
+  const [st, cl] = stOf(r);
+  const l2 = [r.r ? esc(r.r) : '', r.l ? `⏰ ${dur(Number(r.l))} late` : '', r.i && !r.sf && day?.sf ? '🤳 selfie baqi' : '', r.o && r.of ? '🤳 chhutti selfie' : '', r.v === 'card' ? '🪪 card' : r.v === 'wa' ? '📲 WhatsApp' : '',
+    !r.i && r.w1 ? '⚠️ WhatsApp gaya' : '', r.tb ? `👍 bata diya (${esc(r.tb)})` : '', r.wn ? `⚠️ ${r.wn} warning` : '', r.q ? '⏳ request' : ''].filter(Boolean).join(' · ');
+  return `<div class="gn-r hz-r st-${cl === 'bina' ? 'bina' : cl === 'ok' ? 'ok' : cl === 'kam' ? 'kam' : 'wait'}"><div class="gn-l1"><span class="hz-c">${esc(r.c)}</span><b>${esc(r.n)}</b><span class="gn-p"></span><span class="gn-st ${cl === 'done' ? 'wait' : cl}">${esc(st)}</span></div>${l2 ? `<div class="gn-l2">${l2}</div>` : ''}</div>`;
+}
+function listHTML() {
+  if (dayErr) return `<p class="gn-warn">${esc(dayErr)}</p>`;
+  if (!day) return `<div class="gn-empty">Aaj ki list abhi nahi aayi.<br><span class="gn-mut">Server PC (WhatsApp wali script) chal raha ho aur hazri app juri ho (Reports → 🔗 Hazri app jorein) — 1-2 min mein khud aa jayegi.</span></div>`;
+  let R = day.rows || [];
+  const s = q.trim().toLowerCase(); if (s) R = R.filter(r => String(r.n).toLowerCase().includes(s) || String(r.c) === s);
+  return `${(day.rows || []).length > 10 ? `<label class="gn-search hz-s"><input type="search" data-hz-q="1" placeholder="🔍 naam ya code" value="${esc(q)}"></label>` : ''}<div class="gn-list">${R.map(rowHTML).join('') || '<div class="gn-empty">Kuch nahi mila.</div>'}</div>`;
+}
+
+// ---------- 📷 kiosk ----------
+const K = { on: false, stream: null, det: null, timer: 0, res: [], last: new Map(), facing: 'environment', cams: [], camI: -1, err: '', audio: null };
+function kioskHTML() {
+  return `<div class="hz-kio">${patKiosk()}
+    <div class="hz-cam${K.err ? ' none' : ''}"><video id="hzVid" playsinline muted autoplay></video><div class="hz-aim"></div>${K.err ? `<div class="hz-camerr">${esc(K.err)}</div>` : ''}
+      <button type="button" class="gn-chip hz-flip" data-hz-flip="1" title="Doosra camera">🔄</button></div>
+    <label class="hz-usb"><span>⌨️</span><input id="hzUsb" data-hz-usb="1" placeholder="USB scanner — yahan click kar ke scan" autocomplete="off" spellcheck="false"></label>
+    <div class="hz-res" id="hzRes">${resHTML()}</div></div>`;
+}
+function patKiosk() { const R = day?.rows || []; return `<div class="gn-pat" id="hzKPat"><span class="gn-k">✅ ${R.filter(r => r.i).length} aaye</span><span class="gn-k">🚶 ${R.filter(r => r.out && !r.o).length} bahar</span><span class="gn-k">⏰ chhutti ${esc(t12(day?.co || '19:00'))}</span><span class="gn-mut">card camera ke saamne · ek ke baad ek</span></div>`; }
+function paintKioskPat() { const p = $('hzKPat'); if (p) p.outerHTML = patKiosk(); }
+function resHTML() {
+  if (!K.res.length) return '<div class="hz-hint">🪪 Card ka QR camera ke saamne karein — awaaz aayegi, naam yahan aayega.</div>';
+  return K.res.map(R => {
+    let o = []; try { o = R.o ? JSON.parse(R.o) : []; } catch {}
+    const cl = R.st === 'ok' ? 'ok' : R.st === 'x' ? 'x' : R.st === 'ask' ? 'ask' : 'wt';
+    return `<div class="hz-card st-${cl}"><div class="hz-cl1"><span class="hz-c">${esc(R.c ?? '')}</span><b>${esc(R.n || '…')}</b><span class="hz-t">${esc(new Date(R.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))}</span></div>
+      <div class="hz-cr">${esc(R.r || '')}</div>${R.s ? `<div class="hz-cs">${esc(R.s)}</div>` : ''}
+      ${R.st === 'ask' ? `<div class="hz-opts">${o.map(([k, n]) => `<button type="button" class="gn-chip${k === 'home' ? ' hz-home' : ''}" data-hz-w="${esc(R.id)}|${esc(k)}">${esc(n)}</button>`).join('')}</div>` : ''}</div>`;
+  }).join('');
+}
+function paintRes() { const b = $('hzRes'); if (b) b.innerHTML = resHTML(); }
+function beep(ok) {
+  try { K.audio = K.audio || new (window.AudioContext || window.webkitAudioContext)(); const a = K.audio; if (a.state === 'suspended') a.resume();
+    const o = a.createOscillator(), g = a.createGain(); o.frequency.value = ok === false ? 220 : ok === 'ask' ? 520 : 880; g.gain.value = 0.12; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + (ok === false ? 0.35 : 0.12)); } catch {}
+}
+async function detector() {
+  if ('BarcodeDetector' in window) { try { return new window.BarcodeDetector({ formats: ['qr_code'] }); } catch {} }
+  if (!window.ZXing) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL('./vendor/zxing.min.js?v=0.21.3', import.meta.url).href; s.onload = ok; s.onerror = () => no(Error('scanner library nahi aayi (internet?)')); document.head.appendChild(s); });
+  const Z = window.ZXing, hints = new Map(); hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.QR_CODE]); hints.set(Z.DecodeHintType.TRY_HARDER, true);
+  const reader = new Z.MultiFormatReader(); reader.setHints(hints);
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  return { detect: async v => { const vw = v.videoWidth, vh = v.videoHeight; if (!vw) return []; const k = Math.min(1, 900 / vw); cv.width = Math.round(vw * k); cv.height = Math.round(vh * k); cx.drawImage(v, 0, 0, cv.width, cv.height);
+    try { const r = reader.decodeWithState(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv)))); return [{ rawValue: r.getText() }]; } catch { return []; } finally { try { reader.reset(); } catch {} } } };
+}
+async function kioskStart() {
+  K.on = true; K.err = '';
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw Error('Is device par camera nahi khulta — USB scanner istemal karein');
+    K.det = K.det || await detector();
+    const devs = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter(d => d.kind === 'videoinput'); K.cams = devs;
+    if (!devs.length && navigator.mediaDevices.enumerateDevices) throw Error('Camera nahi mila — PC mein camera lagayein ya USB scanner');
+    const want = K.camI >= 0 && devs[K.camI] && devs[K.camI].deviceId ? { deviceId: { exact: devs[K.camI].deviceId } } : { facingMode: K.facing };
+    K.stream = await navigator.mediaDevices.getUserMedia({ video: { ...want, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    if (!K.on) { kioskStop(); return; }
+    const v = $('hzVid'); if (v) { v.srcObject = K.stream; await v.play().catch(() => {}); }
+    loop();
+  } catch (e) { K.err = /Permission|NotAllowed/i.test(String(e.name || e.message)) ? 'Camera ki ijazat nahi di — browser mein 🔒 → Camera Allow' : String(e.message || e); const c = document.querySelector('#hzDlg .hz-cam'); if (c) { c.classList.add('none'); c.insertAdjacentHTML('beforeend', `<div class="hz-camerr">${esc(K.err)}</div>`); } }
+  if (isPc()) setTimeout(() => $('hzUsb')?.focus(), 150);
+}
+function loop() {
+  clearTimeout(K.timer); if (!K.on) return;
+  K.timer = setTimeout(async () => {
+    const v = $('hzVid');
+    if (v && v.readyState >= 2 && K.det) { try { const r = await K.det.detect(v); if (r && r[0] && r[0].rawValue) onCode(String(r[0].rawValue)); } catch {} }
+    loop();
+  }, 160);
+}
+function kioskStop() { K.on = false; clearTimeout(K.timer); try { K.stream?.getTracks().forEach(t => t.stop()); } catch {} K.stream = null; for (const R of K.res) { try { R.un?.(); } catch {} R.un = null; } }
+async function onCode(text) {
+  text = String(text || '').trim(); if (!text) return;
+  const prev = K.last.get(text) || 0; if (Date.now() - prev < 5000) return; K.last.set(text, Date.now());
+  if (!/^NT1\|\d{1,3}\|[A-Za-z0-9]{6,20}$/.test(text)) { beep(false); K.res.unshift({ id: 'bad' + Date.now(), at: Date.now(), st: 'x', n: 'Yeh card nahi', r: '✕ Yeh Noor Traders ka hazri card nahi' }); trim(); paintRes(); return; }
+  const c = Number(text.split('|')[1]), row = (day?.rows || []).find(r => Number(r.c) === c);
+  const id = DEV + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
+  const R = { id, c, n: row ? row.n : 'Code ' + c, at: Date.now(), st: 'wt', r: '⏳ bhej rahe…' };
+  beep(true); K.res.unshift(R); trim(); paintRes();
+  try { await cloud.hzScanAdd(id, { q: text, by: String(whoF() || '').slice(0, 30), dev: DEV }); R.r = '⏳ PC jaanch raha…'; paintRes(); }
+  catch (e) { R.st = 'x'; R.r = '✕ ' + (/permission/i.test(String(e.message || e)) ? 'Ijazat nahi (malik se 👥 Hazri ON karwayein)' : String(e.message || e)); paintRes(); return; }
+  R.un = cloud.listenHzScan(id, d => {
+    if (!d || d.st === 'new' || (d.st === 'go' && R.st === 'go')) return;
+    const was = R.st; Object.assign(R, { st: d.st, r: d.r || R.r, s: d.s || '', o: d.o || '', n: d.n || R.n, c: d.c ?? R.c, k: d.k || '' });
+    if (was !== d.st) beep(d.st === 'x' ? false : d.st === 'ask' ? 'ask' : true);
+    paintRes();
+    if (d.st === 'ok' || d.st === 'x') setTimeout(() => { try { R.un?.(); } catch {} R.un = null; }, 1500);
+  });
+  setTimeout(() => { if (R.st === 'wt') { R.r = '⚠️ PC ne 20 s mein jawab nahi diya — server PC on hai? (scan mehfooz hai, PC aate hi chalega)'; paintRes(); } }, 20000);
+}
+function trim() { while (K.res.length > 8) { const x = K.res.pop(); try { x.un?.(); } catch {} } }
+async function pick(id, w) {
+  const R = K.res.find(x => x.id === id); if (!R || R.st !== 'ask') return;
+  R.st = 'go'; R.r = w === 'home' ? '⏳ Malik / Mubeen ko poochh rahe…' : '⏳ bhej rahe…'; paintRes();
+  try { await cloud.hzScanPick(id, w); } catch (e) { R.st = 'x'; R.r = '✕ ' + String(e.message || e); paintRes(); }
+  if (isPc()) $('hzUsb')?.focus();
+}
+
+// ---------- 🪪 cards (sirf malik) ----------
+async function cardsLoad() {
+  cardBusy = 'load'; paintBody();
+  try { const [c, s] = await Promise.all([cloud.getHzCodes(), cloud.getHzBA('hzCard')]); codes = { m: c.m || {}, nm: c.nm || {}, sec: (s && s.m) || {} }; if (!cardSel.size) Object.keys(codes.m).forEach(p => cardSel.add(p)); }
+  catch (e) { codes = null; notice('Cards ka data nahi aaya: ' + (e?.message || e)); }
+  cardBusy = ''; paintBody();
+}
+function cardList() { if (!codes) return []; const R = day?.rows || []; return Object.keys(codes.m).map(p => { const c = Number(codes.m[p]), r = R.find(x => Number(x.c) === c) || {}; return { p, c, n: String(codes.nm[p] || r.n || p), r: String(r.r || ''), has: !!codes.sec[p] }; }).sort((a, b) => a.c - b.c); }
+function cardsHTML() {
+  if (cardBusy === 'load' || !codes) return `<div class="gn-empty">${cardBusy === 'load' ? '⏳ larkon ki list aa rahi hai…' : 'Abhi koi code nahi — hazri app juri ho to PC khud har larke ko code deta hai.'}</div>`;
+  const L = cardList();
+  return `<p class="gn-mut">Har card par: naam · kaam · code · phone · QR. A4 par 8 card — kaat kar plastic cover mein dein. <b>🔄 Naya</b> = purana card band (gum ho jaye to).</p>
+    <div class="gn-row"><button type="button" class="gn-save is-in" data-hz-pdf="1" ${cardBusy ? 'disabled' : ''}>${cardBusy === 'pdf' ? '⏳ PDF ban rahi…' : `🖨 ${cardSel.size} card ka PDF`}</button>
+      <button type="button" class="gn-chip" data-hz-all="1">${cardSel.size === L.length ? '☐ Sab hatao' : '☑ Sab'}</button></div>
+    <div class="gn-list">${L.map(x => `<div class="gn-r hz-r"><div class="gn-l1"><label class="hz-ck"><input type="checkbox" data-hz-ck="${esc(x.p)}" ${cardSel.has(x.p) ? 'checked' : ''}></label><span class="hz-c">${x.c}</span><b>${esc(x.n)}</b><span class="gn-p">${esc(x.r)}</span>
+      <span class="gn-st ${x.has ? 'ok' : 'wait'}">${x.has ? '✓ card' : 'naya banega'}</span>${x.has ? `<button type="button" class="gn-chip hz-sm" data-hz-renew="${esc(x.p)}">🔄 Naya</button>` : ''}</div><div class="gn-l2">📞 ${esc(x.p)}</div></div>`).join('')}</div>`;
+}
+const raaz = () => { const a = new Uint8Array(10); crypto.getRandomValues(a); const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...a].map(b => A[b % A.length]).join(''); };
+async function renew(p) {
+  if (!confirm(`${codes.nm[p] || p} ka NAYA card banayein?\nPurana card foran band ho jayega (scan par 'card purana').`)) return;
+  const k = raaz(); try { await cloud.setHzBA('hzCard', { m: { [p]: k } }); codes.sec[p] = k; cardSel.clear(); cardSel.add(p); notice('🔄 Naya card bana — ab PDF nikalein'); } catch (e) { notice('Nahi hua: ' + (e?.message || e)); }
+  paintBody();
+}
+let qrLib = null, jsLib = null;
+const scr = (src, test) => new Promise((ok, no) => { if (test()) return ok(); const s = document.createElement('script'); s.src = new URL(src, import.meta.url).href; s.onload = () => test() ? ok() : no(Error('library')); s.onerror = () => no(Error('library nahi aayi (internet?)')); document.head.appendChild(s); });
+async function cardsPdf() {
+  const L = cardList().filter(x => cardSel.has(x.p)); if (!L.length) { notice('Pehle larke chunein'); return; }
+  cardBusy = 'pdf'; paintBody();
+  try {
+    const miss = {}; for (const x of L) if (!codes.sec[x.p]) miss[x.p] = raaz();
+    if (Object.keys(miss).length) { await cloud.setHzBA('hzCard', { m: miss }); Object.assign(codes.sec, miss); }
+    qrLib = qrLib || scr('./vendor/qrcode.js?v=1.4.4', () => !!window.qrcode); await qrLib;
+    jsLib = jsLib || scr('./vendor/jspdf.js', () => !!window.jspdf); await jsLib;
+    const imgs = L.map(x => cardImg(x));
+    const prepare = async () => {
+      const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
+      const W = 85.6, H = 54, gx = 6, gy = 6, x0 = (210 - 2 * W - gx) / 2, y0 = (297 - 4 * H - 3 * gy) / 2;
+      imgs.forEach((im, i) => { const k = i % 8; if (i && !k) doc.addPage(); const cx = x0 + (k % 2) * (W + gx), cy = y0 + Math.floor(k / 2) * (H + gy);
+        doc.addImage(im, 'JPEG', cx, cy, W, H); doc.setDrawColor(200); doc.setLineDashPattern([1, 1], 0); doc.rect(cx - 0.6, cy - 0.6, W + 1.2, H + 1.2); });
+      return doc.output('blob');
+    };
+    const html = `<h2>🪪 Larkon ke hazri cards (${L.length})</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px">${imgs.map(s => `<img src="${s}" style="width:100%;border-radius:10px;border:1px solid #ccd">`).join('')}</div>`;
+    if (pdfF) pdfF(html, 'Hazri cards', { prepare, filename: 'Noor-Traders-hazri-cards.pdf' });
+  } catch (e) { notice('Cards nahi bane: ' + (e?.message || e)); }
+  cardBusy = ''; if (view === 'cards') paintBody();
+}
+function cardImg(x) {
+  const W = 1011, H = 638, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  const rr = (x0, y0, w, h, r) => { g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x0 + w, y0, x0 + w, y0 + h, r); g.arcTo(x0 + w, y0 + h, x0, y0 + h, r); g.arcTo(x0, y0 + h, x0, y0, r); g.arcTo(x0, y0, x0 + w, y0, r); g.closePath(); };
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, '#13285a'); gr.addColorStop(1, '#2350b8'); g.fillStyle = gr; g.fillRect(0, 0, W, 130);
+  g.fillStyle = '#f2c94c'; g.fillRect(0, 130, W, 8);
+  g.fillStyle = '#fff'; g.font = '800 56px system-ui, sans-serif'; g.textBaseline = 'middle'; g.fillText('NOOR TRADERS', 40, 66);
+  g.font = '600 28px system-ui, sans-serif'; g.globalAlpha = 0.85; g.textAlign = 'right'; g.fillText('Staff hazri card', W - 40, 66); g.globalAlpha = 1; g.textAlign = 'left';
+  const qr = window.qrcode(0, 'M'); qr.addData(`NT1|${x.c}|${codes.sec[x.p]}`); qr.make();
+  const n = qr.getModuleCount(), box = 360, cell = Math.floor(box / (n + 4)), qs = cell * (n + 4), qx = W - qs - 36, qy = 176;
+  rr(qx - 6, qy - 6, qs + 12, qs + 12, 18); g.fillStyle = '#eef2fb'; g.fill(); g.fillStyle = '#fff'; g.fillRect(qx, qy, qs, qs); g.fillStyle = '#0b1530';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) g.fillRect(qx + (c + 2) * cell, qy + (r + 2) * cell, cell, cell);
+  const fit = (t, px, wmax, wt) => { let s = px; g.font = `${wt} ${s}px system-ui, sans-serif`; while (g.measureText(t).width > wmax && s > 22) { s -= 2; g.font = `${wt} ${s}px system-ui, sans-serif`; } return s; };
+  const tw = qx - 70;
+  g.fillStyle = '#0b1530'; fit(x.n, 64, tw, 800); g.fillText(x.n, 40, 220);
+  g.fillStyle = '#3b4a6b'; fit(x.r || 'Mulazim', 38, tw, 600); g.fillText(x.r || 'Mulazim', 40, 290);
+  rr(40, 340, 210, 76, 38); g.fillStyle = '#13285a'; g.fill(); g.fillStyle = '#fff'; g.font = '800 40px system-ui, sans-serif'; g.fillText(`Code ${x.c}`, 64, 380);
+  g.fillStyle = '#0b1530'; g.font = '700 38px system-ui, sans-serif'; g.fillText('📞 ' + x.p.replace(/^(\d{4})(\d+)$/, '$1-$2'), 40, 470);
+  g.fillStyle = '#6b7896'; g.font = '600 26px system-ui, sans-serif'; g.fillText('Hazri / bahar / chhutti: card PC camera ke saamne', 40, 560);
+  g.fillText('Gum ho jaye to foran malik ko batayein', 40, 598);
+  return cv.toDataURL('image/jpeg', 0.92);
+}
+
+// ---------- ⏰ waqt / qaide (sirf malik) ----------
+async function setLoad() { setErr = ''; try { set = { co: '19:00', lm: 60, wh: 3, sm: 30, sf: true, wa: true, wn: true, ...(await cloud.getHzBA('hzSet')) }; } catch (e) { setErr = String(e.message || e); set = null; } paintBody(); }
+function setHTML() {
+  if (setErr) return `<p class="gn-warn">${esc(setErr)}</p>`; if (!set) return '<div class="gn-empty">⏳</div>';
+  const chips = (k, L, f) => L.map(v => `<button type="button" class="gn-tg${Number(set[k]) === v ? ' is-in' : ''}" data-hz-set="${k}|${v}">${f(v)}</button>`).join('');
+  const tg = (k, t) => `<button type="button" class="gn-tg${set[k] !== false ? ' is-in' : ''}" data-hz-tg="${k}">${set[k] !== false ? '✓' : '○'} ${t}</button>`;
+  return `<div class="gn-row"><span class="gn-lb">🏠 Chhutti ka waqt</span><input type="time" class="gn-in" data-hz-co="1" value="${esc(set.co || '19:00')}"><span class="gn-mut">is ke baad scan = chhutti · pehle = bahar / 🏠 ijazat</span></div>
+    <div class="gn-row"><span class="gn-lb">⚠️ Duty ke baad WhatsApp</span>${chips('lm', [30, 45, 60, 90, 120], v => v + ' min')}</div>
+    <div class="gn-row"><span class="gn-lb">⚠️ Phir warning (na bataya)</span>${chips('wh', [2, 3, 4, 6], v => v + ' ghante')}</div>
+    <div class="gn-row"><span class="gn-lb">🤳 Selfie ka waqt</span>${chips('sm', [15, 30, 60], v => v + ' min')}</div>
+    <div class="gn-row">${tg('sf', '🤳 Selfie link')}${tg('wa', '📲 Larke ko WhatsApp')}${tg('wn', '⚠️ Warning')}</div>
+    <div class="gn-row"><button type="button" class="gn-save is-in" data-hz-save="1">💾 Save</button><span class="gn-mut">Server PC 1 min mein khud le leta hai.</span></div>`;
+}
+async function setSave() {
+  const co = document.querySelector('#hzDlg [data-hz-co]')?.value || set.co;
+  try { await cloud.setHzBA('hzSet', { co, lm: Number(set.lm) || 60, wh: Number(set.wh) || 3, sm: Number(set.sm) || 30, sf: set.sf !== false, wa: set.wa !== false, wn: set.wn !== false }); set.co = co; notice('✅ Save ho gaya'); }
+  catch (e) { notice('Save nahi hua: ' + (e?.message || e)); }
+}
+
+// ---------- ⚠️ warnings (sirf malik) ----------
+async function warnLoad() { try { const [w, c] = await Promise.all([cloud.getHzBA('hzWarn'), cloud.getHzCodes()]); warn = (w && w.m) || {}; codes = { ...(codes || {}), m: c.m || {}, nm: c.nm || {}, sec: codes?.sec || {} }; } catch (e) { warn = null; notice('Warnings nahi aayin: ' + (e?.message || e)); } paintBody(); }
+function warnHTML() {
+  if (!warn) return '<div class="gn-empty">⏳</div>';
+  const L = Object.entries(warn).filter(([, d]) => Array.isArray(d) && d.length).map(([p, d]) => ({ p, d, c: Number(codes?.m?.[p]) || 0, n: String(codes?.nm?.[p] || p) })).sort((a, b) => b.d.length - a.d.length);
+  if (!L.length) return '<div class="gn-empty">✅ Kisi ki warning nahi.</div>';
+  return `<p class="gn-mut">Warning = duty par na aaya aur malik / Mubeen ko bataya bhi nahi. 3 = faisla aap ka (app khud kisi ko nahi nikalti).</p><div class="gn-list">${L.map(x => `<div class="gn-r hz-r ${x.d.length >= 3 ? 'st-bina' : 'st-kam'}"><div class="gn-l1"><span class="hz-c">${x.c || ''}</span><b>${esc(x.n)}</b><span class="gn-p"></span><span class="gn-st ${x.d.length >= 3 ? 'bina' : 'kam'}">⚠️ ${x.d.length}/3</span><button type="button" class="gn-chip hz-sm" data-hz-wclr="${esc(x.p)}">↺ Saaf</button></div><div class="gn-l2">${x.d.map(esc).join(' · ')}</div></div>`).join('')}</div>`;
+}
+async function warnClear(p) {
+  if (!confirm(`${codes?.nm?.[p] || p} ki saari warnings saaf karein?`)) return;
+  const m = { ...warn }; delete m[p];
+  try { await cloud.setHzBA('hzWarn', { m }, false); warn = m; notice('↺ Saaf ho gayi'); } catch (e) { notice('Nahi hua: ' + (e?.message || e)); }
+  paintBody();
+}
+
+// ---------- 📋 kaam ----------
+function kaamHTML() {
+  if (kForm) return kFormHTML();
+  const td = dayOf(Date.now()), names = new Map((day?.rows || []).map(r => [Number(r.c), r.n]));
+  const L = kaams.slice().sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')));
+  return `<div class="gn-row"><button type="button" class="gn-save is-in" data-hz-knew="1">＋ Naya kaam</button><span class="gn-mut">waqt par larke ko WhatsApp + link → tasveer → 🤖 AI → aap ko report</span></div>
+    ${L.length ? `<div class="gn-list">${L.map(k => {
+      const today = k.r === 'roz' || k.d === td, lg = klog.filter(x => x.kid === k.id);
+      const chips = (k.cs || []).map(c => { const x = lg.find(y => Number(y.c) === Number(c)), nm = esc(String(names.get(Number(c)) || 'Code ' + c).split(' ')[0]);
+        const s = !x ? (today ? '⏳' : '') : x.st === 'got' ? (x.ok === true ? '✅' : x.ok === false ? '❓' : '📷') : x.st === 'late' ? '⏰' : '📲';
+        return `<button type="button" class="gn-k hz-kc${x && x.st === 'got' ? ' got' : ''}" data-hz-klog="${esc(x ? x.id : '')}">${s} ${nm}</button>`; }).join('');
+      const open = kOpen && lg.find(x => x.id === kOpen);
+      return `<div class="gn-r hz-r${k.on === false ? ' st-x' : ' st-wait'}"><div class="gn-l1"><b>${esc(k.t || '')}</b><span class="gn-p">⏰ ${esc(t12(k.at))} · ${k.r === 'roz' ? 'roz' : esc(k.d || '')}</span>
+        <button type="button" class="gn-chip hz-sm" data-hz-kon="${esc(k.id)}">${k.on === false ? '○ band' : '✓ chalu'}</button><button type="button" class="gn-chip hz-sm gn-no" data-hz-kdel="${esc(k.id)}">🗑</button></div>
+        <div class="hz-kcs">${chips}</div>${open ? `<div class="gn-x2">${open.im ? `<img class="gn-col" src="${esc(open.im)}" alt="">` : ''}<div class="gn-xr">${open.ok === true ? '🤖 ✅ kaam hua lagta hai' : open.ok === false ? '🤖 ❓ shak' : '🤖'} — ${esc(open.why || '')}</div></div>` : ''}</div>`; }).join('')}</div>` : '<div class="gn-empty">Abhi koi kaam nahi.</div>'}`;
+}
+function kFormHTML() {
+  const f = kForm, R = (day?.rows || []).filter(r => !kForm.q || String(r.n).toLowerCase().includes(kForm.q.toLowerCase()) || String(r.c) === kForm.q);
+  return `<div class="gn-row"><span class="gn-lb">📋 Kaam</span><input class="gn-in hz-w" data-hz-kf="t" value="${esc(f.t)}" placeholder="jaise: Rack 3 saaf karo"></div>
+    <div class="gn-row"><span class="gn-lb">🤖 Tasveer mein kya ho</span><input class="gn-in hz-w" data-hz-kf="ai" value="${esc(f.ai)}" placeholder="(khali chhor sakte) jaise: rack saaf, maal tarteeb se"></div>
+    <div class="gn-row"><span class="gn-lb">⏰ Waqt</span><input type="time" class="gn-in" data-hz-kf="at" value="${esc(f.at)}">
+      <button type="button" class="gn-tg${f.r === 'roz' ? ' is-in' : ''}" data-hz-kr="roz">🔁 Roz</button><button type="button" class="gn-tg${f.r !== 'roz' ? ' is-in' : ''}" data-hz-kr="ek">1️⃣ Sirf aaj</button></div>
+    <div class="gn-row"><span class="gn-lb">👥 Kis ko (${f.cs.size})</span><input type="search" class="gn-in" data-hz-kf="q" value="${esc(f.q || '')}" placeholder="🔍 naam"></div>
+    <div class="hz-pick">${R.map(r => `<label class="hz-pk${f.cs.has(Number(r.c)) ? ' is-in' : ''}"><input type="checkbox" data-hz-kc="${r.c}" ${f.cs.has(Number(r.c)) ? 'checked' : ''}> ${esc(r.c)} ${esc(r.n)}</label>`).join('') || '<span class="gn-mut">Aaj ki list abhi nahi aayi.</span>'}</div>
+    <div class="gn-row"><button type="button" class="gn-save is-in" data-hz-ksave="1">💾 ${f.cs.size} larke · Save</button><button type="button" class="gn-chip" data-hz-kx="1">✕ Chhoro</button></div>`;
+}
+async function kSave() {
+  const f = kForm, t = String(f.t || '').trim();
+  if (!t) { notice('Kaam likhein'); return; } if (minOf(f.at) == null) { notice('Waqt chunein'); return; } if (!f.cs.size) { notice('Kam az kam ek larka chunein'); return; }
+  const id = 'k' + Date.now().toString(36);
+  try { await cloud.saveHzKaam(id, { t: t.slice(0, 120), ai: String(f.ai || '').trim().slice(0, 200), at: f.at, r: f.r === 'roz' ? 'roz' : 'ek', d: dayOf(Date.now()), cs: [...f.cs].slice(0, 40), on: true, by: String(whoF() || '').slice(0, 30), mk: Date.now() }); kForm = null; notice('✅ Kaam lag gaya'); }
+  catch (e) { notice('Save nahi hua: ' + (/permission/i.test(String(e.message || e)) ? 'ijazat nahi' : (e?.message || e))); }
+  paintBody();
+}
+
+// ---------- paint + events ----------
+function bodyHTML() {
+  if (view === 'kiosk') return kioskHTML();
+  const top = help ? helpHTML() : '';
+  if (view === 'cards') return top + cardsHTML();
+  if (view === 'set') return top + setHTML();
+  if (view === 'warn') return top + warnHTML();
+  if (view === 'kaam') return top + kaamHTML();
+  return top + patHTML() + listHTML();
+}
+function paint() {
+  const d = $('hzDlg'); if (!d) return; d.innerHTML = head() + `<div class="gn-body${view === 'kiosk' ? ' hz-kb' : ''}" id="hzBody">${bodyHTML()}</div>`;
+  if (view === 'kiosk' && K.stream) { const v = $('hzVid'); if (v) { v.srcObject = K.stream; v.play().catch(() => {}); } }   // ⋮ / chip se poori khirki dobara bani — camera wahi
+}
+function paintBody() {
+  if (view === 'kiosk') { paintKioskPat(); return; }
+  const b = $('hzBody'); if (!b) return;
+  const a = document.activeElement, k = a && b.contains(a) ? (a.dataset.hzQ ? '[data-hz-q]' : a.dataset.hzKf ? `[data-hz-kf="${a.dataset.hzKf}"]` : '') : '', pos = k && a.selectionStart;
+  b.innerHTML = bodyHTML();
+  if (k) { const n = b.querySelector(k); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } }
+}
+function go(v) {
+  if (v === view) { menu = false; paint(); return; }
+  if (view === 'kiosk') kioskStop();
+  view = v; menu = false; kForm = null; kOpen = '';
+  paint();
+  if (v === 'kiosk') kioskStart(); else if (v === 'cards') cardsLoad(); else if (v === 'set') setLoad(); else if (v === 'warn') warnLoad(); else if ((v === 'list' || v === 'kaam') && own) setLoad();
+}
+function onClick(e) {
+  const t = e.target, g = s => t.closest(s);
+  if (g('[data-hz-back]')) { window.ntHzClose(); return; }
+  if (g('[data-hz-menu]')) { menu = !menu; paint(); return; }
+  if (menu && !g('.gn-menu')) { menu = false; paint(); return; }
+  let b;
+  if ((b = g('[data-hz-v]'))) { go(b.dataset.hzV); return; }
+  if (g('[data-hz-help]')) { help = !help; menu = false; if (view === 'list') paint(); else paintBody(); return; }
+  if ((b = g('[data-hz-w]'))) { const [id, w] = b.dataset.hzW.split('|'); pick(id, w); return; }
+  if (g('[data-hz-flip]')) { kioskStop(); K.camI = K.cams.length > 1 ? (K.camI + 1) % K.cams.length : -1; K.facing = K.facing === 'user' ? 'environment' : 'user'; paint(); kioskStart(); return; }
+  if (g('[data-hz-pdf]')) { cardsPdf(); return; }
+  if (g('[data-hz-all]')) { const L = cardList(); if (cardSel.size === L.length) cardSel.clear(); else L.forEach(x => cardSel.add(x.p)); paintBody(); return; }
+  if ((b = g('[data-hz-renew]'))) { renew(b.dataset.hzRenew); return; }
+  if ((b = g('[data-hz-set]'))) { const [k, v] = b.dataset.hzSet.split('|'); set[k] = Number(v); paintBody(); return; }
+  if ((b = g('[data-hz-tg]'))) { const k = b.dataset.hzTg; set[k] = set[k] === false; paintBody(); return; }
+  if (g('[data-hz-save]')) { setSave(); return; }
+  if ((b = g('[data-hz-wclr]'))) { warnClear(b.dataset.hzWclr); return; }
+  if (g('[data-hz-knew]')) { kForm = { t: '', ai: '', at: '', r: 'roz', cs: new Set(), q: '' }; paintBody(); return; }
+  if ((b = g('[data-hz-kr]'))) { kForm.r = b.dataset.hzKr; paintBody(); return; }
+  if (g('[data-hz-ksave]')) { kSave(); return; }
+  if (g('[data-hz-kx]')) { kForm = null; paintBody(); return; }
+  if ((b = g('[data-hz-kon]'))) { const k = kaams.find(x => x.id === b.dataset.hzKon); if (k) { const { id, ...rest } = k; cloud.saveHzKaam(id, { ...rest, on: k.on === false }).catch(er => notice('Nahi hua: ' + (er?.message || er))); } return; }
+  if ((b = g('[data-hz-kdel]'))) { const k = kaams.find(x => x.id === b.dataset.hzKdel); if (k && confirm(`"${k.t}" hata dein?`)) cloud.delHzKaam(k.id).catch(er => notice('Nahi hua: ' + (er?.message || er))); return; }
+  if ((b = g('[data-hz-klog]'))) { const id = b.dataset.hzKlog; if (!id) return; kOpen = kOpen === id ? '' : id; paintBody(); return; }
+  if (view === 'kiosk' && isPc() && !g('input,select,textarea')) setTimeout(() => $('hzUsb')?.focus(), 60);   // PC: USB scanner ka khana hamesha tayyar
+}
+function onInput(e) {
+  const t = e.target;
+  if (t.dataset.hzQ) { q = t.value; paintBody(); return; }
+  if (t.dataset.hzKf && kForm) { kForm[t.dataset.hzKf] = t.value; if (t.dataset.hzKf === 'q') paintBody(); }
+}
+function onChange(e) {
+  const t = e.target;
+  if (t.dataset.hzCk) { if (t.checked) cardSel.add(t.dataset.hzCk); else cardSel.delete(t.dataset.hzCk); paintBody(); return; }
+  if (t.dataset.hzKc && kForm) { const c = Number(t.dataset.hzKc); if (t.checked) kForm.cs.add(c); else kForm.cs.delete(c); paintBody(); return; }
+  if (t.dataset.hzKf && kForm) kForm[t.dataset.hzKf] = t.value;
+}
+function onKey(e) {
+  const t = e.target;
+  if (t.dataset && t.dataset.hzUsb && e.key === 'Enter') { e.preventDefault(); const v = t.value; t.value = ''; onCode(v); }
+}
+export const _t = { stOf, minOf, t12 };
