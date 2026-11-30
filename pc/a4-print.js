@@ -29,7 +29,7 @@ const http = require('http');
 const https = require('https');
 const path = require('path');
 const { execFile } = require('child_process');
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47839, VER = '1.7';
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47839, VER = '1.8';
 const TH_PRINTER = (() => { try { return require('./thermal-name.js').name(); } catch (e) { return 'TM-T88IV'; } })();   // dukan ka thermal (pos-khata-sync wala naam)
 const OLD_MS = 30 * 60000, KEEP_MS = 7 * 864e5, SCAN_EVERY = 10 * 60000, ST_EVERY = 60000, BEAT = 5 * 60000;
 const log = (...a) => console.log(`[${new Date().toLocaleTimeString()}]`, ...a);
@@ -338,6 +338,49 @@ async function winList() {
   return L.filter(x => x && x.n && !SKIP_WIN.test(x.n + ' ' + x.d)).map(x => ({ id: 'win:' + x.n, how: 'win', name: String(x.n).slice(0, 60), drv: String(x.d || '').slice(0, 60), ip: /^\d{1,3}(\.\d{1,3}){3}$/.test(x.ip || '') ? x.ip : (String(x.port || '').match(/(\d{1,3}(?:\.\d{1,3}){3})/) || [])[1] || '', wst: String(x.st || '') }));
 }
 let LAST_PI = '';   // v1.3: aakhri Windows print ka kaghaz | tray (app ⚙️ mein — "Manually feed" jaisi ghalti pakarne ke liye)
+const PS_Q = `param([string]$Printer, [string]$Mode = 'count', [int]$Old = 0)
+$ErrorActionPreference = 'SilentlyContinue'
+$j = @(Get-PrintJob -PrinterName $Printer | Where-Object { $_.DocumentName -like 'Blue Khata A4*' })
+if ($Old -gt 0) { $lim = (Get-Date).AddSeconds(-$Old); $j = @($j | Where-Object { $_.SubmittedTime -lt $lim }) }
+$p = @($j | Where-Object { ([string]$_.JobStatus) -match 'Printing|Spooling' -and ([string]$_.JobStatus) -notmatch 'Error|Offline|Paused|Blocked|Intervention' })
+if ($Mode -eq 'clear') { foreach ($x in $j) { Remove-PrintJob -InputObject $x } }
+Write-Output ('N:' + $j.Count + ';P:' + $p.Count)
+`;
+const sleepMs = ms => new Promise(r => setTimeout(r, ms));
+async function winQ(name, mode, old) {
+  if (process.platform !== 'win32') return { n: -1, p: 0 };
+  const r = await ps('a4-q.ps1', PS_Q, [name, mode || 'count', Number(old) || 0], 30000);
+  const m = String(r.out || '').match(/N:(\d+);P:(\d+)/); return m ? { n: Number(m[1]), p: Number(m[2]) } : { n: -1, p: 0 };
+}
+const WAIT_STEPS = [6, 8, 12, 20, 30, 44], WAIT_MORE = [45, 45, 45, 45];
+async function winWait(q, sleep, clear) {
+  for (const w of WAIT_STEPS) { await sleep(w * 1000); const r = await q(); if (r.n <= 0) return true; }
+  for (const w of WAIT_MORE) { const r = await q(); if (r.n <= 0) return true; if (r.p < r.n) break; await sleep(w * 1000); }
+  const r = await q(); if (r.n <= 0) return true;
+  await clear(); return false;
+}
+async function winGo(name, files, o = {}) {
+  await winQ(name, 'clear', 150).catch(() => {});
+  await winPrint(name, files, o);
+  const ok = await winWait(() => winQ(name, 'count', 0).catch(() => ({ n: -1, p: 0 })), sleepMs, () => winQ(name, 'clear', 0).catch(() => {}));
+  if (!ok) { const e = Error('Printer ne print nahi liya (so gaya / band) — line se hata diya'); e.stuck = 1; throw e; }
+  return true;
+}
+const nzName = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+function winPickFor(p, L) {
+  const a = nzName(p && p.name);
+  let w = (L || []).find(x => x.ip && p.ip && x.ip === p.ip) || (L || []).find(x => /^Blue Khata A4/i.test(x.name) && x.name.includes(String(p.name || '').slice(0, 20)));
+  if (!w && a.length >= 8) w = (L || []).find(x => nzName(x.name).includes(a) || (nzName(x.drv).length >= 8 && (a.includes(nzName(x.drv)) || nzName(x.drv).includes(a))));
+  return w ? w.name : '';
+}
+async function winMatch(p) {
+  const L = await winList().catch(() => []); const w = winPickFor(p, L); if (w) return w;
+  for (const x of L) {
+    const h = (String(x.name).match(/^(NPI[0-9A-F]{4,})/i) || [])[1]; if (!h || !p.ip) continue;
+    try { const r = await Promise.race([require('dns').promises.lookup(h, { family: 4 }), new Promise(res => setTimeout(() => res(null), 1500))]); if (r && r.address === p.ip) return x.name; } catch (e) {}
+  }
+  return '';
+}
 async function winPrint(name, files, o = {}) {
   const hd = 'H:' + (Array.isArray(o.hd) && o.hd.some(Boolean) ? o.hd.map(h => String(h || '').replace(/[|"\r\n]/g, ' ').slice(0, 140)).join('|') : '');   // v1.5: har tasveer ke upar patti (WhatsApp gahak ka number / naam)
   const r = await ps('a4-gdi.ps1', PS_PRINT, [name, files.join('|'), Math.max(1, Math.min(5, Number(o.copies) || 1)), o.up === 2 ? 2 : 1, hd], 180000);
@@ -487,7 +530,7 @@ function lastPut(p) { if (!p || p.how !== 'ipp' || !okIp(p.ip)) return; const o 
 const pubOf = p => ({ id: p.id, how: p.how, name: p.name, ip: p.ip || '', ...(p.how === 'ipp' ? { fmt: (p.fmt || []).filter(f => /jpeg|pdf|urf|pwg|pclm/i.test(f)).slice(0, 6).join(' '), win: p.win || '' } : { drv: p.drv || '', wst: p.wst || '' }) });
 
 if (require.main === module) main();
-module.exports = { thermalBytes, phClean, ippEncode, ippDecode, ippAttrs, ippPrint, describeIpp, jpegSize, pdfOf, stateOf, lanHosts, pick, pubOf, VT, PS_PRINT, PS_LIST, PS_ADD, PS_TEST };
+module.exports = { winWait, winPickFor, PS_Q, thermalBytes, phClean, ippEncode, ippDecode, ippAttrs, ippPrint, describeIpp, jpegSize, pdfOf, stateOf, lanHosts, pick, pubOf, VT, PS_PRINT, PS_LIST, PS_ADD, PS_TEST };
 
 function main() {
   const ZINDA = (() => { try { return require('./zinda.js')(__filename, {}); } catch (e) { const f = path.join(DIR, 'a4-print.alive'), w = () => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }; w(); setInterval(w, 30000); return { guard: fn => fn }; } })();
@@ -573,15 +616,15 @@ function main() {
     });
     try {
       const hd = jobs.map(j => testBuf ? '' : String(j.hd || ''));
-      if (pr.how === 'win') { await winPrint(pr.name, winFiles(), { copies, up, hd }); return 'win'; }
+      if (pr.how === 'win') { await winGo(pr.name, winFiles(), { copies, up, hd }); return 'win'; }
       const F = pr.fmt || [], jpeg = F.includes('image/jpeg'), pdf = F.includes('application/pdf');
       if (up === 2 && pdf) { await ippPrint(pr, pdfOf(bufs, 2), 'application/pdf', { copies, name, a4Force: !!cfg.a4Force }); return 'ipp-pdf'; }
-      if (up === 2 && pr.win) { await winPrint(pr.win, winFiles(), { copies, up, hd }); return 'win'; }
+      if (up === 2 && pr.win) { await winGo(pr.win, winFiles(), { copies, up, hd }); return 'win'; }
       if (up === 1 && jpeg) { try { await ippPrint(pr, bufs[0], 'image/jpeg', { copies, name, a4Force: !!cfg.a4Force }); return 'ipp'; } catch (e) { if (e.ipp !== 0x040A) throw e; } }
       if (pdf) { try { await ippPrint(pr, pdfOf(bufs, up), 'application/pdf', { copies, name, a4Force: !!cfg.a4Force }); return 'ipp-pdf'; } catch (e) { if (e.ipp !== 0x040A) throw e; } }
       if (process.platform !== 'win32') throw Error('printer JPEG / PDF nahi leta');
-      if (!pr.win) pr.win = await winAdd(pr);   // printer JPEG / PDF nahi leta → Windows ka driver (ek dafa)
-      await winPrint(pr.win, winFiles(), { copies, up, hd }); return 'win';
+      if (!pr.win) pr.win = (await winMatch(pr).catch(() => '')) || await winAdd(pr);   // v1.8: pehle Windows mein pehle se laga wohi printer, phir naya jorna
+      await winGo(pr.win, winFiles(), { copies, up, hd }); return 'win';
     } finally { for (const f of [...files, ...cl]) { try { fs.unlinkSync(f); } catch {} } }
   }
   async function metaOf(id) {   // v1.2: { to, t } — snapshot se (to kabhi nahi badalta), na ho to ek read
@@ -633,19 +676,50 @@ function main() {
         const t0 = Date.now();
         try {
           const how = await printSet(jobs, null, pr);
-          for (const j of jobs) { recent.push(Date.now()); await JOBS.doc(j.id).update({ status: 'done', doneAt: Date.now(), pr: pr.name.slice(0, 60), how, err: '' }).catch(() => {}); }
+          for (const j of jobs) { recent.push(Date.now()); RT.delete(j.id); await JOBS.doc(j.id).update({ status: 'done', doneAt: Date.now(), pr: pr.name.slice(0, 60), how, err: '', rw: 0 }).catch(() => {}); }
           if (/^ipp/.test(how)) lastPut(pr);   // v1.7: agli dafa seedha yahi
           log(`✅ ${jobs.map(j => j.t || j.id).join(' + ')} → ${pr.name} (${how}, ${Date.now() - t0} ms)`);
           if (err) { err = ''; await publish(true); }
         } catch (e) {
           const m = String(e.message || e).slice(0, 160);
-          for (const j of jobs) await JOBS.doc(j.id).update({ status: 'failed', err: m, pcAt: Date.now() }).catch(() => {});
+          for (const j of jobs) {
+            if (e && e.stuck && retryPlan(j.id, pr)) { await JOBS.doc(j.id).update({ status: 'printing', rw: 1, err: 'Printer ne nahi liya — jaagte hi khud dobara (' + RT.get(j.id).n + ')', pcAt: Date.now() }).catch(() => {}); continue; }
+            RT.delete(j.id);
+            await JOBS.doc(j.id).update({ status: 'failed', err: e && e.stuck ? 'Printer 30 min tak nahi jaaga — 🖨 Dobara dabao' : m, rw: 0, pcAt: Date.now() }).catch(() => {});
+          }
           log(`✕ ${jobs.map(j => j.t || j.id).join(' + ')}: ${m}`);
           err = m; await status().catch(() => {}); await publish(true);
           if (/ECONN|EHOST|timeout|jawab/i.test(m) && cur === pr) cur = null;   // printer ghaib — agli dafa dobara dhoondo
         }
       }
     } finally { busy = false; }
+  }
+  const RT = new Map();
+  function retryPlan(id, pr) {
+    if (!id || id === 'test') return false;
+    const now = Date.now(), r = RT.get(id) || { n: 0, t0: now }; r.n++; r.at = now; r.ip = (pr && pr.ip) || ''; r.port = (pr && pr.how === 'ipp' && pr.port) || 631; RT.set(id, r);
+    if (r.n > 6 || now - r.t0 > OLD_MS) return false;
+    log('🔁 ' + id + ' atka — printer jaagte hi dobara (' + r.n + ')');
+    return true;
+  }
+  async function retryTick() {
+    for (const [id, r] of [...RT]) {
+      if (!r.at || r.going) continue;
+      const now = Date.now();
+      if (now - r.t0 > OLD_MS) { RT.delete(id); await JOBS.doc(id).update({ status: 'failed', err: 'Printer 30 min tak nahi jaaga — 🖨 Dobara dabao', rw: 0, pcAt: now }).catch(() => {}); log('⌛ ' + id + ' — printer 30 min nahi jaaga'); continue; }
+      if (now - r.at < 30000) continue;
+      const alive = r.ip ? await probe(r.ip, r.port, 1500).catch(() => false) : now - r.at > 60000;
+      if (!alive) continue;
+      r.going = 1;
+      try { const ref = JOBS.doc(id), s = await ref.get(); const d = (s.exists && s.data()) || {};
+        if (d.status === 'printing' && d.rw === 1) { await ref.update({ status: 'new', pcAt: now }); log('🔁 ' + id + ' — printer jaag gaya, dobara bheja'); } else RT.delete(id);
+      } catch (e) {} finally { r.going = 0; r.at = 0; }
+    }
+  }
+  async function retryBoot() {
+    try { const q = await JOBS.where('status', '==', 'printing').get();
+      for (const d of q.docs) if ((d.data() || {}).rw === 1) await d.ref.update({ status: 'failed', err: 'PC script dobara chali — 🖨 Dobara dabao', rw: 0, pcAt: Date.now() }).catch(() => {});
+    } catch (e) {}
   }
   async function testPage() {
     if (!cur) await scan('test page');
@@ -693,6 +767,7 @@ function main() {
       if (queue.length && !busy) work().catch(() => {});
     };
     setInterval(ZINDA.guard(tick, 10 * 60000, 'a4 tick'), 20000);
+    retryBoot().catch(() => {}); setInterval(() => retryTick().catch(() => {}), 15000);
     setInterval(() => cleanup().catch(() => {}), 6 * 3600000); setTimeout(() => cleanup().catch(() => {}), 60000);
   });
 }
