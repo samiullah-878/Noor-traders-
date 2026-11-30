@@ -27,6 +27,8 @@ const GAS = String.raw`// NT AWAZ — Meri baatein v1.7 (Blue Khata v2.419.0) ·
 //   alag 'Ghar ka khulasa' mein (app ka tala) · app se ?day=YYYY-MM-DD (&gh=1) = abhi khulasa · ping mein baqi ginti (pend).
 // v1.7.2: Drive ka poora chakkar ~100 s leta tha (hazaron purani files) — ab har 3 ghante ek dafa; beech mein yaad ki list (Cache) +
 //   sirf aakhri 8 ghante ki nayi files. PEND mein waqt: w (chakkar) · p (files tayyar) · b (Gemini batch).
+// v1.7.3: Sheet mein nayi baat ab NEECHE (appendRow, ek call) — upar qatar ghusane par bari Sheet 'Spreadsheets timed out' deti thi
+//   (Gemini ka kaam zaya). Purani qataren upar waise hi; Sheet ko naya-pehle dekhna ho to Data → Sort (Din, Waqt).
 /* MANIFEST
 {
   "timeZone": "Asia/Karachi",
@@ -54,7 +56,7 @@ var NEW_FROM = Date.UTC(2026, 10, 29, 19, 0);   // v1.7: Ghar ke ilawa sirf 30 N
 var PAR = 3;            // v1.7: ek saath kitni recording Gemini ko
 var SHEET_NAME = 'Meri Baatein';
 var TZ = 'Asia/Karachi';
-var VER = '1.7.2';
+var VER = '1.7.3';
 var SRC = 'https://samiullah-878.github.io/Noor-traders-/awaz-gas.js';
 var P = PropertiesService.getScriptProperties();
 var HEAD = ['Din', 'Waqt', 'Jagah', 'Kis se', 'Unwan', 'Khulasa', 'Wade · paise · maal', 'Kaam', 'Recording', 'Map', 'Qisam', 'id'];
@@ -210,9 +212,8 @@ function put(ss, sh, c, ai) {
   ai.unwan = txt(ai.unwan); ai.khulasa = txt(ai.khulasa);   // v1.6: list ho to bhi likhai
   var row = [[day, tm, place || (kind === 'call' ? 'Call' : ''), who, ai.khamosh ? '(khamosh / sirf shor)' : (ai.unwan || ''), ai.khulasa || '', wd,
     kaamL.map(function (k) { return '☐ ' + k; }).join('\n'), '=HYPERLINK("' + file.getUrl() + '","▶ Suno")', map ? '=HYPERLINK("' + map + '","📍 Map")' : '', kind === 'call' ? 'Call' : 'Awaz', file.getId()]];
-  sh.insertRowAfter(1);   // v1.7: qatar banate hi foran likho (beech mein ruk jaye to khali qatar na rahe)
-  sh.getRange(2, 1, 1, HEAD.length).setValues(row).setWrap(true).setVerticalAlignment('top');
-  if (ai.khamosh) sh.getRange(2, 1, 1, HEAD.length).setFontColor('#9aa3b2');
+  sh.appendRow(row[0]);   // v1.7.3: neeche EK call — upar qatar ghusana (insertRowAfter) bari Sheet par 'Spreadsheets timed out' deta tha
+  if (ai.khamosh) { try { sh.getRange(sh.getLastRow(), 1, 1, HEAD.length).setFontColor('#9aa3b2'); } catch (e) {} }
   bk(file.getId(), { at: m.at.getTime(), day: day, tm: tm, pl: place, lat: m.lat, lng: m.lng, src: kind, who: who, tt: ai.unwan || '', sum: ai.khulasa || '', wd: wd, ks: kaamL, au: file.getUrl(), mp: map, kh: !!ai.khamosh, fn: nn });
 }
 
@@ -483,7 +484,8 @@ function dayKh(day, gh) {   // gh = sirf Ghar ki baatein (app mein tale ke andar
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { ok: 0, e: 'din ghalat' };
   var ss = book(), sh = ss.getSheetByName('Baatein'), last = sh.getLastRow();
   if (last < 2) return { ok: 0, e: 'koi baat nahi' };
-  var rows = sh.getRange(2, 1, Math.min(last - 1, 2500), 8).getDisplayValues().filter(function (r) {
+  var st = Math.max(2, last - 5999);   // v1.7.3: nayi qataren ab NEECHE — aakhri 6000 parho
+  var rows = sh.getRange(st, 1, last - st + 1, 8).getDisplayValues().filter(function (r) {
     return r[0] === day && r[4] && r[4].indexOf('(khamosh') !== 0 && (/^ghar$/i.test(String(r[2]).trim()) === !!gh);
   });
   if (!rows.length) return { ok: 0, e: gh ? 'is din Ghar ki koi baat nahi' : 'is din koi baat nahi' };
@@ -498,6 +500,6 @@ function dayKh(day, gh) {   // gh = sirf Ghar ki baatein (app mein tale ke andar
 }
 `;
 export const gasCode = ({ key, url, gem }) => GAS.replace('__BK_KEY__', String(key || '')).replace('__BK_URL__', String(url || '')).replace('__GEMINI_KEY__', String(gem || '').replace(/[^A-Za-z0-9_.\-]/g, ''));   // v2.413.0: '.' bhi (Google ki nayi 'AQ.' key)
-export const GAS_VER = '1.7.2';
+export const GAS_VER = '1.7.3';
 // v1.2: appsscript.json (ek dafa haath se) — GAS ke andar ke MANIFEST se
 export const gasManifest = () => ((GAS.match(/\/\* MANIFEST([\s\S]*?)MANIFEST \*\//) || [])[1] || '').trim();
