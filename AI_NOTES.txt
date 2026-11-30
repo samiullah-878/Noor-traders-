@@ -10437,3 +10437,12 @@ Saath ka waqia (sabaq): maine 🌐 seedha camera ke liye likha 'server PC aur ca
 - Fix: gasCode `[^A-Za-z0-9_.\-]` + script key header x-goog-api-key mein (gh()), URL mein nahi.
 - Khud update: Apps Script API user setting ON, phir bhi 403 'has not been used in project' (default GCP project) — v1.2 ka khud update asal Google par nahi chalta; apiErr ab saaf 'khud update band … haath se', app is par roz ka notice nahi deti. Pakka ilaaj = apna GCP project (malik ke OK par).
 - Mock test PASS (nuqta wali key, header, apiErr). Asal Google par Claude in Chrome se script dobara paste + kaam() chala kar jaancha (neeche).
+
+=== v2.414.0 (30 Nov 2026) — Meri baatein: Apps Script v1.6 (list wala khulasa 403) ===
+- v1.5 ke pehle chakkar ka log: 5 dafa 'Blue Khata mein nahi gaya (403): Missing or insufficient permissions'. App mein sirf khamosh tukde + 1 baat (murghi farm) aayi.
+- Wajah (sab se pakka andaza): Gemini `khulasa` (aur kabhi `unwan`) list mein deta hai; bk() har Array ko arrayValue bhejta tha; rule `sum is string` = 403. Sheet setValues list ko likhai bana deta hai, is liye Sheet mein baat thi.
+- Fix: `txt(x)` (list = lines '\n' se, object = JSON); ek() mein unwan / khulasa txt; raat() din ka khulasa txt; bk() mein 'ks' ke ilawa list / object = txt, NaN number = 0, wapsi mein code.
+- `resend(sh)`: kaam() ke shuru mein EK dafa (Script property RSND = '1.6') Sheet ki aakhri 300 qatar mein se 2 din ki baatein (file id col 12) app ko dobara — getDisplayValues (sab likhai), ks = '☐' wali lines; 409 = pehle se. Log: '↻ app mein dobara: N nayi / M {"200":x,"409":y}'.
+- 403 log line ab khanon ki qism dikhati hai ([k:string sum:array …]) — likhai / chaabi nahi.
+- Apps Script mein naya code: editor mein paste (chaabi / link / Gemini key purane wahi), Save, phir Deploy -> Manage deployments -> naya version (doGet / ▶ awaz).
+- AI: Gemini sirf notes banane mein (pehle jaisa).

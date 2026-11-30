@@ -1,7 +1,7 @@
-// awaz-gas.js — v2.413.0 (v1.5: Gemini key mein '.' bhi (naya AQ. key) + key header mein) · v2.412.0 (v1.4: Gemini ki asal ghalti dikhao · setup ki ghalti par file ki ginti nahi) · v2.411.0 (v1.3: Drive ka 'Sam' folder bhi · naam nahi badalta · 30 din se purani file nahi) · v2.410.0 (v1.2: 🔄 khud update — GitHub se naya code + naya Deploy) · v2.409.0 (v1.1: andar ke jagah-folder + 🎧 doGet) · v2.183.0: 🎙 MERI BAATEIN ka Google Apps Script (malik ke apne Google account / Drive mein chalta hai — PC nahi).
+// awaz-gas.js — v2.414.0 (v1.6: khulasa list ho to bhi app mein · sheet ki baatein ek dafa app mein dobara) · v2.413.0 (v1.5: Gemini key mein '.' bhi (naya AQ. key) + key header mein) · v2.412.0 (v1.4: Gemini ki asal ghalti dikhao · setup ki ghalti par file ki ginti nahi) · v2.411.0 (v1.3: Drive ka 'Sam' folder bhi · naam nahi badalta · 30 din se purani file nahi) · v2.410.0 (v1.2: 🔄 khud update — GitHub se naya code + naya Deploy) · v2.409.0 (v1.1: andar ke jagah-folder + 🎧 doGet) · v2.183.0: 🎙 MERI BAATEIN ka Google Apps Script (malik ke apne Google account / Drive mein chalta hai — PC nahi).
 // App (awaz.js ⚙️ Setup) isay chaabi + Firestore URL (+ Gemini key, agar app mein save ho) bhar kar copy karti hai.
 // Is file mein backtick / dollar-brace KABHI mat likho (String.raw) — Apps Script ka code seedha string hai.
-const GAS = String.raw`// NT AWAZ — Meri baatein v1.5 (Blue Khata v2.413.0) · Google Apps Script — aap ke apne Google account mein, Google ke server par.
+const GAS = String.raw`// NT AWAZ — Meri baatein v1.6 (Blue Khata v2.414.0) · Google Apps Script — aap ke apne Google account mein, Google ke server par.
 // Kaam: Drive ke folder "NT Awaz" (MacroDroid ki recording) + "NT Calls" (OnePlus ki call recording) mein NAYI awaz →
 //   📍 jagah ka naam (Sheet ka "Jagahein" tab → warna Google Maps) → file ka naya naam "Jagah - 5 Nov 10-20" →
 //   🤖 Gemini sun kar Roman Urdu notes → Sheet "Meri Baatein" (🎧 recording + 📍 map link) + Blue Khata app (🎙 Meri baatein).
@@ -20,6 +20,8 @@ const GAS = String.raw`// NT AWAZ — Meri baatein v1.5 (Blue Khata v2.413.0) ·
 //   model ki list mein flash na ho to koi bhi gemini model · v1.3 ki ghalti se gini hui ginti ek dafa saaf.
 // v1.5: Google ki nayi key 'AQ.…' (beech mein nuqta) — app copy karte waqt nuqta mita deti thi = 'API key not valid'; ab nuqta
 //   rehta hai aur key URL mein nahi, header (x-goog-api-key) mein jati hai.
+// v1.6: Gemini kabhi khulasa / unwan LIST bana deta hai — app ka rule likhai (string) maangta hai = 403, baat Sheet mein thi app mein nahi.
+//   Ab list = lines jor kar likhai; Sheet ki aakhri 2 din ki baatein ek dafa app ko dobara (jo pehle ja chuki woh waise hi).
 /* MANIFEST
 {
   "timeZone": "Asia/Karachi",
@@ -45,7 +47,7 @@ var RENAME = false;     // v1.3: Drive mein file ka naam mat badlo (FolderSync)
 var OLD_DAYS = 30;      // v1.3: is se purani file nahi suni jati
 var SHEET_NAME = 'Meri Baatein';
 var TZ = 'Asia/Karachi';
-var VER = '1.5';
+var VER = '1.6';
 var SRC = 'https://samiullah-878.github.io/Noor-traders-/awaz-gas.js';
 var P = PropertiesService.getScriptProperties();
 var HEAD = ['Din', 'Waqt', 'Jagah', 'Kis se', 'Unwan', 'Khulasa', 'Wade · paise · maal', 'Kaam', 'Recording', 'Map', 'Qisam', 'id'];
@@ -98,6 +100,7 @@ function kaam() {
       var pa = P.getProperties(); Object.keys(pa).forEach(function (k) { if (/^f_/.test(k)) P.deleteProperty(k); }); P.setProperty('FCLR', '1.4');
     }
     var ss = book(), sh = ss.getSheetByName('Baatein'), t0 = Date.now();
+    if (P.getProperty('RSND') !== '1.6') { try { resend(sh); } catch (e) { console.log('resend: ' + e); } P.setProperty('RSND', '1.6'); }   // v1.6: ek dafa
     var last = sh.getLastRow(), done = {};
     if (last > 1) sh.getRange(2, 12, last - 1, 1).getValues().forEach(function (r) { if (r[0]) done[String(r[0])] = 1; });
     var list = [];
@@ -149,6 +152,7 @@ function ek(ss, sh, file, kind, jg) {
   var who = kind === 'call' ? (m.who || '') : [].concat(ai.log || []).map(String).join(', ');
   var kaamL = [].concat(ai.kaam || []).map(String).filter(String);
   sh.insertRowAfter(1);
+  ai.unwan = txt(ai.unwan); ai.khulasa = txt(ai.khulasa);   // v1.6: list ho to bhi likhai
   sh.getRange(2, 1, 1, HEAD.length).setValues([[day, tm, place || (kind === 'call' ? 'Call' : ''), who, ai.khamosh ? '(khamosh / sirf shor)' : (ai.unwan || ''), ai.khulasa || '', wd,
     kaamL.map(function (k) { return '☐ ' + k; }).join('\n'), '=HYPERLINK("' + file.getUrl() + '","▶ Suno")', map ? '=HYPERLINK("' + map + '","📍 Map")' : '', kind === 'call' ? 'Call' : 'Awaz', file.getId()]]).setWrap(true).setVerticalAlignment('top');
   if (ai.khamosh) sh.getRange(2, 1, 1, HEAD.length).setFontColor('#9aa3b2');
@@ -365,11 +369,14 @@ function nayaVer(why) {
 }
 
 // ---------- 📲 Blue Khata app (🎙 Meri baatein) — khufia chaabi se sirf NAYA note ----------
-function bk(id, o) {
-  if (!BK_KEY || /^__/.test(BK_KEY)) return;
+function txt(x) { return Array.isArray(x) ? x.map(function (y) { return String(y == null ? '' : y); }).filter(String).join('\n') : (x == null ? '' : (typeof x === 'object' ? JSON.stringify(x) : String(x))); }
+function bk(id, o, quiet) {
+  if (!BK_KEY || /^__/.test(BK_KEY)) return 0;
   var f = { k: { stringValue: BK_KEY }, v: { stringValue: VER } };
   Object.keys(o).forEach(function (k) {
     var v = o[k];
+    if (k !== 'ks' && (Array.isArray(v) || (v && typeof v === 'object'))) v = txt(v);   // v1.6: rule sirf 'ks' list leta hai
+    if (typeof v === 'number' && !isFinite(v)) v = 0;
     if (Array.isArray(v)) f[k] = { arrayValue: { values: v.slice(0, 20).map(function (s) { return { stringValue: String(s).slice(0, 300) }; }) } };
     else if (typeof v === 'boolean') f[k] = { booleanValue: v };
     else if (typeof v === 'number') f[k] = k === 'at' ? { integerValue: String(Math.round(v)) } : { doubleValue: v };
@@ -377,7 +384,28 @@ function bk(id, o) {
   });
   var r = UrlFetchApp.fetch(BK_URL + '&documentId=' + encodeURIComponent(String(id).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 120)), { method: 'post', contentType: 'application/json', payload: JSON.stringify({ fields: f }), muteHttpExceptions: true });
   var c = r.getResponseCode();
-  if (c !== 200 && c !== 409) console.log('Blue Khata mein nahi gaya (' + c + '): ' + r.getContentText().slice(0, 200));
+  if (c !== 200 && c !== 409 && !quiet) console.log('Blue Khata mein nahi gaya (' + c + ') [' + Object.keys(f).map(function (k) { return k + ':' + String(Object.keys(f[k])[0]).replace('Value', ''); }).join(' ') + ']: ' + r.getContentText().slice(0, 160));
+  return c;
+}
+// v1.6: Sheet ki aakhri 2 din ki baatein app ko dobara (jo pehle ja chuki = Google mana kar deta hai, kuch nahi badalta)
+function resend(sh) {
+  var last = sh.getLastRow(); if (last < 2) return;
+  var n = Math.min(last - 1, 300), rows = sh.getRange(2, 1, n, HEAD.length).getDisplayValues(), lim = Date.now() - 2 * 864e5, ok = 0, all = 0, cs = {};
+  rows.forEach(function (r) {
+    var id = String(r[11] || ''); if (!id) return;
+    try {
+      var file = DriveApp.getFileById(id), kind = /call/i.test(r[10]) ? 'call' : 'mic', m = meta(file.getName(), kind, file.getDateCreated());
+      if (m.at.getTime() < lim) return;
+      all++;
+      var kh = /^\(khamosh/.test(r[4]), when = Utilities.formatDate(m.at, TZ, 'd MMM HH-mm'), ext = (file.getName().match(/\.[a-z0-9]+$/i) || [''])[0];
+      var nn = (kind === 'call' ? ('Call - ' + (r[3] || 'number') + ' - ' + when) : ((r[2] || 'Bahar') + ' - ' + when)).replace(/[\\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 110) + ext;
+      var c = bk(id, { at: m.at.getTime(), day: Utilities.formatDate(m.at, TZ, 'yyyy-MM-dd'), tm: Utilities.formatDate(m.at, TZ, 'HH:mm'), pl: kind === 'call' ? '' : r[2], lat: m.lat, lng: m.lng, src: kind,
+        who: r[3], tt: kh ? '' : r[4], sum: r[5], wd: r[6], ks: String(r[7] || '').split('\n').map(function (x) { return x.replace(/^☐\s*/, '').trim(); }).filter(String),
+        au: file.getUrl(), mp: m.lat ? 'https://maps.google.com/?q=' + m.lat + ',' + m.lng : '', kh: kh, fn: nn }, true);
+      if (c === 200) ok++; cs[c] = (cs[c] || 0) + 1;
+    } catch (e) { }
+  });
+  console.log('↻ app mein dobara: ' + ok + ' nayi / ' + all + ' ' + JSON.stringify(cs));
 }
 
 // ---------- 🌙 raat: din ka khulasa ----------
@@ -388,13 +416,13 @@ function raat() {
   if (!rows.length) return;
   var txt = rows.reverse().map(function (r) { return r[1] + ' · ' + (r[2] || '-') + ' · ' + (r[3] || '') + ' — ' + r[4] + ': ' + r[5] + (r[6] ? ' | ' + r[6] : '') + (r[7] ? ' | ' + r[7] : ''); }).join('\n').slice(0, 30000);
   var ai = ask([{ text: 'Neeche aaj ki recordings ke notes hain (dukandar Samiullah, Noor Traders). Din ka KHULASA do — Roman Urdu (Latin harf) mein, Urdu / Hindi script nahi. SIRF JSON: {"khulasa": "5-10 lines — aaj kya kya hua, kis se kya tay hua", "kaam": ["kal / aage karne wale kaam"]}\n\n' + txt }]);
-  var ks = [].concat(ai.kaam || []).map(String);
+  var ks = [].concat(ai.kaam || []).map(String); ai.khulasa = txt(ai.khulasa);
   ss.getSheetByName('Khulasa').insertRowAfter(1);
   ss.getSheetByName('Khulasa').getRange(2, 1, 1, 3).setValues([[today, ai.khulasa || '', ks.map(function (k) { return '☐ ' + k; }).join('\n')]]).setWrap(true).setVerticalAlignment('top');
   bk('day-' + today + '-' + Date.now(), { at: Date.now(), day: today, tm: Utilities.formatDate(new Date(), TZ, 'HH:mm'), pl: '', lat: 0, lng: 0, src: 'day', who: '', tt: 'Din ka khulasa', sum: ai.khulasa || '', wd: '', ks: ks, au: '', mp: '', kh: false, fn: '' });
 }
 `;
 export const gasCode = ({ key, url, gem }) => GAS.replace('__BK_KEY__', String(key || '')).replace('__BK_URL__', String(url || '')).replace('__GEMINI_KEY__', String(gem || '').replace(/[^A-Za-z0-9_.\-]/g, ''));   // v2.413.0: '.' bhi (Google ki nayi 'AQ.' key)
-export const GAS_VER = '1.5';
+export const GAS_VER = '1.6';
 // v1.2: appsscript.json (ek dafa haath se) — GAS ke andar ke MANIFEST se
 export const gasManifest = () => ((GAS.match(/\/\* MANIFEST([\s\S]*?)MANIFEST \*\//) || [])[1] || '').trim();
