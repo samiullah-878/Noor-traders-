@@ -444,7 +444,7 @@ while($true){
    }
   }finally{ $bmp.Dispose() }
   $bad=0
-  if($Pic -eq 1){ Start-Sleep -Milliseconds 200 }else{ Start-Sleep -Milliseconds 500 }
+  if($Pic -eq 1){ Start-Sleep -Milliseconds 200 }else{ Start-Sleep -Milliseconds 1000 }
  }catch{
   $bad++; $oj=''
   try{ Say ("ERR"+$T+$_.Exception.Message) }catch{ exit 3 }

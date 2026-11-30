@@ -67,7 +67,7 @@ const ZINDA = (() => { try { return require('./zinda.js')(__filename, {}); } cat
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const RD = require('./rec-dir.js');   // v2.16: 💽 recording kahan
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47843, VER = '2.32';   // v2.31 (30 Nov): 🔤 OCR (posAdds.o) — video pehli item se, safha item dekh kar (ocChain / ocStart / pageAt) ·   // v2.29 (29 Nov, malik: 'sn wala tareeqa hata do · PC khud camera ko apne andar le aaye, hum sirf password lagayein'): 🛰 serial (dh-p2p) HATA · 🔎 camScan — apne network par camera (port 554) khud dhoondo → billClipPc.fnd · MAC se IP ka peecha (macFollow)
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47843, VER = '2.33';   // v2.31 (30 Nov): 🔤 OCR (posAdds.o) — video pehli item se, safha item dekh kar (ocChain / ocStart / pageAt) ·   // v2.29 (29 Nov, malik: 'sn wala tareeqa hata do · PC khud camera ko apne andar le aaye, hum sirf password lagayein'): 🛰 serial (dh-p2p) HATA · 🔎 camScan — apne network par camera (port 554) khud dhoondo → billClipPc.fnd · MAC se IP ka peecha (macFollow)
 //     // v2.27 (28 Nov raat): dh-p2p v1.1 (namak 3 dafa + login ka haal) · v2.26 (28 Nov raat, malik: 'doosri factory ka camera — IP ke baghair, serial number se, DMSS jaisa'): 🛰 AZMAISH — billClip.xc[].sn (serial) = dh-p2p.js surang (Dahua P2P) 127.0.0.1:15000+ch par, phir wohi 🌐 seedha camera wala raasta (recording / live copy / WhatsApp); surang na bane = wajah billClipPc.dct mein, recording us camera ki nahi (baqi wahi). · v2.25 (28 Nov raat, malik: 'jab bhi camera ka setup na chale to WhatsApp par SMS aa jaye, har ghante baad'): 📲 camAlarm — recording 10 min ruki = malik ko waOut rp-cam-* (kaun sa camera · kab se · wajah), har 1 ghante dobara, theek = '✅ chal pare'; billClip.wa false = band; haal cam-alarm.json (restart par dohra nahi). · v2.24 (28 Nov, malik: 'galla camera direct system mein · recording bhi'): 🌐 SEEDHA camera — 📹 mazeed camera par IP + password (billClip.xc[].ip / pw, malik-only doc) = PC camera se seedha RTSP (NVR ke baghair): recording (wahi clip-rec\ch<901+>), live ki copy, 📸 tasveer, WhatsApp live / waqt ki video sab wahi; NVR ka 401 / rasta is par asar nahi, is ka 401 = sirf yeh camera ruka (DCBAD); Save par ek dafa 🔎 rabta test (billClipPc.dct). · v2.23 (24 Nov): sirf pc-names v1.2 ke liye dobara shuru (KEIME1D ka camera ab RN6QU6D ka) · v2.22 (23 Nov raat, malik: 'recording ko PC mein save karne ki zaroorat nahi — sab cameras ki screen record ho'): billClip.rkd 1 se kam = GHANTE (0.125 = 3 ghante, kam az kam 3) — har camera ki alag recording sirf bill / gate pass video ke liye; lambi recording = live-cam v2.3 ki 🎛 Sab cameras wali ek video (sab-rec).
 // v2.20 (22 Nov, malik: 'sab model lagao godam wale cameras mein · HD kar do'): 🎞 HD recording — godam ke camera (📦 ginti / 🚪 gate pass / naam se) khud MAIN stream (HD) par record (isHd), malik ⚙️ se har camera HD on/off (billClip.hdc [{ch, hd 0|1}] — list, merge mein poori badalti); counter camera pehle jaisa chhota · HD badla = us channel ki recording naye stream se dobara · 🏬 godam ka HAR WAQIA = video: gintiEv (ginti-cam v2.0: ⬆ / ⬇ maal, 🧍 uthaya) → us godam ke 1-2 camera (gpCam) t0 − 20 s → t1 + 20 s (6 min tak) → billClip/gv~<evId> (+ gv~<evId>b) · 📹 0 (transfer note bana magar camera ne kuch nahi gina) = note ke waqt − 30 s → + 5 min billClip/gv~d-<key> (ms 1) · apni line (gvRun), SIRF apni recording · haal billClipPc.gv.
 // v2.21 (22 Nov, malik: 'AI ko filhal band kar do'): gintiCam.ai (1 = chalu) na ho = godam camera ka AUTO HD band (halki recording) + 🏬 waqie ki nayi video nahi. Malik ka 🎞 HD chip (hdc) phir bhi chalta hai. Recording / bill / gate pass video wahi.
@@ -139,6 +139,7 @@ async function pushSt(force) {
 
 // ---------- ffmpeg (ffmpeg-static — apne folder mein) ----------
 let ffTried = 0;
+function lowPri(p) { try { const os = require('os'); if (p && p.pid) os.setPriority(p.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch (e) {} return p; }
 function ffPath() {
   if (ST.ff && fs.existsSync(ST.ff)) return ST.ff;
   try { const p = require(require.resolve('ffmpeg-static', { paths: [MODS] })); if (p && fs.existsSync(p)) { ST.ff = p; return p; } } catch {}
@@ -173,8 +174,8 @@ function ffCut(url, dur, out) {   // RTSP → mp4 (360p, 8 fps, bina awaz); jawa
   return new Promise(res => {
     const ff = ffPath(); if (!ff) return res({ ok: false, err: 'ffmpeg nahi' });
     const args = ['-hide_banner', '-loglevel', 'error', '-nostdin', '-rtsp_transport', 'tcp', '-timeout', '15000000', '-i', url, '-t', String(dur), '-an',
-      '-vf', 'fps=8,scale=\'min(640,iw)\':-2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '30', '-profile:v', 'main', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-y', out];
-    let err = '', done = false; const p = spawn(ff, args, { windowsHide: true });
+      '-vf', 'fps=8,scale=\'min(640,iw)\':-2', '-c:v', 'libx264', '-threads', '2', '-preset', 'veryfast', '-crf', '30', '-profile:v', 'main', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-y', out];
+    let err = '', done = false; const p = lowPri(spawn(ff, args, { windowsHide: true }));
     const t = setTimeout(() => { if (!done) { try { p.kill(); } catch {} err += ' (waqt khatam 3 min)'; } }, 3 * 60000);
     p.stderr.on('data', d => { err += String(d); if (err.length > 4000) err = err.slice(-4000); });
     p.on('error', e => { done = true; clearTimeout(t); res({ ok: false, err: e.message }); });
@@ -457,9 +458,9 @@ function ffSegs(inArgs, ss, dur, outDir) {
     const ff = ffPath(); if (!ff) return res({ ok: false, err: 'ffmpeg nahi' });
     fs.mkdirSync(outDir, { recursive: true });
     const args = ['-hide_banner', '-loglevel', 'error', '-nostdin', ...(ss > 0 ? ['-ss', String(ss)] : []), ...inArgs, '-t', String(dur), '-an',   // v2.12: -ss input se PEHLE (seek — poora minute decode nahi)
-      '-vf', 'fps=8,scale=\'min(640,iw)\':-2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '30', '-profile:v', 'main', '-pix_fmt', 'yuv420p', '-g', '48', '-force_key_frames', 'expr:gte(t,n_forced*60)',
+      '-vf', 'fps=8,scale=\'min(640,iw)\':-2', '-c:v', 'libx264', '-threads', '2', '-preset', 'veryfast', '-crf', '30', '-profile:v', 'main', '-pix_fmt', 'yuv420p', '-g', '48', '-force_key_frames', 'expr:gte(t,n_forced*60)',
       '-f', 'segment', '-segment_time', '60', '-reset_timestamps', '1', '-segment_format', 'mp4', '-segment_format_options', 'movflags=+faststart', '-y', path.join(outDir, 'p-%02d.mp4')];
-    let err = '', done = false; const p = spawn(ff, args, { windowsHide: true });
+    let err = '', done = false; const p = lowPri(spawn(ff, args, { windowsHide: true }));
     const t = setTimeout(() => { if (!done) { try { p.kill(); } catch {} err += ' (waqt khatam 12 min)'; } }, 12 * 60000);
     p.stderr.on('data', d => { err += String(d); if (err.length > 4000) err = err.slice(-4000); });
     p.on('error', e => { done = true; clearTimeout(t); res({ ok: false, err: e.message }); });
@@ -1033,7 +1034,7 @@ async function waTo() {   // malik + Mubeen (WhatsApp Parchi setting) — repo m
 }
 function ffRun(args, ms, cwd) {
   return new Promise(res => { const ff = ffPath(); if (!ff) return res({ ok: false, err: 'ffmpeg nahi' });
-    let err = '', done = false; const p = spawn(ff, ['-hide_banner', '-loglevel', 'error', '-nostdin', ...args], { windowsHide: true, ...(cwd ? { cwd } : {}) });
+    let err = '', done = false; const p = lowPri(spawn(ff, ['-hide_banner', '-loglevel', 'error', '-nostdin', '-filter_threads', '2', '-filter_complex_threads', '2', ...args], { windowsHide: true, ...(cwd ? { cwd } : {}) }));
     const t = setTimeout(() => { if (!done) { try { p.kill(); } catch {} err += ' (waqt khatam)'; } }, ms);
     p.stderr.on('data', d => { err += String(d); if (err.length > 3000) err = err.slice(-3000); });
     p.on('error', e => { done = true; clearTimeout(t); res({ ok: false, err: e.message }); });
@@ -1164,7 +1165,7 @@ async function ovRender(b, items, src, out, dayTag, o) {
   const baseG = N === 1 ? `[0:v]${cell}[v]` : ins.map((_, i) => `[${i}:v]${cell}[c${i}]`).join(';') + ';' + ins.map((_, i) => `[c${i}]`).join('') + `vstack=inputs=${N}[v]`;
   const inArgs = [].concat(...ins.map(x => [...(x.pre || []), ...(x.inp || [])]));
   const kb = Math.max(150, Math.min(700, Math.floor(12 * 8192 / Math.max(10, Number(src.dur) || 60))));   // WhatsApp ki hadd (16 MB) se neeche: ~12 MB tak
-  const enc = ['-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '27', '-maxrate', kb + 'k', '-bufsize', 2 * kb + 'k', '-profile:v', 'main', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-t', String(src.dur), '-y', out];
+  const enc = ['-an', '-c:v', 'libx264', '-threads', '2', '-preset', 'veryfast', '-crf', '27', '-maxrate', kb + 'k', '-bufsize', 2 * kb + 'k', '-profile:v', 'main', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-t', String(src.dur), '-y', out];
   const plain = async why => { const r = await ffRun([...inArgs, '-filter_complex', baseG, '-map', '[v]', ...enc], 5 * 60000); return r.ok ? { ok: true, ov: 0, why } : { ok: false, err: r.err }; };
   try {
     const pl = ovPlan(dir, b, items, dayTag, Number(src.t0) || 0, Number(src.dur) || 0, { W, y0: o.y0, R: o.R });
@@ -1383,7 +1384,7 @@ async function snapOf(c) {
 function lvEnc(lst, ss, dur, out) {
   const kb = Math.max(150, Math.min(700, Math.floor(12 * 8192 / Math.max(10, dur))));   // WhatsApp ki hadd (16 MB) se neeche
   return ffRun(['-ss', String(Math.max(0, ss)), '-f', 'concat', '-safe', '0', '-i', lst, '-t', String(dur), '-an', '-vf', "fps=10,scale='min(640,iw)':-2",
-    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '27', '-maxrate', kb + 'k', '-bufsize', 2 * kb + 'k', '-profile:v', 'main', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-y', out], 6 * 60000);
+    '-c:v', 'libx264', '-threads', '2', '-preset', 'veryfast', '-crf', '27', '-maxrate', kb + 'k', '-bufsize', 2 * kb + 'k', '-profile:v', 'main', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-y', out], 6 * 60000);
 }
 async function lvOne(id, r) {
   const ph = np(r.from), nm = String(r.byN || '').slice(0, 30), OUT = biz.collection('waOut');
