@@ -1,7 +1,7 @@
-// awaz-gas.js — v2.412.0 (v1.4: Gemini ki asal ghalti dikhao · setup ki ghalti par file ki ginti nahi) · v2.411.0 (v1.3: Drive ka 'Sam' folder bhi · naam nahi badalta · 30 din se purani file nahi) · v2.410.0 (v1.2: 🔄 khud update — GitHub se naya code + naya Deploy) · v2.409.0 (v1.1: andar ke jagah-folder + 🎧 doGet) · v2.183.0: 🎙 MERI BAATEIN ka Google Apps Script (malik ke apne Google account / Drive mein chalta hai — PC nahi).
+// awaz-gas.js — v2.413.0 (v1.5: Gemini key mein '.' bhi (naya AQ. key) + key header mein) · v2.412.0 (v1.4: Gemini ki asal ghalti dikhao · setup ki ghalti par file ki ginti nahi) · v2.411.0 (v1.3: Drive ka 'Sam' folder bhi · naam nahi badalta · 30 din se purani file nahi) · v2.410.0 (v1.2: 🔄 khud update — GitHub se naya code + naya Deploy) · v2.409.0 (v1.1: andar ke jagah-folder + 🎧 doGet) · v2.183.0: 🎙 MERI BAATEIN ka Google Apps Script (malik ke apne Google account / Drive mein chalta hai — PC nahi).
 // App (awaz.js ⚙️ Setup) isay chaabi + Firestore URL (+ Gemini key, agar app mein save ho) bhar kar copy karti hai.
 // Is file mein backtick / dollar-brace KABHI mat likho (String.raw) — Apps Script ka code seedha string hai.
-const GAS = String.raw`// NT AWAZ — Meri baatein v1.4 (Blue Khata v2.412.0) · Google Apps Script — aap ke apne Google account mein, Google ke server par.
+const GAS = String.raw`// NT AWAZ — Meri baatein v1.5 (Blue Khata v2.413.0) · Google Apps Script — aap ke apne Google account mein, Google ke server par.
 // Kaam: Drive ke folder "NT Awaz" (MacroDroid ki recording) + "NT Calls" (OnePlus ki call recording) mein NAYI awaz →
 //   📍 jagah ka naam (Sheet ka "Jagahein" tab → warna Google Maps) → file ka naya naam "Jagah - 5 Nov 10-20" →
 //   🤖 Gemini sun kar Roman Urdu notes → Sheet "Meri Baatein" (🎧 recording + 📍 map link) + Blue Khata app (🎙 Meri baatein).
@@ -18,6 +18,8 @@ const GAS = String.raw`// NT AWAZ — Meri baatein v1.4 (Blue Khata v2.412.0) ·
 //   bana sakta hai) · 30 din se purani file nahi (purani video waghera) · '{v=jgNm}' folder (17-18 Nov) = jagah khali.
 // v1.4: Gemini key / model ki ghalti (SETUP:) = Google ki asal baat log + app mein (ping.err), file ki '3 dafa' ginti NAHI barhti;
 //   model ki list mein flash na ho to koi bhi gemini model · v1.3 ki ghalti se gini hui ginti ek dafa saaf.
+// v1.5: Google ki nayi key 'AQ.…' (beech mein nuqta) — app copy karte waqt nuqta mita deti thi = 'API key not valid'; ab nuqta
+//   rehta hai aur key URL mein nahi, header (x-goog-api-key) mein jati hai.
 /* MANIFEST
 {
   "timeZone": "Asia/Karachi",
@@ -43,7 +45,7 @@ var RENAME = false;     // v1.3: Drive mein file ka naam mat badlo (FolderSync)
 var OLD_DAYS = 30;      // v1.3: is se purani file nahi suni jati
 var SHEET_NAME = 'Meri Baatein';
 var TZ = 'Asia/Karachi';
-var VER = '1.4';
+var VER = '1.5';
 var SRC = 'https://samiullah-878.github.io/Noor-traders-/awaz-gas.js';
 var P = PropertiesService.getScriptProperties();
 var HEAD = ['Din', 'Waqt', 'Jagah', 'Kis se', 'Unwan', 'Khulasa', 'Wade · paise · maal', 'Kaam', 'Recording', 'Map', 'Qisam', 'id'];
@@ -209,11 +211,12 @@ function coords(s) {
 function dist(a, b, c, d) { var R = 6371000, r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * R; }
 
 // ---------- 🤖 Gemini ----------
+function gh() { return { 'x-goog-api-key': gkey() }; }   // v1.5: key URL mein nahi
 function gkey() { var k = GEMINI_KEY || P.getProperty('GEMINI_KEY') || ''; if (!k || /^__/.test(k)) throw Error('SETUP: Gemini key nahi — Script properties mein GEMINI_KEY daalein'); return k; }
 function model(fresh) {
   var c = P.getProperty('MODEL'), at = Number(P.getProperty('MODEL_AT') || 0);
   if (c && !fresh && Date.now() - at < 7 * 864e5) return c;
-  var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + gkey(), { muteHttpExceptions: true });
+  var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: gh(), muteHttpExceptions: true });
   var rc = r.getResponseCode(), rt = r.getContentText(), rj = {};
   try { rj = JSON.parse(rt); } catch (e) { rj = {}; }
   if (rc !== 200) throw Error('SETUP: Gemini ki list ' + rc + ': ' + String((rj.error && rj.error.message) || rt).slice(0, 220));   // v1.4: Google ki asal baat
@@ -229,8 +232,8 @@ function model(fresh) {
 }
 function ask(parts, tries) {
   var mdl = model(tries === 9);
-  var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + mdl + ':generateContent?key=' + gkey(), {
-    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+  var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + mdl + ':generateContent', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: gh(),
     payload: JSON.stringify({ contents: [{ role: 'user', parts: parts }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } }) });
   var code = r.getResponseCode(), txt = r.getContentText();
   if (code === 404 && tries !== 9) return ask(parts, 9);   // model band ho gaya — Google ki list se naya
@@ -256,14 +259,14 @@ function suno(blob, mime, kind, m, place) {
   }
 }
 function upload(bytes, mime) {   // bari file (lambi call) — Gemini Files API
-  var s = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/upload/v1beta/files?key=' + gkey(), { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    headers: { 'X-Goog-Upload-Protocol': 'resumable', 'X-Goog-Upload-Command': 'start', 'X-Goog-Upload-Header-Content-Length': String(bytes.length), 'X-Goog-Upload-Header-Content-Type': mime },
+  var s = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/upload/v1beta/files', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'x-goog-api-key': gkey(), 'X-Goog-Upload-Protocol': 'resumable', 'X-Goog-Upload-Command': 'start', 'X-Goog-Upload-Header-Content-Length': String(bytes.length), 'X-Goog-Upload-Header-Content-Type': mime },
     payload: JSON.stringify({ file: { display_name: 'nt-awaz' } }) });
   var h = s.getAllHeaders(), url = h['x-goog-upload-url'] || h['X-Goog-Upload-URL'] || h['X-Goog-Upload-Url'];
   if (!url) throw Error('upload shuru nahi hua: ' + s.getContentText().slice(0, 150));
   var u = UrlFetchApp.fetch(url, { method: 'post', contentType: mime, payload: bytes, muteHttpExceptions: true, headers: { 'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize' } });
   var f = (JSON.parse(u.getContentText()) || {}).file || {};
-  for (var i = 0; i < 20 && f.state === 'PROCESSING'; i++) { Utilities.sleep(3000); f = JSON.parse(UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/' + f.name + '?key=' + gkey()).getContentText()); }
+  for (var i = 0; i < 20 && f.state === 'PROCESSING'; i++) { Utilities.sleep(3000); f = JSON.parse(UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/' + f.name, { headers: gh() }).getContentText()); }
   if (!f.uri) throw Error('upload nahi hua');
   return f.uri;
 }
@@ -305,7 +308,8 @@ function vNum(v) { return String(v || '0').split('.').map(function (x) { return 
 function vNewer(a, b) { var x = vNum(a), y = vNum(b); for (var i = 0; i < Math.max(x.length, y.length); i++) { var d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; }
 function apiErr(r, what) {
   var c = r.getResponseCode(), t = r.getContentText();
-  if (c === 403 && /has not (been )?(used|enabled)|SERVICE_DISABLED|Apps Script API/i.test(t)) return 'Apps Script API band — script.google.com/home/usersettings par Google Apps Script API: ON';
+  if (c === 403 && /has not been used in project|SERVICE_DISABLED/i.test(t)) return 'khud update band: Google is script ke (chhupe) project mein Apps Script API nahi kholta — update haath se (Script copy + paste)';   // v1.5: user setting ON hone par bhi
+  if (c === 403 && /has not (been )?(used|enabled)|Apps Script API/i.test(t)) return 'Apps Script API band — script.google.com/home/usersettings par Google Apps Script API: ON';
   if (c === 403 || c === 401) return 'ijazat nahi (' + what + ') — appsscript.json ka MANIFEST lagayein aur setup dobara Run';
   return what + ' ' + c + ': ' + t.slice(0, 160);
 }
@@ -390,7 +394,7 @@ function raat() {
   bk('day-' + today + '-' + Date.now(), { at: Date.now(), day: today, tm: Utilities.formatDate(new Date(), TZ, 'HH:mm'), pl: '', lat: 0, lng: 0, src: 'day', who: '', tt: 'Din ka khulasa', sum: ai.khulasa || '', wd: '', ks: ks, au: '', mp: '', kh: false, fn: '' });
 }
 `;
-export const gasCode = ({ key, url, gem }) => GAS.replace('__BK_KEY__', String(key || '')).replace('__BK_URL__', String(url || '')).replace('__GEMINI_KEY__', String(gem || '').replace(/[^A-Za-z0-9_-]/g, ''));
-export const GAS_VER = '1.4';
+export const gasCode = ({ key, url, gem }) => GAS.replace('__BK_KEY__', String(key || '')).replace('__BK_URL__', String(url || '')).replace('__GEMINI_KEY__', String(gem || '').replace(/[^A-Za-z0-9_.\-]/g, ''));   // v2.413.0: '.' bhi (Google ki nayi 'AQ.' key)
+export const GAS_VER = '1.5';
 // v1.2: appsscript.json (ek dafa haath se) — GAS ke andar ke MANIFEST se
 export const gasManifest = () => ((GAS.match(/\/\* MANIFEST([\s\S]*?)MANIFEST \*\//) || [])[1] || '').trim();

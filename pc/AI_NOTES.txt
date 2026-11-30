@@ -6380,3 +6380,9 @@ Saath ka waqia (sabaq): maine 🌐 seedha camera ke liye likha 'server PC aur ca
 - setup ke kaam() mein har recording: 'Gemini model nahi mila' (model list ki asal ghalti chhupi). v1.4: model() Google ka jawab dikhata hai, flash na ho to koi bhi gemini, SETUP / 429 par file ki ginti nahi + loop band, ERR -> ping.err -> app; FCLR = v1.3 ki ginti saaf.
 - awaz.js: ping.err Setup ⑥ Test + 🔄 + khirki khulte hi notice.
 - Sabaq: Claude in Chrome accounts.google.com (Allow / login) par kaam nahi karta — malik khud phone par project ka link khol kar Run -> Allow karta hai.
+
+=== v2.413.0 (30 Nov 2026) — Meri baatein: Apps Script v1.5 (AQ. key ka nuqta) ===
+- v1.4 ke log: 'SETUP: Gemini ki list 400: API key not valid'. Script mein key 52 harf 'AQAb…' thi — asal 'AQ.Ab…' (Google ki nayi key) ka nuqta gasCode ne mita diya tha.
+- Fix: gasCode `[^A-Za-z0-9_.\-]` + script key header x-goog-api-key mein (gh()), URL mein nahi.
+- Khud update: Apps Script API user setting ON, phir bhi 403 'has not been used in project' (default GCP project) — v1.2 ka khud update asal Google par nahi chalta; apiErr ab saaf 'khud update band … haath se', app is par roz ka notice nahi deti. Pakka ilaaj = apna GCP project (malik ke OK par).
+- Mock test PASS (nuqta wali key, header, apiErr). Asal Google par Claude in Chrome se script dobara paste + kaam() chala kar jaancha (neeche).
