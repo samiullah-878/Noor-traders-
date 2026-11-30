@@ -1,6 +1,6 @@
 {
- "version": "2026-12-01.1",
- "note": "hz-card v1.1 + hz-wa v1.3 + wa-out v1.39: chhutti = duty khatam (Juma) · hzCmd (duty / mahina) · hzMon calendar · bina mobile = doosre larke ka phone · link mein khata · roti 30 (5 min yaad, late codes, ghair zimmedar)",
+ "version": "2026-12-01.2",
+ "note": "bill-clip v2.35 + pos-sales-dekho v2.23: bill video SIRF OCR se (2 min / ADD band) · OCR na ho = upar 'OCR nahi chal raha' + wajah · items aane tak 3 min intezar · naye bill ki items foran · wholesale ka purana waqt theek",
  "files": {
   "thermal-name.js": "19818831ac3321d687848e35c40521282e6fa3d5db3d10a6cb3f284bb1733a76",
   "th-drv.js": "5a5b42cc69ee72f67a318bca5c770d048ccb8a2a7694eb46602d25ce56f0d935",
@@ -43,7 +43,7 @@
   "sm-wa.js": "e01fbecf758c92e0b5ffdd99a0e8aab5f6535df8d2ba67f71e5d5223a2e49832",
   "oc-naam.js": "77093ab381d6475daabd4f99c19e923ca3c39efff760a041082d6555f9f7e90e",
   "post-pc.js": "6b492ed43414c8e1f90a9825a8d6a7b565f14a69780020ae2a2bd63c116cab99",
-  "pos-sales-dekho.js": "7efeb6a7c9da78d26315f84eacff8022b3eabf3c43984cf6b9283746d412992d",
+  "pos-sales-dekho.js": "130e13d9bc1fe0491f8357aeeeafff9779d3c3131020d505b4b2cf0da324fefb",
   "pos-sales-auto.bat": "aef4a274bb9cdcde344028e9ad2de8fe7a3572580a0b20f3e3f7b1e806d33e11",
   "nt-print.js": "35ba43c66cb21ee04e7cd13029fe562cd5bd3ff3e3c41f85da94c72eb8faf420",
   "nt-print-auto.bat": "6d2d36d3e6db49986502bdf20df2dd3fe8d2bcce6aca4b807d7b8ed9294dccce",
@@ -105,7 +105,7 @@
   "rate-change-auto.bat": "d7200a332dba717aaceb9126e0d03b70efddc262832bd4e6f1ae57070c0b40f9",
   "wa-out.js": "59002e0bb346806ebbe48617143c1899b5843f2e37d907c7c907ac8726075acf",
   "wa-out-auto.bat": "0e360898f98b844136dbe917ab27295ac020c0e79d59a2ec40e39c5e5aefde66",
-  "bill-clip.js": "7274deada7c82003ee88bb15a83077986a0b4d55daae9c8efd6f7c1ea1220c0f",
+  "bill-clip.js": "08e525eb373b6b5a372acd5dfcf506c9d378522733bee059fa0fd03cf8920afc",
   "bill-clip-auto.bat": "c6fa1db0ce55a1617105ee4fb3bc63978dd6741cbbf79694b720d8bf6265e8ce",
   "live-cam.js": "d73800b5872bd27fa79c3b4c97e3a780f0985c44a2a69a2abc157dfae9e749b9",
   "live-cam-auto.bat": "3a2ca07837301b56b6a6982297e75aa615895f1f66a92475d2f3d4b5b19f1620",

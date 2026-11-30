@@ -10513,3 +10513,25 @@ HAZRI REPO (nt-traders-, v257 + functions v257): core onDate (Juma) + bluein sch
 - Test: /tmp/hzt3 run1 (purana card flow) + run2 (Juma chhutti 13:00, route Imran -> Mithu, link khata, hzCmd sched / mon, roti poora: kitne minute / gahak nahi / shuru / pehle se /
   5 min / list dono ko / reply / dohra jawab / band / 20 min yaad / 7th ghair zimmedar) PASS · headless Chrome (calendar, duty save, apni duty, bina mobile, khate, report + PDF, khata PDF calendar raster, h.html khata) PASS.
   Asal PC / WhatsApp / hazri Firebase par NAHI azmaya.
+
+=== v2.418.0 (2026-12-01) — 🔤 BILL VIDEO SIRF OCR SE (PC bill-clip v2.35 + pos-sales-dekho v2.23) ===
+Malik (screenshot: group ki videos 2:04 + 'Items abhi nahi aaye'): 'OCR ko check kro log ma ya kiyu nai kaam kr rha · baqi sab qaida band, OCR wala qaida chale ·
+  OCR nahi to upar likha aaye OCR nahi chal raha · bill tally apps mein bhi same OCR' + 'video kuch time baad bhi aaye to chalega' + OK.
+Log (server C:\khata-sync — malik ne is chat ko server PC se joda, folder C:\khata-sync diya): 30 Nov 3 pm (v2.34) ke baad 157 video — 82 OCR se, 73 'OCR nahi'
+  (124-127 s = purana an − 120 s). WAJAH: posSaleLines (bill ki items) pos-sales-dekho ki PEECHE ki lane mein sum / Daily Sale ke baad likhi jati thin
+  (30-60 s, 'Items masla: Timeout 15000ms'), bill-clip 6 s intezar ke baad bina items ke video bana leta = OCR milana namumkin + group video par 'Items abhi nahi aaye'.
+  Har 'OCR nahi' bill ki video items likhe jane se pehle shuru hui thi (5:54:25 / 5:54:33, 6:07:01 / 6:07:13 …), har OCR wali baad mein.
+  12:51 PM: posAdds listener 'Exceeded maximum number of retries' se mar gaya tha (3:05 restart tak OCR chup) — ab listener ghalti = process dobara.
+  Wholesale #00143243 / 44 ka waqt 10:28 am likha (print 5:54 pm) — dono ki video ek hi (3636 KB) ghalat waqt ki.
+- pos-sales-dekho v2.23: linesQueue / linesFast — naye / badle bill (UpdatedOn | N) ki items FORAN (SaleDetail.SaleID IN (…), 20 tak, apni line, ek waqt ek, 3 dafa);
+  poori list (shuru / har 5 min) mein sirf 15 min ke andar badle. putLines (lineHash) = syncLines + linesFast dono. Bill ka likhna kabhi intezar nahi karta.
+- bill-clip v2.35: posSaleLines listener (day == aaj) -> LN · pick() gate ocReady: items na hon = 3 min tak ruko (linesOf har 15 s), items hon + OCR na mile = 60 s;
+  ocArm timer + ocKick (posAdds / items aate hi). winOf = SIRF OCR: shuru pehli item − 4 s (pehli na pakri = OCR ka darmiyani faasla 'gap'), aakhir max(print, aakhri OCR item) + pst;
+  ADD / ft / lt / 2 min / CF.pre (1-5 min chips) BAND. OCR na mile = print − 20 s (NO_OC_PRE) + ow (ocDiag wajah: counter ka OCR nahi aaya / chup (aakhri naam) /
+  items nahi aayin / bill ke waqt koi naam nahi / naam nahi mile k/n / waqt mel nahi khata). Video ke upar baayein laal 'OCR nahi chal raha' + wajah (ovPlan o.ow).
+  Safha: sirf OCR (pageAt ka ADD andaza hata), OCR na ho = 5 s chakkar. Clip meta ow + ot (har item kab screen par, clip ke shuru se s, -1 nahi).
+  anchorOf: staleCt (SaleID barhta hai — jis bill ka ct pichhle bills ke ct se 10 min+ purana) = ft, na ho to pt.
+- App v2.418.0 tally.js: video ke UPAR patli laal line .bt-ocx (video par kuch nahi) · ocTick: ot se chalti item .is-oc peeli (PC patti mein peeli likhai) · data-oi (khali naam
+  wali qatar nahi ginti = PC LN jaisa) · 📋 Bills ocHTML '🔤✕ OCR nahi · wajah' · ⚙️ pre chips hate (sirf OCR ki baat) · items khali = cache nahi, 10 s baad dobara (1 min).
+- Test: winOf / ocDiag / staleOf node harness (items nahi / 3/3 OCR 38 s ot [4,14,24] / stale wholesale = ft / counter OCR nahi / naam nahi mile) PASS. Asal PC par NAHI azmaya —
+  agli videos + log ki line 'OCR nahi: <wajah>' se dekho. AI NAHI (OCR Windows ka apna).

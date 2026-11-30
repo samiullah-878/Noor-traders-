@@ -111,7 +111,7 @@ function counts() {
 }
 async function linesOf(id) {
   if (lines.has(id)) return lines.get(id);
-  try { const l = await cloud.getPosSaleLines(id); lines.set(id, l || []); return l || []; } catch { return null; }
+  try { const l = await cloud.getPosSaleLines(id); if (l && l.length) lines.set(id, l); return l || []; } catch { return null; }   // v2.418.0: khali = abhi PC ne nahi likha — yaad mat karo (dobara poochho)
 }
 const segsOf = c => (c && Array.isArray(c.segs) && c.segs.length) ? c.segs : null;
 async function segUrl(id, i) {   // v2.210.0: hissa i (v1 clip = ek hi hissa, key id#0)
@@ -340,7 +340,7 @@ function paint() {
   const wa = isWa(), xs = xcFor(b), sig = (wa ? 'w' : 'p') + xs.map(x => x.k).join(','), card0 = main.querySelector(`[data-bt-bill="${cur}"]`);   // v2.332.0: view / cameras badle = dobara banao
   if (!card0 || card0.dataset.sig !== sig) {
     main.innerHTML = `<div class="bt-card${wa ? ' bt-wa1' : ''}" data-bt-bill="${esc(cur)}" data-sig="${esc(sig)}">
-      <div class="bt-vcol"><div class="bt-gpv" id="btGp" hidden></div><div class="bt-stage n${1 + xs.length}${wa ? ' wa' : ''}" id="btStage"><div class="bt-vwrap bt-vmain"><video id="btVid" playsinline muted autoplay preload="auto"></video>
+      <div class="bt-vcol"><div class="bt-ocx" id="btOcx" hidden></div><div class="bt-gpv" id="btGp" hidden></div><div class="bt-stage n${1 + xs.length}${wa ? ' wa' : ''}" id="btStage"><div class="bt-vwrap bt-vmain"><video id="btVid" playsinline muted autoplay preload="auto"></video>
         <div class="bt-vload" id="btVload">⏳ video…</div><div class="bt-flash" id="btFlash" hidden></div><button type="button" class="bt-vend" id="btVend" data-bt-again="1" hidden>✅ Video khatam · ↺ Dobara dekho</button>
         <div class="bt-vchips"><span class="bt-segs" id="btSegs"></span><button type="button" class="bt-spd" data-bt-spc="1" title="raftar">${speed}×</button><button type="button" data-bt-full="1" title="poori screen">⛶</button></div>
       ${wa ? patHTML(b, t) : ''}</div>${xs.map(x => `<div class="bt-vwrap bt-vx" data-xk="${esc(x.id)}"><video class="bt-xv" playsinline muted preload="auto"></video><span class="bt-xn">📹 ${esc(x.n)}</span><div class="bt-xl">⏳ PC bana raha…</div></div>`).join('')}${wa && xs.length === 1 ? '<button type="button" class="bt-xadd" data-bt-xc="1">＋ 📹 aur camera</button>' : ''}
@@ -353,22 +353,41 @@ function paint() {
     const vv = main.querySelector('#btVid');   // v2.210.0: hissa khatam = agla · v2.222.0: aakhri ke baad shuru se NAHI (malik: "6 items ke baad video phir se start") — ruko + ↺ chip
     if (vv) { vv.addEventListener('ended', () => { const sg = segsOf(clips.get(cur)); if (sg && segIdx + 1 < sg.length) { playSeg(segIdx + 1); return; } const e = $('btVend'); if (e) e.hidden = false; }); vv.addEventListener('play', () => { const e = $('btVend'); if (e) e.hidden = true; const f = $('btFlash'); if (f) f.hidden = true; }); vv.addEventListener('pause', () => { if (!vv.ended) flash('⏸ ruki — tap se chalao', true); }); }
     if (vv) ['play', 'pause', 'ratechange', 'seeked', 'timeupdate'].forEach(ev => vv.addEventListener(ev, xcSync));   // v2.332.0: 🎥 baqi cameras saath
+    if (vv) ['timeupdate', 'seeked', 'loadeddata'].forEach(ev => vv.addEventListener(ev, ocTick));   // v2.418.0: 🔤 OCR — jo item us waqt scan hui wo peeli
     if (vv) vv.addEventListener('loadedmetadata', () => { const st = $('btStage'); if (st && vv.videoWidth && vv.videoHeight) st.style.setProperty('--ar', (vv.videoWidth / vv.videoHeight).toFixed(3)); });   // v2.332.0: dabba video ki asal shakal (kale kinare nahi)
   }
   const bn = $('btBno'); if (bn && b) { const po = Number(b.ps) === 2, tx = (po ? '📌 ' : '🔵 ') + '#' + (b.no || ''); if (bn.textContent !== tx) bn.textContent = tx; bn.classList.toggle('po', po); bn.classList.toggle('un', !po); bn.title = po ? 'Posted' : 'Un-posted'; }
-  paintItems(); paintBtns(); xcEnsure(b); xcPaint(); gpPaint(); fitStage();
+  paintItems(); paintBtns(); ocPaint(); xcEnsure(b); xcPaint(); gpPaint(); fitStage();
   { const nx = q.find(x => String(x.id) !== cur); if (nx) xcEnsure(nx); }   // v2.332.0: agle bill ke cameras bhi pehle se maango
   for (const x of q.filter(x => String(x.id) !== cur).slice(0, 3)) { clipUrl(String(x.id)).catch(() => {}); linesOf(String(x.id)); }   // v2.212.0: aage 3 bill ki video + items pehle se (✓ par agla foran)
 }
 async function loadCur(id) {
   loading = id;
-  linesOf(id).then(() => { if (cur === id) paintItems(); });   // v2.212.0: items jaise hi aayein — video ka intezar nahi
+  const lnTry = n => linesOf(id).then(l => { if (cur !== id) return; paintItems(); if ((!l || !l.length) && n < 6) setTimeout(() => { if (cur === id && !lines.has(id)) lnTry(n + 1); }, 10000); });
+  lnTry(0);   // v2.212.0: items jaise hi aayein — video ka intezar nahi · v2.418.0: abhi na hon to 10 s baad dobara (1 min tak)
   const u = await clipUrl(id).catch(e => { notice('Video nahi aayi: ' + (e?.message || e)); return ''; });
   if (loading !== id || cur !== id) return;
   const v = $('btVid'), ld = $('btVload');
   if (v) { if (u) { v.src = u; v.playbackRate = speed; v.play().catch(() => {}); if (ld) ld.hidden = true; } else if (ld) ld.textContent = '✕ video nahi mili'; }
   paintSegs(); loadRest(id);
-  paintItems();
+  paintItems(); ocPaint();
+}
+// v2.418.0 (malik 1 Dec: 'bill tally apps ma bi same treeqa OCR ki trha'): PC bill-clip v2.35 — clip meta ot = har item kab POS screen par aayi (clip ke shuru se, s; -1 = OCR ne nahi pakri),
+//   ow = OCR kyun nahi chala. Video chalte jo item us waqt scan hui wo list mein PEELI; OCR na ho = video ke UPAR patli laal line (video par kuch nahi — v2.224.0 qaida).
+function ocPaint() {
+  const el = $('btOcx'); if (!el) return; const c = clips.get(cur), w = c && c.st === 'ok' ? String(c.ow || '') : '';
+  const tx = w ? '🔤 OCR nahi chal raha — ' + w : ''; if (el.textContent !== tx) el.textContent = tx; el.hidden = !w;
+}
+let ocAct = '';
+function ocTick() {
+  const v = $('btVid'), ol = $('btItems'), c = clips.get(cur); if (!v || !ol) return;
+  const ot = c && Array.isArray(c.ot) ? c.ot : null; let k = -1;
+  if (ot && ot.length) { const sg = segsOf(c); let base = 0; if (sg) for (let i = 0; i < segIdx && i < sg.length; i++) base += Number(sg[i].d) || 60; const t = base + (v.currentTime || 0);
+    let best = -1; ot.forEach((x, i) => { const n = Number(x); if (n >= 0 && n <= t + 0.2 && (best < 0 || n >= Number(ot[best]))) best = i; }); k = best; }
+  const key = cur + ':' + k; if (key === ocAct && ol.querySelector('.is-oc') === (k >= 0 ? ol.querySelector(`[data-oi="${k}"]`) : null)) return; ocAct = key;
+  ol.querySelectorAll('.is-oc').forEach(x => x.classList.remove('is-oc'));
+  const li = k >= 0 ? ol.querySelector(`[data-oi="${k}"]`) : null; if (!li) return;
+  li.classList.add('is-oc'); const top = li.offsetTop - ol.offsetTop; if (top < ol.scrollTop || top + li.offsetHeight > ol.scrollTop + ol.clientHeight) ol.scrollTop = Math.max(0, top - ol.clientHeight / 2);
 }
 function paintItems() {
   const ol = $('btItems'), n = $('btN'); if (!ol) return;
@@ -378,7 +397,9 @@ function paintItems() {
   if (n) n.textContent = l.length + ' cheezein';
   ol.classList.toggle('two', l.length > 7);
   const miss = mode === 'miss';
-  ol.innerHTML = l.map((x, i) => { const k = String(x.n || ''); return `<li${miss ? ' class="tap' + (sel.has(k) ? ' sel' : '') + '"' : ''} data-bt-item="${esc(k)}"><b>${esc(k)}</b><span class="bt-q">× ${esc(x.q)}</span>${miss ? `<i>${sel.has(k) ? '✕' : '☐'}</i>` : ''}</li>`; }).join('');
+  let oi = 0;
+  ol.innerHTML = l.map((x, i) => { const k = String(x.n || ''), o = String(x.n || x.i || '').trim() ? oi++ : -1; return `<li${miss ? ' class="tap' + (sel.has(k) ? ' sel' : '') + '"' : ''} data-bt-item="${esc(k)}"${o >= 0 ? ` data-oi="${o}"` : ''}><b>${esc(k)}</b><span class="bt-q">× ${esc(x.q)}</span>${miss ? `<i>${sel.has(k) ? '✕' : '☐'}</i>` : ''}</li>`; }).join('');
+  ocAct = ''; ocTick();
 }
 function paintBtns(empty) {
   const b = $('btBtns'); if (!b) return;
@@ -461,7 +482,7 @@ async function onClick(e) {
   if (t.closest('[data-bt-live]')) { window.ntNazarLive?.(); return; }
 }
 
-function openCam() { const td = dayKey(0), L = [...new Set([...[...bills.values()].filter(b => b._d === td && b.pc).sort((a, b) => (Number(b.ct || b.pt) || 0) - (Number(a.ct || a.pt) || 0)).map(b => String(b.pc)), ...(Array.isArray(pcSt?.pcs) ? pcSt.pcs.map(String) : []), ...xcN()])];   /* v2.222.0: camera setting ke counter bhi (bina bill ke live) · v2.329.0: 📹 mazeed cameras bhi */ import('./live.js?v=2.417.0').then(m => m.openLive({ cloud, notice, list: L, cur: fPc, xc: xcN(), sab: canK('nz.sab') /* v2.360.0: 🎛 sab cameras ek screen */ })).catch(e => notice('Live nahi khula: ' + (e?.message || e))); }   // v2.373.0: menu card + ⋮ dono se
+function openCam() { const td = dayKey(0), L = [...new Set([...[...bills.values()].filter(b => b._d === td && b.pc).sort((a, b) => (Number(b.ct || b.pt) || 0) - (Number(a.ct || a.pt) || 0)).map(b => String(b.pc)), ...(Array.isArray(pcSt?.pcs) ? pcSt.pcs.map(String) : []), ...xcN()])];   /* v2.222.0: camera setting ke counter bhi (bina bill ke live) · v2.329.0: 📹 mazeed cameras bhi */ import('./live.js?v=2.418.0').then(m => m.openLive({ cloud, notice, list: L, cur: fPc, xc: xcN(), sab: canK('nz.sab') /* v2.360.0: 🎛 sab cameras ek screen */ })).catch(e => notice('Live nahi khula: ' + (e?.message || e))); }   // v2.373.0: menu card + ⋮ dono se
 // ---------- apni khirki (dialog) — phone back = band ----------
 const xcN = () => (Array.isArray(pcSt?.cams) ? pcSt.cams : []).filter(c => c && c.n && !c.c).map(c => String(c.n));   // v2.329.0: 📹 mazeed cameras (PC bill-clip v2.10)
 function dlg() {
@@ -525,7 +546,8 @@ let listQ = '';
 const dur2 = ms => { const x = Math.max(0, Math.round(ms / 1000)); return x < 60 ? x + ' s' : x < 3600 ? Math.round(x / 60) + ' min' : Math.floor(x / 3600) + 'h ' + Math.round((x % 3600) / 60) + 'm'; };
 function rfOf(b, c) { if (!b || !c || c.st !== 'ok') return null; const bt = Number(b.ct || b.pt) || 0, rd = Number(c.rd) || 0, at = Number(c.at) || 0, end = rd || at; if (!bt || !end || end < bt) return null; return { ms: end - bt, mk: rd && at ? rd - at : 0, nvr: c.src === 'nvr', est: !rd }; }
 // v2.407.0: 🔤 OCR ne kitni items pakri (PC bill-clip v2.34 ocn / ocm / oh) — na pakri items ke naam ✕; pehli item ka waqt ADD / faasle se ho to likha
-const ocHTML = c => { if (!c || !c.ocn) return ''; const m = Array.isArray(c.ocm) ? c.ocm : [], h = c.oh === 'add' ? ' · shuru ADD se' : c.oh === 'gap' ? ' · shuru andaza' : '';
+const ocHTML = c => { if (c && c.st === 'ok' && c.ow) return `<i class="bt-oc x" title="${esc(c.ow)}">🔤✕ OCR nahi · ${esc(String(c.ow).slice(0, 40))}</i>`;   // v2.418.0: PC bill-clip v2.35 ow
+  if (!c || !c.ocn) return ''; const m = Array.isArray(c.ocm) ? c.ocm : [], h = c.oh === 'gap' ? ' · shuru andaza' : '';
   return `<i class="bt-oc${m.length ? ' w' : ''}" title="OCR ne POS screen par ye items pakri${m.length ? ' · nahi pakri: ' + esc(m.join(', ')) : ''}">🔤 ${esc(c.ocn)}${m.length ? ' · ' + esc(m.slice(0, 2).join(', ')) + (m.length > 2 ? ' …' : '') + ' ✕' : ''}${h}</i>`; };
 const rfHTML = r => r ? `<i class="bt-rf ${r.ms <= 120000 ? 'g' : r.ms <= 900000 ? 'w' : 'r'}" title="Bill ke baad video tayyar${r.mk ? ' · PC ne ' + dur2(r.mk) + ' mein banai' : ''}${r.nvr ? ' · NVR se (dheemi)' : ' · apni recording se'}">${r.nvr ? '🐢' : '⚡'} ${r.est ? '≈' : ''}${dur2(r.ms)}</i>` : '';
 function rfSum(list) {
@@ -789,8 +811,7 @@ async function openSetup() {
         <button type="button" class="bt-tg${!/hik/i.test(cf.kind || '') ? ' on' : ''}" data-kind="dahua">Dahua (DMSS)</button><button type="button" class="bt-tg${/hik/i.test(cf.kind || '') ? ' on' : ''}" data-kind="hik">Hikvision</button>
         <button type="button" class="bt-tg${cf.sub === 0 ? '' : ' on'}" data-tg="sub">${cf.sub === 0 ? 'Main stream' : 'Sub stream (halki)'}</button><button type="button" class="bt-tg${cf.wa === false ? '' : ' on'}" data-tg="wa">${cf.wa === false ? '📲 Band ho to WhatsApp: nahi' : '📲 Band ho to WhatsApp'}</button></div>
       <div class="bt-ihead">🎯 Clip kahan se shuru ho</div>
-      <div class="bt-row bt-pre">${[[0, '⏱ Pehli item se'], [60, '1 min'], [120, '2 min'], [180, '3 min'], [300, '5 min']].map(([v, t]) => `<button type="button" class="bt-tg${(cf.pre === undefined ? 0 : Number(cf.pre)) === v ? ' on' : ''}" data-pre="${v}">${t}</button>`).join('')}</div>
-      <p class="bt-sub">⏱ Pehli item = PC har bill ki pehli scan ka waqt yaad rakhta hai — clip wahan se 15 s pehle shuru, print ke baad khatam (bill jitna lamba, clip utni). Waqt na mile to 2 min.</p>
+      <p class="bt-sub">⏱ Video ka waqt SIRF 🔤 OCR se: pehli item POS screen par aane se 4 s pehle → aakhri item / print ke baad (neeche likhe second). OCR na mile = print se 20 s pehle, video ke upar 'OCR nahi chal raha' + wajah. PC items aane tak 3 min ruk sakta hai.</p>
       <div class="bt-grid">${inp('ip', 'NVR ka IP (LAN)', cf.ip)}${inp('port', 'RTSP port', cf.port || 554, 'number')}${inp('user', 'NVR user', cf.user || 'admin')}${inp('pw', 'NVR password', cf.pw, 'password')}
         ${inp('pst', 'Aakhri item ke BAAD (s)', cf.pst != null ? cf.pst : 4, 'number')}${inp('keep', 'Clip rakho (din)', cf.keep || 2, 'number')}${inp('rkd', 'PC par recording rakho (din)', cf.rkd || 10, 'number')}${inp('rep', 'Shaam ka paigham (HH:MM)', cf.rep || '20:30')}</div>
       <div class="bt-ihead">🖥 Counter ↔ camera channel (NVR ka channel number)</div>

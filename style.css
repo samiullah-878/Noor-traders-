@@ -9549,3 +9549,14 @@ html.dk body .hzc{background:linear-gradient(#211a38,#191428);border-color:#3b2f
 #hzDlg .hz-khp.sug{border-left-color:#7c3aed;background:linear-gradient(#faf6ff,#fff)}
 #hzDlg .hz-kh{border-left-color:#7c3aed}
 #hzDlg .hz-rep,#hzDlg .hz-khp{min-height:0!important;height:auto!important;box-shadow:none!important}
+/* v2.418.0: 🔤 Bill tally — OCR (PC bill-clip v2.35): video ke UPAR patli laal line jab OCR na chale · jo item us waqt scan hui wo peeli · 📋 list mein ✕ chip */
+.bt-ocx{margin:0 0 6px;padding:5px 12px;border-radius:999px;border:1px solid #f3b4b4;background:#fdecec;color:#b3261e;font-size:13px;font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.dk .bt-ocx{background:#3a1d1d;border-color:#7a3a3a;color:#ffb4b4}
+html body #btDlg .bt-items li.is-oc,html body .bt-items li.is-oc{background:#fff3b0!important;border-color:#e8b800!important;box-shadow:0 0 0 2px #ffe066 inset}
+html body #btDlg .bt-items li.is-oc b,html body .bt-items li.is-oc b{color:#5c4400!important}
+html.dk body .bt-items li.is-oc{background:#4a3c08!important;border-color:#c9a000!important;box-shadow:0 0 0 2px #8a6d00 inset}
+html.dk body .bt-items li.is-oc b{color:#ffe28a!important}
+.bt-oc.x{background:#fde2e2;color:#b3261e}
+html.dk .bt-oc.x{background:#3a1d1d;color:#ffb4b4}
+#btRoot .bt-pat .bt-items li.is-oc{background:transparent!important;box-shadow:none!important}
+#btRoot .bt-pat .bt-items li.is-oc b,#btRoot .bt-pat .bt-items li.is-oc .bt-q{color:#ffea00!important;font-weight:800}

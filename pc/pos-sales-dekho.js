@@ -1,4 +1,6 @@
 // =========================================================
+//  v2.23 (2026-12-01, malik: 'OCR ko check kro — kiyu nai kaam kr rha'): ⚡ NAYE / BADLE bill ki items FORAN (sirf unhi bills ka chhota sawal, apni line) —
+//    pehle items peeche ki lane mein sum / Daily Sale ke baad (30-60 s, kabhi timeout) aati thin, bill-clip video us se pehle bana leti thi = aadhi videos 'OCR nahi'.
 //  v2.22 (2026-11-29, malik: 'larkon ka number lagayein to har bill jo un ke naam ka bane — total raqam + bill number chala jaye, total saath saath'): 👦 sm-wa.js
 //        ko feed (SEL mein Sale.SupplyManID) — post hua bill = larke ke WhatsApp par bill number + raqam + aaj ka chalta total. Bill ka raasta nahi badla.
 //  v2.21 (2026-11-29, malik: 'Auto sale 2878971 ani chahie' — POS report ka POORA): 29 Nov se auto sale = sum.g (cash + udhaar bill poore, Sale Return minus NAHI);
@@ -431,6 +433,10 @@ async function syncLines(p, d0, d1, day, fromId = 0) {   // v1.9: fromId = sirf 
     SELECT d.SaleID, s.SaleNo, d.ItemID, i.ItemName, d.Qty, d.Rate, d.GBranchID
     FROM dbo.SaleDetail d JOIN dbo.Sale s ON s.SaleID = d.SaleID JOIN dbo.Items i ON i.ItemID = d.ItemID
     WHERE s.SaleDate >= @a AND s.SaleDate < @b AND s.SaleID >= @f ORDER BY d.SaleID, d.SaleDetailID`)).recordset;
+  await putLines(day, rs, 'Items');
+}
+// v2.23: qataren (SaleDetail + Sale + Items) -> posSaleLines (sirf badle — lineHash). syncLines (peeche) aur linesFast (foran) dono isi se.
+async function putLines(day, rs, tag) {
   const by = new Map();
   for (const r of rs) { if (!by.has(r.SaleID)) by.set(r.SaleID, { no: String(r.SaleNo || '').trim(), lines: [] });
     by.get(r.SaleID).lines.push({ i: r.ItemID, n: String(r.ItemName || '').trim().slice(0, 60), q: Math.round((Number(r.Qty) || 0) * 1000) / 1000, r: r2(r.Rate), g: Number(r.GBranchID) || 0 }); }
@@ -441,8 +447,44 @@ async function syncLines(p, d0, d1, day, fromId = 0) {   // v1.9: fromId = sirf 
     if (n >= 400) { await batch.commit(); batch = db.batch(); n = 0; }
   }
   if (n) await batch.commit();
-  if (w) log(`Items: ${w} bills ke items app mein`);
+  if (w && tag) log(`${tag}: ${w} bills ke items app mein`);
   if (lineHash.size > 3000) lineHash.clear();
+  return w;
+}
+// v2.23: ⚡ naye / badle bill (UpdatedOn / items ki ginti badli) ki items FORAN — sirf unhi SaleID ka sawal (SaleDetail.SaleID par, sasta), apni line, ek waqt ek.
+//   Bill ka likhna kabhi is ka intezar nahi karta. Na chale (timeout) = 3 dafa dobara, phir peeche ki lane (har 5 min sab) wese hi.
+const lfQ = new Map(), lfU = new Map(); let lfBusy = false, lfDay = '';
+function linesQueue(day, rows, full) {
+  if (lfDay !== day) { lfDay = day; lfU.clear(); lfQ.clear(); }
+  const now = Date.now();
+  for (const r of rows) {
+    const id = Number(r.SaleID) || 0; if (!id || Number(r.DocStatusID) === 3) continue;
+    const ut = r.UpdatedOn ? new Date(r.UpdatedOn).getTime() : 0, u = ut + '|' + (Number(r.N) || 0);
+    if (lfU.get(id) === u) continue; lfU.set(id, u);
+    if (full && !(ut > now - 15 * 60000)) continue;   // poori list (shuru / har 5 min) = sirf taaza badle — baqi peeche ki lane
+    if (!lfQ.has(id)) lfQ.set(id, 0);
+  }
+  if (lfU.size > 3000) lfU.clear();
+  if (lfQ.size && !lfBusy) linesFast(day).catch(e => log('⚡ items: ' + e.message));
+}
+async function linesFast(day) {
+  lfBusy = true;
+  try {
+    while (lfQ.size) {
+      const ids = [...lfQ.keys()].slice(0, 20), tries = new Map(ids.map(i => [i, lfQ.get(i)])); ids.forEach(i => lfQ.delete(i));
+      try {
+        const p = await getPool();
+        const rs = (await p.request().query(`SELECT d.SaleID, s.SaleNo, d.ItemID, i.ItemName, d.Qty, d.Rate, d.GBranchID
+          FROM dbo.SaleDetail d JOIN dbo.Sale s ON s.SaleID = d.SaleID JOIN dbo.Items i ON i.ItemID = d.ItemID
+          WHERE d.SaleID IN (${ids.map(i => Number(i) || 0).join(',')}) ORDER BY d.SaleID, d.SaleDetailID`)).recordset;
+        if (lfDay === day) await putLines(day, rs, '⚡ Items foran');
+      } catch (e) {
+        log('⚡ items foran masla: ' + e.message);
+        for (const i of ids) { const t = (tries.get(i) || 0) + 1; if (t < 3) lfQ.set(i, t); }
+        await new Promise(r => setTimeout(r, 2000));
+      }
+    }
+  } finally { lfBusy = false; }
 }
 // v2.1 (2026-10-31): ⚡ malik — "yahan scan ho aur Bills screen par EK SECOND mein bill pohnche". Teen kaam:
 //   1) jaanch har ½ sec (EVERY), saste COUNT/MAX query se (SaleID >= aaj ka pehla bill = sirf aaj ki qataren);
@@ -530,6 +572,7 @@ async function once() {
   if (WSWA) { try { WSWA.feed(day, all); } catch (e) { log('ws-wa feed: ' + e.message); } }   // v2.18: sirf hawala
   if (SMWA) { try { SMWA.feed(day, all); } catch (e) { log('sm-wa feed: ' + e.message); } }
   if (POSTPC) { try { POSTPC.feed(day, all); } catch (e) { log('post-pc feed: ' + e.message); } }   // v2.20: sirf hawala
+  try { linesQueue(day, rows, full); } catch (e) { log('⚡ items line: ' + e.message); }   // v2.23: naye bill ki items foran (apni line — yahan intezar nahi)
   const hash = day + JSON.stringify(bills);
   slowDirty = true;
   // v1.9: bills ka haal SAB SE PEHLE app ko · v2.1: sum / Daily Sale / items peeche ki lane mein (slow) — yahan intezar nahi
@@ -593,7 +636,7 @@ lock.on('listening', async () => {
   for (let i = 0; i < 50 && !cfgReady; i++) await new Promise(r => setTimeout(r, 200));   // v1.8: setting (10 sec tak)
   try { const p = await getPool(), y1 = new Date(); y1.setHours(0, 0, 0, 0); const y0 = new Date(y1); y0.setDate(y0.getDate() - 1);   // v1.5: kal ki aakhri sale bhi (PC raat ko band ho gaya ho)
     await writeSale(dayOf(y0), fullOf(dayOf(y0), await saleFor(p, y0, y1)), true); } catch (e) { log('Kal ki POS sale: ' + e.message); }
-  log('pos-sales-dekho v2.22 chal raha hai — har 0.15 second (sirf naye / badle bill parhta hai, bill pehle — Daily Sale / items peeche)…');
+  log('pos-sales-dekho v2.23 chal raha hai — har 0.15 second (sirf naye / badle bill parhta hai, bill pehle — Daily Sale / items peeche)…');
   if (WSWA) { try { WSWA.start({ db, BUSINESS_ID, getPool, sql, log, DIR, billOf: r => billOf(r, pcNames()), guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('ws-wa start: ' + e.message); } }   // v2.18
   if (SMWA) { try { SMWA.start({ db, BUSINESS_ID, log, DIR, guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('sm-wa start: ' + e.message); } }
   if (POSTPC) { try { POSTPC.start({ db, BUSINESS_ID, getPool, sql, log, DIR, onTime, pcName: h => { const n = pcNames(); return n[h] || n[String(h).toUpperCase()] || String(h).replace(/^DESKTOP-/i, ''); }, guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('post-pc start: ' + e.message); } }   // v2.20
