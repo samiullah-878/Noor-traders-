@@ -1,7 +1,7 @@
-// awaz-gas.js — v2.411.0 (v1.3: Drive ka 'Sam' folder bhi · naam nahi badalta · 30 din se purani file nahi) · v2.410.0 (v1.2: 🔄 khud update — GitHub se naya code + naya Deploy) · v2.409.0 (v1.1: andar ke jagah-folder + 🎧 doGet) · v2.183.0: 🎙 MERI BAATEIN ka Google Apps Script (malik ke apne Google account / Drive mein chalta hai — PC nahi).
+// awaz-gas.js — v2.412.0 (v1.4: Gemini ki asal ghalti dikhao · setup ki ghalti par file ki ginti nahi) · v2.411.0 (v1.3: Drive ka 'Sam' folder bhi · naam nahi badalta · 30 din se purani file nahi) · v2.410.0 (v1.2: 🔄 khud update — GitHub se naya code + naya Deploy) · v2.409.0 (v1.1: andar ke jagah-folder + 🎧 doGet) · v2.183.0: 🎙 MERI BAATEIN ka Google Apps Script (malik ke apne Google account / Drive mein chalta hai — PC nahi).
 // App (awaz.js ⚙️ Setup) isay chaabi + Firestore URL (+ Gemini key, agar app mein save ho) bhar kar copy karti hai.
 // Is file mein backtick / dollar-brace KABHI mat likho (String.raw) — Apps Script ka code seedha string hai.
-const GAS = String.raw`// NT AWAZ — Meri baatein v1.3 (Blue Khata v2.411.0) · Google Apps Script — aap ke apne Google account mein, Google ke server par.
+const GAS = String.raw`// NT AWAZ — Meri baatein v1.4 (Blue Khata v2.412.0) · Google Apps Script — aap ke apne Google account mein, Google ke server par.
 // Kaam: Drive ke folder "NT Awaz" (MacroDroid ki recording) + "NT Calls" (OnePlus ki call recording) mein NAYI awaz →
 //   📍 jagah ka naam (Sheet ka "Jagahein" tab → warna Google Maps) → file ka naya naam "Jagah - 5 Nov 10-20" →
 //   🤖 Gemini sun kar Roman Urdu notes → Sheet "Meri Baatein" (🎧 recording + 📍 map link) + Blue Khata app (🎙 Meri baatein).
@@ -16,6 +16,8 @@ const GAS = String.raw`// NT AWAZ — Meri baatein v1.3 (Blue Khata v2.411.0) ·
 // v1.3: FolderSync phone ka NT Awaz Drive ke 'Sam' folder mein bhejta hai — dono naam chalte hain (naya folder nahi banta) ·
 //   file ka NAAM ab nahi badalta (phone ka naam pehle se 'Ghar_30-11-2026_20-45' — Drive mein naam badle to FolderSync dohri file
 //   bana sakta hai) · 30 din se purani file nahi (purani video waghera) · '{v=jgNm}' folder (17-18 Nov) = jagah khali.
+// v1.4: Gemini key / model ki ghalti (SETUP:) = Google ki asal baat log + app mein (ping.err), file ki '3 dafa' ginti NAHI barhti;
+//   model ki list mein flash na ho to koi bhi gemini model · v1.3 ki ghalti se gini hui ginti ek dafa saaf.
 /* MANIFEST
 {
   "timeZone": "Asia/Karachi",
@@ -41,7 +43,7 @@ var RENAME = false;     // v1.3: Drive mein file ka naam mat badlo (FolderSync)
 var OLD_DAYS = 30;      // v1.3: is se purani file nahi suni jati
 var SHEET_NAME = 'Meri Baatein';
 var TZ = 'Asia/Karachi';
-var VER = '1.3';
+var VER = '1.4';
 var SRC = 'https://samiullah-878.github.io/Noor-traders-/awaz-gas.js';
 var P = PropertiesService.getScriptProperties();
 var HEAD = ['Din', 'Waqt', 'Jagah', 'Kis se', 'Unwan', 'Khulasa', 'Wade · paise · maal', 'Kaam', 'Recording', 'Map', 'Qisam', 'id'];
@@ -90,6 +92,9 @@ function kaam() {
   var lock = LockService.getScriptLock(); if (!lock.tryLock(2000)) return;
   try {
     upTrig();
+    if (P.getProperty('FCLR') !== '1.4') {   // v1.4: v1.3 mein key / model ki ghalti par har file ki ginti barh gayi thi — ek dafa saaf
+      var pa = P.getProperties(); Object.keys(pa).forEach(function (k) { if (/^f_/.test(k)) P.deleteProperty(k); }); P.setProperty('FCLR', '1.4');
+    }
     var ss = book(), sh = ss.getSheetByName('Baatein'), t0 = Date.now();
     var last = sh.getLastRow(), done = {};
     if (last > 1) sh.getRange(2, 12, last - 1, 1).getValues().forEach(function (r) { if (r[0]) done[String(r[0])] = 1; });
@@ -108,11 +113,13 @@ function kaam() {
     for (var i = 0; i < list.length; i++) {
       if (Date.now() - t0 > 270000) break;   // Google ki 6 min hadd — baqi agli dafa
       var x = list[i];
-      try { ek(ss, sh, x.file, x.kind, x.jg); P.deleteProperty('f_' + x.file.getId()); }
+      try { ek(ss, sh, x.file, x.kind, x.jg); P.deleteProperty('f_' + x.file.getId()); P.deleteProperty('ERR'); }
       catch (e) {
+        var em = String(e && e.message || e);
+        console.log('✕ ' + x.file.getName() + ': ' + em);
+        if (/^SETUP:|Gemini key nahi/.test(em)) { P.setProperty('ERR', JSON.stringify({ at: Date.now(), m: em.replace(/^SETUP:\s*/, '').slice(0, 300) })); break; }   // v1.4: key / model ka masla — file ka qasoor nahi
+        if (/limit|quota|429|RESOURCE_EXHAUSTED/i.test(em)) break;   // Gemini ki hadd — baad mein (ginti nahi)
         var n = Number(P.getProperty('f_' + x.file.getId()) || 0) + 1; P.setProperty('f_' + x.file.getId(), String(n));
-        console.log('✕ ' + x.file.getName() + ': ' + (e && e.message || e));
-        if (/limit|quota|429|RESOURCE_EXHAUSTED/i.test(String(e && e.message || e))) break;   // Gemini ki hadd — baad mein
       }
     }
   } finally { lock.releaseLock(); }
@@ -202,16 +209,21 @@ function coords(s) {
 function dist(a, b, c, d) { var R = 6371000, r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * R; }
 
 // ---------- 🤖 Gemini ----------
-function gkey() { var k = GEMINI_KEY || P.getProperty('GEMINI_KEY') || ''; if (!k || /^__/.test(k)) throw Error('Gemini key nahi — Script properties mein GEMINI_KEY daalein'); return k; }
+function gkey() { var k = GEMINI_KEY || P.getProperty('GEMINI_KEY') || ''; if (!k || /^__/.test(k)) throw Error('SETUP: Gemini key nahi — Script properties mein GEMINI_KEY daalein'); return k; }
 function model(fresh) {
   var c = P.getProperty('MODEL'), at = Number(P.getProperty('MODEL_AT') || 0);
   if (c && !fresh && Date.now() - at < 7 * 864e5) return c;
   var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + gkey(), { muteHttpExceptions: true });
-  var L = (JSON.parse(r.getContentText()).models || []).filter(function (m) {
-    var n = String(m.name || ''); return /gemini/.test(n) && /flash/.test(n) && !/image|tts|live|embed|audio-dialog|native-audio/.test(n) && (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0;
-  }).map(function (m) { var n = m.name.replace(/^models\//, ''), v = Number((n.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1]); return { n: n, s: v * 10 - (/lite/.test(n) ? 3 : 0) - (/preview|exp/.test(n) ? 5 : 0) }; });
+  var rc = r.getResponseCode(), rt = r.getContentText(), rj = {};
+  try { rj = JSON.parse(rt); } catch (e) { rj = {}; }
+  if (rc !== 200) throw Error('SETUP: Gemini ki list ' + rc + ': ' + String((rj.error && rj.error.message) || rt).slice(0, 220));   // v1.4: Google ki asal baat
+  var all = (rj.models || []).filter(function (m) { return (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0; }).map(function (m) { return String(m.name || '').replace(/^models\//, ''); });
+  var bad = /image|tts|live|embed|audio-dialog|native-audio|aqa|robotics|learnlm|gemma/;
+  var pick = all.filter(function (n) { return /gemini/.test(n) && /flash/.test(n) && !bad.test(n); });
+  if (!pick.length) pick = all.filter(function (n) { return /gemini/.test(n) && !bad.test(n); });   // v1.4: flash na ho to koi bhi gemini
+  var L = pick.map(function (n) { var v = Number((n.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1]); return { n: n, s: v * 10 - (/lite/.test(n) ? 3 : 0) - (/preview|exp/.test(n) ? 5 : 0) - (/pro/.test(n) ? 2 : 0) }; });
   L.sort(function (a, b) { return b.s - a.s; });
-  if (!L.length) throw Error('Gemini model nahi mila');
+  if (!L.length) throw Error('SETUP: Gemini model nahi mila (key ki list mein ' + all.length + ': ' + all.slice(0, 4).join(', ') + ')');
   P.setProperty('MODEL', L[0].n); P.setProperty('MODEL_AT', String(Date.now()));
   return L[0].n;
 }
@@ -261,7 +273,7 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   var out = function (o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); };
   if (!BK_KEY || /^__/.test(BK_KEY) || String(p.k || '') !== BK_KEY) return out({ ok: 0, e: 'chaabi ghalat' });
-  if (p.ping) return out({ ok: 1, v: VER, up: upLast() });
+  if (p.ping) { var er = null; try { er = JSON.parse(P.getProperty('ERR') || 'null'); } catch (x) { er = null; } return out({ ok: 1, v: VER, up: upLast(), err: er }); }
   if (p.up) return out(nayaVer('app'));
   var id = String(p.id || '').replace(/[^A-Za-z0-9_-]/g, '');
   if (!id) return out({ ok: 0, e: 'file ka id nahi' });
@@ -379,6 +391,6 @@ function raat() {
 }
 `;
 export const gasCode = ({ key, url, gem }) => GAS.replace('__BK_KEY__', String(key || '')).replace('__BK_URL__', String(url || '')).replace('__GEMINI_KEY__', String(gem || '').replace(/[^A-Za-z0-9_-]/g, ''));
-export const GAS_VER = '1.3';
+export const GAS_VER = '1.4';
 // v1.2: appsscript.json (ek dafa haath se) — GAS ke andar ke MANIFEST se
 export const gasManifest = () => ((GAS.match(/\/\* MANIFEST([\s\S]*?)MANIFEST \*\//) || [])[1] || '').trim();

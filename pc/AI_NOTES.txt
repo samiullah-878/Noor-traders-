@@ -6374,3 +6374,9 @@ Saath ka waqia (sabaq): maine 🌐 seedha camera ke liye likha 'server PC aur ca
 - awaz.js: Setup ③ mein 'ya pehle se bana Sam'.
 - Sabaq: Drive search type:audio .aac nahi dikhata — file naam se dhoondo.
 - Mock test (node): Sam mila, naya folder nahi bana, Ghar = jagah, {v=jgNm} = khali, meta theek. Asal Google par azmaya nahi.
+
+=== v2.412.0 (30 Nov 2026) — Meri baatein: Apps Script v1.4 (Gemini ki asal ghalti) ===
+- Chrome mein setup ho gaya (googel6235): Apps Script API ON, project 'NT Awaz - Meri baatein', manifest, malik ne phone se Allow, web app Deploy (Version 1), link app ke Setup ⑥ mein — Test: '✅ Script juda (v1.3)'.
+- setup ke kaam() mein har recording: 'Gemini model nahi mila' (model list ki asal ghalti chhupi). v1.4: model() Google ka jawab dikhata hai, flash na ho to koi bhi gemini, SETUP / 429 par file ki ginti nahi + loop band, ERR -> ping.err -> app; FCLR = v1.3 ki ginti saaf.
+- awaz.js: ping.err Setup ⑥ Test + 🔄 + khirki khulte hi notice.
+- Sabaq: Claude in Chrome accounts.google.com (Allow / login) par kaam nahi karta — malik khud phone par project ka link khol kar Run -> Allow karta hai.
