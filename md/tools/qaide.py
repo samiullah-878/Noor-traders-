@@ -98,6 +98,8 @@ CN_AGE = 3 * 86400000                 # v87: 📇 naya number 3 din tak popup me
 # v89 (27 Nov raat, malik ne chuna: 'Isi 💬 tile ke popup mein'): naye number ab unlock popup mein NAHI — 💬 WhatsApp tile (wasite.py) mein.
 #   CN_POP True = wapas unlock popup mein bhi (malik ke kehne par hi).
 CN_POP = False
+# v106 (malik 30 Nov: 'is picture se paani wala hatana hai'): popup mein paani ki neeli line + 'Paani pee li' button NAHI. Wapas = True.
+SK_PAANI = False
 SK_ITEMS = (("s2", "c", 14 * 60, "☕ Coffee pee lo", "🔵 ☐ Coffee pee li"),
             ("s3", "f", 14 * 60 + 30, "🍎 Fruit kha lo", "🔵 ☐ Fruit kha liya"),
             ("s4", "n", 16 * 60, "🥜 Nuts kha lo", "🔵 ☐ Nuts kha liye"))   # waqt sehat.py ITEMS jaisa
@@ -150,8 +152,9 @@ SKL = '\n'.join(['try {'] + _SKH + [
     # v87: 📇 naye number (cnsave.py ka cnList "+92…|0319 …|w|ms") — save ho gaye (PhoneLookup) / 3 din purane hatao, baqi reminder ke neeche (keys rz<hindse>)
     '  int cn = 0;'] + (CN_NUMS if CN_POP else []) + [
     '  if (mi >= %d && mi < %d) {' % (SK_FROM, SK_TO),
+    ] + ([
     '    msg.append("<font color=\'%s\'><b>💧 Paani pee lo — aaj " + p + "/%d" + (p >= %d ? " ✅" : "") + "</b></font><br>");' % (BLUE, SK_GOAL, SK_GOAL),
-    '    sj.append(Q + "s1" + Q + ":" + Q + "🔵 ☐ Paani pee li  (+1 bottle)" + Q + ",");'] +
+    '    sj.append(Q + "s1" + Q + ":" + Q + "🔵 ☐ Paani pee li  (+1 bottle)" + Q + ",");'] if SK_PAANI else []) +
     sum([['    if (mi >= %d && x.indexOf("%s") < 0) {' % (at, ch),
           '      msg.append("<font color=\'%s\'><b>%s</b></font><br>");' % (BLUE, ln),
           '      sj.append(Q + "%s" + Q + ":" + Q + "%s" + Q + ",");' % (k, bt),
