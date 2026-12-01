@@ -98,7 +98,7 @@ const { execFile, exec } = require('child_process');
 const { pathToFileURL } = require('url');
 const UR = require('./urdu-names.js');
 
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47820, VER = '2.45';   // v2.45 (29 Nov, malik: 'gahak ki chat mein parchi par reply auto print likhein to auto ho jaye'): replyAuto — reply 'auto print' = A4 + Print auto list (gahak ka number chat se)
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47820, VER = '2.46';   // v2.46 (1 Dec): WhatsApp ne 5:19 se purana version 405 se rok diya — version ab WhatsApp Web se seedha (pickVer) + 405 par dobara, malik + print phone dono. v2.45 (29 Nov, malik: 'gahak ki chat mein parchi par reply auto print likhein to auto ho jaye'): replyAuto — reply 'auto print' = A4 + Print auto list (gahak ka number chat se)
 //     // v2.41 (19 Nov): kh-wa v1.12 (📹 live) — sirf version (doctor dobara chalaye) ·   // v2.40 (19 Nov): 🎬 fac-voice.js — factory video ki Urdu awaaz (factory/vq_*, ttsMp3 mein voice) ·   // v2.39 (19 Nov): 🔢 malik ka apna link PIN se bhi (waCmd do 'code' + ph → requestPairingCode, waLink st 'code') — QR ke saath · v2.38 (18 Nov): kh-wa v1.11 (🎥 'video 138841' malik ki apni chat se bhi) — is file mein sirf version (doctor dobara chalaye)
 // v2.44 (20 Nov): sirf kh-wa v1.15 ke liye dobara shuru — is file ka kaam wahi.
 // v2.43 (20 Nov): sirf kh-wa v1.14 (waqt ka naya parser) ke liye dobara shuru — is file ka kaam wahi.
@@ -1535,14 +1535,25 @@ async function start(ZINDA) {
   const seen = (() => { try { return JSON.parse(fs.readFileSync(SEEN_FILE, 'utf8')).ids || []; } catch { return []; } })(), seenSet = new Set(seen);
   let seenT = null; const markSeen = id => { if (!id || seenSet.has(id)) return; seen.push(id); seenSet.add(id); while (seen.length > 500) seenSet.delete(seen.shift()); clearTimeout(seenT); seenT = setTimeout(() => { try { fs.writeFileSync(SEEN_FILE, JSON.stringify({ ids: seen })); } catch {} }, 500); };
   const told = new Map(); const tellOnce = (k, m) => { if (Date.now() - (told.get(k) || 0) < 3600000) return; told.set(k, Date.now()); log(m); };
-  let sock = null, gen = 0, retry = 0, retryT = null, version = null, pair = '', pairAsked = false;   // v2.39: pair = '92…' — malik ka apna link QR ki jagah 8 harf ke PIN se
+  let sock = null, gen = 0, retry = 0, retryT = null, version = null, pair = '', pairAsked = false, v405 = 0;   // v2.39: pair = '92…' — malik ka apna link QR ki jagah 8 harf ke PIN se
+  // v2.46 (1 Dec, sab WhatsApp par 405 subah 5:19 se): WhatsApp ne Baileys master ka purana version (2.3000.1043857760) rok diya. Ab version = WhatsApp Web (sw.js) · Baileys master · pakka naya — teeno mein se SAB SE NAYA; 405 par / 6 ghante baad dobara.
+  const VER_MIN = [2, 3000, 1056491763];
+  let verAt = 0;
+  async function pickVer() {
+    let best = VER_MIN, src = 'pakka';
+    for (const [nm, f] of [['WhatsApp Web', B.fetchLatestWaWebVersion], ['Baileys', B.fetchLatestBaileysVersion]]) {
+      if (typeof f !== 'function') continue;
+      try { const v = await within(f(), 10000, 'WA version'); if (v && v.isLatest && Array.isArray(v.version) && Number(v.version[2]) > Number(best[2])) { best = v.version.map(Number); src = nm; } } catch {}
+    }
+    verAt = Date.now(); log(`🔖 WhatsApp version ${best.join('.')} (${src})`); return best;
+  }
   const wipeAuth = () => { try { fs.rmSync(AUTH_DIR, { recursive: true, force: true }); } catch (e) { log('⚠️ wa-auth nahi mita: ' + e.message); } };
   const endSock = () => { gen++; clearTimeout(retryT); const s = sock; sock = null; try { s && s.end(undefined); } catch {} };
   async function connect(why) {
     endSock(); const my = gen;
     fs.mkdirSync(AUTH_DIR, { recursive: true });
     const { state, saveCreds } = await B.useMultiFileAuthState(AUTH_DIR);
-    if (!version) { try { const v = await within(B.fetchLatestBaileysVersion(), 10000, 'WA version'); if (v && Array.isArray(v.version)) version = v.version; } catch {} }
+    if (!version || Date.now() - verAt > 6 * 3600000) version = await pickVer();   // v2.46: 405 = purana version
     if (my !== gen) return;
     log(`📲 WhatsApp se jor raha hai (${why || 'shuru'})${state.creds.registered ? '' : ' — QR banega'}`);
     const s = makeWASocket({ auth: state, logger, browser: B.Browsers.windows('Chrome'), markOnlineOnConnect: false, syncFullHistory: false, shouldSyncHistoryMessage: () => false,
@@ -1556,16 +1567,18 @@ async function start(ZINDA) {
     if (u.qr && pair) {   // v2.39: 🔢 PIN se jorna — QR nahi dikhana (print phone wala tareeqa)
       if (!pairAsked) { pairAsked = true; try { const c = String(await within(s.requestPairingCode(pair), 20000, 'pairing code') || '').toUpperCase(); setLink({ st: 'code', qr: '', code: c.length === 8 ? c.slice(0, 4) + '-' + c.slice(4) : c, codeFor: '0' + pair.slice(2), err: '' }); log('🔢 malik ke link ka PIN bana — ' + phPretty('0' + pair.slice(2))); } catch (e) { pair = ''; setLink({ st: 'error', qr: '', code: '', err: 'PIN nahi bana: ' + String(e.message).slice(0, 100) }); } }
     } else if (u.qr) { setLink({ st: 'qr', qr: u.qr, code: '', err: '' }); log('🔳 naya QR — app mein dukan ke phone se scan karein'); }
-    if (u.connection === 'open') { retry = 0; pair = ''; const me = normPh((s.user && s.user.id) || ''); setLink({ st: 'open', qr: '', code: '', me, err: '' }); log(`🟢 WhatsApp jur gaya — ${phPretty(me)}`); }
+    if (u.connection === 'open') { retry = 0; v405 = 0; pair = ''; const me = normPh((s.user && s.user.id) || ''); setLink({ st: 'open', qr: '', code: '', me, err: '' }); log(`🟢 WhatsApp jur gaya — ${phPretty(me)}`); }
     if (u.connection !== 'close') return;
     const code = Number(u.lastDisconnect && u.lastDisconnect.error && u.lastDisconnect.error.output && u.lastDisconnect.error.output.statusCode) || 0, R = B.DisconnectReason;
     endSock();
     if (code === R.loggedOut) { log('🔴 WhatsApp se link hat gaya (logout) — naya QR'); wipeAuth(); setLink({ st: 'closed', qr: '', me: '', err: 'Link hat gaya — naya QR scan karein' }); retryT = setTimeout(() => connect('logout ke baad').catch(e => log('⚠️ ' + e.message)), 3000); return; }
     if (code === R.restartRequired) { connect('jorne ke baad').catch(e => log('⚠️ ' + e.message)); return; }
+    if (code === 405) { version = null; v405++;   // v2.46: purana version — naya la kar dobara
+      if (!state.creds.registered && v405 <= 3) { pairAsked = false; setLink({ st: 'off', qr: '', code: '', err: 'WhatsApp ne purana version roka (405) — naye version se dobara…' }); log('🟠 405 — naye version se dobara (jorna)'); retryT = setTimeout(() => connect('405 · naya version').catch(e => log('⚠️ ' + e.message)), 5000); return; } }
     if (!state.creds.registered) { const wasPin = !!pair; pair = ''; setLink({ st: 'off', qr: '', code: '', err: (wasPin ? 'PIN' : 'QR') + ' ka waqt khatam — app mein 🔄 Naya QR ya 🔢 Pin dobara dabayein' }); log('⏸ ' + (wasPin ? 'PIN' : 'QR') + ' se nahi jura — app ke hukum ka intezar'); return; }
     if (code === R.connectionReplaced) { setLink({ st: 'error', qr: '', err: 'Yahi link kisi aur jagah bhi chal raha hai — 10 min baad dobara' }); retryT = setTimeout(() => connect('replaced').catch(() => {}), 10 * 60000); return; }
     const wait = [2, 5, 10, 30, 60, 120, 300][Math.min(retry++, 6)];
-    setLink({ st: 'closed', qr: '', err: `Rabta toota (${code || '?'}) — ${wait} sec mein dobara` }); log(`🟠 WhatsApp rabta toota (${code || '?'}) — ${wait} sec`);
+    setLink({ st: 'closed', qr: '', err: code === 405 ? 'WhatsApp ne purana version roka (405) — PC khud naya version la raha hai, Code / QR mat dabayein' + ` · ${wait} sec` : `Rabta toota (${code || '?'}) — ${wait} sec mein dobara` }); log(`🟠 WhatsApp rabta toota (${code || '?'}) — ${wait} sec`);
     retryT = setTimeout(() => connect('dobara').catch(e => log('⚠️ ' + e.message)), wait * 1000);
   }
   async function doCmd(c, ph) {
@@ -2020,7 +2033,7 @@ async function start(ZINDA) {
   let L2 = { st: 'off', qr: '', code: '', me: '', err: '', cmd: 0 }, lw2 = Promise.resolve(), lastLinkW2 = 0;
   try { const x = await LINK2.get(); if (x.exists) { const d = x.data() || {}; L2.cmd = Number(d.cmd) || 0; L2.me = String(d.me || ''); if (d.pr) L2.pr = d.pr; } } catch (e) { log('⚠️ waLink2: ' + e.message); }
   const setLink2 = p => { Object.assign(L2, p || {}); L2.at = Date.now(); L2.host = os.hostname(); L2.ver = VER; const snap = { ...L2 }; lastLinkW2 = Date.now(); lw2 = lw2.then(() => LINK2.set(snap)).catch(e => log('⚠️ waLink2 likha nahi: ' + e.message)); return lw2; };
-  let sock2 = null, gen2 = 0, retry2 = 0, retryT2 = null, pair2 = '', pairAsked2 = false;   // pair2 = '92…' — QR ki jagah 8 harf ka code (malik ghar, Mubeen dukan par)
+  let sock2 = null, gen2 = 0, retry2 = 0, retryT2 = null, pair2 = '', pairAsked2 = false, v405b = 0;   // pair2 = '92…' — QR ki jagah 8 harf ka code (malik ghar, Mubeen dukan par)
   const has2 = () => fs.existsSync(path.join(AUTH2_DIR, 'creds.json'));
   const wipe2 = () => { try { fs.rmSync(AUTH2_DIR, { recursive: true, force: true }); } catch (e) { log('⚠️ wa-auth-print nahi mita: ' + e.message); } };
   const end2 = () => { gen2++; clearTimeout(retryT2); const x = sock2; sock2 = null; try { x && x.end(undefined); } catch {} };
@@ -2282,7 +2295,7 @@ async function start(ZINDA) {
     end2(); const my = gen2;
     fs.mkdirSync(AUTH2_DIR, { recursive: true });
     const { state, saveCreds } = await B.useMultiFileAuthState(AUTH2_DIR);
-    if (!version) { try { const v = await within(B.fetchLatestBaileysVersion(), 10000, 'WA version'); if (v && Array.isArray(v.version)) version = v.version; } catch {} }
+    if (!version || Date.now() - verAt > 6 * 3600000) version = await pickVer();   // v2.46: 405 = purana version
     if (my !== gen2) return;
     log(`🖨 print wala phone jor raha hai (${why || 'shuru'})${state.creds.registered ? '' : ' — QR banega'}`);
     const s = makeWASocket({ auth: state, logger, browser: B.Browsers.windows('Chrome'), markOnlineOnConnect: false, syncFullHistory: false, shouldSyncHistoryMessage: () => false,
@@ -2296,16 +2309,18 @@ async function start(ZINDA) {
     if (u.qr && pair2) {   // 🔢 code se jorna — QR nahi dikhana
       if (!pairAsked2) { pairAsked2 = true; try { const code = String(await within(s.requestPairingCode(pair2), 20000, 'pairing code') || '').toUpperCase(); setLink2({ st: 'code', qr: '', code: code.length === 8 ? code.slice(0, 4) + '-' + code.slice(4) : code, codeFor: '0' + pair2.slice(2), err: '' }); log('🔢 print phone ka code bana — ' + phPretty('0' + pair2.slice(2))); } catch (e) { pair2 = ''; setLink2({ st: 'error', qr: '', code: '', err: 'Code nahi bana: ' + String(e.message).slice(0, 80) + ' — QR se jorein' }); } }
     } else if (u.qr) { setLink2({ st: 'qr', qr: u.qr, code: '', err: '' }); log('🔳 print phone ka naya QR — app ⚙️ mein'); }
-    if (u.connection === 'open') { retry2 = 0; pair2 = ''; L2.code = ''; const me = normPh((s.user && s.user.id) || ''); setLink2({ st: 'open', qr: '', me, err: '' }); log(`🟢 print wala phone jur gaya — ${phPretty(me)}`); }
+    if (u.connection === 'open') { retry2 = 0; v405b = 0; pair2 = ''; L2.code = ''; const me = normPh((s.user && s.user.id) || ''); setLink2({ st: 'open', qr: '', me, err: '' }); log(`🟢 print wala phone jur gaya — ${phPretty(me)}`); }
     if (u.connection !== 'close') return;
     const code = Number(u.lastDisconnect && u.lastDisconnect.error && u.lastDisconnect.error.output && u.lastDisconnect.error.output.statusCode) || 0, R = B.DisconnectReason;
     end2();
     if (code === R.loggedOut) { log('🔴 print phone ka link hat gaya (logout)'); wipe2(); setLink2({ st: 'off', qr: '', me: '', err: 'Link hat gaya — dobara jorna ho to 🔗 Jorein' }); return; }   // khud naya QR nahi (bina zaroorat)
     if (code === R.restartRequired) { connect2('jorne ke baad').catch(e => log('⚠️ ' + e.message)); return; }
-    if (!state.creds.registered) { const wasCode = !!pair2; pair2 = ''; setLink2({ st: 'off', qr: '', code: '', err: (wasCode ? 'Code' : 'QR') + ' ka waqt khatam — dobara dabayein' }); return; }
+    if (code === 405) { version = null; v405b++;   // v2.46
+      if (!state.creds.registered && v405b <= 3) { pairAsked2 = false; setLink2({ st: 'off', qr: '', code: '', err: 'WhatsApp ne purana version roka (405) — naye version se dobara…' }); log('🟠 print phone 405 — naye version se dobara (jorna)'); retryT2 = setTimeout(() => connect2('405 · naya version').catch(e => log('⚠️ ' + e.message)), 5000); return; } }
+    if (!state.creds.registered) { const wasCode = !!pair2; pair2 = ''; setLink2({ st: 'off', qr: '', code: '', err: code === 405 ? 'WhatsApp abhi bhi version rok raha hai (405) — 10 min baad dobara dabayein' : (wasCode ? 'Code' : 'QR') + ' ka waqt khatam — dobara dabayein' }); return; }
     if (code === R.connectionReplaced) { setLink2({ st: 'error', qr: '', err: 'Yahi link kisi aur jagah bhi chal raha hai — 10 min baad dobara' }); retryT2 = setTimeout(() => connect2('replaced').catch(() => {}), 10 * 60000); return; }
     const wait = [2, 5, 10, 30, 60, 120, 300][Math.min(retry2++, 6)];
-    setLink2({ st: 'closed', qr: '', err: `Rabta toota (${code || '?'}) — ${wait} sec mein dobara` }); log(`🟠 print phone rabta toota (${code || '?'}) — ${wait} sec`);
+    setLink2({ st: 'closed', qr: '', err: code === 405 ? 'WhatsApp ne purana version roka (405) — PC khud naya version la raha hai, Code / QR mat dabayein' + ` · ${wait} sec` : `Rabta toota (${code || '?'}) — ${wait} sec mein dobara` }); log(`🟠 print phone rabta toota (${code || '?'}) — ${wait} sec`);
     retryT2 = setTimeout(() => connect2('dobara').catch(e => log('⚠️ ' + e.message)), wait * 1000);
   }
   async function doCmd2(c, ph) {

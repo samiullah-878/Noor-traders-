@@ -10554,3 +10554,13 @@ Log (server C:\khata-sync — malik ne is chat ko server PC se joda, folder C:\k
 - v1.7.3: put() = sh.appendRow (neeche, EK call) + khamosh ka rang try mein; dayKh aakhri 6000 qatar parhta hai. Sheet ab purani upar / nayi neeche (Sort se ulta ho sakti hai) — app par asar nahi.
 - Sabaq: Apps Script mein Sheet par har baat ke liye upar qatar ghusana (insertRowAfter(1)) bari Sheet par time out deta hai — appendRow lagao.
 - v1.7.3 ASAL chakkar (1:46, Version 6): 24 bani (pehle 6-9), 8 batch 10-23 s, w 31 s, p 106 s (ab sab se zyada waqt files tayyar karne mein — getBytes + base64), koi ghalti nahi. Ghar ki purani 370 baqi = ~144 fi ghanta -> ~3 ghante.
+
+
+=== PC wa-out v1.40 + wa-parchi v2.46 — WhatsApp 405 (1 Dec 2026) ===
+- Malik: '📲 Gahak ko WhatsApp parchi' screen par 'Abhi juda nahi' — 'Pc code nahi bhej raha'.
+- Server log (C:\khata-sync wa-out-log + wa-parchi-log, Claude app ke jure folder se): 1 Dec 5:19 AM se teeno socket har koshish par '🟠 rabta toota (405)'. Code ka hukum PC tak pohancha (9:47 se kai dafa) magar 405 QR / code se pehle — is liye code nahi bana.
+- Wajah (web search, aaj ki GitHub reports): WhatsApp ne 30 Nov raat / 1 Dec se Baileys master ka version 2.3000.1043857760 rok diya; Baileys ka version PR (#2939, 1056491763) abhi merge nahi. Hamara code sirf fetchLatestBaileysVersion (GitHub file) leta tha aur process mein version hamesha yaad.
+- Ilaaj: pickVer() — fetchLatestWaWebVersion (web.whatsapp.com/sw.js, wa-mods ki Baileys 7.0.0-rc14 mein maujood, PC par jaancha) + fetchLatestBaileysVersion + VER_MIN [2,3000,1056491763]: isLatest walon mein se sab se bara revision. 405 par version = null (agli koshish naya laye), 6 ghante baad bhi naya. Jorte waqt (creds registered nahi) 405 = 5 s baad naye version se dobara (3 dafa), pair wahi. Paigham 405 par saaf. wa-parchi mein malik + print phone dono (version shared, v405 / v405b alag).
+- Malik ka 9:47 ka '🔢 Code se jorein' wa-auth-out mita chuka — Business number ek dafa phir jorna hoga (update ke baad). Malik ka apna link + Mubeen ka print phone: creds pare hain, khud jurne chahiyen.
+- Test: pickVer node test (web naya / web fail / Baileys naya) PASS; asal WhatsApp par nahi (sandbox se web.whatsapp.com band). PC update 3-5 min.
+- Sabaq: WhatsApp na jure to pehle log mein close ka number — 405 = version, 401 = link hata, 440 = replaced. 405 ke waqt Code / QR dabane se purana link mit jata hai.
