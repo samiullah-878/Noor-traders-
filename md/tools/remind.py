@@ -215,7 +215,7 @@ acts = [
       *SAVE, *OPEN,
       sstr("rn", ""),
       {"m_classType": "SetVariableAction", "m_SIGUID": 0, "m_variable": {"m_name": "rn", "m_type": 2, "isLocalVar": True}, "m_userPrompt": True,
-       "m_userPromptTitle": "📝 Reminder", "m_userPromptMessage": "Reminder likhein. Har unlock par popup mein dikhega. Hatana = Blue Khata → 🎙 Meri baatein → 📝",
+       "m_userPromptTitle": "📝 Reminder", "m_userPromptMessage": "Reminder likhein. Har unlock par popup mein dikhega.",   # v109: 'Hatana = Blue Khata …' ki likhai HATI (malik)
        "m_userPromptShowCancel": True, "m_userPromptStopAfterCancel": False, "m_userPromptEmptyAtStart": True},
       java(ADD, "rr"),
       *RESTORE,

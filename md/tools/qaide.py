@@ -7,7 +7,13 @@ T_UNL = 112233445566771
 T_SCR = 112233445566772   # v85: screen ON (phone abhi lock nahi hua tha = unlock ka event hi nahi aata)
 # v73 (23 Nov raat — GHALTI): 💧 Paani + ☕ Coffee macro band hue (v72) to pnDue kabhi aage nahi barhta -> 'Paani 2 min mein aane wala' wali shart hamesha jhooti -> Falsafa + recording (Sona hai?) ka popup
 #   bhi band ho gaya (malik: 'tum ne wo recording wala pop bhi band kar diya hai'). Paani / Coffee macro dobara CHALU karo to yahan True karo (popup ek doosre par na chadhein).
-PAANI_ON = False
+# v109 (2 Dec, malik: 'paani wala macro on kar do · raat 9 se subah 12 tak off, auto'): 💧 Paani CHALU -> True. Ab ruk sirf tab jab paani ka popup ASAL mein
+#   aane wala / khula ho: pShow > 0 YA (2 min mein due + paani ke waqt (sehat.PWIN) ke andar + breakOn nahi). Raat ko pnDue purana parha rehta hai — pehle
+#   wali shart (sirf pLeft) raat bhar Falsafa / Sona hai ko rok deti; ab waqt ke bahar kabhi nahi rukta. Coffee wali (kShow / kpPend) shart HATI —
+#   ☕ macro band hai aur kpPend phone par atka ho sakta hai (us ka 3 ghante wala saaf karna ☕ macro mein tha).
+PAANI_ON = True
+from sehat import PWIN
+from cb import tod
 def lint(n): return {"m_name": n, "m_type": 1, "isLocalVar": True, "m_intValue": 0}
 def lexpr(n, e): return setv(n, 1, True, m_intExpression=True, m_expression=e)
 def lgt(n, v): return {"m_classType": "MacroDroidVariableConstraint", "m_SIGUID": 0, "m_variable": gv(n, 1, True), "m_intGreaterThan": True, "m_intValue": v}
@@ -53,7 +59,7 @@ HEAD = [
     lexpr("kShow", "{v=kpShowEnd}-{system_time}"),   # > 0 = Khana popup screen par
 ]
 GATE = [
-    iff([lgt("pLeft", 120), llt("pShow", 1), llt("kShow", 1), gbool("kpPend", False)] if PAANI_ON else [lbool("never", False)]),
+    iff([lbool("never", False)]),   # v109: paani ki ruk ab acts mein (pz) — reminder wale popup par bhi lagti hai
       JAVA,
 ]
 # v44: lafz "recording" popup par NAHI (malik: "recording ki jagah kuch aur likha aaye jaise Sona hai ya nahi") — chal rahi ho = "Sona hai?" (Sona hai = band) · band ho = "Jaag gaye?" (Jaag gaya = shuru)
@@ -108,6 +114,9 @@ SK_PAANI = False
 SK_ITEMS = (("s2", "c", 14 * 60, "☕ Coffee pee lo", "🔵 ☐ Coffee pee li"),
             ("s3", "f", 14 * 60 + 30, "🍎 Fruit kha lo", "🔵 ☐ Fruit kha liya"),
             ("s4", "n", 16 * 60, "🥜 Nuts kha lo", "🔵 ☐ Nuts kha liye"))   # waqt sehat.py ITEMS jaisa
+# v109 (2 Dec, malik: 'reminder mein wo paani chai wala pop nahi aana chahie · na hi coffee wala, khana wala'): popup mein ☕ / 🍎 / 🥜 BAND. Wapas = True.
+SK_KHANA = False
+SKI = SK_ITEMS if SK_KHANA else ()
 BLUE = "#1565C0"
 _SKH = ['  java.util.Calendar c = java.util.Calendar.getInstance();',
         '  String dy = new java.text.SimpleDateFormat("yyyy-MM-dd").format(c.getTime());',
@@ -161,8 +170,7 @@ SKL = '\n'.join(['try {'] + _SKH + [
     '  if (n > 0) {',
     '    rb.append("<b>📝 Aap ke reminder</b><br>");',
     '    for (int i = 0; i < a.length; i++) { String s = a[i].trim(); if (s.length() == 0) continue; s = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); rb.append("• ").append(s).append("<br>"); }',
-    '    rb.append("<small><font color=\'#555555\'>Hatana: Blue Khata → 🎙 Meri baatein → 📝</font></small>");',
-    '  }',
+    '  }',   # v109 (malik: 'neeche jo Blue Khata Meri baatein hai us ko hide kar do'): 'Hatana: Blue Khata → …' ki line HATI
     '  if (mi >= %d && mi < %d) {' % (SK_FROM, SK_TO),
     ] + ([
     '    msg.append("<font color=\'%s\'><b>💧 Paani pee lo — aaj " + p + "/%d" + (p >= %d ? " ✅" : "") + "</b></font><br>");' % (BLUE, SK_GOAL, SK_GOAL),
@@ -170,7 +178,7 @@ SKL = '\n'.join(['try {'] + _SKH + [
     sum([['    if (mi >= %d && x.indexOf("%s") < 0) {' % (at, ch),
           '      msg.append("<font color=\'%s\'><b>%s</b></font><br>");' % (BLUE, ln),
           '      sj.append(Q + "%s" + Q + ":" + Q + "%s" + Q + ",");' % (k, bt),
-          '    }'] for k, ch, at, ln, bt in SK_ITEMS], []) + [
+          '    }'] for k, ch, at, ln, bt in SKI], []) + [
     '  }',
     '  if (cn > 0) msg.append("<b>📇 Naya number</b> <small><font color=\'#555555\'>· tap = naam likh kar Save</font></small>");',
     '  if (cn == 0 && sj.length() > 0) msg.append("<small><font color=\'#555555\'>☐ par tap = gin liya (Blue Khata mein)</font></small>");',
@@ -188,7 +196,7 @@ SKT = '\n'.join(['try {',
     '  String k = magicText.evaluateString("{" + "lv=rk}"); if (k == null) k = "";',
     '  if (!k.matches("s[1-4]")) return "";'] + _SKH + [
     '  if (k.equals("s1")) p = p + 1;'] +
-    ['  else if (k.equals("%s") && x.indexOf("%s") < 0) x = x + "%s";' % (k, ch, ch) for k, ch, _a, _l, _b in SK_ITEMS] + [
+    ['  else if (k.equals("%s") && x.indexOf("%s") < 0) x = x + "%s";' % (k, ch, ch) for k, ch, _a, _l, _b in SKI] + [
     '  variableSetter.setString("skD", dy); variableSetter.setInt("skP", p); variableSetter.setString("skX", x);',
     '  String u = magicText.evaluateString("{" + "v=ntU}"); if (u == null) u = "";',
     '  String kk = magicText.evaluateString("{" + "v=ntK}"); if (kk == null) kk = "";',
@@ -286,15 +294,21 @@ acts = [lexpr("go", "1"),
         cexpr("ag", NOW + "-{v=rmAt}", True),
         iff([lgt("go", 0), cgt("ag", 20, True)]),
           cexpr("rmAt", NOW),
-          *HEAD, RM.sstr("sj", ""), RM.java(SKL, "sj"), RM.java(NEEDJ, "nd"),
-          iff([streq("nd", "1", True)]), *COMBO, ELSE, *GATE, END,
+          *HEAD,
+          lexpr("pz", "0"),                                                     # v109: 1 = 💧 paani ka popup khula / abhi aane wala — is dafa mera popup nahi
+          iff([lgt("pShow", 0)]), lexpr("pz", "1"), END,
+          *([iff([llt("pLeft", 121), tod(*PWIN), gbool("breakOn", False)]), lexpr("pz", "1"), END] if PAANI_ON else []),
+          iff([leq("pz", 0)]),
+            RM.sstr("sj", ""), RM.java(SKL, "sj"), RM.java(NEEDJ, "nd"),
+            iff([streq("nd", "1", True)]), *COMBO, ELSE, *GATE, END,
+          END,
           cexpr("rmAt", "0"),
           *SEND,
           *RM.PUSH,   # v108: 📝 reminder ki list Blue Khata ko (sirf jab badli ho / pehle na gayi ho — rmS 0)
         END]
 out = {"macroExportVersion": 1, "macro": {
     "m_name": "🧠 Falsafa",
-    "m_description": "Unlock par 🎓 Video samjhao se bana ek qoul (sirf Urdu, har dafa NAYA — jab tak sab na dikh jayein dohra nahi; 🧠 Qoul laao macro laata hai) + 😴 Sona hai. 📝 reminder baqi hon / ☕ 2 baje · 🍎 2:30 · 🥜 4 baje (subah 9 – raat 9) to EK popup: upar 📝 reminder ki likhai (tap se nahi hat-te — hatana Blue Khata 🎙 Meri baatein → 📝), phir ☕ / 🍎 / 🥜 (☐ = gin liya), 🧠 qoul, 😴 Sona hai / ☀️ Jaag gaya, ✅ OK sab se neeche. Har unlock (aur lock na hua ho to screen ON) par. Koi app band nahi. AI nahi.",
+    "m_description": "Unlock par 🎓 Video samjhao se bana ek qoul (sirf Urdu, har dafa NAYA — jab tak sab na dikh jayein dohra nahi; 🧠 Qoul laao macro laata hai) + 😴 Sona hai. 📝 reminder baqi hon to EK popup: upar reminder ki likhai (tap se nahi hat-te), phir 🧠 qoul · 😴 Sona hai / ☀️ Jaag gaya · ✅ OK (sab se neeche, 15 s = OK). ☕ / 🍎 / 💧 ki lines NAHI (v109). 💧 Paani ka popup khula / 2 min mein aane wala ho (dopahar 12 – raat 9) to yeh popup us dafa nahi aata.",
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
     "localVariables": [lint("pLeft"), lint("pShow"), lint("kShow"), lint("qi"), {"m_name": "qs", "m_type": 2, "isLocalVar": True, "m_stringValue": ""},
                        {"m_name": "never", "m_type": 0, "isLocalVar": True, "m_booleanValue": False}, {"m_name": "mk", "m_type": 2, "isLocalVar": True, "m_stringValue": ""},
@@ -302,11 +316,11 @@ out = {"macroExportVersion": 1, "macro": {
                        {"m_name": "rk", "m_type": 2, "isLocalVar": True, "m_stringValue": ""}, {"m_name": "rc", "m_type": 2, "isLocalVar": True, "m_stringValue": ""},
                        {"m_name": "ra", "m_type": 4, "isLocalVar": True, "m_stringValue": ""},
                        {"m_name": "sj", "m_type": 2, "isLocalVar": True, "m_stringValue": ""}, {"m_name": "nd", "m_type": 2, "isLocalVar": True, "m_stringValue": ""},
-                       {"m_name": "sk", "m_type": 2, "isLocalVar": True, "m_stringValue": ""}, lint("hc"), lint("go"),
+                       {"m_name": "sk", "m_type": 2, "isLocalVar": True, "m_stringValue": ""}, lint("hc"), lint("go"), lint("pz"),
                        {"m_name": "cq", "m_type": 2, "isLocalVar": True, "m_stringValue": ""}] + RM.PUSH_LV,
     "m_triggerList": [{"m_classType": "DeviceUnlockedTrigger", "m_SIGUID": T_UNL}, {"m_classType": "ScreenOnOffTrigger", "m_SIGUID": T_SCR, "m_screenOn": True}],
     "m_actionList": acts, "m_constraintList": []},
-    "globalVariables": [var("pnDue", 1), var("pnShowEnd", 1), var("kpShowEnd", 1), var("kpPend", 0), var("qdOff", 2), var("qdT", 2), var("qdM", 2), var("qdA", 2), var("recOff", 1), var("rmT", 2), var("rmAt", 1), var("sbAsk", 1), var("shAsk", 1),
+    "globalVariables": [var("pnDue", 1), var("breakOn", 0), var("pnShowEnd", 1), var("kpShowEnd", 1), var("kpPend", 0), var("qdOff", 2), var("qdT", 2), var("qdM", 2), var("qdA", 2), var("recOff", 1), var("rmT", 2), var("rmAt", 1), var("sbAsk", 1), var("shAsk", 1),
                         var("skP", 1), var("skD", 2), var("skX", 2), var("skQ", 1), var("skB", 2), var("skU", 2), var("skM", 2), var("ntU", 2), var("ntK", 2), var("qoV", 2), var("qoI", 1), var("cnList", 2), var("cnTp", 1), var("qoSn", 2), var("rmS", 1), var("rmU", 2), var("rmB", 2)] + REC.GV,
     "userIcons": None, "aiFeedback": "Display over other apps ijazat."}
 json.dump(out, open(os.path.join(D, "qaide.json"), "w"), ensure_ascii=False, separators=(",", ":"))

@@ -10768,3 +10768,15 @@ har dafa naya qoul' -> plan -> 'Ok ha ... dhyan se banana, ghalti ki gunjaish na
 - Test: Java logic (javac + stubs): popup keys / tarteeb, DELA, PUSH JSON valid, QOJ ek -> do -> teen -> reset + naya pehle. App (headless Chrome):
   list / ✕ do tap / ⏳ / ⚠️ / ➕ / 🔄 / focus bacha. qoBg naqli 3 videos 8 s faasla, t sirf Urdu. Asal phone par azmaya NAHI.
   AI: sirf qoul banana (Gemini, video ki likhai se).
+
+=== md pkg v109 (2 Dec 2026, raat 12:30) — 💧 Paani wapas CHALU (12 – 9) + unlock popup se ☕ / 🍎 / 🥜 aur 'Hatana' ki line HATI (app nahi badli) ===
+Malik: 'neeche jo Blue Khata Meri baatein hai us ko hide kar do' -> 'reminder mein wo paani chai wala pop nahi aana chahie, na hi coffee wala, khana wala'
+-> plan -> 'Ok · paani wala macro off hai us ko on kar do · raat 9 baje se subah 12 tak off rehna chahie, auto'.
+- qaide.py: SKL ki 'Hatana: Blue Khata → 🎙 Meri baatein → 📝' line hati. SK_KHANA False -> SKI = () (SKL / SKT ke loop) = ☕ / 🍎 / 🥜 nahi.
+  PAANI_ON True + `from sehat import PWIN` + cb.tod: acts mein HEAD ke baad pz (local int): pShow > 0 YA (pLeft < 121 + tod(PWIN) + breakOn false) = 1
+  -> poora SKL / COMBO / GATE us dafa nahi. GATE ki apni pLeft / kShow / kpPend shart hati (hamesha sach). Global breakOn jora, local pz.
+- remind.py: 📝 tile ke prompt se 'Hatana = Blue Khata …' hata.
+- sehat.py: PWIN (12, 0, 20, 59) (pehle 9 – 19:59). LOCK_ON False: pending() bell 'Photo de dein — Blue Khata ke 📊 Sehat hisaab mein ginti hogi',
+  dialog mein '📸 Photo = 1 bottle (hadaf 6) — ginti Blue Khata …' aur 'Aaj ab tak N glass' hata, 'Baad mein' toast '1 ghante baad phir yaad'.
+- pkg.py: mp (💧 Paani) macros mein, off = Sehat lock · Coffee · Screen time · Pani aur Fruit Reminder.
+- Jaancha: If / EndIf barabar (30 / 30), javac stub: popup message mein sirf reminder, sehat button khali. Phone par azmaya nahi. AI nahi.

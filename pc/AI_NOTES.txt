@@ -6696,3 +6696,6 @@ agar kisi cheez mein farq hai to us ka dukan ka stock bhi aana chahiye' (plan pa
 - 📝 Mera reminder (Meri baatein): phone MacroDroid apni reminder list Firestore remPh/cur par khud PATCH karta hai (chaabi awazKey); app ✕ = webhook rmD.
 - Unlock popup: reminder sirf likhai, OK sab se neeche, qoul sirf Urdu + har dafa naya (qoSn). video-sam v2.0 qoul sab videos se (300 tak).
 - PC ka koi kaam nahi; rules-publish.js 2.119 khud lagayega.
+
+=== md pkg v109 (2 Dec 2026) — sirf phone macros, koi PC file nahi badli ===
+- 💧 Paani ki yaad wapas chalu (dopahar 12 – raat 9); unlock popup se ☕ / 🍎 / 🥜 aur 'Hatana: Blue Khata …' ki line hati.

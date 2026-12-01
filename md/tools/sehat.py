@@ -23,7 +23,11 @@ from raatband import PK, NM, FG, clx
 D = os.path.dirname(os.path.abspath(__file__))
 APP = "https://samiullah-878.github.io/Noor-traders-/#sehat="
 WIN = (20, 0, 23, 59)          # v69: lock sirf raat 8 ke hisaab ke baad (zyada se zyada 160 min = 10:40) — is waqt ke bahar lock kabhi nahi kaat-ta · pehle: photo / lock ka waqt — raat 12 se 11 tak raatband pehle se band karta hai · v61: raat 9 ke baad kuch nahi
-PWIN = (9, 0, 19, 59)          # v69: paani ki yaad 9 am – 8 pm (8 baje hisaab) · pehle 20:59: v61 (20 Nov, malik: 'raat 9 ke baad subah 9 tak paani ka notification na de, na zaroorat'): paani ki yaad sirf 9 am – 9 pm
+PWIN = (12, 0, 20, 59)         # v109 (2 Dec, malik: 'paani wala on · raat 9 baje se subah 12 tak off rehna chahie, auto'): paani ki yaad sirf dopahar 12 – raat 8:59 · pehle v69: 9 am – 8 pm (8 baje hisaab) · v61: 9 am – 9 pm
+# v109: 📸 Sehat lock (raat 8 ka hisaab / apps band) pkg mein BAND hai — is liye paani ke popup / bell / toast par '8 baje apps band' ki dhamki NAHI, aur
+#   'Aaj ab tak N glass' bhi nahi (pnCount sirf lock macro ke webhook se barhta — wo band = hamesha 0 dikhta). Photo ki ginti Blue Khata 📊 Sehat hisaab mein.
+#   Sehat lock dobara chalu ho to True (purani likhai wapas).
+LOCK_ON = False
 CL_SEC = 1800                  # v61 (malik: '30 minute tak'): 🌱 sabzi ki sahi photo = Claude 30 min (baqi apps pehle jaisi band)
 GAP_PAANI = 3600               # v69 (malik: 'time aik ghanta ka kar do') — pehle 40 min
 RWIN = (11, 0, 19, 59)         # v69: coffee / fruit / nuts ki yaad ka popup sirf 8 baje se pehle
@@ -79,7 +83,8 @@ def pending(kind, label):
     return [
         iff([lt("shN", 1)]), rnd("shN"), END,
         sstr("shK", kind), expr("shAsk", NOW + "+110"),
-        bell("📸 " + label + " — photo do", "Raat 8 baje se pehle photo de dein. 8 baje hisaab: jo reh gaya us ke minute apps band."),
+        bell("📸 " + label + " — photo do", "Raat 8 baje se pehle photo de dein. 8 baje hisaab: jo reh gaya us ke minute apps band." if LOCK_ON
+             else "Photo de dein — Blue Khata ke 📊 Sehat hisaab mein ginti hogi."),
     ]
 
 # ---------------------------------------------------------------- 1) 💧 Paani (purana macro badla)
@@ -88,17 +93,23 @@ _a = PA['macro']['m_actionList']
 for x in _a:
     if x.get('m_expression') == '{system_time}+2100': x['m_expression'] = '{system_time}+' + str(GAP_PAANI)
 _due = _a[11]; assert _due['m_classType'] == 'IfConditionAction' and _due['m_constraintList'][0]['m_variable']['m_name'] == 'pnLeft'
-_due['m_constraintList'].append(tod(*PWIN))                      # v61: sirf 9 am – 9 pm (raat 9 ke baad paani ki yaad / photo nahi)
+_due['m_constraintList'].append(tod(*PWIN))                      # v61 / v109: sirf PWIN ke andar (raat 9 se dopahar 12 tak paani ki yaad / photo nahi)
 _d = next(i for i, x in enumerate(_a) if x.get('m_classType') == 'ElseIfConfirmedThenAction'); assert _a[_d - 1]['m_classType'] == 'IfConditionAction'
 _dl = _a[_d]; _dl['positiveText'] = '📸 Photo do'; _dl['negativeText'] = '⏰ Baad mein'
-_dl['text'] = _dl['text'].replace('{v=qoul}<br><br>', '{v=qoul}<br><br>📸 <b>Photo = 1 bottle</b> (hadaf ' + str(GOAL) + '). Raat 8 baje: har kam bottle = ' + str(PER) + ' min apps band.<br>')
+_GL = 'Aaj ab tak: <b>{v=pnCount} glass</b><br>'
+assert _GL in _dl['text']
+if LOCK_ON:
+    _dl['text'] = _dl['text'].replace('{v=qoul}<br><br>', '{v=qoul}<br><br>📸 <b>Photo = 1 bottle</b> (hadaf ' + str(GOAL) + '). Raat 8 baje: har kam bottle = ' + str(PER) + ' min apps band.<br>')
+else:   # v109: lock band — dhamki aur hamesha-0 wali ginti nahi
+    _dl['text'] = _dl['text'].replace('{v=qoul}<br><br>', '{v=qoul}<br><br>📸 <b>Photo = 1 bottle</b> (hadaf ' + str(GOAL) + ') — ginti Blue Khata ke 📊 Sehat hisaab mein.<br>').replace(_GL, '')
 _e = next(i for i in range(_d, len(_a)) if _a[i]['m_classType'] == 'ElseAction'); _end = next(i for i in range(_e, len(_a)) if _a[i]['m_classType'] == 'EndIfAction')
 assert _a[_d + 1].get('m_intValueIncrement') and _a[_d + 1]['m_variable']['m_name'] == 'pnCount'
 _yes = [*OPEN, expr("pnDue", NOW + "+" + str(GAP_PAANI)), {"m_classType": "SetVariableAction", "m_SIGUID": 0, "m_variable": {"m_name": "pnSnz", "m_type": 0, "isLocalVar": False}, "m_newBooleanValue": False}]
 _no = [expr("pnDue", NOW + "+" + str(GAP_PAANI)), {"m_classType": "SetVariableAction", "m_SIGUID": 0, "m_variable": {"m_name": "pnSnz", "m_type": 0, "isLocalVar": False}, "m_newBooleanValue": False},
-       toast("⏰ Theek — 8 baje se pehle photo de dein")]
+       toast("⏰ Theek — 8 baje se pehle photo de dein" if LOCK_ON else "⏰ Theek — 1 ghante baad phir yaad")]
 _a[_d - 1:_end] = pending("paani", "💧 Paani") + [_a[_d - 1], _dl] + _yes + [_a[_e]] + _no   # pnCount ab sirf sahi photo par (lock macro, webhook)
-PA['macro']['m_description'] = "💧 Har 1 ghanta paani (9 am – 8 pm). Popup ka 📸 = Blue Khata ka live camera + AI. Sahi photo = 1 bottle. Raat 8 baje hisaab (📸 Sehat lock)."
+PA['macro']['m_description'] = ("💧 Har 1 ghanta paani (dopahar 12 – raat 9; raat 9 se dopahar 12 tak khud band). Popup ka 📸 = Blue Khata ka live camera + AI. Sahi photo = 1 bottle."
+                                + (" Raat 8 baje hisaab (📸 Sehat lock)." if LOCK_ON else " Ginti Blue Khata 📊 Sehat hisaab mein (apps band nahi hoti)."))
 PA['globalVariables'] += [var("shDue"), var("shN"), var("shK", 2), var("shAsk"), var("shOp", 2)]
 
 # ---------------------------------------------------------------- 2) ☕ Coffee · 🍎 Fruit · 🥜 Nuts
