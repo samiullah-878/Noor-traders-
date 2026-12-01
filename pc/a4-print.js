@@ -32,7 +32,9 @@ const https = require('https');
 const path = require('path');
 const { execFile } = require('child_process');
 const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47839, VER = '1.9';
-const TH_PRINTER = (() => { try { return require('./thermal-name.js').name(); } catch (e) { return 'TM-T88IV'; } })();   // dukan ka thermal (pos-khata-sync wala naam)
+let TH_PRINTER = (() => { try { return require('./thermal-name.js').name(); } catch (e) { return 'TM-T88IV'; } })();   // dukan ka thermal (pos-khata-sync wala naam)
+// 2026-12-01: printer ka naam har minute taza (thermal-name v1.5 quick) — 1 Dec: PC restart par printer dobara laga, naam '(1)' bana phir wapas, script purane naam par 'printer nahi mila' kehti rahi
+setInterval(() => { try { const n = require('./thermal-name.js').quick(TH_PRINTER); if (n && n !== TH_PRINTER) { try { log('🖨 thermal printer ka naam badla: ' + TH_PRINTER + ' -> ' + n); } catch {} TH_PRINTER = n; } } catch {} }, 60000);
 const OLD_MS = 30 * 60000, KEEP_MS = 7 * 864e5, SCAN_EVERY = 10 * 60000, ST_EVERY = 60000, BEAT = 5 * 60000;
 const log = (...a) => console.log(`[${new Date().toLocaleTimeString()}]`, ...a);
 

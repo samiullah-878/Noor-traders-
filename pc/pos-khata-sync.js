@@ -101,7 +101,9 @@ const LOOP_SECONDS = 60;
 const BORROW_FROM = Date.parse('2026-10-27T00:00:00+05:00');   // 2026-10-27: 📦 'Saman liya' (app-origin borrow) is waqt ke baad bani = POS JV khud (purani = app 'Sab khate POS mein bhejo' / milanJobs)
 const AUTO_PRINT = true;             // app se POS mein nayi entry bante hi rasid print
 const PRINT_WIDTH = 42;              // rasid ki chaurai (TM-T88IV 80mm = 42 akshar)
-const PRINTER_NAME = (() => { try { return require('./thermal-name.js').name(); } catch (e) { return 'TM-T88IV'; } })();     // Windows mein printer ka naam (sale-post.js wala)
+let PRINTER_NAME = (() => { try { return require('./thermal-name.js').name(); } catch (e) { return 'TM-T88IV'; } })();     // Windows mein printer ka naam (sale-post.js wala)
+// 2026-12-01: printer ka naam har minute taza (thermal-name v1.5 quick) — 1 Dec: PC restart par printer dobara laga, naam '(1)' bana phir wapas, script purane naam par 'printer nahi mila' kehti rahi
+setInterval(() => { try { const n = require('./thermal-name.js').quick(PRINTER_NAME); if (n && n !== PRINTER_NAME) { try { log('🖨 thermal printer ka naam badla: ' + PRINTER_NAME + ' -> ' + n); } catch {} PRINTER_NAME = n; } } catch {} }, 60000);
 const SHOP_PHONE = '03450412515';
 // ------------------------------------------
 

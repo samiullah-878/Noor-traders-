@@ -43,7 +43,9 @@ const SALE_PERSON = 1;             // SPID
 const BUSINESS_ID = 'noor-traders';
 const AUTO_PRINT = true;           // rasid script hi chhapti hai (PRINTER_NAME par, notepad ke baghair)
 const PRINT_WIDTH = 32;            // rasid ki chaurai (akshar ek line mein) — lines tooten to kam karein
-const PRINTER_NAME = (() => { try { return require('./thermal-name.js').name(); } catch (e) { return 'TM-T88IV'; } })();   // Devices and Printers mein jo naam likha hai — ghalat ho to yahan theek karein
+let PRINTER_NAME = (() => { try { return require('./thermal-name.js').name(); } catch (e) { return 'TM-T88IV'; } })();   // Devices and Printers mein jo naam likha hai — ghalat ho to yahan theek karein
+// 2026-12-01: printer ka naam har minute taza (thermal-name v1.5 quick) — 1 Dec: PC restart par printer dobara laga, naam '(1)' bana phir wapas, script purane naam par 'printer nahi mila' kehti rahi
+setInterval(() => { try { const n = require('./thermal-name.js').quick(PRINTER_NAME); if (n && n !== PRINTER_NAME) { try { log('🖨 thermal printer ka naam badla: ' + PRINTER_NAME + ' -> ' + n); } catch {} PRINTER_NAME = n; } } catch {} }, 60000);
 // ------------------------------------------
 
 const DIR = __dirname;

@@ -158,7 +158,9 @@ async function post(ref, b) {
   }
 }
 // ---------- 🖨 PARCHI (v1.2) — server ka TM-T88IV, raw ESC/POS (post-farq jaisa RawCached.dll) ----------
-const PRINTER_NAME = (() => { try { return require('./thermal-name.js').name(); } catch (e) { return 'TM-T88IV'; } })(), W = 32;
+let PRINTER_NAME = (() => { try { return require('./thermal-name.js').name(); } catch (e) { return 'TM-T88IV'; } })(), W = 32;
+// 2026-12-01: printer ka naam har minute taza (thermal-name v1.5 quick) — 1 Dec: PC restart par printer dobara laga, naam '(1)' bana phir wapas, script purane naam par 'printer nahi mila' kehti rahi
+setInterval(() => { try { const n = require('./thermal-name.js').quick(PRINTER_NAME); if (n && n !== PRINTER_NAME) { try { log('🖨 thermal printer ka naam badla: ' + PRINTER_NAME + ' -> ' + n); } catch {} PRINTER_NAME = n; } } catch {} }, 60000);
 // v1.4 (2026-10-19): 🔤 URDU — item ke naam ke neeche Urdu naam (blueAccess/urduNames, transfer-sync v4.8 jaisa). Urdu ho to nt-parchi ki tasveer wali
 //   parchi (tez worker); na chale to bina Urdu purana RAW raasta (parchi kabhi na ruke).
 let UR = null; try { UR = require('./urdu-names.js'); } catch (e) { console.log('urdu-names.js nahi: ' + e.message); }   // v1.4: 🔤 Urdu naam parchi par

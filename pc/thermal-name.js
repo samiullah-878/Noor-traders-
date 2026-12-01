@@ -1,12 +1,13 @@
 // ============================================================
-//  thermal-name.js  v1.4 (2026-11-30: 🖨 drv(printer) — thermal ka driver Generic / Text Only NA ho (Epson APD jaisa) = th-drv.js parchi ko TASVEER bana kar driver se chhaapta hai, RAW nahi; driver ka naam bhi yaad (thermal-printer.txt d)) · v1.3 (2026-11-16 13:35: ROKA ho to naam 'TM-T88IV-BAND' (jo hota hi nahi) — warna PC par 'TM-T88IV' naam ka printer lagte hi rok ke bawajood chhapne lagta) · v1.2 (2026-11-16 13:25: khud chun-na ab SIRF malik ki ijazat se — thermal-ok.txt (doctor v3.9 likhta hai jab malik '▶ Thermal dobara chalu' dabaye); na ho = purana pakka naam. Wajah: Epson (APD driver) par parchi phans kar Print Spooler 100% CPU) · v1.1 (2026-11-16 dopahar: 🛑 thermal-off.txt ho to khud chun-na BAND — purana pakka naam; doctor v3.6 spooler atakne par lagata hai) · v1.0 (2026-11-16) — 🧾 THERMAL PRINTER KA NAAM KHUD
+//  thermal-name.js  v1.5 (2026-12-01: quick(cur) — scripts har minute naam taza karti hain (sirf file parh kar, PowerShell nahi); 1 Dec PC restart par printer '(1)' bana phir wapas, scripts purane naam par atki rahin)
+//  v1.4 (2026-11-30: 🖨 drv(printer) — thermal ka driver Generic / Text Only NA ho (Epson APD jaisa) = th-drv.js parchi ko TASVEER bana kar driver se chhaapta hai, RAW nahi; driver ka naam bhi yaad (thermal-printer.txt d)) · v1.3 (2026-11-16 13:35: ROKA ho to naam 'TM-T88IV-BAND' (jo hota hi nahi) — warna PC par 'TM-T88IV' naam ka printer lagte hi rok ke bawajood chhapne lagta) · v1.2 (2026-11-16 13:25: khud chun-na ab SIRF malik ki ijazat se — thermal-ok.txt (doctor v3.9 likhta hai jab malik '▶ Thermal dobara chalu' dabaye); na ho = purana pakka naam. Wajah: Epson (APD driver) par parchi phans kar Print Spooler 100% CPU) · v1.1 (2026-11-16 dopahar: 🛑 thermal-off.txt ho to khud chun-na BAND — purana pakka naam; doctor v3.6 spooler atakne par lagata hai) · v1.0 (2026-11-16) — 🧾 THERMAL PRINTER KA NAAM KHUD
 //  Malik: naye server PC par printer ka naam "EPSON TM-T88IV Receipt" hai, scripts mein "TM-T88IV" pakka likha tha -> parchi nahi.
 //  "Epson TM-T88IV receipt printer hi asal hai, us ko add kar do auto."
 //  Qaida (pick): 1) bilkul "TM-T88IV" naam ka printer ho = wohi (purana server, kuch nahi badla)
 //                2) warna jis ke naam mein "TM-T88" ho (Copy wala baad mein, chhota naam pehle)
 //                3) kuch na mile = "TM-T88IV" (pehle jaisa)
 //  Yaad: thermal-printer.txt {n, at} — doctor (prnTick) har 2 min taza rakhta hai; file na ho / 12 ghante purani = yahan ek dafa PowerShell (hadd 15 s).
-//  Naam script ke shuru mein ek dafa liya jata hai — printer ka naam badle to script ke agle shuru hone par (PC roz band hota hai).
+//  Naam script ke shuru mein name() se, phir har minute quick() se (v1.5) — printer ka naam badle to 1-3 min mein khud naya naam.
 //  Sirf PARHTA hai — Windows ke printer ka naam / setting kabhi nahi badalta. AI nahi.
 // ============================================================
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
@@ -47,4 +48,9 @@ function name() {
   }
   return (c && c.n) ? String(c.n) : DEF;
 }
-module.exports = { name, pick, save, drv, plain, DEF, BAND, FILE, OFF, OK, isOff };
+function quick(cur) {   // v1.5: sirf file (doctor har 2 min likhta hai) — PowerShell kabhi nahi (har minute 7 scripts mein bojh na ho); file na ho = pichhla naam
+  if (isOff()) return BAND;
+  let c = null; try { c = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch {}
+  return (c && c.n) ? String(c.n) : (cur || DEF);
+}
+module.exports = { name, quick, pick, save, drv, plain, DEF, BAND, FILE, OFF, OK, isOff };

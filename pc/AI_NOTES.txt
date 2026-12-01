@@ -6526,3 +6526,15 @@ Log (server C:\khata-sync — malik ne is chat ko server PC se joda, folder C:\k
 - Hazri functions v258 (alag repo, GitHub Actions deploy): bluein staff — WAHI likhai jo hazri app ka saveStaff / deleteStaff + staffAudit + blueSync(true).
 - Test: headless Chrome (naqli cloud): ✏️ -> hukum {c:1, op:'ed', n, r} -> ✅ par row + khata naam; 🗑 (baqaya Rs 500) -> confirm mein 'sirf BAND' -> ✅ par row gayab + khataDel; PASS.
   Asal PC / hazri Firebase par nahi.
+
+=== PC thermal-name v1.5 (2026-12-01 13:15) — 🖨 PRINTER KA NAAM HAR MINUTE TAZA ===
+Malik (screenshot 13:09: Thermal '✕ aakhri parchi nahi chhapi: PrintAll Access is denied' + 'Send ... ' · 'Es KO pehla Kar do' · POS ka bill bhi nahi nikal raha):
+  server log (C:\khata-sync, is chat se juda) — 12:08 tak parchi theek; 12:46 PC restart + printer DOBARA lagaya gaya: 12:47 naam 'EPSON TM-T88V Receipt (1)'
+  (Access is denied — driver lagte waqt), 12:50 koi TM-T88 nahi, 12:54 wapas 'EPSON TM-T88V Receipt' (driver ab ReceiptE4, kal Receipt5).
+  Hamari 7 print scripts ne naam shuru (12:46) mein EK dafa liya tha = '(1)' -> har parchi 'printer nahi mila: EPSON TM-T88V Receipt (1)'.
+  POS ka na chalna hamara nahi (printer dobara laga — POS ki printer setting / Windows test page dukan wala dekhe).
+- thermal-name v1.5 quick(cur): sirf thermal-printer.txt (doctor har 2 min) — PowerShell nahi; roka = BAND naam.
+- pos-khata-sync · sale-post · transfer-sync · post-farq · factory-post (PRINTER_NAME) · a4-print · wa-parchi (TH_PRINTER) = let + har 60 s quick(), badla = log
+  '🖨 thermal printer ka naam badla'. Push par sab dobara chalti hain = abhi wala masla foran khatam.
+- Qaida: printer / setting ka naam script ke shuru mein pakka mat karo — Windows mein printer dobara lag sakta hai (naam '(1)'); har print se pehle ya har minute taza.
+  'Malik ki parchi nahi' = pehle server log mein 'Print nahi hua' ki asal ghalti dekho (naam / driver / spooler). AI nahi.
