@@ -1,4 +1,7 @@
 // =========================================================
+//  v2.24 (2026-12-01 2:35 pm, malik: Bills screen net aane ke baad bhi atki — 2:10 se har likhai DEADLINE_EXCEEDED, PC ka network badla tha 192.168.1.72 -> 10.93…):
+//    zinda.js v1.1 fsExit — likhai (bigPut / fastPut) ya Firebase jaanch 3 min lagatar atki + internet chal raha = script khud dobara (naya rabta). Yeh script POS mein
+//    kuch nahi likhti, is liye dobara chalana mehfooz. 💓 zinda ki lines ab isi log mein.
 //  v2.23 (2026-12-01, malik: 'OCR ko check kro — kiyu nai kaam kr rha'): ⚡ NAYE / BADLE bill ki items FORAN (sirf unhi bills ka chhota sawal, apni line) —
 //    pehle items peeche ki lane mein sum / Daily Sale ke baad (30-60 s, kabhi timeout) aati thin, bill-clip video us se pehle bana leti thi = aadhi videos 'OCR nahi'.
 //  v2.22 (2026-11-29, malik: 'larkon ka number lagayein to har bill jo un ke naam ka bane — total raqam + bill number chala jaye, total saath saath'): 👦 sm-wa.js
@@ -52,7 +55,7 @@ const LOCK_PORT = 47824;
 const cfgLocal = () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'local-config.json'), 'utf8')) || {}; } catch { return {}; } };
 const DIR = __dirname;
 // HEARTBEAT (doctor v2.3+): har 30 sec
-const ZINDA = (() => { try { return require('./zinda.js')(__filename, { sql: true }); } catch (e) { const f = require('path').join(__dirname, require('path').basename(__filename, '.js') + '.alive'), w = () => { try { require('fs').writeFileSync(f, String(Date.now())); } catch {} }; w(); setInterval(w, 30000).unref(); return { beat: w, guard: fn => fn }; } })();   // 2026-10-11: 💓 sachi dhadkan (zinda.js) — purani 30-sec khud-likhne wali hatayi
+const ZINDA = (() => { try { return require('./zinda.js')(__filename, { sql: true, fsExit: true, log: (...a) => log(...a) }); } catch (e) { const f = require('path').join(__dirname, require('path').basename(__filename, '.js') + '.alive'), w = () => { try { require('fs').writeFileSync(f, String(Date.now())); } catch {} }; w(); setInterval(w, 30000).unref(); return { beat: w, guard: fn => fn }; } })();   // 2026-10-11: 💓 sachi dhadkan (zinda.js) — purani 30-sec khud-likhne wali hatayi
 const log = (...a) => { const line = `[${new Date().toLocaleTimeString()}] ` + a.join(' '); console.log(line); try { fs.appendFileSync(path.join(DIR, 'pos-sales-log.txt'), line + '\r\n'); } catch {} };
 const SQL_CONFIG = require('./sql-config.js');
 SQL_CONFIG.options = { ...(SQL_CONFIG.options || {}), useUTC: false };
@@ -584,12 +587,12 @@ async function once() {
   }
 }
 // v2.16: ⚡ do likhai ki line — har ek mein ek waqt ek, hamesha AAKHRI wala (beech wala chhoot jaye to koi nuqsan nahi: aakhri mein sab hai). Jaanch (once) kabhi in ka intezar nahi karti.
-const wrFail = e => { log('Bills likhai masla: ' + e.message); lastHash = ''; if (e.code === 16 || /UNAUTHENTICATED/.test(String(e.message))) process.exit(1); };
+const wrFail = e => { log('Bills likhai masla: ' + e.message); lastHash = ''; try { ZINDA.fsBad && ZINDA.fsBad(e); } catch {} if (e.code === 16 || /UNAUTHENTICATED/.test(String(e.message))) process.exit(1); };
 let bigBusy = false, bigNext = null;
 function bigPut(day, payload, note) {
   bigNext = { day, payload, note }; if (bigBusy) return; bigBusy = true;
   (async () => { while (bigNext) { const x = bigNext; bigNext = null; const tw = Date.now();
-    try { await col.doc(x.day).set(x.payload, { merge: true }); lastWm = Date.now() - tw; log(`${x.note} · bheja ${lastWm}ms`); } catch (e) { wrFail(e); } }
+    try { await col.doc(x.day).set(x.payload, { merge: true }); lastWm = Date.now() - tw; try { ZINDA.fsOk && ZINDA.fsOk(); } catch {} log(`${x.note} · bheja ${lastWm}ms`); } catch (e) { wrFail(e); } }
   bigBusy = false; })();
 }
 let fPrev = new Map(), fDay = '', fRec = new Map(), fBusy = false, fNext = null, fSeq = 0;
@@ -602,7 +605,7 @@ function fastPut(day, bills, at, qm) {
   if (!fRec.size) return;   // pehli dafa / kuch khaas nahi = sirf poori list
   const b = [...fRec.values()].sort((x, y) => y.t - x.t).slice(0, 40).map(x => x.b);
   fNext = { day, body: { d: day, at, n: ++fSeq, q: qm, b } }; if (fBusy) return; fBusy = true;
-  (async () => { while (fNext) { const x = fNext; fNext = null; try { await col.doc(x.day + '-f').set(x.body); } catch (e) { log('Tez doc masla: ' + e.message); } }
+  (async () => { while (fNext) { const x = fNext; fNext = null; try { await col.doc(x.day + '-f').set(x.body); try { ZINDA.fsOk && ZINDA.fsOk(); } catch {} } catch (e) { log('Tez doc masla: ' + e.message); try { ZINDA.fsBad && ZINDA.fsBad(e); } catch {} } }
   fBusy = false; })();
 }
 // v2.1: PEECHE KI LANE — sum (app milane ke liye) + Daily Sale (possale-<din>) + items (posSaleLines). Bill likhne ko kabhi nahi rokti.
@@ -636,7 +639,7 @@ lock.on('listening', async () => {
   for (let i = 0; i < 50 && !cfgReady; i++) await new Promise(r => setTimeout(r, 200));   // v1.8: setting (10 sec tak)
   try { const p = await getPool(), y1 = new Date(); y1.setHours(0, 0, 0, 0); const y0 = new Date(y1); y0.setDate(y0.getDate() - 1);   // v1.5: kal ki aakhri sale bhi (PC raat ko band ho gaya ho)
     await writeSale(dayOf(y0), fullOf(dayOf(y0), await saleFor(p, y0, y1)), true); } catch (e) { log('Kal ki POS sale: ' + e.message); }
-  log('pos-sales-dekho v2.23 chal raha hai — har 0.15 second (sirf naye / badle bill parhta hai, bill pehle — Daily Sale / items peeche)…');
+  log('pos-sales-dekho v2.24 chal raha hai — har 0.15 second (sirf naye / badle bill parhta hai, bill pehle — Daily Sale / items peeche)…');
   if (WSWA) { try { WSWA.start({ db, BUSINESS_ID, getPool, sql, log, DIR, billOf: r => billOf(r, pcNames()), guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('ws-wa start: ' + e.message); } }   // v2.18
   if (SMWA) { try { SMWA.start({ db, BUSINESS_ID, log, DIR, guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('sm-wa start: ' + e.message); } }
   if (POSTPC) { try { POSTPC.start({ db, BUSINESS_ID, getPool, sql, log, DIR, onTime, pcName: h => { const n = pcNames(); return n[h] || n[String(h).toUpperCase()] || String(h).replace(/^DESKTOP-/i, ''); }, guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('post-pc start: ' + e.message); } }   // v2.20

@@ -1,5 +1,10 @@
 // =========================================================
 //  zinda.js  v1.0 (2026-10-11) — 💓 SACHI DHADKAN, sab PC scripts ke liye ek jagah
+//  v1.1 (2026-12-01, malik: Bills screen net aane ke baad bhi atki — pos-sales-dekho ka Firebase rabta purane network par phansa, 18 min DEADLINE_EXCEEDED):
+//    Firebase ki ghalti ab ALAG gini jati hai (pehle har agla SQL wala minute ginti 0 kar deta tha = Firebase atka kabhi nahi pakra). Ghalti ke baad har minute
+//    Firebase jaanch. o.fsExit (sirf woh script jo POS mein KUCH nahi likhti — dohra bill ka khatra nahi) = Firebase 3 min lagatar atka + internet chal raha
+//    (firestore.googleapis.com:443 TCP 5 s) = script band -> bat 30 s mein naya rabta. Internet hi nahi = sirf intezar. 1 ghante mein 3 dafa se zyada nahi (<naam>.fsx).
+//    Script apni likhai ka nateeja bhi de sakti hai: ZINDA.fsBad(e) / ZINDA.fsOk(). o.log = script ki apni log file.
 //
 //  Pehle har script '<script>.alive' har 30 sec KHUD likhti thi — kaam atak jata (SQL / Firebase ka jawab na aaye)
 //  to bhi doctor ko "zinda" dikhti aur dobara nahi chalata (11-Oct: stock 12 min ruka, raat ki report 3 ghante khamosh).
@@ -20,12 +25,33 @@ const path = require('path');
 
 module.exports = function zinda(file, o = {}) {
   const name = path.basename(file, '.js'), hb = path.join(path.dirname(file), name + '.alive');
-  const log = (...a) => console.log(`[${new Date().toLocaleTimeString()}] 💓 ${name}:`, ...a);
+  const log = (...a) => { if (typeof o.log === 'function') { try { o.log('💓 ' + a.join(' ')); return; } catch {} } console.log(`[${new Date().toLocaleTimeString()}] 💓 ${name}:`, ...a); };   // v1.1: o.log
   const beat = () => { try { fs.writeFileSync(hb, String(Date.now())); } catch {} };
   beat();   // shuru hote hi (doctor shuru mein hi na maare)
   const every = Number(o.every) || 60000, fsEvery = Number(o.fsEvery) || 5;
   const within = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(Error(`${what} ne ${ms / 1000} sec mein jawab nahi diya`)), ms); })]).finally(() => clearTimeout(t)); };
   let pool = null, n = 0, fails = 0, busy = false;
+  // v1.1: Firebase atka (DEADLINE / UNAVAILABLE / jawab nahi) — alag hisaab
+  const FS_NET = /DEADLINE_EXCEEDED|UNAVAILABLE|ETIMEDOUT|ECONNRESET|jawab nahi diya|maximum number of retries/i;
+  const fxFile = path.join(path.dirname(file), name + '.fsx');
+  let fsBadAt = 0, fsJudging = false, fsWaitLog = 0;
+  const netUp = () => new Promise(res => { let done = false; const fin = v => { if (done) return; done = true; clearTimeout(t); try { s.destroy(); } catch {} res(v); }; const s = require('net').connect({ host: 'firestore.googleapis.com', port: 443 }); const t = setTimeout(() => fin(false), 5000); s.once('connect', () => fin(true)); s.once('error', () => fin(false)); });
+  async function fsJudge(why) {
+    if (!o.fsExit || !fsBadAt || fsJudging) return;
+    const mins = (Date.now() - fsBadAt) / 60000;
+    if (mins * 60000 < (Number(o.fsExitMs) || 180000)) return;
+    fsJudging = true;
+    try {
+      if (!(await netUp())) { if (Date.now() - fsWaitLog > 5 * 60000) { fsWaitLog = Date.now(); log(`Firebase ${Math.round(mins)} min se nahi mil raha — internet bhi nahi, intezar (script band nahi ki)`); } return; }
+      let L = []; try { L = JSON.parse(fs.readFileSync(fxFile, 'utf8')).filter(t => Date.now() - t < 3600000); } catch {}
+      if (L.length >= 3) { if (Date.now() - fsWaitLog > 5 * 60000) { fsWaitLog = Date.now(); log(`Firebase ${Math.round(mins)} min se atka — 1 ghante mein 3 dafa dobara chali, ab nahi (intezar)`); } return; }
+      L.push(Date.now()); try { fs.writeFileSync(fxFile, JSON.stringify(L)); } catch {}
+      log(`Firebase ${Math.round(mins)} min se atka, internet chal raha — purana rabta phansa hai, script dobara shuru (${String(why || '').slice(0, 70)})`);
+      setTimeout(() => process.exit(7), 800);
+    } finally { fsJudging = false; }
+  }
+  function fsBad(e) { const m = String((e && (e.message || e.code)) || e || ''); if (!(FS_NET.test(m) || (e && (e.code === 4 || e.code === 14)))) return; if (!fsBadAt) fsBadAt = Date.now(); fsJudge(m).catch(() => {}); }
+  function fsOk() { fsBadAt = 0; }
   const dropPool = () => { const p = pool; pool = null; try { p && p.close(); } catch {} };
   async function sqlCheck() {
     const sql = require('mssql');
@@ -42,7 +68,10 @@ module.exports = function zinda(file, o = {}) {
     if (busy) return; busy = true; n++;
     try {
       if (o.sql) await within(sqlCheck(), Number(o.sqlMs) || 25000, 'POS SQL');
-      if (o.firebase !== false && n % fsEvery === 1) await within(fsCheck(), Number(o.fsMs) || 30000, 'Firebase');
+      if (o.firebase !== false && (n % fsEvery === 1 || fsBadAt)) {   // v1.1: Firebase ki ghalti ke baad har minute; ghalti alag gini (fails nahi)
+        try { await within(fsCheck(), Number(o.fsMs) || 30000, 'Firebase'); fsOk(); }
+        catch (e) { log(`Firebase jaanch fail: ${e.message}`); fsBad(e); }
+      }
       if (fails) log('jaanch theek — phir se zinda');
       fails = 0; beat();
     } catch (e) {
@@ -61,5 +90,5 @@ module.exports = function zinda(file, o = {}) {
       try { return await fn(...a); } finally { clearTimeout(t); }
     };
   }
-  return { beat, guard, check, _state: () => ({ n, fails }) };
+  return { beat, guard, check, fsBad, fsOk, _state: () => ({ n, fails, fsBadAt }) };
 };

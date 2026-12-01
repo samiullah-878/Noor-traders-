@@ -1,5 +1,5 @@
 {
- "version": "2026-12-01.6",
+ "version": "2026-12-01.7",
  "note": "a4-print v1.10: Hazri cards ka safha (job k card) kabhi 2-up mein nahi jorta",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
@@ -43,7 +43,7 @@
   "sm-wa.js": "e01fbecf758c92e0b5ffdd99a0e8aab5f6535df8d2ba67f71e5d5223a2e49832",
   "oc-naam.js": "77093ab381d6475daabd4f99c19e923ca3c39efff760a041082d6555f9f7e90e",
   "post-pc.js": "6b492ed43414c8e1f90a9825a8d6a7b565f14a69780020ae2a2bd63c116cab99",
-  "pos-sales-dekho.js": "130e13d9bc1fe0491f8357aeeeafff9779d3c3131020d505b4b2cf0da324fefb",
+  "pos-sales-dekho.js": "a2ce7e99a399cf003b3120daea95f2561bad8790060e40f12b19f433a5212f30",
   "pos-sales-auto.bat": "aef4a274bb9cdcde344028e9ad2de8fe7a3572580a0b20f3e3f7b1e806d33e11",
   "nt-print.js": "35ba43c66cb21ee04e7cd13029fe562cd5bd3ff3e3c41f85da94c72eb8faf420",
   "nt-print-auto.bat": "6d2d36d3e6db49986502bdf20df2dd3fe8d2bcce6aca4b807d7b8ed9294dccce",
@@ -60,7 +60,7 @@
   "kh-wa.js": "a435ea837bb3281fcdcf74ceaa1f8a9f67358125064bde17202b4e4987f4c9c2",
   "hz-wa.js": "d3b8b1ba5d54c033a68f457b50ed1835e0ec4ecdd653218c69e296d6cf3db6d6",
   "hz-card.js": "b17372f19ccf32d43738becc5083de979ab291567e7b1d9880a835bc4f57b940",
-  "zinda.js": "de1e04f6906b66493dc3da2606ea0cf2ee200053841516e3e1fcf84a32a950a3",
+  "zinda.js": "681e92eca52418c91f940729502d88067a99bcfd58c1fb81ec7cbda032e497ed",
   "bank-parchi.js": "b79e74836c832a48846460e1938346ff561da401bb591cf3d9946af3adb5e80f",
   "photo-print.js": "e14e3374c4d15f1298182698db34b1973a4cc1da468ead1d5717b97ae49e659e",
   "jpeg-decode.js": "412c390c80f81adea63c0a926825a771fbc6b745276ba8f5aea742b5a0f4466e",

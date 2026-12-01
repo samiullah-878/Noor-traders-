@@ -10603,3 +10603,17 @@ Malik (Cards PDF ki screenshot): 'auto print card SB ka bhi aur akela akela ka b
 - Naap: safha poore A4 ki shakal — PC PDF raasta 18 pt kinara (94%), IPP fit printer ke hisaab se: card thore chhote, kabhi bare nahi. Pakka naap = PDF.
 - Test: headless Chrome + naqli cloud — ROW '📄 2 card ka PDF · 🖨 Print (2)', safha bana, cv2 QRCodeDetector ne dono QR parhe (NT1|1|… NT1|2|…),
   done / failed haal chips theek. Asal HP printer par azmaya nahi. AI nahi.
+
+=== PC pos-sales-dekho v2.24 + zinda.js v1.1 (2026-12-01 2:35 pm) — Bills screen net aane ke baad bhi atki ===
+Malik ki photo (2:26 pm): Bills screen par aakhri bill 2:08 — 'net nahi tha abhi aiya ha, mgr ya atka howa ha'.
+- Log: 2:10 net gaya; 2:20 ke qareeb server PC ka network badla (camera dhoondo: server 192.168.1.72 -> 10.93.163.121 — malik: net kaam nahi kar raha tha is liye).
+  pos-sales-dekho ka Firebase (gRPC) rabta purane network par phansa — 2:14 se har likhai '4 DEADLINE_EXCEEDED … remote_addr=142.250.187.42' (Google tak pohanch, jawab kabhi nahi).
+  Doctor 10 min atak kar khud dobara chala = theek; bill-clip ki likhai bhi chal rahi. Sirf pos-sales-dekho phansi rahi.
+- Kyun nahi pakra: zinda.js Firebase sirf har 5vein minute jaanchta, aur agla SQL-wala minute `fails` 0 kar deta — Firebase ki ghalti kabhi 5 tak nahi pohanchti, dhadkan taza, doctor 'chal rahi'.
+- zinda v1.1: Firebase ki ghalti ALAG (`fsBadAt`), ghalti ke baad har minute Firebase jaanch. `o.fsExit` (sirf POS mein kuch na likhne wali script) = Firebase / script ki likhai 3 min lagatar
+  DEADLINE / UNAVAILABLE / jawab nahi + firestore.googleapis.com:443 TCP 5 s mein jure (internet chal raha) = process.exit(7) -> bat 30 s mein naya rabta. Internet nahi = sirf intezar.
+  1 ghante mein 3 dafa se zyada nahi (<naam>.fsx). ZINDA.fsBad(e) / fsOk() script ki apni likhai ka nateeja; o.log = script ki log file. Baqi scripts (fsExit nahi) ka rawaiya pehle jaisa —
+  POS mein likhne wali script ko Firebase atakne par khud band nahi karna (job ka status na likha gaya ho to dobara chalne par dohra bill ka khatra).
+- pos-sales-dekho v2.24: fsExit ON, bigPut / fastPut ki kamyabi = fsOk, ghalti = fsBad; 💓 lines ab pos-sales-log mein. Yeh push khud bhi atki script ko dobara chalata hai (doctor nayi file).
+- Test: naqli net — ghair-network ghalti nahi gini, net band = sirf intezar, net chalu + 3 min = exit 7, fsOk = saaf. Asal PC par azmaya nahi. AI nahi.
+- Saath: server PC ab 10.93… network par — NVR (192.168.10.49) tak rasta nahi, 2:22 se sab recording -138 (bill video nahi banengi). Dukan ka asal net aaye to PC wapas usi par.
