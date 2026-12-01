@@ -1,6 +1,6 @@
 {
- "version": "2026-12-01.9",
- "note": "zinda v1.2 + net-mode v1.0 + doctor v3.17: net badla = scripts khud theek (toota listener / atka rabta) · hotspot par camera / video / backup Drive copy ruki, WiFi par peeche se",
+ "version": "2026-12-01.10",
+ "note": "raat-report v2.6: Chhoot / Discount khata (app v2.425.0 Khata zero) udhaar report mein nahi",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "5a5b42cc69ee72f67a318bca5c770d048ccb8a2a7694eb46602d25ce56f0d935",
@@ -55,7 +55,7 @@
   "urdu-shape.js": "ebe13a89fa07b6cc827dcc8b30d527ffb4db214e8fd06bc7934e8535deaa7441",
   "nt-posui.js": "4f1a7356befb70f9aa55402e689b9fa4e7835081d9efb6784c6176421f328568",
   "purchase-parchi.js": "2d4027987c2e96ce6cbbdec5afc8dd14dfd9afbb5d0f49727c713b41447270aa",
-  "raat-report.js": "eea9d98592b5d31e8c45679c0f19bfadd307b73acef23d3ad59cb5b09f7cc2d4",
+  "raat-report.js": "893a83806659b4e86f642f46630ca4fa1e636352b2fa45ed5061501db643bb98",
   "report-auto.bat": "867f58bc2fee20409d1682975ebaa305d5cf287a3dad6e1cd3e4f08708130af8",
   "kh-wa.js": "361bdff82cd3391ce385ab1789094b99360d5daaaddee633e6f33e77fc5ef7ba",
   "hz-wa.js": "d3b8b1ba5d54c033a68f457b50ed1835e0ec4ecdd653218c69e296d6cf3db6d6",

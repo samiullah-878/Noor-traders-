@@ -6631,3 +6631,18 @@ Malik: 'A4 printer ka dekhna zara · log mein chal kyun nahi raha' + 5:26 ki Bus
 - recent.js rd(): 'v:cash' wala purana card filter (🗂 Haal hi mein).
 - Data / code WAHI (renderFinanceView 'cash' block, cashNav button index.html mein) — kuch mitaya nahi. PC / rules nahi badle. AI nahi.
 - Wapas chahiye = route redirect + renderSurface redirect + nav hide se cashNav hatao (malik ke kehne par hi).
+=== v2.425.0 (2026-12-01) — 🧹 Khata zero chip + 📍 Tally yaad (PC raat-report v2.6) ===
+- 🧹 KHATA ZERO (malik: 'har khata ka oper aik small chip · Khata zero · us par click khata zero ho jaiya' + chuna: App + POS dono zero ·
+  raqam naye 'Chhoot / Discount' khate mein): khate ke upar pm-line ke saath patla jamni chip '0 Khata zero' (SIRF malik; bank / card /
+  kharcha / chhoot khate par nahi; baqaya Rs 1 se kam = chip nahi). Dabao = confirm (raqam + Lena / Dena + POS farq / POS se na juda ho to
+  warning) -> kh-zero.js: 'Chhoot / Discount' khata ek dafa banta hai (party chhoot:true, posSync:true, category '' — Customer ginti mein
+  nahi; PC pos-khata-sync khud POS account banata / naam se jorta hai) -> WAHI ⇄ transfer (commitAccountTransfer, note '🧹 Khata zero'):
+  Lena = khata -> Chhoot · Dena = Chhoot -> khata. PC transfer ko khud EK JV banata hai (naya PC raasta nahi) · Daily / galla mein nahi.
+  Zero ke baad 7 din tak (khata zero ho to) '↩ Zero wapas' = wohi transfer delete (PC POS voucher bhi hatata). POS mein pehle se farq ho
+  to POS zero nahi hoga — confirm mein likha aata hai (pehle ⚖️ POS = App). Chhoot khate ke upar '🧹 Khata zero ki raqam yahan aati hai'.
+  raat-report v2.6: udhaar report mein chhoot khata NAHI. Khaton ki list print (rowsOf) category '' pehle se chhorti hai. AI nahi.
+- 📍 TALLY YAAD (malik: 'jaha pr telly hm ne kiya tha wo yaad rakha jaiya'): ☑ Tally chalu karte hi / tally ON wala khata kholte hi
+  AAKHRI tick wali entry par seedha (beech mein, 2 s peeli chamak `kt-flash`) + us qatar par 📍 (`kt-last`, tick par foran badalta,
+  list dobara nahi). Ek khate par ek dafa (`ktJ`, route() par saaf) — aam render / tick par scroll nahi. Tick ab bhi sirf isi phone par
+  (sam-kh-tk:<khata>, tarteeb = aakhri tick aakhir mein).
+- Test: node --check; naqli kh-zero (dono taraf ka transfer, chhoot ek hi bana, kzLast). Asal POS par azmaya nahi — pehla zero malik ke saamne.

@@ -23,7 +23,8 @@ const os = require('os');
 const net = require('net');
 const path = require('path');
 
-const VER = '2.5';   // 2026-11-17 (v2.5): closing cash / farq HATA (malik: 'closing cash ki ab zaroorat nahi') -> Aaj ka change + Galle mein hona
+const VER = '2.6';   // 2026-12-01 (v2.6): 🧹 Chhoot / Discount khata (app v2.425.0 Khata zero) udhaar report mein NAHI
+// (pehle) 2026-11-17 (v2.5): closing cash / farq HATA (malik: 'closing cash ki ab zaroorat nahi') -> Aaj ka change + Galle mein hona
 // v1.9 (14 Nov, malik ki screenshot: '✕ Report nahi bani: Invalid column name COGS'): POS ke dbo.Sale mein COGS ka khana HAI HI NAHI — har report isi par girti thi.
 //   Ab colOf() pehle sys.columns dekhta hai (asal naam, bari / chhoti likhai); na ho = NULL -> nafa line ke khareed rate se (pehle se bana hisaab).
 //   reportDay sirf usi dafa jab usi hukum (rdAt == reportNow) ke saath aaya ho — warna AAJ (Report screen ki purani tareekh atki rehti thi).
@@ -361,7 +362,7 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
     }
     const days = d => d ? Math.round((new Date(today + 'T12:00:00') - new Date(d + 'T12:00:00')) / 864e5) : null, rows = [];
     for (const [id, p] of P) {
-      if (p.bank || p.kharcha || p.active === false || !String(p.name || '').trim() || SKIP_RX.test(String(p.name))) continue;
+      if (p.bank || p.kharcha || p.chhoot || p.active === false || !String(p.name || '').trim() || SKIP_RX.test(String(p.name))) continue;   // v2.6: 🧹 Chhoot / Discount khata udhaar nahi
       const a = A.get(id) || { b: 0, lc: '', fc: '' }, bal = (Number(p.opening) || 0) + a.b;
       if (bal < 10000) continue;
       const dy = days(a.lc || a.fc); if (dy != null && dy < N) continue;
