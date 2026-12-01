@@ -6578,3 +6578,12 @@ Malik: 'A4 printer ka dekhna zara · log mein chal kyun nahi raha' + 5:26 ki Bus
 - Saath dikha: 4:09 se HP P1102w WiFi talaash mein nahi (631 khula 0) — printer so gaya / band; Windows wali line NPICEC87C 'Offline'. Malik ko batti dekhne ko kaha.
 - Baqi scripts mein bhi wohi kami (sirf log): live-cam setting / turnKey · bill-clip gintiEv / billClipCam · wa-parchi callEvt / deliveryCfg / factory awaaz / kh-wa listeners — malik ke OK par.
 - Test: node --check. Asal PC par azmaya nahi (agla toota internet hi asal test). AI nahi.
+
+
+=== v2.422.0 (2026-12-01 raat) — 📲 Daily Sale mein WhatsApp wali entry NEELI ===
+- Malik: 'WhatsApp wali koi bhi entry ho daily sale mein us ka colour blue' (plan OK).
+- App: app.js `dyIsWa(e)` = e.by == 'pc-wa' || e.wa || id 'wk…' (PC kh-wa mkKh / mkPay / mkTransfer) -> dyBkCls ' dy-wa' (bank rang se pehle).
+- style.css: div.dy-e.dy-wa = baayein 4px neeli lakeer (#2563eb), peecha #dbeafe -> #eff6ff, raqam #1d4ed8; html.dk = rgba neela + raqam #93c5fd. Top-level CSS (media ke bahar) — pcm.py dobara nahi.
+- Purani WhatsApp entries bhi khud neeli (nishan pehle se lagte the). Khata screen / PDF / parchi / PC script nahi badli.
+- Sabaq: kh-wa ki entry ka nishan (by / wa / wk) badlo to app ka dyIsWa bhi; WhatsApp se nayi entry ka raasta = inhi nishanon ke saath.
+- Test: node --check. Phone par azmaya nahi. AI nahi.

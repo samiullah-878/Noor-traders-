@@ -7009,6 +7009,10 @@ html body .sheet-entries>div.dy-e.dy-alf,html body div.dy-e.dy-alf{background:li
 html body div.dy-e.dy-hbl .dy-e1 strong{color:#b91c1c!important}html body div.dy-e.dy-alf .dy-e1 strong{color:#92400e!important}
 html.dk body div.dy-e.dy-hbl{background:linear-gradient(90deg,rgba(220,38,38,.22),rgba(220,38,38,.06))!important}html.dk body div.dy-e.dy-alf{background:linear-gradient(90deg,rgba(217,119,6,.24),rgba(217,119,6,.06))!important}
 html.dk body div.dy-e.dy-hbl .dy-e1 strong{color:#fca5a5!important}html.dk body div.dy-e.dy-alf .dy-e1 strong{color:#fcd34d!important}
+/* v2.422.0 📲 Daily Sale: WhatsApp se bani entry NEELI (dyIsWa) — sirf rang */
+html body .sheet-entries>div.dy-e.dy-wa,html body div.dy-e.dy-wa{background:linear-gradient(90deg,#dbeafe,#eff6ff)!important;border-left:4px solid #2563eb!important;padding-left:8px!important}
+html body div.dy-e.dy-wa .dy-e1 strong{color:#1d4ed8!important}
+html.dk body div.dy-e.dy-wa{background:linear-gradient(90deg,rgba(37,99,235,.26),rgba(37,99,235,.07))!important}html.dk body div.dy-e.dy-wa .dy-e1 strong{color:#93c5fd!important}
 html body .dy-e.is-in .dy-ex{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px;cursor:default}
 html body .dy-e.is-in .dy-ex .dy-xn{flex-basis:100%;font-size:12.5px;color:#334155;white-space:normal}
 html body .dy-e.is-in .dy-ex>button,html body .dy-e.is-in .dy-ex .prn-box button,html body .dy-e.is-in .dy-ex button[data-receipt]{min-height:32px!important;padding:3px 11px!important;font-size:12.5px!important;border-radius:999px!important;margin:0!important}
