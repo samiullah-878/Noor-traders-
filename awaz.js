@@ -15,7 +15,12 @@
 //   Ghar (jagah 'Ghar') ki baatein main list / search / ginti / PDF / din ke khulase se BAHAR; header ke BAAYEIN ⋮ (🔒 + ginti) → code → 🏠 Ghar ki
 //   baatein (us ka apna khulasa). Code = blueAccess/awazKey gc (PBKDF2, namak gs) — sirf hash. Khirki band / wapas = phir tala. 📝 = phone ke
 //   Reminder (MacroDroid webhook nt_rem → rmT) · har ☐ kaam ke saath 🔔. 📅 Khulasa chip = Apps Script v1.7 ?day= (Gemini). Pill mein ⏳ baqi.
-import { smartFind } from './dukan/dhoond.js?v=2.427.0';
+// v2.428.0 📝 MERA REMINDER (malik 1 Dec raat: 'MacroDroid mein reminder ke saath check box khatam · Meri baaton mein chip "Mera reminder" — us par se
+//   reminder hata sakein · phone ki screen se nahi' + OK): header ka '📝 Reminder' chip (ginti ke saath) = phone ke 📝 Reminder ki POORI list (Firestore
+//   remPh/cur — phone ka MacroDroid har badlaav par khud bhejta hai, md pkg v108, rules 2.119). ✕ (do tap: ✕ → 'Hatao?') = webhook nt_rem?rmD=<likhai>
+//   (kai ek saath = har line alag) → phone hata kar nayi list bhejta hai → row ⏳ → gayab. 25 s jawab na aaye = ⚠️ (dobara tap). ➕ Jodo = wahi rmA (⏳ jab
+//   tak list mein na aaye). 🔄 = phone ko chaabi + 'abhi bhejo' (rmP). Likhte waqt list hi badalti hai, khana nahi (focus na toote). AI NAHI.
+import { smartFind } from './dukan/dhoond.js?v=2.428.0';
 
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
@@ -24,6 +29,7 @@ const VIEWS = { aaj: ['Aaj', 1], kal: ['Kal', 2], d7: ['7 din', 7], d30: ['30 di
 let PRE = { on: false, cur: '', err: {}, t: 0 };   // v2.415.0 ✂️ peeche ki kataai
 let cfg = null, P = { id: '' }, au = null, wuMsg = '', upMsg = '';   // v2.409.0 🎧 player · v2.410.0 🔄 upMsg
 let gh = false, lk = false, lkMsg = '', lkBad = 0, lkUntil = 0, rem = false, pend = null, dkSt = {}, setMsg = '';   // v2.419.0 🔒 Ghar · 📝 · 📅 · ⏳
+let remDoc, remUn = null, remDel = {}, remAdd = {}, remSyncAt = 0, remAsk = '', remAskT = 0, remAuto = false;   // v2.428.0 📝 Mera reminder (remDoc undefined = aa rahi, null = phone se abhi nahi aayi)
 let A = null, un = null, notes = null, err = '', view = LS('sam-aw-view') || 'aaj', q = '', onlyKaam = LS('sam-aw-kaam') === '1', showKh = false, mode = 'list', open = '', menu = false, key = null, busyKey = false;
 if (!VIEWS[view]) view = 'aaj';
 
@@ -37,11 +43,11 @@ const isGh = n => /^ghar$/i.test(String(n?.pl || '').trim());   // v2.419.0: 'Gh
 const mine = n => isGh(n) === gh;                                   // main list = Ghar ke ilawa · 🏠 khula = sirf Ghar
 
 export function awOpen(ctx) {
-  A = ctx; mode = 'list'; open = ''; menu = false; q = ''; gh = false; lk = false; rem = false; lkMsg = '';   // v2.419.0: har dafa kholne par tala
+  A = ctx; mode = 'list'; open = ''; menu = false; q = ''; gh = false; lk = false; rem = false; lkMsg = ''; remAuto = false;   // v2.419.0: har dafa kholne par tala
   let d = $('awDlg');
   if (!d) {
     d = document.createElement('dialog'); d.id = 'awDlg'; d.className = 'aw';
-    d.innerHTML = `<div class="aw-in"><header class="aw-h"><button type="button" class="aw-x" data-aw="back" aria-label="Wapas">‹</button><button type="button" class="aw-x aw-lkb" data-aw="lk" aria-label="Ghar ki baatein (code)">⋮<i id="awGn"></i></button><b id="awT">🎙 Meri baatein</b><button type="button" class="aw-x aw-rmb" data-aw="rem" aria-label="Phone par reminder">📝</button><button type="button" class="aw-x" data-aw="menu" aria-label="Aur">⋮</button></header><div class="aw-menu aw-lk" id="awLk" hidden></div><div class="aw-menu aw-rm" id="awRm" hidden></div><div class="aw-menu" id="awMenu" hidden></div><div class="aw-b" id="awB"></div></div>`;
+    d.innerHTML = `<div class="aw-in"><header class="aw-h"><button type="button" class="aw-x" data-aw="back" aria-label="Wapas">‹</button><button type="button" class="aw-x aw-lkb" data-aw="lk" aria-label="Ghar ki baatein (code)">⋮<i id="awGn"></i></button><b id="awT">🎙 Meri baatein</b><button type="button" class="aw-x aw-rmb" data-aw="rem" aria-label="Mera reminder">📝 Reminder<i id="awRn"></i></button><button type="button" class="aw-x" data-aw="menu" aria-label="Aur">⋮</button></header><div class="aw-menu aw-lk" id="awLk" hidden></div><div class="aw-menu aw-rm" id="awRm" hidden></div><div class="aw-menu" id="awMenu" hidden></div><div class="aw-b" id="awB"></div></div>`;
     document.body.appendChild(d);
     d.addEventListener('click', onClick);
     d.addEventListener('input', e => { if (e.target.id === 'awQ') { q = e.target.value; listPaint(); } });
@@ -55,9 +61,9 @@ export function awOpen(ctx) {
   }
   try { d.showModal(); } catch { d.setAttribute('open', ''); }
   window.ntAwClose = () => { back(); return true; };
-  watch(); paint(); ntkSend(false); gasAuto();
+  watch(); remWatch(); paint(); ntkSend(false); gasAuto();
 }
-function close() { preStop(); plStop(); try { un?.(); } catch {} un = null; const d = $('awDlg'); try { d?.close(); } catch {} window.ntAwClose = null; }
+function close() { preStop(); plStop(); try { un?.(); } catch {} un = null; try { remUn?.(); } catch {} remUn = null; const d = $('awDlg'); try { d?.close(); } catch {} window.ntAwClose = null; }
 function back() {
   if (menu || lk || rem) { menu = false; lk = false; rem = false; paint(); return; }
   if (mode !== 'list') { mode = 'list'; paint(); return; }
@@ -77,7 +83,7 @@ function paint() {
   m.hidden = !menu; if (menu) m.innerHTML = menuHTML();
   const L = $('awLk'), R = $('awRm');
   if (L) { L.hidden = !lk; if (lk) { L.innerHTML = lkHTML(); setTimeout(() => $('awLkQ')?.focus(), 30); } }
-  if (R) { R.hidden = !rem; if (rem) { R.innerHTML = remHTML(); setTimeout(() => $('awRmQ')?.focus(), 30); } }
+  if (R) { R.hidden = !rem; if (rem) { if (!R.querySelector('#awRmQ')) R.innerHTML = remHTML(); remPaint(); if (remDoc === null && !remAuto) { remAuto = true; remSync(true); } } else R.innerHTML = ''; }   // v2.428.0: keyboard khud nahi (pehle list) · likhai bachi rahe
   $('awDlg')?.classList.toggle('aw-ghm', gh);
   if (mode === 'setup') { b.innerHTML = setupHTML(); if (key === null) loadKey(); return; }
   if (!cfg) loadCfg().then(() => { if (lk) paint(); });
@@ -180,14 +186,14 @@ function setupHTML() {
 }
 async function copyGas() {
   try {
-    const m = await import('./awaz-gas.js?v=2.427.0');
+    const m = await import('./awaz-gas.js?v=2.428.0');
     const t = m.gasCode({ key, url: restUrl(), gem: A.aiKey?.() || '' });
     try { await navigator.clipboard.writeText(t); A.notice?.('📋 Script copy ho gaya — script.google.com par paste karein'); } catch { prompt('Copy karein:', t); }
   } catch (e) { A.notice?.('✕ ' + (e?.message || e)); }
 }
 async function copyMani() {
   try {
-    const m = await import('./awaz-gas.js?v=2.427.0'), t = m.gasManifest?.() || '';
+    const m = await import('./awaz-gas.js?v=2.428.0'), t = m.gasManifest?.() || '';
     if (!t) { A.notice?.('✕ Manifest nahi mila'); return; }
     try { await navigator.clipboard.writeText(t); A.notice?.('📋 Manifest copy — appsscript.json mein paste karein'); } catch { prompt('Copy karein:', t); }
   } catch (e) { A.notice?.('✕ ' + (e?.message || e)); }
@@ -204,7 +210,7 @@ async function gasAuto(force) {
     if (pg?.ok) { pend = pg.pend || null; listPaint(); }   // v2.419.0: har dafa — '⏳ N recording baqi'
     if (!force) { try { if (Date.now() - Number(localStorage.getItem('sam-aw-up') || 0) < 30 * 60000) return; } catch {} }
     try { localStorage.setItem('sam-aw-up', String(Date.now())); } catch {}
-    const g = await import('./awaz-gas.js?v=2.427.0'), want = g.GAS_VER || '0';
+    const g = await import('./awaz-gas.js?v=2.428.0'), want = g.GAS_VER || '0';
     if (!pg?.ok) { say('✕ Script: ' + (pg?.e || 'jawab nahi')); if (!force) A.notice?.('⚠️ Meri baatein ka script jawab nahi de raha — ⋮ ⚙️ Setup ⑥'); return; }
     const last = pg.up ? ` · aakhri jaanch: ${pg.up.m || ''}` : '';
     if (pg.err?.m) { if (force) say('⚠️ Notes nahi ban rahe: ' + pg.err.m); else A.notice?.('⚠️ Meri baatein ke notes nahi ban rahe: ' + pg.err.m.slice(0, 120)); }   // v2.412.0: khamosh nahi
@@ -229,8 +235,8 @@ async function mkKey() {
 // ---------- 📲 phone ke "✍️ Likho" popup ko chaabi (v2.280.0) ----------
 // Malik: "raat ke sawal par notes likh sakoon — is screen mein chale jayein". Phone ka MacroDroid (md/tools/raat.py) awazNotes mein likhta hai; chaabi + link repo mein nahi —
 // yeh screen khulte hi (din mein ek dafa) Falcon wale webhook ke device par `nt_notes` ko ntU (Firestore link) + ntK (chaabi) bhejti hai. no-cors: jawab nahi parh sakte.
-async function ntkSend(force) {
-  const say = m => { if (force) A.notice?.(m); };
+async function ntkSend(force, silent) {   // v2.428.0: silent = 🔄 reminder ke saath (paigham nahi)
+  const say = m => { if (force && !silent) A.notice?.(m); };
   try {
     let k = await A.cloud.getAwazKey?.();
     if (!k && A.cloud.setAwazKey) { const a = new Uint8Array(18); crypto.getRandomValues(a); k = Array.from(a, b => b.toString(36).padStart(2, '0')).join('').slice(0, 32); await A.cloud.setAwazKey(k); key = k; }
@@ -290,23 +296,98 @@ async function codeSave(del) {
   } catch (e) { say('✕ ' + (e?.message || e)); }
 }
 
-// ---------- 📝 v2.419.0: phone ka Reminder (MacroDroid 📝 — webhook nt_rem → rmT) ----------
+// ---------- 📝 v2.419.0: phone ka Reminder (MacroDroid 📝 — webhook nt_rem → rmT) · v2.428.0: 📝 MERA REMINDER (list + ✕ hatao) ----------
 const remSent = () => { try { return JSON.parse(LS('sam-aw-rs') || '{}') || {}; } catch { return {}; } };
+let remErr = '', remSyncA0 = 0;
+const remList = () => String((remDoc && remDoc.t) || '').split('\n').map(x => x.trim()).filter(Boolean);
+const remNorm = t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+const remAgo = ms => { const s = Math.max(0, Math.round((Date.now() - (Number(ms) || 0)) / 1000)); return s < 60 ? 'abhi' : s < 3600 ? Math.round(s / 60) + ' min pehle' : s < 86400 ? Math.round(s / 3600) + ' ghante pehle' : new Date(Number(ms)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
+function remWatch() {
+  try { remUn?.(); } catch {} remUn = null; remDoc = undefined; remErr = '';
+  if (!A?.cloud?.listenRemPh) { remDoc = null; return; }
+  remUn = A.cloud.listenRemPh((d, e) => { if (e) { remErr = String(e?.code || e?.message || e).slice(0, 80); remDoc = remDoc || null; remPaint(); return; } remErr = ''; remOnSnap(d); });
+}
+function remOnSnap(d) {
+  remDoc = d || null;
+  const L = remList();
+  for (const t of Object.keys(remDel)) if (!L.includes(t)) delete remDel[t];   // phone ne hata diya ✅
+  for (const t of Object.keys(remAdd)) if (L.includes(t)) delete remAdd[t];    // phone mein jud gaya ✅
+  if (remSyncAt && d && Number(d.at) !== remSyncA0) remSyncAt = 0;
+  remPaint();
+}
+function remRowHTML(t) {
+  const x = remDel[t], ask = !x && remAsk === t && Date.now() - remAskT < 4000;
+  const btn = x ? (x.st === 'x' ? `<button type="button" class="aw-rx is-ask" data-aw-rx="${esc(t)}">↻ Dobara</button>` : '<span class="aw-rw">⏳</span>')
+    : `<button type="button" class="aw-rx${ask ? ' is-ask' : ''}" data-aw-rx="${esc(t)}" aria-label="Hatao">${ask ? 'Hatao?' : '✕'}</button>`;
+  return `<div class="aw-rr${x ? (x.st === 'x' ? ' is-x' : ' is-p') : ''}"><span>${esc(t)}${x && x.st === 'x' ? `<small>⚠️ ${esc(x.why)}</small>` : ''}</span>${btn}</div>`;
+}
+function remListHTML() {
+  const L = remList(), now = Date.now();
+  const adds = Object.keys(remAdd).filter(t => !L.includes(t)).map(t => `<div class="aw-rr is-a"><span>⏳ ${esc(t)}${now - remAdd[t] > 25000 ? '<small>⚠️ phone tak nahi pohncha? (net / MacroDroid) — 🔄 dabayein</small>' : ''}</span></div>`).join('');
+  if (remDoc === undefined) return '<p class="aw-rme">⏳ Phone ki list aa rahi hai…</p>' + adds;
+  if (remDoc === null) return (remErr ? `<p class="aw-rme">✕ List nahi parh saka (${esc(remErr)}) — rules naye hain, 5 min baad dobara kholein.</p>` : '<p class="aw-rme">📱 Phone se list abhi nahi aayi — phone par MacroDroid ka naya update lagne do (3-5 min), phir 🔄.</p>') + adds;
+  if (!L.length && !adds) return '<p class="aw-rme">✅ Phone par koi reminder nahi.</p>';
+  return L.map(remRowHTML).join('') + adds;
+}
+function remStatus() {
+  if (remSyncAt) return Date.now() - remSyncAt > 25000 ? '⚠️ Phone se jawab nahi aaya — net / MacroDroid on hai?' : '⏳ Phone se list maang li…';
+  return remDoc && remDoc.at ? '📱 Phone ne list bheji: ' + remAgo(remDoc.at) : '';
+}
 function remHTML() {
-  return `<div class="aw-lkin"><b>📝 Phone par reminder</b><div class="aw-row"><input id="awRmQ" class="aw-in1" type="text" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Kya yaad dilana hai…"><button type="button" class="aw-c pri" data-aw="remgo">📲 Bhejo</button></div><small class="aw-hint">Phone ke unlock wale popup mein peeli likhai mein aayega (📝 Reminder tile wala). Har ☐ kaam ke saath 🔔 bhi.</small></div>`;
+  return `<div class="aw-lkin aw-rmin"><b>📝 Mera reminder <small id="awRmC"></small></b><div class="aw-rl" id="awRmL"></div><div class="aw-row"><input id="awRmQ" class="aw-in1" type="text" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Naya reminder likhein…"><button type="button" class="aw-c pri" data-aw="remgo">➕ Jodo</button></div><div class="aw-rmf"><small class="aw-hint" id="awRmS"></small><button type="button" class="aw-c" data-aw="remsync" aria-label="Phone se taza list">🔄</button></div></div>`;
+}
+function remPaint() {
+  const n = remList().length, b = $('awRn'); if (b) b.textContent = n ? String(n) : '';
+  if (!rem) return;
+  const L = $('awRmL'), S = $('awRmS'), C = $('awRmC');
+  if (L) L.innerHTML = remListHTML();
+  if (S) S.textContent = remStatus();
+  if (C) C.textContent = remDoc ? '· phone par ' + n : '';
+}
+async function remBase() {
+  const C = (await A.cloud.getFxCfg?.()) || {}, m = String(C.wh || '').trim().match(/^(https:\/\/trigger\.macrodroid\.com\/[A-Za-z0-9_-]{6,})\//);
+  if (!m) { A.notice?.('✕ Phone ka webhook link nahi mila — Gaari → ⚙️ Falcon setup mein MacroDroid ka link lagayein'); return ''; }
+  return m[1];
+}
+const remHook = (base, q) => fetch(base + '/nt_rem?' + q + '&t=' + Date.now(), { method: 'GET', mode: 'no-cors', cache: 'no-store' });
+async function remX(t) {   // ✕ → 'Hatao?' → phone ko (sab baqi ✕ ek saath — webhook ka variable ek dusre ko na mitaye)
+  t = String(t || ''); if (!t) return;
+  const x = remDel[t];
+  if (x && x.st !== 'x') return;
+  if (!x && !(remAsk === t && Date.now() - remAskT < 4000)) { remAsk = t; remAskT = Date.now(); remPaint(); setTimeout(() => { if (remAsk === t) { remAsk = ''; remPaint(); } }, 4100); return; }
+  remAsk = '';
+  const base = await remBase(); if (!base) return;
+  remDel[t] = { st: 'w', at: Date.now(), a0: Number(remDoc?.at) || 0 };
+  remPaint();
+  const all = Object.keys(remDel).filter(k => remDel[k].st === 'w');
+  try { await remHook(base, 'rmD=' + encodeURIComponent(all.join('\n'))); }
+  catch (e) { remDel[t] = { st: 'x', why: 'nahi gaya: ' + String(e?.message || e).slice(0, 60), at: Date.now(), a0: 0 }; remPaint(); return; }
+  setTimeout(() => {
+    const y = remDel[t]; if (!y || y.st !== 'w' || Date.now() - y.at < 24000) return;
+    y.st = 'x'; y.why = Number(remDoc?.at) !== y.a0 ? 'phone ne nahi hataya — dobara dabayein' : 'phone se jawab nahi (net / MacroDroid band?) — dobara dabayein';
+    remPaint();
+  }, 25000);
+}
+async function remSync(auto) {   // 🔄 = chaabi + link phone ko (nt_notes) + 'abhi bhejo' (rmP)
+  const base = await remBase(); if (!base) return;
+  remSyncAt = Date.now(); remSyncA0 = Number(remDoc?.at) || 0; remPaint(); setTimeout(remPaint, 25500);
+  try { await ntkSend(true, true); await new Promise(r => setTimeout(r, 1500)); await remHook(base, 'rmP=1'); }
+  catch (e) { remSyncAt = 0; remPaint(); if (!auto) A.notice?.('✕ Phone ko nahi gaya: ' + (e?.message || e)); }
 }
 async function remGo() {
-  const t = String($('awRmQ')?.value || '').trim(); if (!t) { $('awRmQ')?.focus(); return; }
-  if (await remSend(t)) { rem = false; paint(); }
+  const inp = $('awRmQ'), t = remNorm(inp?.value); if (!t) { inp?.focus(); return; }
+  if (remList().includes(t)) { A.notice?.('📝 Yeh reminder pehle se phone par hai'); return; }
+  if (await remSend(t, '', true)) { if (inp) inp.value = ''; remPaint(); setTimeout(remPaint, 26000); }
 }
-async function remSend(text, mark) {
+async function remSend(text, mark, quiet) {
   try {
-    const C = (await A.cloud.getFxCfg?.()) || {}, m = String(C.wh || '').trim().match(/^(https:\/\/trigger\.macrodroid\.com\/[A-Za-z0-9_-]{6,})\//);
-    if (!m) { A.notice?.('✕ Phone ka webhook link nahi mila — Gaari → ⚙️ Falcon setup mein MacroDroid ka link lagayein'); return false; }
-    const t = String(text).replace(/\s+/g, ' ').trim().slice(0, 200);
-    await fetch(m[1] + '/nt_rem?rmA=' + encodeURIComponent(t) + '&t=' + Date.now(), { method: 'GET', mode: 'no-cors', cache: 'no-store' });
+    const base = await remBase(); if (!base) return false;
+    const t = remNorm(text); if (!t) return false;
+    await remHook(base, 'rmA=' + encodeURIComponent(t));
+    remAdd[t] = Date.now();
     if (mark) { const S = remSent(); S[mark] = Date.now(); const ks = Object.keys(S); if (ks.length > 300) ks.sort((a, b) => S[a] - S[b]).slice(0, ks.length - 300).forEach(k => delete S[k]); LS('sam-aw-rs', JSON.stringify(S)); listPaint(); }
-    A.notice?.('📲 Phone ke Reminder mein bheja — agle unlock par dikhega (phone ka net band ho to nahi pohnchta)');
+    if (!quiet) A.notice?.('📲 Phone ke Reminder mein bheja — agle unlock par dikhega (phone ka net band ho to nahi pohnchta)');
+    remPaint();
     return true;
   } catch (e) { A.notice?.('✕ Reminder nahi gaya: ' + (e?.message || e)); return false; }
 }
@@ -352,6 +433,7 @@ function onClick(e) {
   if (d.awPlay) { plGo(d.awPlay); return; }
   if (d.awR) { const [id, i] = d.awR.split('|'), n = (notes || []).find(x => x.id === id), k = n && kaamOf(n)[+i]; if (k) remSend(k.t, d.awR); return; }
   if (d.awDk) { dkGo(d.awDk); return; }
+  if (d.awRx !== undefined) { remX(d.awRx); return; }   // v2.428.0: 📝 reminder ✕ (do tap)
   if (d.awHide) { const id = d.awHide; notes = (notes || []).filter(x => x.id !== id); listPaint(); A.cloud.awazPatch(id, { hid: true }).catch(er => A.notice?.('✕ ' + (er?.message || er))); return; }
   if (d.awV) { view = d.awV; LS('sam-aw-view', view); menu = false; watch(); paint(); return; }
   if (d.awO !== undefined && !e.target.closest('button')) { open = open === d.awO ? '' : d.awO; listPaint(); return; }
@@ -362,6 +444,7 @@ function onClick(e) {
     case 'lkgo': lkTry(); return;
     case 'rem': rem = !rem; menu = false; lk = false; paint(); return;
     case 'remgo': remGo(); return;
+    case 'remsync': remSync(false); return;
     case 'codesave': codeSave(); return;
     case 'codedel': codeSave(true); return;
     case 'lkset': lk = false; mode = 'setup'; paint(); return;
@@ -418,7 +501,7 @@ async function plGo(id) {
   if (!cfg || !cfg.wu) await loadCfg();
   if (!cfg.wu) { P.st = 'err'; P.msg = '⋮ → ⚙️ Setup ⑥ mein Apps Script ka link lagayein'; plPaint(id); A.notice?.('🎧 Pehle ⋮ → ⚙️ Setup ⑥ — ek dafa ka kaam'); return; }
   try {
-    const m = await import('./awaz-cut.js?v=2.427.0');
+    const m = await import('./awaz-cut.js?v=2.428.0');
     const r = await m.cutAudio({ id, wu: cfg.wu, key: cfg.k, step: msg => { if (P.id === id) { P.msg = msg; plPaint(id); } } });
     if (P.id !== id) return;   // beech mein doosri dabayi
     LS('sam-aw-c:' + id, [Math.round(r.kept || 0), Math.round(r.dur || 0), r.why || '', r.cut ? 1 : 0].join('|'));
@@ -446,7 +529,7 @@ async function preRun() {
   if (!cfg?.wu) return;
   PRE.on = true; PRE.stop = false;
   try {
-    const m = await import('./awaz-cut.js?v=2.427.0');
+    const m = await import('./awaz-cut.js?v=2.428.0');
     for (const n of preList()) {
       if (PRE.stop || !$('awDlg')?.open) break;
       if (P.id === n.id || PRE.err[n.id]) continue;   // ▶ wali khud kat rahi / pehle ghalti
@@ -482,7 +565,7 @@ async function wuTest() {
   if (!wuOk(u)) { wuMsg = '✕ Pehle sahi /exec link paste karein'; paint(); return; }
   wuMsg = '⏳ Script se poochh rahe hain…'; paint();
   try {
-    const m = await import('./awaz-cut.js?v=2.427.0'), j = await m.ping(u, cfg?.k || key || '');
+    const m = await import('./awaz-cut.js?v=2.428.0'), j = await m.ping(u, cfg?.k || key || '');
     wuMsg = j?.ok ? `✅ Script juda (v${j.v || '?'}) — ab kisi baat ka ▶ dabayein` + (j.err?.m ? ` · ⚠️ Notes nahi ban rahe: ${j.err.m}` : '') : j?.e === 'chaabi ghalat' ? '✕ Script mein chaabi purani — ④ wala 📋 Script copy dobara paste karein, phir Deploy → New version' : '✕ ' + (j?.e || 'jawab nahi');
   } catch (er) { wuMsg = '✕ Rabta nahi — Deploy mein "Who has access: Anyone" chuna tha? (' + (er?.message || er) + ')'; }
   paint();

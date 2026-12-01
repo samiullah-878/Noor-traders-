@@ -1,4 +1,8 @@
-// video-sam.js v1.9 (app v2.396.0, 27 Nov 2026) — 🎓 VIDEO SAMJHAO
+// video-sam.js v2.0 (app v2.428.0, 1 Dec 2026) — 🎓 VIDEO SAMJHAO
+// v2.0 (malik 1 Dec raat: 'qoul sab videos se la, har dafa naya qoul' + OK): 🧠 qoul ab HAR saved video se — app khulte hi ~90 s baad peeche se (`qoBg`,
+//   sirf malik, khirki band ho tab bhi) aur Video samjhao khulte hi, ek ek kar ke (beech mein 8 s / 2 s ka faasla), AI ki ghalti / hadd par ruk (baqi agli dafa).
+//   Busy ka nishan ab module mein (QB / QF — khirki band ho tab bhi do kaam ek saath nahi). List 60 -> 300 (QMAX). Phone wala t ab sirf Urdu (video ka naam
+//   nahi — phone par English nahi dikhti). Phone har unlock par naya qoul (qaide.py qoSn — md pkg v108). AI: haan (sirf qoul, likhai se — video dobara nahi).
 // v1.9 (malik 27 Nov: "yahan se back wala button de do"): header ka ‹ + phone ka back = EK qadam (⋮ → screen → video → purani videos ki list → band) — `stepBack`
 // v1.8 (malik 27 Nov: "qoul ko Urdu mein kar do · qoul ki list mein jo video samjhao — wahan se qoul banao" + chuna "Urdu harf" + "sirf video wale"):
 //   🧠 QOUL — har video ka 📌 Khulasa bante hi (aur purani videos se, khulte waqt 3 tak / ⋮ 🧠 Qoul se baqi) 🤖 usi likhai se 2-3 gehre qoul [Urdu harf, Roman]
@@ -701,7 +705,7 @@ async function actMake(v) {
   finally { if (S) { S.actBusy = false; if (S.v === v) paint(); } }
 }
 // ---------- v1.8: 🧠 QOUL (phone ke 🧠 Falsafa popup ke liye — Urdu harf, sirf video ki baat) ----------
-const QMAX = 60, QUR = /[؀-ۿ]/, QDEV = /[ऀ-ॿ]/;
+const QMAX = 300, QUR = /[؀-ۿ]/, QDEV = /[ऀ-ॿ]/;
 const qClean = t => String(t || '').replace(/[§‖{}<>\\"\n\r\t]/g, ' ').replace(/\s+/g, ' ').trim();
 const qoOf = o => (Array.isArray(o && o.q) ? o.q : []).filter(x => Array.isArray(x) && QUR.test(String(x[0] || '')) && !QDEV.test(String(x[0])))
   .map(x => [qClean(x[0]).slice(0, 220), romOnly(x[1] || '').slice(0, 220)]).filter(x => x[0].length >= 8).slice(0, 3);
@@ -726,7 +730,7 @@ async function qoPing(k) {
 }
 async function qoSave(k, L) {
   L = L.slice().sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, QMAX);
-  const t = L.map(x => qClean(x.u) + '‖' + (qClean(x.t) || 'Video samjhao').slice(0, 60)).join('§');
+  const t = L.map(x => qClean(x.u)).filter(Boolean).join('§');   // v2.0: sirf Urdu (phone par video ka naam nahi dikhta)
   await A.cloud.setQoulPh(k, { t, v: String(Date.now()), j: JSON.stringify(L) });
   if (S) S.qo = L;
   qoPing(k);
@@ -739,9 +743,11 @@ const qoAdd = items => qoRun(async () => {
 });
 const qoDel = id => qoRun(async () => { const k = await qoKey(), L = await qoLoad(k), N = L.filter(x => x.i !== id); return N.length === L.length ? L : qoSave(k, N); });
 const qoItems = v => (v.qo || []).map((x, i) => ({ i: 'v' + v.id + ':' + hsh(x[0]), u: x[0], r: x[1], t: String(v.t || '').slice(0, 80), v: v.id, at: Date.now() - i }));
+let QB = '', QF = false, QE = '', QBG = false;   // v2.0: qoul ka kaam module mein (khirki band ho tab bhi) — QB = chalti video · QF = sab videos wala chakkar
+const qoPaint = () => { if (S && S.view === 'qoul') paint(); };
 async function qoMake(v, quiet, bg) {
-  if (!S || !v || !v.parts.length || S.qoBusy) return false;
-  S.qoBusy = v.id; if (S.view === 'qoul') paint();
+  if (!A || !v || !v.parts.length || QB) return false;
+  QB = v.id; qoPaint();
   try {
     const L = qoOf(jparse(await askText([WHO, 'Neeche ek video ki guftagu (Roman Urdu) hai. Is mein se 2 se 3 GEHRE QOUL nikaalein — chhote (ek ya do jumle), aise jo parhne wale ko ruk kar sochne par majboor karein (zindagi, waqt, sehat, ghar / bache, karobar, log).',
       'Sirf wohi baat jo isi video mein kahi ya samjhai gayi — apni taraf se ya kisi aur ka qoul KABHI na jorein. Video mein aisi gehri baat na ho to khali list dein.',
@@ -752,36 +758,46 @@ async function qoMake(v, quiet, bg) {
     v.qoS = 1; store(v, bg);
     if (!quiet) A.notice?.(L.length ? '🧠 ' + L.length + ' qoul ban gaye — phone ke popup mein aayenge' : '🧠 Is video mein qoul jaisi baat nahi mili');
     return true;
-  } catch (e) { if (S) S.qoErr = String(e?.message || e).slice(0, 120); if (!quiet) A.notice?.('✕ Qoul nahi bane (' + String(e?.message || e).slice(0, 90) + ')'); return false; }
-  finally { if (S) { S.qoBusy = ''; if (S.view === 'qoul') paint(); } }
+  } catch (e) { QE = String(e?.message || e).slice(0, 120); if (!quiet) A.notice?.('✕ Qoul nahi bane (' + String(e?.message || e).slice(0, 90) + ')'); return false; }
+  finally { QB = ''; qoPaint(); }
 }
 // purani videos: jin ka qoul abhi nahi bana (ya bana magar Firestore tak nahi gaya) — ek ek kar ke, ghalti par ruk jao (baqi agli dafa)
 const qoPend = () => { const o = load(); return Object.values(o).filter(x => x && Array.isArray(x.parts) && x.parts.length && !Array.isArray(x.qo) && txOf(savedV(x)).length >= 1200).length; };
-async function qoFill(max) {
-  if (!S || S.qoFill || !A.cloud) return; S.qoFill = true; S.qoErr = ''; if (S.view === 'qoul') paint();
+// v2.0: SAB videos (max = Infinity) — beech mein `gap` ms (AI ki minute wali hadd na bhare); ghalti / hadd par ruk jao (baqi agli dafa khud)
+async function qoFill(max, gap) {
+  if (QF || !A || !A.cloud) return; QF = true; QE = ''; qoPaint();
   try {
     const o = load(), ids = Object.keys(o).sort((x, y) => (o[y].at || 0) - (o[x].at || 0)); let n = 0;
     for (const id of ids) {
-      if (!S) break;
-      const cur = S.v && S.v.id === id, v = cur ? S.v : savedV(o[id]);
+      const cur = !!(S && S.v && S.v.id === id), v = cur ? S.v : savedV(o[id]);
       if (Array.isArray(v.qo) && v.qo.length && !v.qoS) { await qoAdd(qoItems(v)); v.qoS = 1; store(v, !cur); continue; }
       if (Array.isArray(v.qo) || !v.parts.length || txOf(v).length < 1200) continue;
-      if (n >= max) break; n++;
-      if (!(await qoMake(v, true, !cur))) break;
+      if (n >= max) break;
+      if (n && gap) await new Promise(r => setTimeout(r, gap));
+      n++;
+      while (QB) await new Promise(r => setTimeout(r, 1500));   // khulasa wala qoul chal raha ho to us ka intezar
+      if (!(await qoMake(v, true, !(S && S.v && S.v.id === id)))) break;
     }
-  } catch (e) { if (S) S.qoErr = String(e?.message || e).slice(0, 120); }
-  finally { if (S) { S.qoFill = false; if (S.view === 'qoul') paint(); } }
+  } catch (e) { QE = String(e?.message || e).slice(0, 120); }
+  finally { QF = false; qoPaint(); }
+}
+// v2.0: app khulte hi peeche se (app.js, sirf malik, khirki band ho tab bhi) — ek session mein ek dafa
+export function qoBg(ctx) {
+  if (QBG) return; QBG = true;
+  if (!A) A = ctx || {};
+  try { if (!qoPend()) return; } catch { return; }
+  qoFill(Infinity, 8000);
 }
 async function qoOpen() {
-  S.qo = null; S.qoErr = ''; paint();
+  S.qo = null; QE = ''; paint();
   try { const k = await qoKey(); const L = await qoLoad(k); if (S) { S.qo = L; if (S.view === 'qoul') paint(); } }
-  catch (e) { if (S) { S.qo = []; S.qoErr = String(e?.message || e).slice(0, 120); if (S.view === 'qoul') paint(); } }
+  catch (e) { if (S) { S.qo = []; QE = String(e?.message || e).slice(0, 120); qoPaint(); } }
 }
 function qoulHTML() {
   const L = S.qo, m = qoPend();
-  const top = `<div class="vs-ttl">🧠 Qoul — phone ke popup ke liye (${L ? L.length : '…'}/${QMAX})</div><div class="vs-note">Naye pehle. Har video ka 📌 Khulasa bante hi 🤖 AI usi video ki baat se 2-3 qoul banata hai (Urdu harf) + ⭐ pasand ki line. Phone har 30 min khud le aata hai (naya bante hi bhi). Jo pasand na ho ✕.</div>`;
-  const fill = m ? `<div class="vs-row"><button type="button" class="vs-chip" data-vs="qofill"${S.qoFill || S.qoBusy ? ' disabled' : ''}>${S.qoFill ? '⏳ Ban rahe hain…' : '➕ Baqi ' + m + ' videos se qoul banao'}</button></div>` : '';
-  const err = S.qoErr ? `<div class="vs-st bad">✕ ${esc(S.qoErr)}</div>` : '';
+  const top = `<div class="vs-ttl">🧠 Qoul — phone ke popup ke liye (${L ? L.length : '…'}/${QMAX})</div><div class="vs-note">Naye pehle. HAR video se (purani bhi — app khulte hi peeche se, ek ek kar ke) 🤖 AI usi video ki baat se 2-3 qoul banata hai (Urdu harf) + ⭐ pasand ki line. Phone har unlock par NAYA qoul dikhata hai (sirf Urdu) — jab tak sab ek dafa na dikh jayein, dohra nahi. Jo pasand na ho ✕.</div>`;
+  const fill = m ? `<div class="vs-row"><button type="button" class="vs-chip" data-vs="qofill"${QF || QB ? ' disabled' : ''}>${QF ? '⏳ Ban rahe hain… (' + m + ' baqi)' : '➕ Baqi ' + m + ' videos se qoul banao'}</button></div>` : '';
+  const err = QE ? `<div class="vs-st bad">✕ ${esc(QE)}</div>` : '';
   const list = !L ? '<div class="vs-st">⏳ …</div>' : L.length ? L.map(x => `<div class="vs-p"><div class="vs-qu" dir="rtl" lang="ur">${esc(x.u)}</div>${x.r ? `<div class="vs-qr">${esc(x.r)}</div>` : ''}<div class="vs-ph"><small class="vs-sm">${String(x.i)[0] === 's' ? '⭐' : '🎓'} ${esc(x.t || '')}</small><button type="button" class="vs-chip" data-vs-qdel="${esc(x.i)}" aria-label="Hatao">✕</button></div></div>`).join('') : '<div class="vs-note">Abhi koi qoul nahi — video samjhayein, khulasa bante hi khud ban jayenge.</div>';
   return top + fill + err + list + '<div class="vs-row"><button type="button" class="vs-chip" data-vs="qoping">📲 Phone ko abhi bhejo</button></div>';
 }
@@ -915,7 +931,7 @@ async function onClick(e) {
   if (k.vsUnstar) { jset('sam-vs-star', starAll().filter(x => x.k !== k.vsUnstar)); qoDel('s' + k.vsUnstar).catch(() => {}); paint(); return; }
   if (k.vsQdel) { const id = k.vsQdel; if (S.qo) S.qo = S.qo.filter(x => x.i !== id); paint(); qoDel(id).then(L => { if (S) { S.qo = L; if (S.view === 'qoul') paint(); } }).catch(e => A.notice?.('✕ Nahi hata (' + String(e?.message || e).slice(0, 80) + ')')); return; }
   if (k.vs === 'qoul') { keep(); S.view = 'qoul'; S.menu = false; qoOpen(); d.querySelector('.vs-scroll')?.scrollTo?.({ top: 0 }); return; }
-  if (k.vs === 'qofill') { qoFill(50); return; }
+  if (k.vs === 'qofill') { qoFill(Infinity, 2000); return; }
   if (k.vs === 'qoping') { qoRun(async () => { const kk = await qoKey(); return qoPing(kk); }).then(ok => A.notice?.(ok ? '📲 Phone ko bata diya — 1 minute mein naye qoul' : '✕ Phone ka webhook link nahi mila — Gaari → ⚙️ Falcon setup mein MacroDroid ka link lagayein')).catch(e => A.notice?.('✕ ' + String(e?.message || e).slice(0, 90))); return; }
   if (k.vsLn != null && !k.vs) { const [i, j] = k.vsLn.split(':').map(Number), q = S.v?.parts[i], l = q && linesOf(q)[j]; if (!l) return; const on = starToggle(S.v, q, l); t.classList.toggle('st', on); A.notice?.(on ? '⭐ Pasand mein rakh li' : 'Pasand se hata di'); return; }
   if (k.vs === 'star' || k.vs === 'words') { keep(); S.view = k.vs; S.menu = false; S.wq = ''; paint(); d.querySelector('.vs-scroll')?.scrollTo?.({ top: 0 }); return; }
@@ -988,6 +1004,6 @@ export function open(ctx) {
   const sh = vidOf(A.share || '');
   if (sh) { if (!openSaved(sh)) { const t0 = tOf(A.share) || 0; S.url = 'https://youtu.be/' + sh; S.from = t0 ? fmt(t0) : ''; paint(); run(sh, t0); } }
   else { let last = ''; try { last = localStorage.getItem('sam-vs-last') || ''; } catch {} if (last) openSaved(last); }
-  // v1.8: purani videos ke 🧠 qoul peeche (har dafa khulne par 3 tak — AI ki hadd na bhare)
-  setTimeout(() => { if (S && !S.busy) qoFill(3); }, 6000);
+  // v2.0 (malik: 'qoul sab videos se'): purani SAB videos ke 🧠 qoul peeche, ek ek kar ke (8 s faasla — AI ki hadd na bhare; ghalti par ruk, baqi agli dafa)
+  setTimeout(() => { if (S && !S.busy) qoFill(Infinity, 8000); }, 6000);
 }

@@ -6691,3 +6691,8 @@ agar kisi cheez mein farq hai to us ka dukan ka stock bhi aana chahiye' (plan pa
   Kahan: har ginti ka paigham ('· 🏪 Dukan 30'), PDF ka naya khana 'Dukan' (Item 28 · Kis ne 12 — line 86 harf, A4 par fit), thermal pt (' / dukan N'), PDF ke neeche ek line matlab.
 - Test (naqli Firestore): farq paigham mein Dukan 30, PDF khana (pdftoppm se dekha), wr malik (setting OFF) = 1 PDF sirf malik, dobara tick = kuch nahi,
   anjaan number = kuch nahi, Mubeen (rozWa.to) = sirf Mubeen. Asal PC / WhatsApp par azmaya nahi. AI NAHI.
+
+=== v2.428.0 (1 Dec 2026 raat) — app + phone (md pkg v108) + rules 2.119 — koi PC file nahi badli ===
+- 📝 Mera reminder (Meri baatein): phone MacroDroid apni reminder list Firestore remPh/cur par khud PATCH karta hai (chaabi awazKey); app ✕ = webhook rmD.
+- Unlock popup: reminder sirf likhai, OK sab se neeche, qoul sirf Urdu + har dafa naya (qoSn). video-sam v2.0 qoul sab videos se (300 tak).
+- PC ka koi kaam nahi; rules-publish.js 2.119 khud lagayega.

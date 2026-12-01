@@ -7335,6 +7335,25 @@ html.dk body #awDlg .aw-pl small{color:#94a3b8}
 html body #awDlg.aw-ghm .aw-h{background:linear-gradient(180deg,#3a2510,#7a4a16)!important}
 html body #awDlg.aw-ghm .aw-x.aw-lkb{background:rgba(251,191,36,.28)!important;border-color:rgba(251,191,36,.6)!important}
 html body #awDlg .aw-x.aw-rmb{font-size:15px}
+/* v2.428.0 📝 Mera reminder: header chip (ginti) + phone ki list, har line par ✕ (do tap) */
+html body #awDlg .aw-x.aw-rmb{width:auto;padding:0 11px!important;font-size:13px;font-weight:800;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;position:relative}
+#awDlg .aw-rmb i{position:absolute;top:-4px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;font-size:10px;font-style:normal;font-weight:900;line-height:17px;text-align:center;box-shadow:0 0 0 2px #1d3560}
+#awDlg .aw-rmb i:empty{display:none}
+#awDlg .aw-rmin b small{font-size:12px;font-weight:700;color:#64748b}
+#awDlg .aw-rl{display:grid;gap:6px;max-height:min(46vh,340px);overflow:auto;margin:0 0 8px;overscroll-behavior:contain}
+#awDlg .aw-rr{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 6px 6px 12px;border:1px solid #e2e8f0;border-radius:11px;background:linear-gradient(180deg,#fff,#f8fafc)}
+#awDlg .aw-rr>span{flex:1;min-width:0;font-size:14.5px;line-height:1.35;color:#1e293b;overflow-wrap:anywhere}
+#awDlg .aw-rr>span small{display:block;font-size:11.5px;color:#b45309;margin-top:2px}
+#awDlg .aw-rr.is-p{opacity:.6}
+#awDlg .aw-rr.is-x{border-color:#fca5a5;background:#fff1f2}
+#awDlg .aw-rr.is-a>span{color:#0f766e;font-weight:700}
+#awDlg .aw-rr>span.aw-rw{flex:none;width:32px;text-align:center;font-size:15px}
+html body #awDlg .aw-rx{flex:none;height:32px;min-height:32px!important;min-width:32px;padding:0 10px!important;border-radius:999px!important;border:1px solid #e2e8f0!important;background:#fff!important;color:#b91c1c!important;font-size:13px!important;font-weight:900;white-space:nowrap}
+html body #awDlg .aw-rx.is-ask{background:linear-gradient(135deg,#dc2626,#b91c1c)!important;color:#fff!important;border-color:transparent!important}
+#awDlg .aw-rmf{display:flex;align-items:center;gap:8px;margin-top:2px}
+#awDlg .aw-rmf .aw-hint{flex:1;min-width:0;margin:0}
+html body #awDlg .aw-rmf .aw-c{flex:none;width:34px!important;padding:0!important;justify-content:center;font-size:15px!important}
+#awDlg .aw-rme{margin:2px 0;font-size:13px;line-height:1.45;color:#475569}
 #awDlg .aw-lkin b{display:block;font-size:14px;font-weight:900;color:#223b6d;margin-bottom:6px}
 #awDlg .aw-lkin .aw-row{flex-wrap:nowrap;align-items:center}
 #awDlg .aw-lkin .aw-in1{flex:1;min-width:0;margin:0}

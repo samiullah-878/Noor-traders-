@@ -14,8 +14,14 @@
 #   v107 (1 Dec, malik: 'chhota button reminder ka bhi — jo MacroDroid wala reminder se jur jaye'): naya chhota macro RMA '📝 Reminder · app se' —
 #     Blue Khata 🎙 Meri baatein ka 📝 / 🔔 → webhook nt_rem?rmA=<likhai> (Falcon wala device link) → global rmA → yahan rmT mein (dohra nahi, 40 tak).
 #   Reminder ki likhai SIRF phone mein (md/ PUBLIC). Blue Khata ki Reminder screen / WhatsApp reminder se alag. AI nahi. Phone par azmaya nahi.
+#   v108 (1 Dec raat, malik: 'MacroDroid mein reminder wali ke saath check box khatam kar ke · Meri baaton mein chip "Mera reminder" — us par se hum
+#     reminder ko hata sakein · yahan (phone ki) screen se nahi' + OK): unlock popup mein reminder ab BUTTON nahi — sirf likhai (qaide.py SKL), tap se nahi
+#     hat-ta. Hatana = Blue Khata 🎙 Meri baatein → 📝 → ✕ → webhook nt_rem?rmD=<likhai> (kai hon to har line alag) → DELA. Har badlaav (tile / app se
+#     jura / hataya / rmP 'abhi bhejo') = rmS 0 → PUSH: poori list Firestore remPh/cur {k chaabi, t, n, at} (PATCH — wahi ntU / ntK jo 💧 sehat tick
+#     istemal karta hai, md/ mein KABHI nahi); 2xx = rmS 1, warna agle unlock par (qaide.py) dobara. Popup ke buttons ki tarteeb (keys = alfabet):
+#     ☕ / 🍎 / 🥜 (s2…s4) → 🧠 qoul (t) → 😴 Sona hai (u) → ✅ OK (v) SAB SE NEECHE.
 import json, os, re
-from cb import iff, END, ELSE, expr, lvar, var, NOW, strne, trig, gt, pause
+from cb import iff, END, ELSE, expr, lvar, var, NOW, strne, trig, gt, lt, pause, sint
 from wasite import streq, toast, tile
 D = os.path.dirname(os.path.abspath(__file__))
 T1, T2, T3 = 112233445568001, 112233445568002, 112233445568003
@@ -29,6 +35,7 @@ ADD = '\n'.join([
  'try {',
  '  String s = magicText.evaluateString("{" + "lv=rn}"); if (s == null) s = "";',
  '  s = s.replace("\\r", " ").replace("\\n", " ").trim();',
+ '  if (s.length() > 200) s = s.substring(0, 200);',
  '  if (s.length() == 0) return "";',
  '  String t = magicText.evaluateString("{" + "v=rmT}"); if (t == null) t = "";',
  '  String[] a = t.split("\\n");',
@@ -36,11 +43,13 @@ ADD = '\n'.join([
  '  if (n >= 40) return "full";',
  '  t = t.trim(); t = t.length() == 0 ? s : t + "\\n" + s;',
  '  variableSetter.setString("rmT", t, 2);',
+ '  variableSetter.setInt("rmS", 0);',   # v108: list badli = Blue Khata ko bhejna baqi
  '  return "ok";',
  '} catch (Throwable e) { return "err " + e; }'])
 
-# Java (v81): unlock ka MILA HUA popup — upar reminder (☐, tap = ✓), neeche 🧠 falsafa (lv qs), phir 😴 Sona hai / ☀️ Jaag gaya, ✕ Nahi.
-#   Keys (v85): r01… < s1…s4 (sehat) < u (sona / jaag) < v (✅ OK) < x (falsafa) — alfabet aur jorne ki tarteeb ek. "" = kuch nahi.
+# Java (v81): unlock ka MILA HUA popup ke BUTTON. v108: reminder ab button NAHI (malik: 'check box khatam · yahan se nahi hatana') — likhai
+#   qaide.py SKL message mein dikhata hai. Keys = alfabet aur jorne ki tarteeb ek: rz… (📇) < s1…s4 (sehat) < t (🧠 qoul) < u (😴 sona / ☀️ jaag)
+#   < v (✅ OK — SAB SE NEECHE, malik). "" = popup nahi (na reminder, na sehat button).
 BUILD = '\n'.join([
  'try {',
  '  String t = magicText.evaluateString("{" + "v=rmT}"); if (t == null) t = "";',
@@ -50,25 +59,18 @@ BUILD = '\n'.join([
  '  String LB = String.valueOf((char) 123), RB = String.valueOf((char) 125), Q = String.valueOf((char) 34), BS = String.valueOf((char) 92), NL = String.valueOf((char) 10);',
  '  StringBuilder sb = new StringBuilder(LB);',
  '  int n = 0;',
- '  for (int i = 0; i < a.length; i++) {',
- '    String s = a[i].trim();',
- '    if (s.length() == 0) continue;',
- '    n++;',
- '    s = s.replace(BS, BS + BS).replace(Q, BS + Q);',
- '    String k = "r" + (n < 10 ? "0" : "") + n;',
- '    sb.append(Q).append(k).append(Q).append(":").append(Q).append("☐ ").append(s).append(Q).append(",");',
- '  }',
- '  String sj = magicText.evaluateString("{" + "lv=sj}"); if (sj == null) sj = "";',   # v84: 💧 sehat ke button (qaide.py SKL — keys s1…s4, r… ke baad, t se pehle)
+ '  for (int i = 0; i < a.length; i++) if (a[i].trim().length() > 0) n++;',
+ '  String sj = magicText.evaluateString("{" + "lv=sj}"); if (sj == null) sj = "";',   # v84: sehat ke button (qaide.py SKL — keys s1…s4, har ek ke baad ',')
  '  sb.append(sj);',
  '  if (n == 0 && sj.length() == 0) return "";',
  '  qs = qs.replace("<br><br>", NL).replaceAll("<[^>]+>", "").trim();',
- '  String sn = ro.trim().equals("1") ? "☀️ Jaag gaya" : "😴 Sona hai";',
- '  sb.append(Q).append("u").append(Q).append(":").append(Q).append(sn).append(Q).append(",");',
- '  sb.append(Q).append("v").append(Q).append(":").append(Q).append("✅ OK — band karo").append(Q);',   # v85: OK foran Jaag gaya / Sona hai ke neeche (pehle ✕ Nahi sab se neeche — lambi list mein kat jata tha)
  '  if (qs.length() > 0) {',
  '    qs = qs.replace(BS, BS + BS).replace(Q, BS + Q).replace(NL, BS + "n");',
- '    sb.append(",").append(Q).append("x").append(Q).append(":").append(Q).append("🧠 ").append(qs).append(Q);',   # v85: lamba qoul sab se AAKHIR mein (kate bhi to sirf us ki dum)
+ '    sb.append(Q).append("t").append(Q).append(":").append(Q).append("🧠 ").append(qs).append(Q).append(",");',   # v108: qoul Sona hai se pehle
  '  }',
+ '  String sn = ro.trim().equals("1") ? "☀️ Jaag gaya" : "😴 Sona hai";',
+ '  sb.append(Q).append("u").append(Q).append(":").append(Q).append(sn).append(Q).append(",");',
+ '  sb.append(Q).append("v").append(Q).append(":").append(Q).append("✅ OK — band karo").append(Q);',   # v108: OK sab se aakhir (malik)
  '  sb.append(RB);',
  '  return sb.toString();',
  '} catch (Throwable e) { return ""; }'])
@@ -92,6 +94,7 @@ DEL = '\n'.join([
  '    sb.append(s); left++;',
  '  }',
  '  variableSetter.setString("rmT", sb.toString(), 2);',
+ '  variableSetter.setInt("rmS", 0);',
  '  return "" + left;',
  '} catch (Throwable e) { return "x"; }'])
 
@@ -109,10 +112,72 @@ ADDA = '\n'.join([
  '  if (n >= 40) return "full";',
  '  t = t.trim(); t = t.length() == 0 ? s : t + "\\n" + s;',
  '  variableSetter.setString("rmT", t, 2);',
+ '  variableSetter.setInt("rmS", 0);',
  '  return "ok";',
  '} catch (Throwable e) { return "err " + e; }'])
 
-for _j in (ADD, BUILD, DEL, ADDA):
+# Java (v108): Blue Khata ka ✕ (global rmD — webhook se; kai hon to har line alag) rmT se hatao + rmP ('abhi bhejo') = rmS 0.
+#   Milan: pehle bilkul wahi likhai, na mile to sirf a-z0-9 (chhote harf) — dohra ho to pehla. Jawab = kitne hate · "" = kuch nahi aaya.
+DELA = '\n'.join([
+ 'try {',
+ '  String p = magicText.evaluateString("{" + "v=rmP}"); if (p == null) p = "";',
+ '  if (p.trim().length() > 0) { variableSetter.setString("rmP", "", 2); variableSetter.setInt("rmS", 0); }',
+ '  String d = magicText.evaluateString("{" + "v=rmD}"); if (d == null) d = "";',
+ '  variableSetter.setString("rmD", "", 2);',
+ '  d = d.replace("\\r", "");',
+ '  if (d.trim().length() == 0) return "";',
+ '  String t = magicText.evaluateString("{" + "v=rmT}"); if (t == null) t = "";',
+ '  String[] w = d.split("\\n"), a = t.split("\\n");',
+ '  java.util.ArrayList L = new java.util.ArrayList();',
+ '  for (int i = 0; i < a.length; i++) { String s = a[i].trim(); if (s.length() > 0) L.add(s); }',
+ '  int gone = 0;',
+ '  for (int j = 0; j < w.length; j++) {',
+ '    String x = w[j].trim(); if (x.length() == 0) continue;',
+ '    int at = -1;',
+ '    for (int i = 0; i < L.size(); i++) if (((String) L.get(i)).equals(x)) { at = i; break; }',
+ '    if (at < 0) {',
+ '      String nx = x.toLowerCase().replaceAll("[^a-z0-9]", "");',
+ '      if (nx.length() >= 3) for (int i = 0; i < L.size(); i++) if (((String) L.get(i)).toLowerCase().replaceAll("[^a-z0-9]", "").equals(nx)) { at = i; break; }',
+ '    }',
+ '    if (at >= 0) { L.set(at, ""); gone++; }',
+ '  }',
+ '  StringBuilder sb = new StringBuilder();',
+ '  for (int i = 0; i < L.size(); i++) { String s = (String) L.get(i); if (s.length() == 0) continue; if (sb.length() > 0) sb.append("\\n"); sb.append(s); }',
+ '  variableSetter.setString("rmT", sb.toString(), 2);',
+ '  variableSetter.setInt("rmS", 0);',
+ '  return "" + gone;',
+ '} catch (Throwable e) { return "err"; }'])
+
+# Java (v108): Blue Khata ko poori list — rmU (ntU ka /awazNotes? → /remPh/cur?) + rmB (Firestore PATCH body {k, t, n, at}). "1" = tayyar · "" = link / chaabi nahi.
+PUSHJ = '\n'.join([
+ 'try {',
+ '  String u = magicText.evaluateString("{" + "v=ntU}"); if (u == null) u = "";',
+ '  String kk = magicText.evaluateString("{" + "v=ntK}"); if (kk == null) kk = "";',
+ '  kk = kk.trim();',
+ '  String Q = String.valueOf((char) 34), BS = String.valueOf((char) 92), LB = String.valueOf((char) 123), RB = String.valueOf((char) 125);',
+ '  if (u.indexOf("/awazNotes?") < 0 || kk.length() < 24 || kk.indexOf(Q) >= 0 || kk.indexOf(BS) >= 0) return "";',
+ '  String t = magicText.evaluateString("{" + "v=rmT}"); if (t == null) t = "";',
+ '  String[] a = t.split("\\n"); StringBuilder sb = new StringBuilder(); int n = 0;',
+ '  for (int i = 0; i < a.length && n < 40; i++) {',
+ '    String s = a[i].trim(); if (s.length() == 0) continue;',
+ '    if (s.length() > 200) s = s.substring(0, 200);',
+ '    StringBuilder e = new StringBuilder();',
+ '    for (int j = 0; j < s.length(); j++) { char c = s.charAt(j); if (c == 34) e.append(BS).append(Q); else if (c == 92) e.append(BS).append(BS); else if (c < 32) e.append(" "); else e.append(c); }',
+ '    if (n > 0) sb.append(BS).append("n");',
+ '    sb.append(e.toString()); n++;',
+ '  }',
+ '  String b = LB + Q + "fields" + Q + ":" + LB'
+ ' + Q + "k" + Q + ":" + LB + Q + "stringValue" + Q + ":" + Q + kk + Q + RB + ","'
+ ' + Q + "t" + Q + ":" + LB + Q + "stringValue" + Q + ":" + Q + sb.toString() + Q + RB + ","'
+ ' + Q + "n" + Q + ":" + LB + Q + "integerValue" + Q + ":" + Q + n + Q + RB + ","'
+ ' + Q + "at" + Q + ":" + LB + Q + "integerValue" + Q + ":" + Q + System.currentTimeMillis() + Q + RB'
+ ' + RB + RB;',
+ '  variableSetter.setString("rmU", u.replace("/awazNotes?", "/remPh/cur?"));',
+ '  variableSetter.setString("rmB", b);',
+ '  return "1";',
+ '} catch (Throwable e) { return ""; }'])
+
+for _j in (ADD, BUILD, DEL, ADDA, DELA, PUSHJ):
     _bad = [m.start() for m in re.finditer(r'\{(?![\s"])', _j)]
     assert not _bad, ('magic text jaisa {', [_j[i:i + 20] for i in _bad])
 
@@ -130,37 +195,56 @@ DIALOG = {"m_classType": "SelectionDialogAction", "m_SIGUID": 0, "option": 1, "d
           "saveKeyVariable": {"variableName": "rk"}, "preventBackButtonClose": False, "continueMacroOnBackPress": True,
           "showDictionaryKeys": False, "hasDefault": True, "defaultKey": "v", "defaultTimeOutSecs": 15}   # 15 s = Nahi (falsafa jaisa); timeout ka jawab kabhi kaam nahi karta (dd guard, qaide.py)
 
+# v108: Blue Khata ko list bhejo (sirf jab rmS 0 = badli ho) — PATCH remPh/cur; 2xx = rmS 1, warna baqi (agle unlock par qaide.py phir bhejta hai)
+def lsint(n, v): return {"m_classType": "SetVariableAction", "m_SIGUID": 0, "m_variable": {"m_name": n, "m_type": 1, "isLocalVar": True}, "m_newIntValue": v}
+def ieq(n, v): return {"m_classType": "MacroDroidVariableConstraint", "m_SIGUID": 0, "m_variable": {"m_name": n, "m_type": 1, "isLocalVar": False}, "m_intValue": v}
+PATCH = {"m_classType": "HttpRequestAction", "m_SIGUID": 0, "requestConfig": {"requestType": 4, "urlToOpen": "{v=rmU}", "requestTimeOutSeconds": 10, "contentType": "application/json",
+         "contentBodySource": 0, "contentBodyText": "{v=rmB}", "blockNextAction": True, "followRedirects": True, "headerParams": [], "queryParams": [],
+         "saveResponseType": 0, "saveReturnCodeToVariable": True, "returnCodeVariableName": "rh", "useStaticContentBodyFile": True}}   # sehat SEND (qaide.py) jaisa
+PUSH = [iff([ieq("rmS", 0)]),
+          java(PUSHJ, "rpr"),
+          iff([streq("rpr", "1", True)]),
+            lsint("rh", 0), PATCH,
+            iff([gt("rh", 199, True), lt("rh", 300, True)]), sint("rmS", 1), END,
+          END,
+        END]
+PUSH_LV = [lvar("rpr", 2), lvar("rh")]
+PUSH_GV = [var("rmS"), var("rmU", 2), var("rmB", 2), var("ntU", 2), var("ntK", 2)]
+
 acts = [
       *SAVE, *OPEN,
       sstr("rn", ""),
       {"m_classType": "SetVariableAction", "m_SIGUID": 0, "m_variable": {"m_name": "rn", "m_type": 2, "isLocalVar": True}, "m_userPrompt": True,
-       "m_userPromptTitle": "📝 Reminder", "m_userPromptMessage": "Reminder likhein. Har unlock par peeli likhai mein dikhega; ho jaye to tap karein ✓",
+       "m_userPromptTitle": "📝 Reminder", "m_userPromptMessage": "Reminder likhein. Har unlock par popup mein dikhega. Hatana = Blue Khata → 🎙 Meri baatein → 📝",
        "m_userPromptShowCancel": True, "m_userPromptStopAfterCancel": False, "m_userPromptEmptyAtStart": True},
       java(ADD, "rr"),
       *RESTORE,
       iff([streq("rr", "ok", True)]), toast("✅ Reminder save — unlock par dikhega"), END,
-      iff([streq("rr", "full", True)]), toast("⚠️ 40 reminder ho gaye — pehle purane ✓ karein"), END,
+      iff([streq("rr", "full", True)]), toast("⚠️ 40 reminder ho gaye — pehle Blue Khata (🎙 → 📝) se purane hatayein"), END,
+      *PUSH,
 ]
 RM = {"macroExportVersion": 1, "macro": {
     "m_name": "📝 Reminder",
-    "m_description": "Notification patti ka tile 3 (ya home shortcut): reminder likho. Unlock par 🧠 Falsafa ke popup mein upar peeli likhai mein dikhte hain; tap = ✓ hat jata hai, Nahi = agle unlock par phir. AI nahi.",
+    "m_description": "Notification patti ka tile 3 (ya home shortcut): reminder likho. Unlock par 🧠 Falsafa ke popup mein likhai mein dikhte hain (tap se nahi hat-te). Hatana = Blue Khata 🎙 Meri baatein → 📝 Mera reminder → ✕. List Blue Khata ko bhi jati hai. AI nahi.",
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
-    "localVariables": [lvar("rn", 2), lvar("rr", 2), lvar("oA"), lvar("oS")],
+    "localVariables": [lvar("rn", 2), lvar("rr", 2), lvar("oA"), lvar("oS")] + PUSH_LV,
     "m_triggerList": [tile(T1, 2, "📝 Reminder", "Likhein"), {"m_classType": "ShortcutTrigger", "m_SIGUID": T2}],   # v81: unlock trigger HATA — Falsafa ke popup mein
     "m_actionList": acts},
-    "globalVariables": [var("rmT", 2), var("sbAsk"), var("shAsk")], "userIcons": None}
+    "globalVariables": [var("rmT", 2), var("sbAsk"), var("shAsk")] + PUSH_GV, "userIcons": None}
 
 T4 = 112233445568004
 RMA = {"macroExportVersion": 1, "macro": {
     "m_name": "📝 Reminder · app se",
-    "m_description": "Blue Khata (🎙 Meri baatein ka 📝 / 🔔) webhook nt_rem se reminder bhejta hai — yahan 📝 Reminder ki list (rmT) mein jud jata hai, unlock popup mein peeli likhai. AI nahi.",
+    "m_description": "Blue Khata (🎙 Meri baatein ka 📝 Mera reminder / 🔔) webhook nt_rem: rmA = naya reminder jodo · rmD = hatao (✕) · rmP = list abhi bhejo. Har badlaav ke baad poori list Blue Khata (remPh/cur) ko. AI nahi.",
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
-    "localVariables": [lvar("rr", 2)],
-    "m_triggerList": [{"m_classType": "WebHookTrigger", "m_SIGUID": T4, "identifier": "nt_rem", "variableWhiteListEnabled": True, "variableWhiteList": ["rmA"]}],
+    "localVariables": [lvar("rr", 2), lvar("rd", 2)] + PUSH_LV,
+    "m_triggerList": [{"m_classType": "WebHookTrigger", "m_SIGUID": T4, "identifier": "nt_rem", "variableWhiteListEnabled": True, "variableWhiteList": ["rmA", "rmD", "rmP"]}],
     "m_actionList": [java(ADDA, "rr"),
                      iff([streq("rr", "ok", True)]), toast("📝 Blue Khata se reminder jura — unlock par dikhega"), END,
-                     iff([streq("rr", "full", True)]), toast("⚠️ 40 reminder ho gaye — pehle purane ✓ karein"), END]},
-    "globalVariables": [var("rmT", 2), var("rmA", 2)], "userIcons": None}
+                     iff([streq("rr", "full", True)]), toast("⚠️ 40 reminder ho gaye — pehle Blue Khata (🎙 → 📝) se purane hatayein"), END,
+                     java(DELA, "rd"),   # v108: ✕ hatao + 🔄 abhi bhejo — koi toast nahi (malik app mein ⏳ / ✅ dekhta hai)
+                     *PUSH]},
+    "globalVariables": [var("rmT", 2), var("rmA", 2), var("rmD", 2), var("rmP", 2)] + PUSH_GV, "userIcons": None}
 
 if __name__ == '__main__':
     json.dump(RM, open(os.path.join(D, 'remind.json'), 'w'), ensure_ascii=False, separators=(',', ':'))

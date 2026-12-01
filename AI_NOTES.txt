@@ -10742,3 +10742,29 @@ agar kisi cheez mein farq hai to us ka dukan ka stock bhi aana chahiye' (plan pa
   Kahan: har ginti ka paigham ('· 🏪 Dukan 30'), PDF ka naya khana 'Dukan' (Item 28 · Kis ne 12 — line 86 harf, A4 par fit), thermal pt (' / dukan N'), PDF ke neeche ek line matlab.
 - Test (naqli Firestore): farq paigham mein Dukan 30, PDF khana (pdftoppm se dekha), wr malik (setting OFF) = 1 PDF sirf malik, dobara tick = kuch nahi,
   anjaan number = kuch nahi, Mubeen (rozWa.to) = sirf Mubeen. Asal PC / WhatsApp par azmaya nahi. AI NAHI.
+
+=== v2.428.0 (1 Dec 2026 raat) — 📝 MERA REMINDER + popup saaf (sirf likhai) + 🧠 har unlock naya Urdu qoul (rules 2.119, md pkg v108, video-sam v2.0) ===
+Malik: 'MacroDroid mein reminder wali ke saath check box khatam kar ke · Meri baaton mein chip bana do Mera reminder · us par se ham reminder ko hata
+sakein · yahan screen se nahi' · 'Qaida ki English na aaye, Urdu aaye only · Sona hai aur OK wala button neeche bilkul neeche' · 'qoul sab videos se,
+har dafa naya qoul' -> plan -> 'Ok ha ... dhyan se banana, ghalti ki gunjaish na ho'.
+- md/tools/qaide.py (🧠 Falsafa unlock popup): reminder block sab se upar sirf LIKHAI ('📝 Aap ke reminder' + har line '• ' HTML-escape + chhoti
+  'Hatana: Blue Khata → 🎙 Meri baatein → 📝'); r-keys / ☐ / tap se hatana KHATAM. Button tarteeb s1..s4 (☕/🍎/🥜 apne waqt par) < t 🧠 qoul < u 😴 Sona /
+  ☀️ Jaag < v ✅ OK — band karo (aakhri, defaultKey v). QOJ: qoul sirf Urdu (`<big>`), video ka unwan nahi; global qoSn ',h,h,' = dekhe hue — pehla
+  na-dekha (list naye pehle), sab dekhe = reset, list se hate hash khud saaf. Acts ke aakhir `*RM.PUSH`.
+- md/tools/remind.py: ADD / DEL / ADDA / DELA sab `rmS` 0 karte hain; BUILD mein reminder keys nahi (ginti ke liye n), qoul 't', Sona 'u', OK 'v'.
+  PUSHJ: ntU mein '/awazNotes?' + ntK 24+ harf -> body {"fields":{k, t (lines, har ek 200 tak, 40 tak, control harf = space, JSON escape), n int, at}}
+  -> rmU = ntU.replace('/awazNotes?', '/remPh/cur?'), rmB. PUSH = rmS 0 -> java -> HttpRequest requestType 4 (PATCH, MCP schema se pakka) ->
+  rh 200-299 = rmS 1. Webhook nt_rem whitelist rmA / rmD / rmP: DELA = rmD ki har line (pehle hubahu, phir a-z0-9 >= 3 harf) hatao, rmP = abhi bhejo.
+  '📝 Reminder · app se' (RMA) + '📝 Reminder' (tile) dono ke aakhir PUSH. Validator (stub Java): VALID.
+- firestore.rules 2.119: businesses/noor-traders/remPh/{id}: read / delete = isOwner; create / update = id 'cur' + keys hasOnly k t n at + t <= 9000
+  + n 0..40 + k == blueAccess/awazKey.k (bina login phone, chaabi ke saath — qoulPh / awazNotes jaisa).
+- cloud.js listenRemPh. awaz.js: header '📝 Reminder' + ginti (#awRn); list (remRowHTML: ✕ -> 'Hatao?' 4 s -> remX), ⏳ (is-p), ⚠️ 25 s (is-x) + ↻ Dobara,
+  ➕ Jodo (dohra roko, ⏳ jab tak list mein na aaye), 🔄 remSync = ntkSend(chaabi) + rmP 1; remDoc null (doc hi nahi) = ek dafa khud 🔄.
+  remX HAMESHA saare baqi hatane ek rmD mein bhejta hai (webhook ka variable doosri call mita deti) — sabaq.
+  paint() mein #awRmQ bacha rehta hai (likhai / focus), snapshot par sirf list + status (remPaint).
+- video-sam.js v2.0: QMAX 300; qoSave t = sirf Urdu (§ se); module flags QB / QF / QE / QBG — khirki ke baghair chale; qoBg(ctx) (app 90 s baad,
+  shReady = sirf malik) -> qoFill(Infinity, 8000) ek ek video, ghalti par ruk (agli dafa). ⋮ 🧠 Qoul ka button 2 s faasla.
+- Merge: origin par doosri chat ka v2.427.0 (ginti-wa) aa chuka tha — is liye yeh v2.428.0; rules 2.118 -> 2.119.
+- Test: Java logic (javac + stubs): popup keys / tarteeb, DELA, PUSH JSON valid, QOJ ek -> do -> teen -> reset + naya pehle. App (headless Chrome):
+  list / ✕ do tap / ⏳ / ⚠️ / ➕ / 🔄 / focus bacha. qoBg naqli 3 videos 8 s faasla, t sirf Urdu. Asal phone par azmaya NAHI.
+  AI: sirf qoul banana (Gemini, video ki likhai se).
