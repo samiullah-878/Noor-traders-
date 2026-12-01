@@ -10729,3 +10729,16 @@ Malik: 'kaaam wala reminder ha us ki pics ma multiple pics lagyi ja sake' · 'SB
   nahi = wa-out ki aam (gahak) line, faasla + din ki hadd. AI NAHI.
 - Test: naqli Firestore — seed (pehli snapshot kuch nahi), nayi line 1 paigham 2 number, dohri snapshot dohra nahi, shaam PDF (pdftoppm se dekha) + caption + pt, rozWaSt;
   app khirki node + Chrome 400px screenshot. Asal PC / WhatsApp par azmaya nahi — pehli ginti / pehli shaam malik se poochho.
+
+=== 1 Dec 2026 raat — PC ginti-wa v1.1 + kh-wa v1.18 (app nahi badli; auto-backup v2.5 · wa-out v1.45 · wa-parchi v2.48 sirf chhui) ===
+Malik ne pehli asli shaam ki PDF dekhi (Godam 1, 40 gine, 3 farq) aur kaha: 'is report ko WhatsApp ke reports section mein add karo — Stock report ·
+agar kisi cheez mein farq hai to us ka dukan ka stock bhi aana chahiye' (plan par: 'number hi hai, ok').
+- kh-wa v1.18: 'reports' menu mein 9 = 📋 Stock report (aaj ki ginti — PDF). Menu mein + chalna SIRF malik (prFrom) aur blueAccess/rozWa.to wale
+  number (gintiOk) — baqi jure number (larke) ko na dikhe na chale (system stock / farq = andhi ginti toot jati). 9 -> rozWa.wr {at, p} (merge) + '⏳ … 1-2 minute'.
+- ginti-wa v1.1 (auto-backup ke rozTick mein har minute): cfg.wr naya (15 min ke andar, S.wrDone se dohra nahi) -> flush + sendPdf(day, 'WhatsApp se', [sirf maangne wala])
+  — rozWa ON na ho tab bhi. Maangne wala malik ya rozWa.to mein na ho = kuch nahi (log). put(id, d, only).
+- 🏪 Dukan ka stock: farq wali item (gina != system) par dukan (posStock meta naam mein 'noor', 'godam' nahi — warna branch 1) ka stock — dkLoad (3 min yaad,
+  posStock where branch), item list mein na ho = 0 (posStock sirf stock != 0 wale rakhta hai), load fail = khali. Ginti khud dukan ki ho = khali.
+  Kahan: har ginti ka paigham ('· 🏪 Dukan 30'), PDF ka naya khana 'Dukan' (Item 28 · Kis ne 12 — line 86 harf, A4 par fit), thermal pt (' / dukan N'), PDF ke neeche ek line matlab.
+- Test (naqli Firestore): farq paigham mein Dukan 30, PDF khana (pdftoppm se dekha), wr malik (setting OFF) = 1 PDF sirf malik, dobara tick = kuch nahi,
+  anjaan number = kuch nahi, Mubeen (rozWa.to) = sirf Mubeen. Asal PC / WhatsApp par azmaya nahi. AI NAHI.
