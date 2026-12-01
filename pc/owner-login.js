@@ -1,5 +1,5 @@
 // =========================================================
-//  owner-login.js  v2.0 (2026-11-09; v1.0 2026-10-21) — 🔑 MALIK KA PAKKA CODE (malik: "pakka code bana do — jahan par bhi lagaye malik ka open ho jaye,
+//  owner-login.js  v2.1 (2026-12-01 raat: zinda v1.2 — net badle / sunne wala hissa toote = khud dobara; pehle v2.0 2026-11-09; v1.0 2026-10-21) — 🔑 MALIK KA PAKKA CODE (malik: "pakka code bana do — jahan par bhi lagaye malik ka open ho jaye,
 //  logout kar de to larka apna code likh kar login kar de")
 //
 //  App (login screen "📱 6 hindse ka code") pehle larke ka code (deviceJoins pc-…) dhoondti hai; na mile to anjaan (anonymous) device
@@ -24,7 +24,7 @@
 // =========================================================
 const path = require('path');
 const crypto = require('crypto');
-const ZINDA = (() => { try { return require('./zinda.js')(__filename, { sql: false }); } catch (e) { const f = require('path').join(__dirname, require('path').basename(__filename, '.js') + '.alive'), w = () => { try { require('fs').writeFileSync(f, String(Date.now())); } catch {} }; w(); setInterval(w, 30000).unref(); return { beat: w, guard: fn => fn }; } })();
+const ZINDA = (() => { try { return require('./zinda.js')(__filename, { sql: false, fsExit: true, snapExit: true }); } catch (e) { const f = require('path').join(__dirname, require('path').basename(__filename, '.js') + '.alive'), w = () => { try { require('fs').writeFileSync(f, String(Date.now())); } catch {} }; w(); setInterval(w, 30000).unref(); return { beat: w, guard: fn => fn }; } })();
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');

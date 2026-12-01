@@ -63,11 +63,12 @@ const fs = require('fs');
 const net = require('net');
 const os = require('os');
 const { spawn, exec } = require('child_process');
-const ZINDA = (() => { try { return require('./zinda.js')(__filename, {}); } catch (e) { const f = path.join(__dirname, path.basename(__filename, '.js') + '.alive'); setInterval(() => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }, 30000); return { guard: fn => fn }; } })();
+const ZINDA = (() => { try { return require('./zinda.js')(__filename, { fsExit: true, snapExit: true }); } catch (e) { const f = path.join(__dirname, path.basename(__filename, '.js') + '.alive'); setInterval(() => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }, 30000); return { guard: fn => fn }; } })();
+const NM = (() => { try { return require('./net-mode.js'); } catch (e) { return { hs: () => false, say: () => '', onChange: () => () => {} }; } })();   // v2.423.0: 📶 hotspot par camera ka kaam nahi
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const RD = require('./rec-dir.js');   // v2.16: 💽 recording kahan
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47843, VER = '2.35';   // v2.35 (1 Dec, malik: 'baqi sab qaida band — OCR wala qaida chale · OCR nahi to upar likha aaye OCR nahi chal raha · bill tally mein bhi'): video ka waqt SIRF OCR se (2 min / ADD / 1-5 min chips band) · OCR na mile = print se 20 s pehle + upar laal 'OCR nahi chal raha · wajah' · items (posSaleLines) aane tak bill ruka (3 min tak, listener) — pehle 6 s ke baad bina items bani thi (aadhi videos 'OCR nahi') · bill ka waqt: ct SQL se 10 min+ pehle = ft · clip meta ow / ot ·   // v2.34 (30 Nov, malik: 'main problem bill ki length ka hai'): video = pehli item se 4 s pehle -> aakhri item / print ke 4 s baad (post default 20 -> 4, 0 bhi chale) · pehli item OCR na pakre = 20 s ka andaza NAHI, doosri item se pehle wala ADD (na ho = items ka darmiyani faasla) · clip meta ocn / ocm / oh ·     // v2.31 (30 Nov): 🔤 OCR (posAdds.o) — video pehli item se, safha item dekh kar (ocChain / ocStart / pageAt) ·   // v2.29 (29 Nov, malik: 'sn wala tareeqa hata do · PC khud camera ko apne andar le aaye, hum sirf password lagayein'): 🛰 serial (dh-p2p) HATA · 🔎 camScan — apne network par camera (port 554) khud dhoondo → billClipPc.fnd · MAC se IP ka peecha (macFollow)
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47843, VER = '2.36';   // v2.36 (1 Dec raat, malik: 'camera sirf WiFi par, dukan ka hotspot par nahi'): 📱 PC hotspot par = bill / gate pass video na bane na upload ho (ruki — WiFi aate hi peeche se, 2 din tak), camera band ka WhatsApp bhi nahi · zinda v1.2 (toota listener / atka rabta = kaam poora kar ke khud dobara) · v2.35 (1 Dec, malik: 'baqi sab qaida band — OCR wala qaida chale · OCR nahi to upar likha aaye OCR nahi chal raha · bill tally mein bhi'): video ka waqt SIRF OCR se (2 min / ADD / 1-5 min chips band) · OCR na mile = print se 20 s pehle + upar laal 'OCR nahi chal raha · wajah' · items (posSaleLines) aane tak bill ruka (3 min tak, listener) — pehle 6 s ke baad bina items bani thi (aadhi videos 'OCR nahi') · bill ka waqt: ct SQL se 10 min+ pehle = ft · clip meta ow / ot ·   // v2.34 (30 Nov, malik: 'main problem bill ki length ka hai'): video = pehli item se 4 s pehle -> aakhri item / print ke 4 s baad (post default 20 -> 4, 0 bhi chale) · pehli item OCR na pakre = 20 s ka andaza NAHI, doosri item se pehle wala ADD (na ho = items ka darmiyani faasla) · clip meta ocn / ocm / oh ·     // v2.31 (30 Nov): 🔤 OCR (posAdds.o) — video pehli item se, safha item dekh kar (ocChain / ocStart / pageAt) ·   // v2.29 (29 Nov, malik: 'sn wala tareeqa hata do · PC khud camera ko apne andar le aaye, hum sirf password lagayein'): 🛰 serial (dh-p2p) HATA · 🔎 camScan — apne network par camera (port 554) khud dhoondo → billClipPc.fnd · MAC se IP ka peecha (macFollow)
 //     // v2.27 (28 Nov raat): dh-p2p v1.1 (namak 3 dafa + login ka haal) · v2.26 (28 Nov raat, malik: 'doosri factory ka camera — IP ke baghair, serial number se, DMSS jaisa'): 🛰 AZMAISH — billClip.xc[].sn (serial) = dh-p2p.js surang (Dahua P2P) 127.0.0.1:15000+ch par, phir wohi 🌐 seedha camera wala raasta (recording / live copy / WhatsApp); surang na bane = wajah billClipPc.dct mein, recording us camera ki nahi (baqi wahi). · v2.25 (28 Nov raat, malik: 'jab bhi camera ka setup na chale to WhatsApp par SMS aa jaye, har ghante baad'): 📲 camAlarm — recording 10 min ruki = malik ko waOut rp-cam-* (kaun sa camera · kab se · wajah), har 1 ghante dobara, theek = '✅ chal pare'; billClip.wa false = band; haal cam-alarm.json (restart par dohra nahi). · v2.24 (28 Nov, malik: 'galla camera direct system mein · recording bhi'): 🌐 SEEDHA camera — 📹 mazeed camera par IP + password (billClip.xc[].ip / pw, malik-only doc) = PC camera se seedha RTSP (NVR ke baghair): recording (wahi clip-rec\ch<901+>), live ki copy, 📸 tasveer, WhatsApp live / waqt ki video sab wahi; NVR ka 401 / rasta is par asar nahi, is ka 401 = sirf yeh camera ruka (DCBAD); Save par ek dafa 🔎 rabta test (billClipPc.dct). · v2.23 (24 Nov): sirf pc-names v1.2 ke liye dobara shuru (KEIME1D ka camera ab RN6QU6D ka) · v2.22 (23 Nov raat, malik: 'recording ko PC mein save karne ki zaroorat nahi — sab cameras ki screen record ho'): billClip.rkd 1 se kam = GHANTE (0.125 = 3 ghante, kam az kam 3) — har camera ki alag recording sirf bill / gate pass video ke liye; lambi recording = live-cam v2.3 ki 🎛 Sab cameras wali ek video (sab-rec).
 // v2.20 (22 Nov, malik: 'sab model lagao godam wale cameras mein · HD kar do'): 🎞 HD recording — godam ke camera (📦 ginti / 🚪 gate pass / naam se) khud MAIN stream (HD) par record (isHd), malik ⚙️ se har camera HD on/off (billClip.hdc [{ch, hd 0|1}] — list, merge mein poori badalti); counter camera pehle jaisa chhota · HD badla = us channel ki recording naye stream se dobara · 🏬 godam ka HAR WAQIA = video: gintiEv (ginti-cam v2.0: ⬆ / ⬇ maal, 🧍 uthaya) → us godam ke 1-2 camera (gpCam) t0 − 20 s → t1 + 20 s (6 min tak) → billClip/gv~<evId> (+ gv~<evId>b) · 📹 0 (transfer note bana magar camera ne kuch nahi gina) = note ke waqt − 30 s → + 5 min billClip/gv~d-<key> (ms 1) · apni line (gvRun), SIRF apni recording · haal billClipPc.gv.
 // v2.21 (22 Nov, malik: 'AI ko filhal band kar do'): gintiCam.ai (1 = chalu) na ho = godam camera ka AUTO HD band (halki recording) + 🏬 waqie ki nayi video nahi. Malik ka 🎞 HD chip (hdc) phir bhi chalta hai. Recording / bill / gate pass video wahi.
@@ -646,6 +647,7 @@ async function gate() {   // pehle wali work() ki jaanch — dono line ke liye
   const q = pick(); ST.q = q.length; if (q.length !== lastQ) { lastQ = q.length; pushSt(true); }
   if (!CF.on) { ST.err = CF.ip ? 'band (⚙️ se ON karein)' : 'NVR ka IP nahi — app ⚙️ Bill tally setup'; recStopAll(''); pushSt(); return false; }
   if (!ffPath()) { ffInstall(); return false; }
+  if (NM.hs()) { const w = NM.say() + ' — bill video WiFi aate hi'; if (ST.err !== w) { ST.err = w; log('📱 ' + w); } pushSt(); return false; }   // v2.36: 📶 hotspot par na banao na upload
   if (AUTHBAD) { ST.err = 'NVR ka user / password ghalat (401) — ruka hua; ⚙️ mein theek kar ke Save karein (ghalat koshishon se NVR admin band kar deta)'; pushSt(); return false; }
   if (NETBAD) {   // v2.7: 🌐 rasta band — har 5 min ek halka sawal, tab tak koi bill nahi
     if (probing || Date.now() - NETBAD < 5 * 60000) { ST.err = netMsg(); pushSt(); return false; }
@@ -661,7 +663,7 @@ async function laneRun(k) {
   try {
     if (!(await gate())) return;
     for (let n = 0; n < 300; n++) {
-      if (!cfReady || !CF.on || AUTHBAD || NETBAD) break;
+      if (!cfReady || !CF.on || AUTHBAD || NETBAD || NM.hs()) break;
       if (k === 'a') { const cr = camNext(); if (cr) { await camRun(cr); continue; } }
       const b = laneNext(k); if (!b) break;
       const id = String(b.id); inProg.add(id); L.cur = '#' + (b.no || id); const tA = Date.now(); let res = '';
@@ -673,7 +675,7 @@ async function laneRun(k) {
       ST.ln = laneSt(); pushSt(true);
     }
     ST.ln = laneSt(); pushSt();
-  } finally { L.busy = false; if (!AUTHBAD && !NETBAD && CF.on && ffPath() && (k === 'a' ? (camNext() || laneNext('a')) : pick().some(b => !inProg.has(String(b.id))))) kickLane(k); }   // 'a' sirf jab tez wala kaam ho (khali chakkar nahi)
+  } finally { L.busy = false; if (!AUTHBAD && !NETBAD && !NM.hs() && CF.on && ffPath() && (k === 'a' ? (camNext() || laneNext('a')) : pick().some(b => !inProg.has(String(b.id))))) kickLane(k); }   // 'a' sirf jab tez wala kaam ho (khali chakkar nahi)
 }
 
 // ---------- 🎥 v2.12: 2-3 camera ek saath (malik 20 Nov: 'aik hi time par do cameras ya teen cameras ki ikatthi recording') ----------
@@ -875,6 +877,7 @@ function gpStat(o) { const day = dayOf(); const p = ST.gp && ST.gp.day === day ?
 async function gpRun() {
   if (gpBusy) return; gpBusy = true;
   try {
+    if (NM.hs()) return;   // v2.36: 📶 hotspot par godam video nahi (WiFi par peeche se)
     gpBr();
     for (let n = 0; n < 200; n++) {
       const now = Date.now(), L = gpItems();
@@ -1519,7 +1522,8 @@ async function caTo() { try { const w = await biz.collection('blueAccess').doc('
 async function caPut(txt, tag) { const to = await caTo(); if (to.length < 10) { log('⚠️ 📲 camera alarm: malik ka number (WhatsApp setting ①) nahi'); return false; } const eid = 'rp-cam-' + tag; try { await biz.collection('waOut').doc(eid).create({ st: 'new', at: Date.now(), to, nm: 'Malik', kind: 'rem', eid, txt }); return true; } catch (e) { if (/exists/i.test(e.message)) return true; log('⚠️ 📲 camera alarm: ' + e.message); return false; } }
 let caBusy = false, caUp = Date.now();
 async function camAlarm() {
-  if (caBusy || !cfReady) return; const now = Date.now(); if (now - caUp < 3 * 60000) return;   // shuru ke 3 min: recording ko jurne do
+  if (caBusy || !cfReady || NM.hs()) return;   // v2.36: hotspot par NVR ka rasta hi nahi — 'camera band' ka shor nahi
+ const now = Date.now(); if (now - caUp < 3 * 60000) return;   // shuru ke 3 min: recording ko jurne do
   caBusy = true;
   try {
     const bad = CF.wa === false ? [] : caBad(now);
@@ -1567,6 +1571,8 @@ async function main() {
   gpOn = true; gpBr(); gpKick(); setInterval(gpKick, 30000);   // v2.18: 🚪 godam camera ki line
   gvKick(); setInterval(gvKick, 30000);   // v2.20: 🏬 godam ke waqiat ki video
   setTimeout(gwSweep, 5000); setInterval(gwSweep, 2 * 60000);   // v2.9: 👥 restart ke baad bachi clips
+  try { ZINDA.setIdle && ZINDA.setIdle(() => !LANES.a.busy && !LANES.b.busy && !gpBusy && !gwBusy && !waBusy); } catch {}   // v2.36: dobara shuru se pehle chalti clip poori
+  NM.onChange(v => { if (v) { log('📱 ' + NM.say() + ' — bill video ruki'); return; } log('📶 dukan ka WiFi — ruki bill / gate pass videos ab banengi'); ST.err = ''; pushSt(true); kick(); gpKick(); });   // v2.36
 }
 const lock = net.createServer();
 lock.once('error', () => { console.log(`[${new Date().toLocaleTimeString()}] bill-clip pehle se chal raha hai (lock ${LOCK_PORT})`); process.exit(3); });

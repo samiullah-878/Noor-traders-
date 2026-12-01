@@ -98,7 +98,7 @@ const { execFile, exec } = require('child_process');
 const { pathToFileURL } = require('url');
 const UR = require('./urdu-names.js');
 
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47820, VER = '2.46';   // v2.46 (1 Dec): WhatsApp ne 5:19 se purana version 405 se rok diya — version ab WhatsApp Web se seedha (pickVer) + 405 par dobara, malik + print phone dono. v2.45 (29 Nov, malik: 'gahak ki chat mein parchi par reply auto print likhein to auto ho jaye'): replyAuto — reply 'auto print' = A4 + Print auto list (gahak ka number chat se)
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47820, VER = '2.47';   // v2.47 (1 Dec raat): zinda v1.2 — toota sunne wala hissa / atka rabta = chalti parchi poori kar ke khud dobara ·   // v2.46 (1 Dec): WhatsApp ne 5:19 se purana version 405 se rok diya — version ab WhatsApp Web se seedha (pickVer) + 405 par dobara, malik + print phone dono. v2.45 (29 Nov, malik: 'gahak ki chat mein parchi par reply auto print likhein to auto ho jaye'): replyAuto — reply 'auto print' = A4 + Print auto list (gahak ka number chat se)
 //     // v2.41 (19 Nov): kh-wa v1.12 (📹 live) — sirf version (doctor dobara chalaye) ·   // v2.40 (19 Nov): 🎬 fac-voice.js — factory video ki Urdu awaaz (factory/vq_*, ttsMp3 mein voice) ·   // v2.39 (19 Nov): 🔢 malik ka apna link PIN se bhi (waCmd do 'code' + ph → requestPairingCode, waLink st 'code') — QR ke saath · v2.38 (18 Nov): kh-wa v1.11 (🎥 'video 138841' malik ki apni chat se bhi) — is file mein sirf version (doctor dobara chalaye)
 // v2.44 (20 Nov): sirf kh-wa v1.15 ke liye dobara shuru — is file ka kaam wahi.
 // v2.43 (20 Nov): sirf kh-wa v1.14 (waqt ka naya parser) ke liye dobara shuru — is file ka kaam wahi.
@@ -1093,7 +1093,7 @@ if (require.main === module) main();
 module.exports = { printReq, stripPrint, zoomPlan, imageSlipText, grayOf, flatten, textInk, ruleClean, inkOf, skewOf, rotGray, dropRules, rowLines, linePlan, lineBits, lineRasters, lineSlipText, zoomSlip, lkey, glossOf, normPh, isMob, phPretty, parseCaption, vcardInfo, numOf, normUnit, qtyStr, validBox, normLine, parseGemini, localTextLines, geminiRead, buildIndex, matchOne, matchLines, isUnclear, sortForPrint, rackOf, packingText, failText, writtenText, writtenLines, bmpRaster, toJob, stripEsc, decodeJpeg, padBox, cropRaster, a4Spec, dayOf, PROMPT_IMG, PROMPT_TXT, CRM, W };
 
 function main() {
-  const ZINDA = (() => { try { return require('./zinda.js')(__filename, {}); } catch (e) { const f = path.join(DIR, 'wa-parchi.alive'), w = () => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }; w(); setInterval(w, 30000); return { guard: fn => fn }; } })();
+  const ZINDA = (() => { try { return require('./zinda.js')(__filename, { fsExit: true, snapExit: true }); } catch (e) { const f = path.join(DIR, 'wa-parchi.alive'), w = () => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }; w(); setInterval(w, 30000); return { guard: fn => fn }; } })();
   process.on('unhandledRejection', e => log('⚠️ (andar ki ghalti) ' + String((e && e.message) || e).slice(0, 200)));   // Baileys ki koi bhool poori script na giraye
   const lock = net.createServer().listen(LOCK_PORT, '127.0.0.1');
   lock.on('error', () => { console.log('wa-parchi pehle se chal raha hai — yeh copy band.'); process.exit(3); });
@@ -2183,6 +2183,7 @@ async function start(ZINDA) {
   async function smallJpg(buf) { if (isJpeg(buf) && buf.length <= 850000) return buf; const S2 = sharp(); if (!S2) return null;
     for (const [w, q] of [[1600, 78], [1280, 72], [1000, 65]]) { try { const b = await S2(buf).rotate().resize({ width: w, height: w, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: q }).toBuffer(); if (b.length <= 850000) return b; } catch {} }
     return null; }
+  try { ZINDA.setIdle && ZINDA.setIdle(() => !qBusy && !inBusy.size); } catch {}   // v2.47
   const IN = biz.collection('waIn'), inBusy = new Set(), bzPend = new Map(); let bzQ = Promise.resolve(), bzHot = { at: 0, from: '', auto: false }, bzNum = { at: 0, from: '', tx: '' };
   const bzWho = ph => (KHW && KHW.who && KHW.who(ph)) || phPretty(ph);
   const bizSay = (to, id, txt, pp) => waOutPut(id, { to, nm: bzWho(to), kind: 'rem', eid: id, txt, ...(pp ? { pp } : {}) }).catch(() => false);

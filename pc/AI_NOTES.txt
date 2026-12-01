@@ -6587,3 +6587,37 @@ Malik: 'A4 printer ka dekhna zara · log mein chal kyun nahi raha' + 5:26 ki Bus
 - Purani WhatsApp entries bhi khud neeli (nishan pehle se lagte the). Khata screen / PDF / parchi / PC script nahi badli.
 - Sabaq: kh-wa ki entry ka nishan (by / wa / wk) badlo to app ka dyIsWa bhi; WhatsApp se nayi entry ka raasta = inhi nishanon ke saath.
 - Test: node --check. Phone par azmaya nahi. AI nahi.
+
+=== v2.423.0 (2026-12-01 raat) — 📶 Hotspot par camera band + net badalne par scripts khud theek (zinda v1.2, net-mode v1.0, doctor v3.17) ===
+- Malik: 'net change karte hain to kaafi cheezein ruk jati hain — dekho kyun' + 'camera sirf WiFi par hi chalein, dukan ka hotspot par nahi · or bhi dekh lo' (plan OK).
+- WAJAH: net badalte hi PC scripts ka Firebase rabta purane net par phansa reh jata (har likhai DEADLINE_EXCEEDED) aur bohat se onSnapshot ki ghalti sirf log
+  likhti thi — Firebase SDK 'maximum number of retries' ke baad listener KHUD kabhi nahi jurta; dhadkan (zinda) theek = doctor bhi dobara nahi chalata.
+- zinda.js v1.2: (1) PC ke IP har 15 s (net-mode.ipSig) — badle = 15 s mein Firebase jaanch; 10 min tak atka rabta 60 s mein (warna 2 min, pehle 3) script dobara.
+  (2) Query / DocumentReference.prototype.onSnapshot par EK lapet: har listener ki ghalti pehle snapErr — o.snapExit wali script net ki ghalti (code 1/2/4/10/13/14/16,
+  retries, DEADLINE, UNAVAILABLE …) par internet aate hi, chalta kaam poora kar ke (setIdle, 2 min tak) process.exit(8) -> bat 30 s. Permission / index ki ghalti par
+  nahi (dobara se theek nahi hoti, loop ban jata). Script ka apna handler phir bhi chalta hai. fsExit + snapExit milkar 1 ghante mein 6 dafa (<naam>.fsx).
+  snapExit + fsExit (sirf jo POS mein KUCH nahi likhti): wa-out, wa-parchi, bill-clip, live-cam, a4-print, ginti-cam, owner-login, auto-backup, pos-sales-dekho.
+  setIdle: wa-out (dono line), wa-parchi (qBusy / inBusy), bill-clip (lanes / gp / gw / wa), live-cam (📼 srJob), a4-print / ginti-cam / auto-backup (busy).
+- pos-khata-sync (POS likhti hai — zabardasti nahi): side listeners (dobara-print, galla parchi, khata print, posLedgerReq) net ki ghalti par sideBroke = main
+  listener jaisa process.exit(1), magar vBusy / pBusy (chalta voucher / print) 90 s tak ka intezar. Permission / index = sirf log (pehle jaisa).
+- net-mode.js v1.0 (NAYI file, manifest mein): doctor v3.17 watch() — har 10 s IP (badle = foran), warna 60 s PowerShell (async, hadd 20 s): WinRT
+  GetInternetConnectionProfile (profile, WiFi naam, cost Fixed/Variable = metered, Iana 71 = WiFi, connectivity) + us adapter ka gateway (Get-NetRoute) + adapter
+  (RNDIS = phone ki USB). decide(): malik ka bataya (blueAccess/netMode {hs:[naam], wifi:[naam]}) > gateway NVR (billClip.ip) ke /24 mein = dukan > RNDIS / WWAN >
+  metered > hotspot gateway (192.168.43 / 172.20.10 / 192.168.42 / .137 / .44) > naam phone jaisa (iphone, redmi, galaxy …) > warna dukan (andaza).
+  Nateeja net-mode.json (isi folder) + blueAccess/pcNet (badle / har 10 min). Hotspot WiFi = netsh wlan set profileparameter cost=Fixed (Windows update / Store
+  data na khayein) — sirf PC ka pehchana; malik 'dukan ka WiFi' bataye to PC ka lagaya nishan cost=Default (net-mode-mt.json). Doosri Windows setting nahi.
+  Parhne wale: hs() / say() / onChange(). IP badla + doctor ne abhi na dekha (file 5 min se taza) = ehtiyatan hotspot (10-20 s). File 30 min purani = hotspot nahi.
+- Hotspot par: wa-out v1.42 video wale paigham (vf: bill / 👥 group / 📼 / 🚪 / maangi hui video) ruke (likhai / tasveer chalti), ruki video 48 ghante tak 'purani'
+  nahi, WiFi aate hi kick · bill-clip v2.36 gate() = na clip bane na upload (ST.err = wajah, app ki tally patti), godam video (gpRun) nahi, camAlarm nahi;
+  WiFi par peeche se (pick() 2 din tak) · live-cam v2.16 naya live / 🎛 / ⏪ = saaf mana ('📱 PC hotspot par hai …'), chalti live band; 📼 bana kar waOut mein
+  jati hai (wa-out rokta) · auto-backup v2.3 roz ka backup WiFi aane tak (6 ghante ke andar), 'Abhi backup lo' chale magar Drive copy WiFi par (DRV_PEND,
+  backupStatus.dh) · kh-wa v1.17 'video' / waqt ki video ke ⏳ jawab mein 'WiFi aate hi aayegi'.
+- App: pc-drives.js v1.4 Settings → 🖥️ PC scripts ke sab se upar 📶 Internet patli line (#pcNet) — Dukan WiFi / taar / 📱 Hotspot + wajah + chip (✅ Camera chalu /
+  📱 Camera ruka / 🔴 PC chup) + 'Ghalat pehchana? 📱 Yeh hotspot hai / 📶 Yeh dukan ka WiFi hai / ↺ PC khud pehchane' -> cloud.saveNetMode (blueAccess, sirf
+  malik, rules nahi badle). cloud.js: listenPcNet / listenNetMode / saveNetMode.
+- Version: wa-out 1.42 · wa-parchi 2.47 · bill-clip 2.36 · live-cam 2.16 · a4-print 1.12 · ginti-cam 2.2 · auto-backup 2.3 · kh-wa 1.17 · owner-login 2.1 ·
+  pos-sales-dekho v2.25 · pos-khata-sync (x2) · doctor 3.17 · zinda 1.2 · net-mode 1.0.
+- Hadd: NVR dukan ke router par — PC taar se router se na jura ho to hotspot ke waqt recording bhi nahi (us waqt ke bill ki video nahi). NT-PRINT counters nahi chhere
+  (zinda unhein bhi milegi magar bina flag — sirf jaldi jaanch). PowerShell (WinRT) yahan nahi chalta — asal PC par pehle din pcNet ki patti se pakka karo.
+- Test: node --check sab; naqli: zinda lapet (handler chala, busy par ruka, phir exit 8, permission par nahi), decide 12 halaat PASS, reader (hold / purani file),
+  patti headless Chrome. Asal net badal kar azmaya nahi. AI nahi.

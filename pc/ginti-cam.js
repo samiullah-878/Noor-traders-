@@ -38,7 +38,7 @@ const path = require('path');
 const { spawn, exec } = require('child_process');
 const { pathToFileURL } = require('url');
 
-const VER = '2.1';   // v2.1 (22 Nov): 🤖 AI ka switch gintiCam.ai (default BAND) · v2.0 (22 Nov): 🧍 pose + 🙂 chehra (ginti-ai.js) · v1.1 (20 Nov): 💽 recording kisi bhi drive par ho (malik ka chuna, rec-dir.js) — sab jagah se parhta hai
+const VER = '2.2';   // v2.2 (1 Dec raat): zinda v1.2 — toota listener / atka rabta = kaam poora kar ke khud dobara ·   // v2.1 (22 Nov): 🤖 AI ka switch gintiCam.ai (default BAND) · v2.0 (22 Nov): 🧍 pose + 🙂 chehra (ginti-ai.js) · v1.1 (20 Nov): 💽 recording kisi bhi drive par ho (malik ka chuna, rec-dir.js) — sab jagah se parhta hai
 const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47846;
 const MODS = path.join(DIR, 'ginti-mods'), CLIP_MODS = path.join(DIR, 'clip-mods'), REC = path.join(DIR, 'clip-rec'), TMP = path.join(DIR, 'ginti-tmp');
 const MODEL = path.join(DIR, 'ginti-model.onnx'), STATE = path.join(DIR, 'ginti-state.json');
@@ -248,7 +248,7 @@ if (require.main === module) main();
 function main() {
   const srv = net.createServer().on('error', () => { log('ginti-cam pehle se chal raha hai — yeh band'); process.exit(3); });
   srv.listen(LOCK_PORT, '127.0.0.1');
-  const ZINDA = (() => { try { return require('./zinda.js')(__filename, {}); } catch (e) { const f = path.join(DIR, 'ginti-cam.alive'), w = () => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }; w(); setInterval(w, 30000).unref(); return { beat: w, guard: fn => fn }; } })();
+  const ZINDA = (() => { try { return require('./zinda.js')(__filename, { fsExit: true, snapExit: true }); } catch (e) { const f = path.join(DIR, 'ginti-cam.alive'), w = () => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }; w(); setInterval(w, 30000).unref(); return { beat: w, guard: fn => fn }; } })();
   lowPri(process.pid);
   const { initializeApp, cert, getApps } = require('firebase-admin/app');
   const { getFirestore, FieldValue } = require('firebase-admin/firestore');
@@ -601,6 +601,7 @@ function main() {
     return { ok: 1, n: r.n, inf, took };
   }
   let busy = false, busyAt = 0;
+  try { ZINDA.setIdle && ZINDA.setIdle(() => !busy); } catch {}   // v2.2
   async function tick() {
     if (busy) { if (Date.now() - busyAt > 8 * 60000) { log('⚠️ tukre ka kaam 8 min se atka — script dobara'); process.exit(4); } return; }
     busy = true; busyAt = Date.now();

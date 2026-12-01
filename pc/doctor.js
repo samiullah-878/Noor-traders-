@@ -1,4 +1,8 @@
 // =========================================================
+//  v3.17 (2026-12-01 raat, app v2.423.0, malik: 'camera sirf WiFi par hi chalein · dukan ka hotspot par nahi · or bhi dekh lo'): 📶 net-mode.js — har 10 s PC ke IP
+//    (badle = foran) / har 60 s PowerShell (async, hadd 20 s): internet dukan ke WiFi / taar se ya hotspot se → net-mode.json (bill-clip, live-cam, wa-out, auto-backup
+//    parhti hain — hotspot par camera / video / Drive copy ruke) + blueAccess/pcNet (app patti) · hotspot WiFi Windows mein metered (update / Store data na khayein).
+//    Malik ka bataya blueAccess/netMode sab se pehle. AI nahi.
 //  v3.16 (2026-11-30, app v2.408.0, malik: 'pehla tareeqa se sahi karo'): 🖨 thermal Epson driver (EPSON TM-T88V Receipt5) wala = scripts parchi th-drv.js se TASVEER
 //    bana kar driver se chhaapti hain (RAW nahi — RAW parchi phans kar ROKA lagta tha). Doctor thermal ke driver ka naam thermal-printer.txt mein (thermal-name.save(n, d)),
 //    rok ke dauran bhi asal naam dikhata hai, want.drv = driver se chhapega (▶ chalu button khulta hai), want.last = aakhri parchi ka haal (th-drv-last.json). AI nahi.
@@ -40,7 +44,7 @@ const crypto = require('crypto');
 const { execSync, execFileSync, execFile, spawn } = require('child_process');
 
 const DIR = __dirname;
-const VER = '3.16';
+const VER = '3.17';
 const EVERY = 30 * 60 * 1000;          // GitHub
 const QUICK = 2 * 60 * 1000;           // zinda + atka kaam
 const GITQ = 3 * 60 * 1000;            // v2.7: GitHub naya version? (chhota manifest)
@@ -638,6 +642,7 @@ lock.on('listening', async () => {
   setInterval(() => { seenBeat().catch(() => {}); }, 20000);
   setTimeout(prnTick, 35000); setInterval(prnTick, 120000);   // v3.3: 🖨 printers app mein   // v3.0: 🔥 CPU app mein
   try { require('./nabz.js')({ fb, log, dir: DIR, blocked: () => BLOCKED, thermal: () => { let off = false; try { off = fs.existsSync(thOffFile()); } catch {} return { off, q: Number(SPL.qPrev) || 0 }; } }); } catch (e) { log('⚠ nabz: ' + String(e && e.message || e).slice(0, 80)); }   // v3.13: 🚨 phone ke liye dukan ki nabz
+  try { require('./net-mode.js').watch({ fb, log, psRun, blocked: () => BLOCKED }); } catch (e) { log('⚠ net-mode: ' + String(e && e.message || e).slice(0, 80)); }   // v3.17: 📶 WiFi / hotspot
   setInterval(() => cycle('30 minute'), EVERY);
   setInterval(() => cycle('2 minute', false), QUICK);
   // v2.7: har 3 min sirf manifest ka version — naya ho to foran update (30 min ka intezar nahi)

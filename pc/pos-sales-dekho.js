@@ -1,4 +1,5 @@
 // =========================================================
+//  v2.25 (2026-12-01 raat): zinda v1.2 — network badla = 15 s mein jaanch, liveReq / scan / ocr jaisa koi sunne wala hissa net se toote = khud dobara (POS mein kuch nahi likhti). AI nahi.
 //  v2.24 (2026-12-01 2:35 pm, malik: Bills screen net aane ke baad bhi atki — 2:10 se har likhai DEADLINE_EXCEEDED, PC ka network badla tha 192.168.1.72 -> 10.93…):
 //    zinda.js v1.1 fsExit — likhai (bigPut / fastPut) ya Firebase jaanch 3 min lagatar atki + internet chal raha = script khud dobara (naya rabta). Yeh script POS mein
 //    kuch nahi likhti, is liye dobara chalana mehfooz. 💓 zinda ki lines ab isi log mein.
@@ -55,7 +56,7 @@ const LOCK_PORT = 47824;
 const cfgLocal = () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'local-config.json'), 'utf8')) || {}; } catch { return {}; } };
 const DIR = __dirname;
 // HEARTBEAT (doctor v2.3+): har 30 sec
-const ZINDA = (() => { try { return require('./zinda.js')(__filename, { sql: true, fsExit: true, log: (...a) => log(...a) }); } catch (e) { const f = require('path').join(__dirname, require('path').basename(__filename, '.js') + '.alive'), w = () => { try { require('fs').writeFileSync(f, String(Date.now())); } catch {} }; w(); setInterval(w, 30000).unref(); return { beat: w, guard: fn => fn }; } })();   // 2026-10-11: 💓 sachi dhadkan (zinda.js) — purani 30-sec khud-likhne wali hatayi
+const ZINDA = (() => { try { return require('./zinda.js')(__filename, { sql: true, fsExit: true, snapExit: true, log: (...a) => log(...a) }); } catch (e) { const f = require('path').join(__dirname, require('path').basename(__filename, '.js') + '.alive'), w = () => { try { require('fs').writeFileSync(f, String(Date.now())); } catch {} }; w(); setInterval(w, 30000).unref(); return { beat: w, guard: fn => fn }; } })();   // 2026-10-11: 💓 sachi dhadkan (zinda.js) — purani 30-sec khud-likhne wali hatayi
 const log = (...a) => { const line = `[${new Date().toLocaleTimeString()}] ` + a.join(' '); console.log(line); try { fs.appendFileSync(path.join(DIR, 'pos-sales-log.txt'), line + '\r\n'); } catch {} };
 const SQL_CONFIG = require('./sql-config.js');
 SQL_CONFIG.options = { ...(SQL_CONFIG.options || {}), useUTC: false };

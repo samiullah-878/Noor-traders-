@@ -36,7 +36,7 @@ const http = require('http');
 const https = require('https');
 const path = require('path');
 const { execFile } = require('child_process');
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47839, VER = '1.11';
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47839, VER = '1.12';
 let TH_PRINTER = (() => { try { return require('./thermal-name.js').name(); } catch (e) { return 'TM-T88IV'; } })();   // dukan ka thermal (pos-khata-sync wala naam)
 // 2026-12-01: printer ka naam har minute taza (thermal-name v1.5 quick) — 1 Dec: PC restart par printer dobara laga, naam '(1)' bana phir wapas, script purane naam par 'printer nahi mila' kehti rahi
 setInterval(() => { try { const n = require('./thermal-name.js').quick(TH_PRINTER); if (n && n !== TH_PRINTER) { try { log('🖨 thermal printer ka naam badla: ' + TH_PRINTER + ' -> ' + n); } catch {} TH_PRINTER = n; } } catch {} }, 60000);
@@ -544,7 +544,7 @@ if (require.main === module) main();
 module.exports = { winWait, winPickFor, PS_Q, thermalBytes, phClean, ippEncode, ippDecode, ippAttrs, ippPrint, describeIpp, jpegSize, pdfOf, stateOf, lanHosts, pick, pubOf, VT, PS_PRINT, PS_LIST, PS_ADD, PS_TEST };
 
 function main() {
-  const ZINDA = (() => { try { return require('./zinda.js')(__filename, {}); } catch (e) { const f = path.join(DIR, 'a4-print.alive'), w = () => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }; w(); setInterval(w, 30000); return { guard: fn => fn }; } })();
+  const ZINDA = (() => { try { return require('./zinda.js')(__filename, { fsExit: true, snapExit: true }); } catch (e) { const f = path.join(DIR, 'a4-print.alive'), w = () => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }; w(); setInterval(w, 30000); return { guard: fn => fn }; } })();
   const { initializeApp, cert, getApps } = require('firebase-admin/app');
   const { getFirestore } = require('firebase-admin/firestore');
   if (!getApps().length) initializeApp({ credential: cert(require(path.join(DIR, 'firebase-key.json'))) });
@@ -552,6 +552,7 @@ function main() {
   const JOBS = B.collection('a4Jobs'), IMGS = B.collection('a4Img'), CFG = B.collection('blueAccess').doc('a4'), PCD = B.collection('blueAccess').doc('a4Pc');
   const TMP = path.join(DIR, 'a4tmp'); try { fs.mkdirSync(TMP, { recursive: true }); } catch {}
   let cfg = {}, meta = new Map(), list = [], lastScan = 0, scanning = null, cur = null, st = null, stAt = 0, queue = [], busy = false, recent = [], lastPub = '', lastBeat = 0, err = '', lastTest = 0, lastScanReq = 0;
+  try { ZINDA.setIdle && ZINDA.setIdle(() => !busy); } catch {}   // v1.12: zinda v1.2 — toota listener / atka rabta = chalta print poora kar ke dobara
   const cap = () => Math.max(5, Math.min(500, Number(cfg.max) || 40));
   const over = () => { const h = Date.now() - 3600000; recent = recent.filter(t => t > h); return recent.length >= cap(); };
 

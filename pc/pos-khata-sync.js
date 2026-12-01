@@ -1,4 +1,6 @@
 // ============================================================
+// 2026-12-01 raat (x2): khata / Daily print, dobara-print, galla parchi, POS taza ka sunne wala hissa NET ki ghalti se toote = main listener jaisa script dobara
+//   (chalta voucher / print poora hone ke baad, 90 s tak) — pehle sirf log likh kar chup ho jata tha (net badalne ke baad print nahi). Permission / index ki ghalti par nahi.
 // 2026-11-30 shaam: th-drv v1.1 (thermal parchi ki likhai moti, Epson jaisi) — yeh service dobara shuru ho taake nayi th-drv lage.
 //  pos-khata-sync.js — Blue Khata app  <->  POS  (dono taraf)
 //  2026-11-30 (z2): 🖨 thermal Epson driver wala (Generic nahi) = parchi th-drv.js se tasveer ban kar driver se — RAW se parchi phansti thi (Thermal ROKA).
@@ -150,6 +152,14 @@ let appReady = false;
 let kick = null, fresh = new Set(), lastAcct = null;
 const ctOf = new Map(), waitAcct = new Map();   // (q) ctOf: entry server par kab bani · waitAcct: naya khata — POS account ka intezar (id -> waqt)
 const inFlight = new Set(), syncMine = new Set();   // ⚡ tez raasta aur poora sync aik hi entry do baar na banayein   // app mein nayi/badli entry aate hi sync foran chalane ke liye
+const SIDE_NET = new Set([1, 2, 4, 10, 13, 14, 16]);
+function sideBroke(nm, e) {   // 2026-12-01 raat: side listener toota = main jaisa (sirf net ki ghalti)
+  const m = String((e && e.message) || e || ''), c = Number(e && e.code);
+  if (!(SIDE_NET.has(c) || /retries|DEADLINE|UNAVAILABLE|RST_STREAM|ECONNRESET|ETIMEDOUT|socket|network/i.test(m))) { log(nm + ' listener masla: ' + m); return; }
+  log(nm + ' listener toot gaya: ' + m + ' — chalta kaam poora kar ke script band, bat dobara chalayegi');
+  const t0 = Date.now(), go = () => { let b = false; try { b = vBusy || pBusy; } catch {} if (b && Date.now() - t0 < 90000) return setTimeout(go, 2000); process.exit(1); };
+  setTimeout(go, 500);
+}
 function listenApp() {
   return new Promise((resolve, reject) => {
     khata.onSnapshot(s => {
@@ -1739,7 +1749,7 @@ function listenVoucherJobs() {
   biz.collection('printJobs').where('kind', '==', 'voucher').where('status', '==', 'new').onSnapshot(s => {
     for (const c of s.docChanges()) if (c.type !== 'removed') vJobs.set(c.doc.id, c.doc.data());
     if (vJobs.size && kick) kick();
-  }, e => log('Dobara-print listener masla: ' + e.message));
+  }, e => sideBroke('Dobara-print', e));
 }
 async function runVoucherJobs() {
   for (const [id, j] of [...vJobs]) {
@@ -1776,7 +1786,7 @@ function listenGallaChecks() {
   biz.collection('gallaCalls').where('needCheck', '==', true).where('status', '==', 'new').onSnapshot(s => {
     for (const d of s.docs) { const c = d.data(); if (c.checkAt && !c.prnState) gJobs.add(d.id); }
     if (gJobs.size) runGalla();
-  }, e => log('Galla parchi listener masla: ' + e.message));
+  }, e => sideBroke('Galla parchi', e));
 }
 async function runGalla() {
   if (gRun) return; gRun = true;
@@ -2020,7 +2030,7 @@ function listenKhataPrints() {
   biz.collection('khataPrints').where('status', '==', 'new').onSnapshot(s => {
     for (const c of s.docChanges()) if (c.type !== 'removed') kpJobs.set(c.doc.id, c.doc.data());
     if (kpJobs.size && kick) kick();
-  }, e => log('Khata print listener masla: ' + e.message));
+  }, e => sideBroke('Khata print', e));
 }
 async function runKhataPrints() {
   for (const [id, j] of [...kpJobs]) {
@@ -2083,7 +2093,7 @@ const quickRun = () => { pRun(); return vRun(); };   // voucher ka intezar; prin
 let ledgerAt = 0, ledgerLast = '', ledgerForce = 0, ledgerReqSeen = 0, ledgerReqAck = 0, balQ = Promise.resolve();   // (p): ack = app ko diya jawab (har likhne mein)
 // 2026-10-27: 🔄 app ka "Taza karo" (blueAccess/posLedgerReq {at}) ya ⚖️ milan job = foran (15 min ka intezar nahi) — doc 'at' hamesha naya (app ko pata chale taza hai)
 function listenLedgerReq() {
-  biz.collection('blueAccess').doc('posLedgerReq').onSnapshot(s => { const at = Number(s.data()?.at) || 0; if (at > ledgerReqSeen) { ledgerReqSeen = at; ledgerForce = Date.now(); if (kick) kick(); } }, e => log('posLedgerReq listener: ' + e.message));
+  biz.collection('blueAccess').doc('posLedgerReq').onSnapshot(s => { const at = Number(s.data()?.at) || 0; if (at > ledgerReqSeen) { ledgerReqSeen = at; ledgerForce = Date.now(); if (kick) kick(); } }, e => sideBroke('posLedgerReq', e));
 }
 async function ledgerPush(pool) {
   const forced = ledgerForce > 0;

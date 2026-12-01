@@ -10,6 +10,9 @@
 //  v1.2 (app v2.378.0, 25 Nov, malik: 'WiFi pr shi chlta ha' — 4G par live '✕ Rabta nahi bana' · relay plan OK): sab se upar 🔁 Relay ka dabba (#pcRly) —
 //    malik Cloudflare ka Turn Token ID + API Token paste kare → blueAccess/turnKey (SIRF malik; chaabi screen par dobara nahi dikhti, sirf aakhri 4 harf) →
 //    PC live-cam v2.9 24 ghante ka chhota pass liveIce/cur → phone relay se jurta hai. Haal liveCamPc.tu (✅ pass N ghante / ✕ Cloudflare ki wajah / ⏳). AI nahi.
+//  v1.4 (app v2.423.0, 1 Dec 2026 raat, malik: 'camera sirf WiFi par hi chalein · dukan ka hotspot par nahi'): sab se upar 📶 Internet ki patli line (#pcNet) —
+//    PC doctor v3.17 (net-mode.js) blueAccess/pcNet: dukan WiFi / taar / 📱 hotspot + kaise pehchana; hotspot par camera ka kaam ruka. Ghalat ho to malik ek tap:
+//    '📱 Yeh hotspot hai' / '📶 Yeh dukan ka WiFi hai' / '↺ PC khud' → blueAccess/netMode {hs, wifi} (naam ki list, PC yaad rakhta). AI nahi.
 // =========================================================
 let A = {}, wired = false, stop = null, pc = null, cfg = null, want = '', wantD = 0, busy = '';
 let gc = null, gp = null, aiStop = null, aiWant = null, aiBusy = false;   // v1.1: 🤖 Camera AI (gintiCam / gintiPc)
@@ -43,11 +46,12 @@ export function setup(deps) {
     const k = t.dataset.ppn;
     if (k === 'sw') ppToggle(); else if (k === 'ok') ppMine(t.dataset.h); else if (k === 'more') { ppMore = !ppMore; ppPaint(); } else if (k === 'auto') ppAuto();
   });
+  document.addEventListener('click', e => { const t = e.target.closest?.('[data-pnm]'); if (t && nmBox()?.contains(t)) nmSet(t.dataset.pnm); });   // v1.4: 📶
 }
 
 export async function open(force) {
   if (!box()) return;
-  aiOpen(); rlOpen(); ppOpen();
+  nmOpen(); aiOpen(); rlOpen(); ppOpen();   // v1.4: 📶 sab se upar
   paint();
   try { cfg = await A.cloud.getBillClipCfg(); } catch { cfg = cfg || {}; }
   paint();
@@ -302,3 +306,52 @@ function ppMine(h) {
   ppSave({ ok: nx.slice(0, 10) }, has ? '☐ Ab is PC ki posting par paigham aayega' : '✅ Yeh PC apna — is ki posting par paigham nahi');
 }
 function ppAuto() { if (ppBusy || !pp) return; ppSave({ ok: [] }, '↺ Apna PC ab PC khud chunega'); }
+
+// ---------- 📶 v1.4: PC KA INTERNET — dukan WiFi ya hotspot (hotspot par camera ka kaam ruka) · sirf malik ----------
+let nm = null, nmOv = null, nmStop = null, nmBusy = false, nmAt = 0;
+const nmBox = () => document.getElementById('pcNet');
+const nmLow = x => String(x || '').trim().toLowerCase();
+function nmOpen() {
+  if (!nmBox()) { const b = box(); if (!b) return; const d = document.createElement('div'); d.id = 'pcNet'; b.before(d); }
+  nmPaint();
+  if (nmStop || !A.cloud?.listenPcNet) return;
+  const u1 = A.cloud.listenPcNet(d => { if (!nmBox()) return nmOff(); nm = d; nmPaint(); });
+  const u2 = A.cloud.listenNetMode ? A.cloud.listenNetMode(d => { if (!nmBox()) return nmOff(); if (!nmBusy) nmOv = d || {}; nmPaint(); }) : () => {};
+  nmStop = () => { try { u1(); } catch {} try { u2(); } catch {} };
+}
+function nmOff() { try { nmStop && nmStop(); } catch {} nmStop = null; }
+function nmChip() {
+  const c = (k, x) => `<span class="pai-st${k ? ' ' + k : ''}">${x}</span>`;
+  if (!nm || !nm.at) return c('w', '⏳ PC update (3-5 min)');
+  if (Date.now() - Number(nm.at) > 15 * 60000) return c('r', `🔴 PC chup (${esc(ago(Number(nm.at)))})`);
+  if (nmBusy || (nmAt && Date.now() - nmAt < 180000 && Number(nm.at) < nmAt)) return c('w', '⏳ PC 1 min mein');
+  if (Number(nm.hs) === 1) return c('r', '📱 Camera ruka');
+  if (nm.mode === 'none') return c('w', '⚫ Internet nahi');
+  return c('g', '✅ Camera chalu');
+}
+function nmPaint() {
+  const b = nmBox(); if (!b) return;
+  const d = nm || {}, hs = Number(d.hs) === 1, name = String(d.name || ''), ty = d.ty === 'usb' ? '🔌 phone ki USB' : d.mode === 'lan' ? '🔌 taar' : '📶 WiFi';
+  const ic = !d.at ? '📶' : hs ? '📱' : d.mode === 'none' ? '⚫' : d.mode === 'lan' ? '🔌' : '📶';
+  const head = !d.at ? 'Internet: PC se haal nahi aaya' : hs ? `Hotspot${name ? ': ' + name : ''}` : d.mode === 'none' ? 'Internet nahi' : `Dukan ${d.mode === 'lan' ? 'network' : 'WiFi'}${name ? ': ' + name : ''}`;
+  const why = [d.why, d.at && !hs && d.mode !== 'none' ? ty : ''].filter(Boolean).join(' · ');
+  const ovHs = (nmOv?.hs || []).map(nmLow), ovWf = (nmOv?.wifi || []).map(nmLow), mine = name && (ovHs.includes(nmLow(name)) || ovWf.includes(nmLow(name)));
+  const note = !d.at ? 'PC doctor v3.17 lagte hi yahan nazar aayega ke PC ka internet dukan ke WiFi se hai ya hotspot se.'
+    : hs ? `🔴 Live, 📼 / 👥 / 🚪 videos aur bill video ki upload ruki hain — dukan ka WiFi aate hi khud chal parengi (2 din tak ki). Bills, voucher, parchi, WhatsApp likhai, hazri chalte rahenge.${d.mt ? ' · ' + esc(d.mt) : ''}`
+    : 'Hotspot par PC khud camera ka kaam (live, videos, upload) rok dega — data bachega, baqi kaam tez.';
+  const btn = (k, t) => `<button type="button" class="pps-more" data-pnm="${k}"${nmBusy || !name ? ' disabled' : ''}>${t}</button>`;
+  const fix = name ? `<p class="pai-note">Ghalat pehchana? ${hs ? btn('wifi', '📶 Yeh dukan ka WiFi hai') : btn('hs', '📱 Yeh hotspot hai')}${mine ? ' ' + btn('auto', '↺ PC khud pehchane') : ''}</p>` : '';
+  b.innerHTML = `<div class="pai-box"><div class="pai-r"><span class="pai-ic">${ic}</span><span class="pai-nm"><b>${esc(head)}</b><small>${esc(why || '—')}</small></span>${nmChip()}</div>
+    <p class="pai-note">${note}</p>${fix}</div>`;
+}
+async function nmSet(k) {
+  const name = String(nm?.name || '').trim(); if (nmBusy || !name) return;
+  const o = nmOv || {}, low = nmLow(name);
+  const hs = (Array.isArray(o.hs) ? o.hs : []).filter(x => nmLow(x) !== low), wifi = (Array.isArray(o.wifi) ? o.wifi : []).filter(x => nmLow(x) !== low);
+  if (k === 'hs') hs.push(name); else if (k === 'wifi') wifi.push(name);
+  if (k === 'hs' && !confirm(`📱 "${name}" ko hotspot maan lein?\n\nIs par PC camera ka kaam (live, videos, upload) rok dega aur Windows mein ise 'metered' bana dega (update data na khaye).`)) return;
+  const was = nmOv; nmBusy = true; nmOv = { hs, wifi }; nmAt = Date.now(); nmPaint();
+  try { await A.cloud.saveNetMode({ hs, wifi }); A.notice?.(k === 'hs' ? '📱 Hotspot maan liya — PC 1 min mein camera ka kaam rokega' : k === 'wifi' ? '📶 Dukan ka WiFi maan liya — camera ka kaam chalu' : '↺ Ab PC khud pehchanega'); }
+  catch (e) { nmOv = was; nmAt = 0; A.notice?.('✕ ' + (e?.message || e)); }
+  nmBusy = false; nmPaint();
+}

@@ -22,14 +22,16 @@ const zlib = require('zlib');
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 
-const VER = '2.2';   // v2.2 (2026-10-25): ⚖️ "sirf hisaab" transfer note (stock theek / ginti farq) ki "check nahi hua" push NAHI.
+const VER = '2.3';   // v2.3 (1 Dec raat, malik: 'hotspot par data khane wale band'): 📱 PC hotspot par = roz ka backup WiFi aane tak ruka (6 ghante ke andar), 'Abhi backup lo' chale magar Google Drive copy WiFi par · zinda v1.2.   // v2.2 (2026-10-25): ⚖️ "sirf hisaab" transfer note (stock theek / ginti farq) ki "check nahi hua" push NAHI.
 // v2.1 (2026-10-24): 📲 MALIK KI IJAZAT (app v2.115.0) — approvals status 'new' = malik ko push, faisla (done / no / fail) = mulazim ko push. POS / SQL nahi.
 // pichla:    // v2.0 (2026-10-22): 📋 ROZ KI GINTI — (1) _auto on = _round roz khud aaj (post-farq ginti ka us waqt ka stock likhe) (2) stockCount/_postQ (malik ka "✅ Sab theek karo") ek ek kar ke _post (post-farq wahi bill + parchi) (3) 12 / 4 baje baqi larkon ko push (4) 8 baje malik ko khulasa · v1.9 (2026-10-22): 📷 factory tasveerein (factory/phIdx + ph_<id>_<v>_<i>) -> backups\Factory Photos + Drive "Blue Khata Backup\Factory Photos" (sirf nayi / badli; hatai = file bhi hate) · extra backup mein factory/cfg (nuskhe) + factoryBatches · v1.8 (2026-10-17): 🔁 din wala har reminder KHUD har 1 ghanta (nag na likha = 60, 0 = band), 3 din ki hadd khatam (jab tak ✓ na ho), 4+ ek saath = ek khulasa notification · v1.7: v1.7 (2026-10-17): 🔔 MULAZIM ka reminder MALIK ke phone par bhi — waqt aate hi pehli khabar (malik + likhne wala), sirf mulazim ke likhe notes · v1.4 (2026-10-11): 🔁 notes.nag — baar baar yaad (15/30/60 min) jab tak ✓ na ho · v1.3 (2026-10-07): driver ki jeb se EXTRA kharcha (kind 'kharch', driver:true) khate se − (app v2.97.1) · v1.2 (2026-10-07): driver ka KHATA (app v2.96.1 jaisa) — phera + (kiraya − kharche − commission), liya −, advance + · v1.1: 🚚 gaari — roz sham malik ko notification "driver se hisaab lena hai"
 const BUSINESS_ID = 'noor-traders';
 const LOCK_PORT = 47832;
 const DIR = __dirname;
 const KEEP = 60;
-const ZINDA = (() => { try { return require('./zinda.js')(__filename, { sql: false }); } catch (e) { const f = require('path').join(__dirname, require('path').basename(__filename, '.js') + '.alive'), w = () => { try { require('fs').writeFileSync(f, String(Date.now())); } catch {} }; w(); setInterval(w, 30000).unref(); return { beat: w, guard: fn => fn }; } })();   // 2026-10-11: 💓 sachi dhadkan (zinda.js) — purani 30-sec khud-likhne wali hatayi
+const ZINDA = (() => { try { return require('./zinda.js')(__filename, { sql: false, fsExit: true, snapExit: true }); } catch (e) { const f = require('path').join(__dirname, require('path').basename(__filename, '.js') + '.alive'), w = () => { try { require('fs').writeFileSync(f, String(Date.now())); } catch {} }; w(); setInterval(w, 30000).unref(); return { beat: w, guard: fn => fn }; } })();   // 2026-10-11: 💓 sachi dhadkan (zinda.js) — purani 30-sec khud-likhne wali hatayi
+const NM = (() => { try { return require('./net-mode.js'); } catch (e) { return { hs: () => false, say: () => '', onChange: () => () => {} }; } })();   // v2.423.0: 📶 hotspot par camera ka kaam nahi
+let DRV_PEND = null, hsBkSaid = 0;   // v2.3: hotspot par ruki Drive copy {f1, f2}
 const log = (...a) => console.log(`[${new Date().toLocaleString('en-GB')}]`, ...a);
 const cfgLocal = () => { try { return JSON.parse(fs.readFileSync(path.join(DIR, 'local-config.json'), 'utf8')) || {}; } catch { return {}; } };
 const pad2 = n => String(n).padStart(2, '0');
@@ -77,10 +79,11 @@ async function makeBackup(why) {
   fs.writeFileSync(path.join(out, f2), zlib.gzipSync(Buffer.from(JSON.stringify({ exportedAt: now.toISOString(), ...extra }))));
   prune(out);
   const size = fs.statSync(path.join(out, f1)).size;
-  const drive = driveFolder(); let copied = '';
-  if (drive) { try { fs.copyFileSync(path.join(out, f1), path.join(drive, f1)); fs.copyFileSync(path.join(out, f2), path.join(drive, f2)); prune(drive); copied = drive; } catch (e) { log('Drive folder mein copy nahi hua: ' + e.message); } }
-  let ph = null; try { ph = await mirrorFacPhotos(drive); if (ph.n || ph.del) log(`📷 Factory tasveer: ${ph.n} nayi / badli · ${ph.del} hatai · kul ${ph.total}${drive ? ' (Drive bhi)' : ''}`); } catch (e) { log('📷 Factory tasveer copy masla: ' + e.message); }
-  const status = { at: Date.now(), ok: true, file: f1, size, count: records.length, drive: copied, pc: os.hostname(), ms: Date.now() - t0, why, ver: VER, ...(ph ? { photos: ph.total } : {}) };
+  const drive = driveFolder(); let copied = ''; const hsNow = NM.hs();   // v2.3: hotspot = Drive copy WiFi par
+  if (hsNow && drive) { DRV_PEND = { f1, f2 }; log('📱 PC hotspot par — Google Drive copy WiFi aane par'); }
+  if (drive && !hsNow) { try { fs.copyFileSync(path.join(out, f1), path.join(drive, f1)); fs.copyFileSync(path.join(out, f2), path.join(drive, f2)); prune(drive); copied = drive; } catch (e) { log('Drive folder mein copy nahi hua: ' + e.message); } }
+  let ph = null; try { ph = await mirrorFacPhotos(hsNow ? '' : drive); if (ph.n || ph.del) log(`📷 Factory tasveer: ${ph.n} nayi / badli · ${ph.del} hatai · kul ${ph.total}${drive ? ' (Drive bhi)' : ''}`); } catch (e) { log('📷 Factory tasveer copy masla: ' + e.message); }
+  const status = { at: Date.now(), ok: true, file: f1, size, count: records.length, drive: copied, ...(hsNow && drive ? { dh: 1 } : {}), pc: os.hostname(), ms: Date.now() - t0, why, ver: VER, ...(ph ? { photos: ph.total } : {}) };
   await base.collection('blueAccess').doc('backupStatus').set(status);
   log(`✅ Backup: ${f1} (${Math.round(size / 1024)} KB, ${records.length} records) ${copied ? '-> ' + copied : '(Drive folder NAHI mila)'} · ${Date.now() - t0} ms`);
   return status;
@@ -384,6 +387,15 @@ async function ijNotify() {
 }
 
 let doneKeys = new Set(), lastNow = 0, busy = false;
+try { ZINDA.setIdle && ZINDA.setIdle(() => !busy); } catch {}   // v2.3
+async function drivePend() {   // v2.3: hotspot par ruki Drive copy — WiFi aate hi
+  if (!DRV_PEND || NM.hs()) return; const p = DRV_PEND, drive = driveFolder(), out = path.join(DIR, 'backups'); if (!drive) { DRV_PEND = null; return; }
+  try { fs.copyFileSync(path.join(out, p.f1), path.join(drive, p.f1)); fs.copyFileSync(path.join(out, p.f2), path.join(drive, p.f2)); prune(drive); DRV_PEND = null;
+    try { await mirrorFacPhotos(drive); } catch {}
+    try { await base.collection('blueAccess').doc('backupStatus').set({ drive, dh: 0 }, { merge: true }); } catch {}
+    log('📶 WiFi — ruki backup copy Google Drive mein gayi: ' + p.f1);
+  } catch (e) { log('Drive copy (WiFi ke baad) nahi hui: ' + e.message); if (/ENOENT/.test(String(e.code || e.message))) DRV_PEND = null; }
+}
 async function tick() {
   if (busy) return;
   busy = true;
@@ -392,6 +404,7 @@ async function tick() {
   try { await nagNotify(); } catch (e) { log('🔁 nag masla: ' + e.message); }
   try { await trNotify(); } catch (e) { log('🚚 transfer check masla: ' + e.message); }
   try { await ijNotify(); } catch (e) { log('📲 ijazat masla: ' + e.message); }
+  try { await drivePend(); } catch (e) { log('Drive copy masla: ' + e.message); }   // v2.3
   try {
     const cd = await base.collection('blueAccess').doc('backupConfig').get();
     const c = cd.exists ? cd.data() : {};
@@ -400,7 +413,7 @@ async function tick() {
     if (Number(c.now) && Number(c.now) > lastNow && Date.now() - Number(c.now) < 10 * 60000) { why = 'app se "Abhi backup lo"'; lastNow = Number(c.now); }
     else if (c.on !== false) {
       const times = Array.isArray(c.times) && c.times.length ? c.times : ['14:00', '22:00'];
-      for (const t of times) { const k = dayOf(now) + ' ' + t; const due = new Date(now); due.setHours(...String(t).split(':').map(Number), 0, 0); if (hm >= t && !doneKeys.has(k) && Date.now() - due.getTime() < 6 * 3600 * 1000) { why = 'roz ' + t; doneKeys.add(k); break; } }   // 6 ghante tak (PC der se chalu ho to bhi)
+      for (const t of times) { const k = dayOf(now) + ' ' + t; const due = new Date(now); due.setHours(...String(t).split(':').map(Number), 0, 0); if (hm >= t && !doneKeys.has(k) && Date.now() - due.getTime() < 6 * 3600 * 1000) { if (NM.hs()) { if (Date.now() - hsBkSaid > 30 * 60000) { hsBkSaid = Date.now(); log(`📱 PC hotspot par — roz ${t} ka backup WiFi aane par (6 ghante ke andar)`); } break; } why = 'roz ' + t; doneKeys.add(k); break; } }   // v2.3: hotspot = baad mein   // 6 ghante tak (PC der se chalu ho to bhi)
     }
     if (!why) return;
     await makeBackup(why);

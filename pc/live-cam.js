@@ -80,11 +80,12 @@ const net = require('net');
 const os = require('os');
 const dgram = require('dgram');
 const { spawn, exec } = require('child_process');
-const ZINDA = (() => { try { return require('./zinda.js')(__filename, {}); } catch (e) { const f = path.join(__dirname, path.basename(__filename, '.js') + '.alive'); setInterval(() => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }, 30000); return { guard: fn => fn }; } })();
+const ZINDA = (() => { try { return require('./zinda.js')(__filename, { fsExit: true, snapExit: true }); } catch (e) { const f = path.join(__dirname, path.basename(__filename, '.js') + '.alive'); setInterval(() => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }, 30000); return { guard: fn => fn }; } })();
+const NM = (() => { try { return require('./net-mode.js'); } catch (e) { return { hs: () => false, say: () => '', onChange: () => () => {} }; } })();   // v2.423.0: 📶 hotspot par camera ka kaam nahi
 if (require.main !== module && process.env.LIVE_MO_TEST) { module.exports = { moGrid, moFilter, srFilter, srBuild, srGrid, srTs, dlDiff, iceOf }; return; }   // v1.9: sirf test (sandbox) — doctor kabhi require nahi karta
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47844, VER = '2.15';   // v2.15 (29 Nov): 📶 HALKI — mosaic (🎛 / 🏬) kam raftar + 4 fps jab koi dekhne wala 'lite' maange (liveReq id 'lite…')
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47844, VER = '2.16';   // v2.16 (1 Dec raat, malik: 'camera sirf WiFi par'): 📱 PC hotspot par = live / 🎛 / ⏪ ka naya hukum saaf paigham se mana, chalti live band · zinda v1.2   // v2.15 (29 Nov): 📶 HALKI — mosaic (🎛 / 🏬) kam raftar + 4 fps jab koi dekhne wala 'lite' maange (liveReq id 'lite…')
 //   // v2.14 (29 Nov): 🛰 serial (sn) wala camera HATA — sirf IP wala seedha camera
 //  
 const CLIP_MODS = path.join(DIR, 'clip-mods'), MODS = path.join(DIR, 'live-mods');
@@ -873,6 +874,7 @@ function endViewer(id, why) {
 }
 async function answer(id, r) {
   const fail = why => REQ.doc(id).set({ st: 'err', err: why, doneAt: Date.now() }, { merge: true }).catch(() => {});
+  if (NM.hs()) { log('📱 live mana — ' + NM.say()); return fail(NM.say() + ' (hotspot ka data bachane ke liye)'); }   // v2.16
   const dl = /~$/.test(String(r.pc || '')), pcN = dl ? String(r.pc).slice(0, -1) : String(r.pc || '');   // v2.7: ⏪ '~' = saaf (recording files se, ~2 min peeche)
   const isMo = isMoPc(pcN), lite = /^lite/.test(String(id)) && isMo && !dl;   // v2.15: 📶   // v1.9: 🏬 sab godam cameras ek saath · v2.0: 🎛 '@sab' = sab cameras
   const dcam = !isMo && CF.onSw ? dcOf(xcOf(pcN)) : null;   // v2.11: 🌐 seedha camera — NVR ka IP / 401 nahi dekhta
@@ -946,6 +948,8 @@ function main() {
   werift(); pushSt(true);
   setInterval(ZINDA.guard ? ZINDA.guard(() => { werift(); pushSt(); turnTick(); }, 10 * 60000, 'tick') : () => { werift(); pushSt(); turnTick(); }, 30000);   // v2.9: 🔁 relay pass (sasta — zaroorat ho tab hi Cloudflare)
   setInterval(() => { try { srTick(); } catch (e) { log('⚠️ sab recording: ' + e.message); } }, 20000);   // v2.3: 📼
+  try { ZINDA.setIdle && ZINDA.setIdle(() => !srJob); } catch {}   // v2.16: 📼 chalti video poori ho
+  NM.onChange(v => { if (!v) return; const w = NM.say() + ' (hotspot ka data bachane ke liye)'; for (const id of [...viewers.keys()]) { REQ.doc(id).set({ st: 'err', err: w, doneAt: Date.now() }, { merge: true }).catch(() => {}); endViewer(id, 'hotspot'); } });   // v2.16
   process.on('exit', () => { for (const p of pipes.values()) { try { p.ff && p.ff.kill(); } catch {} } try { srJob && srJob.ff && srJob.ff.kill(); } catch {} for (const p of pipes.values()) { try { p.dl && dlStop(p); } catch {} } });
 }
 const lock = net.createServer();

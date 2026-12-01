@@ -1,5 +1,10 @@
 // =========================================================
-//  zinda.js  v1.0 (2026-10-11) — 💓 SACHI DHADKAN, sab PC scripts ke liye ek jagah
+//  zinda.js  v1.2 (pehla v1.0 2026-10-11) — 💓 SACHI DHADKAN, sab PC scripts ke liye ek jagah
+//  v1.2 (2026-12-01 raat, malik: 'net change karte hain to kaafi cheezein ruk jati hain — dekho kyun'): (1) 📶 PC ke IP har 15 s — badle = 15 s mein Firebase
+//    jaanch (pehle 5 min mein ek dafa) aur 10 min tak atka rabta 60 s mein pakra jata hai · (2) 🎧 Firestore ka har onSnapshot ek jagah se dekha jata hai (prototype par
+//    lapet): koi sunne wala hissa net ki ghalti se toote (Firebase SDK 'maximum number of retries' ke baad KHUD kabhi nahi jurta — 1 Dec A4 2:16 se chup thi) =
+//    o.snapExit wali script (sirf jo POS mein KUCH nahi likhti) internet aate hi, chalta kaam poora kar ke (o.idle / setIdle, 2 min tak) khud dobara · permission /
+//    index ki ghalti par nahi (dobara se theek nahi hoti) · fsExit ab 2 min (pehle 3) · dono milkar 1 ghante mein 6 dafa se zyada nahi. AI nahi.
 //  v1.1 (2026-12-01, malik: Bills screen net aane ke baad bhi atki — pos-sales-dekho ka Firebase rabta purane network par phansa, 18 min DEADLINE_EXCEEDED):
 //    Firebase ki ghalti ab ALAG gini jati hai (pehle har agla SQL wala minute ginti 0 kar deta tha = Firebase atka kabhi nahi pakra). Ghalti ke baad har minute
 //    Firebase jaanch. o.fsExit (sirf woh script jo POS mein KUCH nahi likhti — dohra bill ka khatra nahi) = Firebase 3 min lagatar atka + internet chal raha
@@ -34,22 +39,62 @@ module.exports = function zinda(file, o = {}) {
   // v1.1: Firebase atka (DEADLINE / UNAVAILABLE / jawab nahi) — alag hisaab
   const FS_NET = /DEADLINE_EXCEEDED|UNAVAILABLE|ETIMEDOUT|ECONNRESET|jawab nahi diya|maximum number of retries/i;
   const fxFile = path.join(path.dirname(file), name + '.fsx');
-  let fsBadAt = 0, fsJudging = false, fsWaitLog = 0;
+  let fsBadAt = 0, fsJudging = false, fsWaitLog = 0, netAt = 0, idleFn = typeof o.idle === 'function' ? o.idle : null, snapPend = false, snapN = 0;   // v1.2
   const netUp = () => new Promise(res => { let done = false; const fin = v => { if (done) return; done = true; clearTimeout(t); try { s.destroy(); } catch {} res(v); }; const s = require('net').connect({ host: 'firestore.googleapis.com', port: 443 }); const t = setTimeout(() => fin(false), 5000); s.once('connect', () => fin(true)); s.once('error', () => fin(false)); });
   async function fsJudge(why) {
     if (!o.fsExit || !fsBadAt || fsJudging) return;
     const mins = (Date.now() - fsBadAt) / 60000;
-    if (mins * 60000 < (Number(o.fsExitMs) || 180000)) return;
+    const lim = netAt && Date.now() - netAt < 10 * 60000 ? 60000 : (Number(o.fsExitMs) || 120000);   // v1.2: network abhi badla = 1 min, warna 2 min
+    if (mins * 60000 < lim) return;
     fsJudging = true;
     try {
       if (!(await netUp())) { if (Date.now() - fsWaitLog > 5 * 60000) { fsWaitLog = Date.now(); log(`Firebase ${Math.round(mins)} min se nahi mil raha — internet bhi nahi, intezar (script band nahi ki)`); } return; }
-      let L = []; try { L = JSON.parse(fs.readFileSync(fxFile, 'utf8')).filter(t => Date.now() - t < 3600000); } catch {}
-      if (L.length >= 3) { if (Date.now() - fsWaitLog > 5 * 60000) { fsWaitLog = Date.now(); log(`Firebase ${Math.round(mins)} min se atka — 1 ghante mein 3 dafa dobara chali, ab nahi (intezar)`); } return; }
-      L.push(Date.now()); try { fs.writeFileSync(fxFile, JSON.stringify(L)); } catch {}
+      if (!rateOk()) { if (Date.now() - fsWaitLog > 5 * 60000) { fsWaitLog = Date.now(); log(`Firebase ${Math.round(mins)} min se atka — 1 ghante mein ${RATE} dafa dobara chali, ab nahi (intezar)`); } return; }
+      rateAdd();
       log(`Firebase ${Math.round(mins)} min se atka, internet chal raha — purana rabta phansa hai, script dobara shuru (${String(why || '').slice(0, 70)})`);
       setTimeout(() => process.exit(7), 800);
     } finally { fsJudging = false; }
   }
+  // v1.2: 1 ghante mein kitni dafa khud dobara (fsExit + toota listener milkar)
+  const RATE = 6;
+  const rateList = () => { try { return JSON.parse(fs.readFileSync(fxFile, 'utf8')).filter(t => Date.now() - t < 3600000); } catch { return []; } };
+  const rateOk = () => rateList().length < RATE;
+  const rateAdd = () => { const L = rateList(); L.push(Date.now()); try { fs.writeFileSync(fxFile, JSON.stringify(L)); } catch {} };
+  // v1.2: 🎧 toota sunne wala hissa — net ki ghalti = internet aate hi (kaam poora kar ke) script dobara; permission / index = nahi
+  const SNAP_NET = new Set([1, 2, 4, 10, 13, 14, 16]);
+  function snapErr(e) {
+    snapN++;
+    const m = String((e && (e.message || e.code)) || e || ''), c = Number(e && e.code);
+    try { fsBad(e); } catch {}
+    if (!o.snapExit) return;
+    if (!(SNAP_NET.has(c) || FS_NET.test(m) || /retries|RST_STREAM|stream removed|socket|network|disconnect|Connection/i.test(m))) { log(`sunne wala hissa band (${m.slice(0, 70)}) — net ki ghalti nahi, dobara chalane se theek nahi hoga`); return; }
+    if (snapPend) return; snapPend = true;
+    log(`🎧 Firebase ka sunne wala hissa toot gaya (${m.slice(0, 70)}) — internet aate hi script dobara (naya rabta)`);
+    const t0 = Date.now();
+    const loop = async () => {
+      try {
+        if (!(await netUp())) { if (Date.now() - fsWaitLog > 5 * 60000) { fsWaitLog = Date.now(); log('🎧 internet abhi nahi — intezar'); } setTimeout(loop, 20000); return; }
+        let idle = true; try { idle = idleFn ? !!idleFn() : true; } catch { idle = true; }
+        if (!idle && Date.now() - t0 < 120000) { setTimeout(loop, 3000); return; }
+        if (!rateOk()) { if (Date.now() - fsWaitLog > 5 * 60000) { fsWaitLog = Date.now(); log(`🎧 1 ghante mein ${RATE} dafa dobara chali — ab 5 min ka intezar`); } setTimeout(loop, 5 * 60000); return; }
+        rateAdd(); log('🎧 script dobara shuru — sunne wale hisse naye rabte se'); setTimeout(() => process.exit(8), 800);
+      } catch { setTimeout(loop, 20000); }
+    };
+    setTimeout(loop, 3000);
+  }
+  // v1.2: Firestore ke har onSnapshot ki ghalti pehle snapErr se guzre (script ka apna handler phir bhi chale — pehle jaisa)
+  (function wrapSnap() {
+    let F; try { F = require('firebase-admin/firestore'); } catch { return; }
+    for (const C of [F.Query, F.DocumentReference]) {
+      const P = C && C.prototype; if (!P || typeof P.onSnapshot !== 'function' || P.onSnapshot.__ntZ) continue;
+      const orig = P.onSnapshot;
+      const w = function (onNext, onError) {
+        const cb = function (e) { try { (w.__h || (() => {}))(e); } catch {} if (typeof onError === 'function') return onError.call(this, e); console.error(e); };
+        return orig.call(this, onNext, cb);
+      };
+      w.__ntZ = 1; w.__h = snapErr; P.onSnapshot = w;
+    }
+  })();
   function fsBad(e) { const m = String((e && (e.message || e.code)) || e || ''); if (!(FS_NET.test(m) || (e && (e.code === 4 || e.code === 14)))) return; if (!fsBadAt) fsBadAt = Date.now(); fsJudge(m).catch(() => {}); }
   function fsOk() { fsBadAt = 0; }
   const dropPool = () => { const p = pool; pool = null; try { p && p.close(); } catch {} };
@@ -82,6 +127,14 @@ module.exports = function zinda(file, o = {}) {
   }
   const timer = setInterval(check, every); timer.unref?.();
   setTimeout(check, 5000).unref?.();
+  // v1.2: 📶 PC ka network badla (IP) = 15 s baad Firebase jaanch (atka rabta jaldi pakra jaye)
+  let ipS = ''; try { ipS = require('./net-mode.js').ipSig(); } catch {}
+  const netT = setInterval(() => {
+    let s = ''; try { s = require('./net-mode.js').ipSig(); } catch { return; }
+    if (s === ipS) return; const was = ipS; ipS = s; if (!was) return;
+    netAt = Date.now(); log('📶 PC ka network badla — 15 s mein Firebase ka rabta jaancha jayega');
+    setTimeout(() => { if (o.firebase === false) return; within(fsCheck(), Number(o.fsMs) || 30000, 'Firebase').then(() => fsOk()).catch(e => { log(`Firebase jaanch fail (network badalne ke baad): ${e.message}`); fsBad(e); }); }, 15000).unref?.();
+  }, 15000); netT.unref?.();
   // chowkidar: chakkar had se lamba = atka hua
   function guard(fn, ms, label = 'kaam') {
     return async (...a) => {
@@ -90,5 +143,5 @@ module.exports = function zinda(file, o = {}) {
       try { return await fn(...a); } finally { clearTimeout(t); }
     };
   }
-  return { beat, guard, check, fsBad, fsOk, _state: () => ({ n, fails, fsBadAt }) };
+  return { beat, guard, check, fsBad, fsOk, setIdle: fn => { idleFn = typeof fn === 'function' ? fn : null; }, _snapErr: snapErr, _state: () => ({ n, fails, fsBadAt, netAt, snapN, snapPend }) };
 };

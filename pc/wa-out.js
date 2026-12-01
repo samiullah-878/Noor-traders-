@@ -1,4 +1,7 @@
 // =========================================================
+// v1.42 (1 Dec raat, malik: 'camera sirf WiFi par · dukan ka hotspot par nahi' + 'net badalne par cheezein rukti hain'): 📶 PC hotspot par ho (net-mode.js, doctor
+//   pehchanta) = VIDEO wale paigham (vf: bill / group / 📼 / gate pass / maangi hui video) ruke rehte hain, WiFi aate hi khud (ruki video 48 ghante tak purani nahi
+//   maani jati) · likhai / tasveer pehle jaisi · zinda v1.2: toota sunne wala hissa / atka rabta = khud dobara (chalta paigham poora kar ke). AI nahi.
 // v1.41 (1 Dec): hz-wa v1.4 + hz-card v1.2 (Cards se larke ka ✏️ / 🗑) — yeh file sirf dobara shuru ke liye chhui.
 // v1.40 (1 Dec, malik: 'Pc code nahi bhej raha'): WhatsApp ne 5:19 se purana version 405 se rok diya (sab Baileys duniya mein) — version ab WhatsApp Web se seedha + 405 par dobara + saaf paigham.
 // v1.39 (1 Dec, malik: 'WhatsApp par roti likhein to roti ka waqt shuru'): 'roti 30' / 'roti band' (malik / Mubeen) + roti ki list par reply mein codes (3 7 · 0) hz-wa tak.
@@ -64,9 +67,10 @@ const os = require('os');
 const net = require('net');
 const path = require('path');
 // v1.2 (8 Nov): .alive heartbeat (zinda.js) — doctor latki hui wa-out ko dobara chalaye (pehle .alive nahi tha: atka node 'zinda' dikhta, naya bat lock (3) par band, app mein 'PC chup')
-const ZINDA = (() => { try { return require('./zinda.js')(__filename, {}); } catch (e) { const f = path.join(__dirname, path.basename(__filename, '.js') + '.alive'); setInterval(() => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }, 30000); return { guard: fn => fn }; } })();
+const ZINDA = (() => { try { return require('./zinda.js')(__filename, { fsExit: true, snapExit: true }); } catch (e) { const f = path.join(__dirname, path.basename(__filename, '.js') + '.alive'); setInterval(() => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }, 30000); return { guard: fn => fn }; } })();
 const { pathToFileURL } = require('url');
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.41';
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.42';
+const NM = (() => { try { return require('./net-mode.js'); } catch (e) { return { hs: () => false, say: () => '', onChange: () => () => {} }; } })();   // v2.423.0: 📶 hotspot par camera ka kaam nahi
 const MODS = path.join(DIR, 'wa-mods'), AUTH_DIR = path.join(DIR, 'wa-auth-out'), PKG = '@whiskeysockets/baileys';
 const log = (...a) => console.log(`[${new Date().toLocaleTimeString()}]`, ...a);
 const within = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(Error(`${what} ${Math.round(ms / 1000)} sec mein nahi hua`)), ms); })]).finally(() => clearTimeout(t)); };
@@ -213,6 +217,9 @@ async function main() {
   // v1.35: DO LINES — 't' = tez likhai (gate pass + us ka jawab, malik / Mubeen / jure number ka text) · 'm' = video / tasveer / group / gahak.
   //   Dono saath chalti hain (Baileys ek waqt mein kai sendMessage le leta hai) — 14 MB ki video upload ho rahi ho tab bhi gate ka jawab seconds mein.
   const LN = { t: { busy: false, at: 0, nm: 'tez line' }, m: { busy: false, at: 0, nm: 'video / gahak line' } };
+  try { ZINDA.setIdle && ZINDA.setIdle(() => !LN.t.busy && !LN.m.busy); } catch {}   // v1.42: dobara shuru se pehle chalta paigham poora
+  const hsHeld = new Set(); let hsSaid = 0;   // v1.42: 📶 hotspot par ruki videos (in ki 6 ghante wali hadd 48 ghante)
+  const hsHold = i => { if (!NM.hs()) return false; hsHeld.add(i); if (hsHeld.size > 3000) hsHeld.delete(hsHeld.values().next().value); if (Date.now() - hsSaid > 10 * 60000) { hsSaid = Date.now(); log('📱 ' + (NM.say() || 'hotspot') + ' — videos WiFi aane tak ruki'); } return true; };
   const inF = new Set(), gone = new Map(), nxAt = new Map(), gpWid = new Map();
   const vAdd = bytes => { const dd = dayOf(Date.now()); if (L.vday !== dd) { L.vday = dd; L.vk = 0; L.vn = 0; } L.vk = (Number(L.vk) || 0) + Math.round(bytes / 1024); L.vn = (Number(L.vn) || 0) + 1; };
   let vBg = null;   // v1.35: waqt khatam wali video ki upload peeche chal rahi = agli video tab tak nahi (internet do mein na bate); 10 min baad khud saaf   // inF = abhi bhej rahe · gone = bhej diya (der se aaya snapshot dobara na bheje) · nxAt = dobara koshish ka waqt · gpWid = gate paigham ka WhatsApp id -> gate pass
@@ -593,7 +600,7 @@ async function main() {
       while (pend.size) {
         ln.at = Date.now();   // v1.3: har job par taza — lambi queue 'atki' na lage
         const now = Date.now(), day0 = dayOf(now); if (L.day !== day0) { L.day = day0; L.n = 0; }
-        const free = [...pend.entries()].filter(([i, x]) => !inF.has(i) && !((nxAt.get(i) || 0) > now) && (k === 't' ? tLane(x) : !tLane(x) && !(vBg && x.vf)));
+        const free = [...pend.entries()].filter(([i, x]) => !inF.has(i) && !((nxAt.get(i) || 0) > now) && (k === 't' ? tLane(x) : !tLane(x) && !(vBg && x.vf) && !(x.vf && hsHold(i))));
         if (!free.length) break;
         let pick;
         if (k === 't') pick = free.sort((a, b) => (Number(a[1].at) || 0) - (Number(b[1].at) || 0))[0];
@@ -618,7 +625,7 @@ async function main() {
     const day = dayOf(Date.now()); if (L.day !== day) { L.day = day; L.n = 0; }
     const to = grp || normPh(d.to), nm = String(d.nm || '').slice(0, 40), txt = String(d.txt || '').trim();
     if (!cfg.on) { await done('skip', 'band hai (setting)'); return; }
-    if (Number(d.at) && Date.now() - Number(d.at) > 6 * 3600000) { await done('skip', 'purana (6 ghante+)'); return; }
+    if (Number(d.at) && Date.now() - Number(d.at) > (d.vf && hsHeld.has(id) ? 48 : 6) * 3600000) { await done('skip', 'purana (' + (d.vf && hsHeld.has(id) ? 48 : 6) + ' ghante+)'); return; }   // v1.42: hotspot par ruki video 48 ghante
     if (d.grp && !grp) { await done('err', 'group ka jid ghalat'); return; }
     if ((!grp && !okPh(to)) || (!txt && !d.au && !d.loc && !d.doc && !d.vf)) { await done('err', !grp && !okPh(to) ? 'mobile number ghalat' : 'paigham khali'); return; }
     if (!sock || L.st !== 'open') return 'stop';   // jur jaye to kick()
@@ -684,6 +691,7 @@ async function main() {
 
   setInterval(() => { if (Date.now() - lastW > 5 * 60000) setLink({}); }, 60000);   // app ko pata rahe PC zinda — v1.1: juda na ho tab bhi (warna app mein '54 min pehle' aur pata nahi chal raha / band)
   setInterval(kick, 30000);
+  NM.onChange(v => { if (!v) { log('📶 dukan ka WiFi — ruki videos ab ja rahi hain'); kick(); } });   // v1.42
   let hzBusy = false; setInterval(() => { if (!HZ || hzBusy) return; hzBusy = true; HZ.tick().catch(e => log('⚠️ hazri tick: ' + ((e && e.message) || e))).finally(() => { hzBusy = false; }); }, 30000);
   // v1.3 (8 Nov — 10:57 ke baad kuch nahi gaya, heartbeat theek, app mein "juda"): (1) 📡 har 30 s Firestore se 'new' jobs khud bhi parho (onSnapshot chup ho jaye to bhi
   //   queue bhare) · (2) ⏱ bhejne wala 4 min se atka (busy) = dobara shuru (bat loop / doctor) — khamosh atakna kabhi nahi.

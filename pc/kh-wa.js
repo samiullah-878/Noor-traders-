@@ -17,7 +17,9 @@
 //    'reports' (sirf malik) -> menu (stg r) -> reportConfig {reportNow, waOnly} -> raat-report v1.6. PDF / print = aakhri 30 din. Baqaya ka formula = app runningOf (skipsBal + cashPays).
 //  Number: blueAccess/khNum {m: {partyId: n}} — malik ki app deti hai. AI NAHI. SQL nahi (POS ko yeh file kabhi nahi chhooti).
 // =========================================================
-const VER = '1.16';   // v1.16 (23 Nov): billClip.rkd 1 se kam = ghante (0.125 = 3 ghante) — waqt ki video sirf utni purani. // v1.15 (20 Nov): recording ke din billClip.rkd (default 10) — setting ab Settings → 🖥️ PC scripts → 💽 Recording kahan.
+const VER = '1.17';   // v1.17 (1 Dec raat): 📶 PC hotspot par = 'video' / waqt ki video ke ⏳ jawab mein saaf likha 'WiFi aate hi aayegi' (wa-out videos rokta hai).   // v1.16 (23 Nov): billClip.rkd 1 se kam = ghante (0.125 = 3 ghante) — waqt ki video sirf utni purani. // v1.15 (20 Nov): recording ke din billClip.rkd (default 10) — setting ab Settings → 🖥️ PC scripts → 💽 Recording kahan.
+const NM = (() => { try { return require('./net-mode.js'); } catch (e) { return { hs: () => false }; } })();
+const hsNote = () => { try { return NM.hs() ? '\n📱 PC abhi hotspot par hai — video dukan ka WiFi aate hi aayegi.' : ''; } catch { return ''; } };   // v1.17
 // v1.14 (pehle):   // v1.14 (20 Nov, malik ne '11:06 SE 7 minute ki' likha — jawab hi nahi aaya): waqt ab tParse — '11:06 se 7 minute (ki / tak)' · 'kal 3:45' · 'X se Y'; camera chunne ke baad waqt jaisa kuch bhi likha samajh na aaye = madad ka jawab (khamosh nahi); recording 2 din (billClip.rkh).
 // v1.13 (pehle):   // v1.13 (20 Nov, malik: 'WhatsApp par time ka clip — live ke andar · hum time likhein, us waqt ki video'): 🕒 live → camera → 8 Waqt ki video (ya seedha 3:45 · 3:45 5 · 3:40-3:50 · live 3 3:45) → billClipWa {kind live, f0, f1} → bill-clip v2.14 recording se. ⏺ recording ab 9.
 // v1.12 (pehle):   // v1.12 (19 Nov, malik: 'live likhein to aage camera ke naam khud aa jayein · phir number · 30 sec … 30 min · tarteeb se · mazeed cameras · recording chalu'): 📹 'live' (sirf malik / Mubeen) -> camera list (billClipPc.cams) -> number -> 📸 / 30 sec … 30 min / ⏺ recording (sirf malik) -> billClipWa lv<w> {kind 'live'} (bill-clip v2.10) · 'live 3 4' = seedha
@@ -367,13 +369,13 @@ function make({ biz, log = () => {} }) {
     const sec = Math.max(5, Math.round((r.f1 - r.f0) / 1000)), eta = sec <= 120 ? '30-60 sec' : sec <= 300 ? '1-2 min' : `${Math.ceil(sec / 300)} hisse, ek ke baad ek (3-8 min)`;
     try { await biz.collection('billClipWa').doc('lt' + w.slice(0, 30)).create({ st: 'new', at: Date.now(), by: 'wa', kind: 'live', cam: String(c.n).slice(0, 40), sec, f0: r.f0, f1: r.f1, src: 'wa', from: ph, byN: name, day: today(), no: '' }); }
     catch (e) { if (/already exists/i.test(String(e.message || e))) return true; throw e; }
-    await say(ph, 'kv-' + w, `⏳ ${c.n} · ${hmT(r.f0)} – ${hmT(r.f1)} (${sec >= 60 ? Math.round(sec / 6) / 10 + ' min' : sec + ' sec'}) ki video ban rahi hai · andaza ${eta}.`);
+    await say(ph, 'kv-' + w, `⏳ ${c.n} · ${hmT(r.f0)} – ${hmT(r.f1)} (${sec >= 60 ? Math.round(sec / 6) / 10 + ' min' : sec + ' sec'}) ki video ban rahi hai · andaza ${eta}.${hsNote()}`);
     return true;
   }
   async function lvReq(ph, name, w, cam, sec) {
     try { await biz.collection('billClipWa').doc('lv' + w.slice(0, 30)).create({ st: 'new', at: Date.now(), by: 'wa', kind: 'live', cam: String(cam).slice(0, 40), sec, src: 'wa', from: ph, byN: name, day: today(), no: '' }); }
     catch (e) { if (/already exists/i.test(String(e.message || e))) return true; throw e; }
-    await say(ph, 'kv-' + w, sec ? `⏳ ${cam} — ${LV_LBL[LV_SEC.indexOf(sec)].replace(/^🎥 /, '').replace(/ \(.*\)$/, '')} ki video ban rahi hai · andaza ${LV_ETA[sec]}.` : cam === '*' ? '⏳ Sab cameras ki abhi ki tasveer aa rahi hai (5-20 sec).' : `⏳ ${cam} ki abhi ki tasveer aa rahi hai (${LV_ETA[0]}).`);
+    await say(ph, 'kv-' + w, sec ? `⏳ ${cam} — ${LV_LBL[LV_SEC.indexOf(sec)].replace(/^🎥 /, '').replace(/ \(.*\)$/, '')} ki video ban rahi hai · andaza ${LV_ETA[sec]}.${hsNote()}` : cam === '*' ? '⏳ Sab cameras ki abhi ki tasveer aa rahi hai (5-20 sec).' : `⏳ ${cam} ki abhi ki tasveer aa rahi hai (${LV_ETA[0]}).`);
     return true;
   }
   async function lvRec(ph, w, cam) {   // ⏺ sirf mazeed camera, sirf malik — billClip.xc[].r (bill-clip / live-cam 30 s mein)
@@ -467,7 +469,7 @@ function make({ biz, log = () => {} }) {
       if (!isMalik(ph) && !base.prTo.includes(ph)) { await say(ph, 'kv-' + w, '✕ Bill ki video sirf malik / Mubeen mangwa sakte hain.'); return true; }
       try { await biz.collection('billClipWa').doc('wv' + w.slice(0, 30)).create({ st: 'new', at: Date.now(), by: 'wa', no: vm[1], sid: '', pc: '', day: today(), src: 'wa', from: ph, byN: name }); }
       catch (e) { if (/already exists/i.test(String(e.message || e))) return true; throw e; }
-      await say(ph, 'kv-' + w, `⏳ Bill #${vm[1]} ki video ban rahi hai — aap aur Mubeen dono ko aa jayegi (10-30 s).`); return true; }
+      await say(ph, 'kv-' + w, `⏳ Bill #${vm[1]} ki video ban rahi hai — aap aur Mubeen dono ko aa jayegi (10-30 s).${hsNote()}`); return true; }
     const lm = LIVE_RE.exec(text);
     if (lm) { if (!fresh) return true; return await lvStart(ph, name, w, lm); }   // v1.12: 📹
     const ltm = LIVE_T_RE.exec(text);
