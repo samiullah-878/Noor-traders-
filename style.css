@@ -9627,3 +9627,23 @@ html body #hzDlg .hz-kpw{display:inline-flex;align-items:center;height:30px;padd
 html.dk body #hzDlg .hz-av{border-color:#111a2b;box-shadow:0 0 0 1px #2a3650;background:#1b2740}
 html.dk body #hzDlg .hz-avn{color:#9fb6ff}
 html.dk body #hzDlg .hz-kpw{background:#1b2740;color:#9fb6ff}
+/* v2.427.0: 📲 Roz ki ginti → WhatsApp report (roz.js waHTML) */
+html body #dialogBody .rz-wa{display:grid;gap:10px;min-width:0}
+html body #dialogBody .rz-wah{display:flex;align-items:center;gap:10px;min-width:0}
+html body #dialogBody .rz-wah b{font:800 15px/1.2 system-ui,sans-serif;color:#1E3768;min-width:0}
+html body #dialogBody .rz-wl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px 12px;border:1px solid #DCE4F2;border-radius:14px;background:linear-gradient(180deg,#fff,#F6F9FF);min-width:0}
+html body #dialogBody .rz-wl small{flex:1 1 100%;color:#5B6B88;font:600 12.5px/1.35 system-ui,sans-serif;min-width:0;overflow-wrap:anywhere}
+html body #dialogBody .rz-wk{flex:0 0 auto;min-width:118px;font:800 13.5px/1.2 system-ui,sans-serif;color:#1E3768}
+html body #dialogBody button.rz-wc{min-height:34px!important;height:auto!important;padding:6px 13px!important;border-radius:999px!important;border:1px solid #C9D3E6!important;background:linear-gradient(180deg,#fff,#EEF3FC)!important;color:#1E3768!important;font:800 13px/1 system-ui,sans-serif!important;white-space:nowrap;box-shadow:none!important;width:auto!important}
+html body #dialogBody button.rz-wc.is-in{background:linear-gradient(135deg,#1E3768,#2B4F95)!important;color:#fff!important;border-color:transparent!important}
+html body #dialogBody button.rz-wc:disabled{opacity:.5}
+html body #dialogBody .rz-wn{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:6px 10px;border-radius:999px;background:#EEF3FC;color:#1E3768;font:700 13px/1.2 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body #dialogBody .rz-wn button{min-height:24px!important;height:24px!important;width:24px!important;padding:0!important;border-radius:999px!important;border:0!important;background:#FDE8E8!important;color:#B42318!important;font:800 12px/1 system-ui!important}
+html body #dialogBody .rz-wadd{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%;min-width:0}
+html body #dialogBody .rz-wadd input{flex:1 1 120px;min-width:0;min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid #C9D3E6;font:600 14px/1 system-ui,sans-serif;background:#fff;color:#14213D}
+html.dk body #dialogBody .rz-wl{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.14)}
+html.dk body #dialogBody .rz-wah b,html.dk body #dialogBody .rz-wk{color:#E7EEFF}
+html.dk body #dialogBody .rz-wl small{color:#A9B6D3}
+html.dk body #dialogBody button.rz-wc:not(.is-in){background:rgba(255,255,255,.06)!important;color:#E7EEFF!important;border-color:rgba(255,255,255,.18)!important}
+html.dk body #dialogBody .rz-wn{background:rgba(255,255,255,.08);color:#E7EEFF}
+html.dk body #dialogBody .rz-wadd input{background:rgba(255,255,255,.06);color:#E7EEFF;border-color:rgba(255,255,255,.18)}

@@ -6657,3 +6657,24 @@ Malik: 'kaaam wala reminder ha us ki pics ma multiple pics lagyi ja sake' · 'SB
 - App hazri.js: av(code) gol tasveer (na ho = pehla harf) list / kiosk (46px) / Cards / Larkon ke khate; khate mein mashware neeche alag line (.hz-sug) — pehle nowrap chips naam ko 0 kar dete the. Kaam log: tap = tasveerein (getHzKaamPics, ek dafa), tap = bari. Card (drawCard) par tasveer baayein (210x262), naam / kaam / code daayein, phone neeche; tasveer na ho = purana layout. cloud.js listenHzPics / getHzKaamPics.
 - Test: headless Chrome (list / khate / cards / card jpg / kaam / kiosk) + h.html mock REST (3 tasveer, extra 409, asli fail -> dobara) + PC fake Firestore (AI ko 4 parts, 3 WhatsApp, /p saaf, hzPic bana, number nahi) — sab PASS. Asal phone / PC par azmaya nahi.
 - AI: sirf kaam ki tasveer ka purana Gemini (ab sab tasveerein ek saath). Tasveer / hazri / naam = AI nahi.
+
+=== v2.427.0 (2026-12-01 raat) — 📲 STOCK GINTI KI REPORT WHATSAPP PAR (PC ginti-wa v1.0 nayi + auto-backup v2.4 + wa-out v1.44) ===
+- Malik: 'Zeeshan roz godam mein counting karta hai — jaise jaise tick kare, us item ki report mere number par WhatsApp · shaam ko ek PDF — konsa stock check hua,
+  konsa nahi' + plan par 'Ok … bana do · ya report kisi aur number par bhi agar mujhe chahiye to wo mil jaye'. Sab larkon ki ginti (plan mein mashwara, malik ka OK).
+- PC pc/ginti-wa.js (auto-backup rozTick se, pehli tick par bana; POS / SQL kuch nahi):
+  * listener stockCount where at >= aaj ki shuruat; sirf c-<branch>-<item> docs; history ki NAYI line (Save / ✓ Tick / ⏳ Baqi jama) = ek ginti.
+  * 40 s ki qatar (zyada se zyada ~2.5 min / 40 line) -> EK paigham waOut 'rp-gl-<din>-<stamp>' (malik = waParchi.prFrom[0]; mazeed = '-x<i>').
+    Line: waqt · *item* — tadad (ctn) · sys · 🔴 −kam / 🟢 +zyada / ✅ barabar · 👤 larka · jagah (posStock meta naam).
+  * shaam blueAccess/rozWa.t (default 20:00, 3 ghante se purani shaam = nahi) EK paigham 'rp-gp-<din>-<stamp>' {doc PDF (kh-wa pdfMake, Courier 10pt),
+    txt caption (jagah-war ✅ gine · ❌ nahi · ⚖️ farq), pt (thermal ki poori list)}. ❌ = aaj ki ROZ list (auto-backup rozState -> roz-<jagah>.taken) ke jo gine nahi
+    (naam / system posStock chunks se, 'kis ko mila tha' = by[sid].n). Roz band = sirf gine hue. Kuch bhi nahi = ek chhota paigham.
+  * ginti-wa.json (PC): din · seen{docId: aakhri line ka at} · pdf{din} · nowDone — dobara shuru = wahin se, dohra nahi; nayi file / naya din pehli snapshot = seed (sailaab nahi).
+  * haal blueAccess/rozWaSt {at, day, n, last, pdf, err, ver} -> app.
+- wa-out v1.44: repPrint (report par reply 'print' = thermal) ab job.pt || job.txt — PDF ka caption chhota, poori list pt mein.
+- App roz.js: Stock -> 📋 Roz ki ginti -> ⋮ '📲 WhatsApp report' (sirf malik; roz ginti BAND ho tab bhi) -> tab 'wa': Report ON / Band · ⚡ Har ginti par (Paigham / Sirf PDF) ·
+  📄 Shaam ki PDF 6 / 7 / 8 / 8:30 pm · 📱 Kis kis ko (👑 aap + 5 tak naam + 03… number, ✕) · 📄 Abhi PDF bhejo (rozWa.now, PC 15 min ke andar) · 🔄 · 🖥 PC ka haal.
+  cloud.js getRozWa / getRozWaSt / setRozWa (poora doc, merge nahi — hataya number wapas na aaye). Rules nahi badle (blueAccess/rozWa = malik catch-all, staff get list mein nahi).
+- Andhi ginti: larke ko pehle ki tarah system / farq nahi; report sirf malik + malik ke chune number. Khareed rate / Rs farq KABHI nahi. Mazeed number jo WhatsApp ⋮ mein jure
+  nahi = wa-out ki aam (gahak) line, faasla + din ki hadd. AI NAHI.
+- Test: naqli Firestore — seed (pehli snapshot kuch nahi), nayi line 1 paigham 2 number, dohri snapshot dohra nahi, shaam PDF (pdftoppm se dekha) + caption + pt, rozWaSt;
+  app khirki node + Chrome 400px screenshot. Asal PC / WhatsApp par azmaya nahi — pehli ginti / pehli shaam malik se poochho.

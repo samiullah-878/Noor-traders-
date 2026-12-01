@@ -1,4 +1,5 @@
 // =========================================================
+// v1.44 (1 Dec raat, malik: 'ginti ki report WhatsApp par + shaam PDF'): repPrint ab job.pt (thermal ki poori likhai) pehle leta hai — ginti-wa.js ki PDF ka caption chhota, list pt mein.
 // v1.43 (1 Dec raat): hz-card v1.3 (kaam ki 5 tak tasveerein + larkon ki tasveer hzPic) — yeh file sirf dobara shuru ke liye chhui.
 // v1.42 (1 Dec raat, malik: 'camera sirf WiFi par · dukan ka hotspot par nahi' + 'net badalne par cheezein rukti hain'): 📶 PC hotspot par ho (net-mode.js, doctor
 //   pehchanta) = VIDEO wale paigham (vf: bill / group / 📼 / gate pass / maangi hui video) ruke rehte hain, WiFi aate hi khud (ruki video 48 ghante tak purani nahi
@@ -70,7 +71,7 @@ const path = require('path');
 // v1.2 (8 Nov): .alive heartbeat (zinda.js) — doctor latki hui wa-out ko dobara chalaye (pehle .alive nahi tha: atka node 'zinda' dikhta, naya bat lock (3) par band, app mein 'PC chup')
 const ZINDA = (() => { try { return require('./zinda.js')(__filename, { fsExit: true, snapExit: true }); } catch (e) { const f = path.join(__dirname, path.basename(__filename, '.js') + '.alive'); setInterval(() => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }, 30000); return { guard: fn => fn }; } })();
 const { pathToFileURL } = require('url');
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.42';
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.44';
 const NM = (() => { try { return require('./net-mode.js'); } catch (e) { return { hs: () => false, say: () => '', onChange: () => () => {} }; } })();   // v2.423.0: 📶 hotspot par camera ka kaam nahi
 const MODS = path.join(DIR, 'wa-mods'), AUTH_DIR = path.join(DIR, 'wa-auth-out'), PKG = '@whiskeysockets/baileys';
 const log = (...a) => console.log(`[${new Date().toLocaleTimeString()}]`, ...a);
@@ -462,9 +463,9 @@ async function main() {
     const kc = c.extendedTextMessage && c.extendedTextMessage.contextInfo, st = String((kc && kc.stanzaId) || ''); if (!st) return false;
     const from = fromMe ? gpMalik : await fromNum(m, s); if (!from || from !== gpMalik) return false;
     let id = '', job = null; try { const q = await Q.where('wid', '==', st).limit(1).get(); if (!q.empty) { id = q.docs[0].id; job = q.docs[0].data() || {}; } } catch (e) { log('⚠️ report print: ' + e.message); }
-    if (!job || !/^rp-/.test(id) || /^rp-err-/.test(id) || !String(job.txt || '').trim()) return false;
+    if (!job || !/^rp-/.test(id) || /^rp-err-/.test(id) || !String(job.pt || job.txt || '').trim()) return false;   // v1.44: pt = thermal ki poori likhai (ginti PDF ka caption chhota hota hai)
     const mid = String(m.key.id || Date.now()).replace(/[^a-zA-Z0-9]/g, '').slice(0, 40); if (rpSeen.has(mid)) return true; rpSeen.add(mid); if (rpSeen.size > 200) rpSeen.delete(rpSeen.values().next().value);
-    const txt = String(job.txt), ttl = (txt.split('\n').find(x => x.trim()) || 'Report').replace(/[*_~`]/g, '').replace(/[^\x20-\x7e]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Report';
+    const txt = String(job.pt || job.txt), ttl =(txt.split('\n').find(x => x.trim()) || 'Report').replace(/[*_~`]/g, '').replace(/[^\x20-\x7e]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Report';
     try {
       await biz.collection('khataPrints').doc('wr-' + mid).create({ status: 'new', at: Date.now(), name: ttl, byName: 'Malik (WhatsApp)', wa: gpMalik, j: JSON.stringify({ k: 'txt', t: ttl, x: txt.slice(0, 6000) }) });
       log('🖨 report print ka hukum: ' + ttl);

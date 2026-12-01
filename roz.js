@@ -5,8 +5,32 @@
 //   Jagah ki ghalti (Dukan −12 · Godam 1 +12) bhi dono jagah fraq bill = POS stock dono jagah theek, Rs net 0 (transfer note nahi — parchi par "maal le jao" ka dhoka nahi).
 //   Data pos-stock.js stockRozApi() se (sirf parhna + wahi kaam). AI NAHI.
 // v2.117.0: ⏭ SKIP tab (dashboard) — larkon ke skip kiye items jagah-war (kis ne · kab · wajah) + ↩ Wapas (malik) · mahine ke hisaab mein skip nahi.
+// v2.427.0: 📲 GINTI KI REPORT WHATSAPP PAR (malik 1 Dec: "Zeeshan jaise jaise tick kare mere number par · shaam ko PDF — kya gina kya nahi · kisi aur number par bhi") —
+//   ⋮ "📲 WhatsApp report" (sirf malik) -> tab 'wa': ON / har ginti par / shaam ki PDF ka waqt / mazeed number · blueAccess/rozWa (poora doc) -> PC auto-backup ginti-wa.js.
 const $ = id => document.getElementById(id);
-let A = null, st = { tab: 'aaj' };
+let A = null, st = { tab: 'aaj' }, W = null, WS = null;
+const WA_T = [['18:00', '6 pm'], ['19:00', '7 pm'], ['20:00', '8 pm'], ['20:30', '8:30 pm']];
+const waPh = x => { let d = String(x || '').replace(/\D/g, ''); if (/^92\d{10}$/.test(d)) d = '0' + d.slice(2); if (/^3\d{9}$/.test(d)) d = '0' + d; return /^03\d{9}$/.test(d) ? d : ''; };
+async function waLoad() { try { [W, WS] = await Promise.all([A.cloud.getRozWa(), A.cloud.getRozWaSt().catch(() => ({}))]); } catch (e) { W = W || {}; A.notice('Setting nahi khuli: ' + (e?.message || e)); } W = { on: W.on === true, live: W.live !== false, t: W.t || '20:00', to: Array.isArray(W.to) ? W.to : [], now: Number(W.now) || 0 }; if (st.tab === 'wa') paint(); }
+async function waSave(msg) { const b = { ...W }; await A.cloud.setRozWa(b); if (msg) A.notice(msg); paint(); }
+function waHTML() {
+  const E = A.esc;
+  if (!W) return '<p class="rz-say">⏳ Setting khul rahi hai…</p>';
+  const ago = t => { const m = Math.round((Date.now() - (Number(t) || 0)) / 60000); return !t ? '—' : m < 1 ? 'abhi' : m < 60 ? m + ' min pehle' : new Date(Number(t)).toLocaleString('en-PK', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' }); };
+  const pc = WS && WS.at ? `🖥 PC: aaj ${A.num(Number(WS.day === A.day() ? WS.n : 0) || 0)} ginti bheji · aakhri ${ago(WS.last)} · PDF ${WS.pdf ? ago(WS.pdf) : 'abhi nahi'}${WS.err ? ' · ⚠️ ' + E(String(WS.err).slice(0, 80)) : ''}` : '🖥 PC ne abhi report nahi bheji (ON karne ke 1-2 min baad shuru)';
+  const chip = (on, a, t) => `<button type="button" class="rz-wc${on ? ' is-in' : ''}" ${a}>${t}</button>`;
+  return `<div class="rz-wa">
+    <div class="rz-wah"><button type="button" class="rz-wc" data-rz-tab="aaj">‹ Wapas</button><b>📲 Ginti ki report — WhatsApp</b></div>
+    <div class="rz-wl"><span class="rz-wk">Report</span>${chip(W.on, 'data-rz-wa="on"', '✅ ON')}${chip(!W.on, 'data-rz-wa="off"', '⏸ Band')}</div>
+    <div class="rz-wl"><span class="rz-wk">⚡ Har ginti par</span>${chip(W.live, 'data-rz-wa="live1"', 'Paigham')}${chip(!W.live, 'data-rz-wa="live0"', 'Sirf PDF')}<small>2 min ke andar ki ginti ek paigham mein</small></div>
+    <div class="rz-wl"><span class="rz-wk">📄 Shaam ki PDF</span>${WA_T.map(([v, t]) => chip(W.t === v, `data-rz-wa-t="${v}"`, t)).join('')}<small>✅ jo gine · ❌ aaj ki list ke jo nahi gine · PC 9 baje band</small></div>
+    <div class="rz-wl rz-wto"><span class="rz-wk">📱 Kis kis ko</span><span class="rz-wn">👑 Aap (WhatsApp ⋮ wala ① number)</span>
+      ${W.to.map((x, i) => `<span class="rz-wn">👤 ${E(x.n || 'Number')} · ${E(x.p)}<button type="button" data-rz-wa-del="${i}" aria-label="Hatao">✕</button></span>`).join('')}
+      ${W.to.length < 5 ? `<span class="rz-wadd"><input id="rzWaN" maxlength="30" placeholder="Naam" autocomplete="off"><input id="rzWaP" inputmode="tel" maxlength="14" placeholder="03xx xxxxxxx" autocomplete="off"><button type="button" class="rz-wc" data-rz-wa-add="1">➕ Jorein</button></span>` : ''}
+      <small>Jis number par report jaye us ko system stock aur farq nazar aayega (larke ki andhi ginti wahi rahegi).</small></div>
+    <div class="rz-wl"><button type="button" class="rz-wc" data-rz-wa-now="1"${W.on ? '' : ' disabled'}>📄 Abhi PDF bhejo</button><button type="button" class="rz-wc" data-rz-wa-re="1">🔄</button><small>${pc}</small></div>
+  </div>`;
+}
 const D = 864e5, r2 = n => Math.round((Number(n) || 0) * 100) / 100, r3 = n => Math.round((Number(n) || 0) * 1000) / 1000;
 const rs = n => 'Rs ' + (n > 0 ? '+' : n < 0 ? '−' : '') + A.num(Math.abs(Math.round(n)));
 const BIG_RS = 2000;   // is se bara farq (ya 1 ctn+) = pehle dobara gino (ek larke ki ghalti par bill na bane)
@@ -64,7 +88,9 @@ function dashHTML() {
   const set = `<button type="button" class="rz-pat" data-mn-sheet="1">${C.on ? '✅ ON' : '⏸ Band'} · har larka ${A.num(C.n)} items · ${E(Ls.map(x => x.name).join(' · ') || '—')} — ⋮ se badlein</button>
     <div class="rz-mn">${mn('rz.on', C.on ? '⏸' : '✅', C.on ? 'Roz ki ginti band karo' : 'Roz ki ginti shuru karo', C.on ? 'list / chip band' : 'roz khud list', 'data-rz-on="' + (C.on ? '0' : '1') + '"')}
       ${[10, 20, 30].map(n => mn('rz.n' + n, '🔢', 'Har larka ' + n + ' items', 'ek dafa mein', `data-rz-n="${n}"`, C.n === n)).join('')}
-      ${all.map(x => mn('rz.l' + x.k, x.ic, x.name + ': ' + (C.locs[x.k] !== false ? 'ON' : 'band'), 'is jagah ki roz ginti', `data-rz-loc="${x.k}"`, C.locs[x.k] !== false)).join('')}</div>`;
+      ${all.map(x => mn('rz.l' + x.k, x.ic, x.name + ': ' + (C.locs[x.k] !== false ? 'ON' : 'band'), 'is jagah ki roz ginti', `data-rz-loc="${x.k}"`, C.locs[x.k] !== false)).join('')}
+      ${own ? mn('rz.wa', '📲', 'WhatsApp report', 'har ginti + shaam ki PDF aap ke number par', 'data-rz-tab="wa"', st.tab === 'wa') : ''}</div>`;
+  if (st.tab === 'wa' && own) return `${set}${waHTML()}`;   // v2.427.0: 📲 roz ginti band ho tab bhi (har ginti ki report)
   if (!C.on) return `${set}<div class="rz-hero"><b>📋 Roz ki ginti</b><p>Har subah app khud har jagah (${E(all.map(x => x.name).join(' · '))}) ki list banati hai — har larke ko <b>apne alag ${A.num(C.n)} items</b>. Jitne larke, utni zyada ginti — hafte / mahine mein poori dukan + godam tally.</p>
     <ol><li>Neeche <b>✅ Shuru karo</b></li><li>Settings → Mulazim → larke par <b>📋 Roz ki ginti — jagah</b> tick</li><li>Larka <b>Stock</b> kholay → <b>📋 Aaj ki list</b> dabaye = us ki apni alag list</li></ol>
     <button type="button" class="rz-big" data-rz-on="1">✅ Roz ki ginti shuru karo</button></div>`;
@@ -110,11 +136,20 @@ async function fixAll() {
   catch (e) { A.notice('Nahi bheja: ' + (e?.message || e)); }
 }
 document.addEventListener('click', async e => {
-  const t = e.target.closest?.('[data-rz-on],[data-rz-n],[data-rz-loc],[data-rz-self],[data-rz-fix],[data-rz-again],[data-rz-force],[data-rz-unlock],[data-rz-tab],[data-rz-unskip]'); if (!t || !A || !t.closest('#rzRoot')) return;
+  const t = e.target.closest?.('[data-rz-on],[data-rz-n],[data-rz-loc],[data-rz-self],[data-rz-fix],[data-rz-again],[data-rz-force],[data-rz-unlock],[data-rz-tab],[data-rz-unskip],[data-rz-wa],[data-rz-wa-t],[data-rz-wa-del],[data-rz-wa-add],[data-rz-wa-now],[data-rz-wa-re]'); if (!t || !A) return;
+  if (!t.closest('#rzRoot') && !(t.dataset.rzTab === 'wa' && $('rzRoot'))) return;   // ⋮ ka chip phone par header mein chala jata hai
   const d = t.dataset, C = A.cfg();
   if (!A.isOwner()) return;
   try {
-    if (d.rzTab) { st.tab = d.rzTab === 'skip' ? 'skip' : 'aaj'; paint(); return; }   // v2.117.0: ⏭ Skip tab
+    if (d.rzTab) { st.tab = d.rzTab === 'skip' ? 'skip' : d.rzTab === 'wa' ? 'wa' : 'aaj'; if (st.tab === 'wa') { W = null; waLoad(); } paint(); return; }   // v2.117.0: ⏭ Skip tab · v2.427.0: 📲 WhatsApp
+    if (d.rzWa) { if (!W) return; const v = d.rzWa; if (v === 'on' || v === 'off') W.on = v === 'on'; if (v === 'live1' || v === 'live0') W.live = v === 'live1'; t.disabled = true; await waSave(v === 'on' ? '📲 Ginti ki report ON — aap ke WhatsApp par' : v === 'off' ? '⏸ Report band' : ''); return; }
+    if (d.rzWaT) { if (!W) return; W.t = d.rzWaT; await waSave('📄 Shaam ki PDF ' + (WA_T.find(x => x[0] === W.t) || [0, W.t])[1] + ' baje'); return; }
+    if (d.rzWaDel != null) { if (!W) return; const x = W.to[Number(d.rzWaDel)]; if (!x || !confirm(`${x.n || x.p} ko report band karein?`)) return; W.to = W.to.filter((_, i) => i !== Number(d.rzWaDel)); await waSave('✕ Hata diya'); return; }
+    if (d.rzWaAdd) { if (!W) return; const n = String($('rzWaN')?.value || '').trim().slice(0, 30), p = waPh($('rzWaP')?.value);
+      if (!p) { A.notice('Number sahi likhein — 03xx xxxxxxx'); $('rzWaP')?.focus(); return; } if (W.to.some(x => waPh(x.p) === p)) { A.notice('Yeh number pehle se hai'); return; } if (W.to.length >= 5) { A.notice('Zyada se zyada 5 number'); return; }
+      W.to = [...W.to, { n: n || 'Number', p }]; t.disabled = true; await waSave('➕ ' + (n || p) + ' ko bhi report jayegi'); return; }
+    if (d.rzWaNow) { if (!W || !W.on) return; W.now = Date.now(); t.disabled = true; await waSave('📄 PC ko kaha — 1-2 min mein PDF WhatsApp par'); return; }
+    if (d.rzWaRe) { await waLoad(); return; }
     if (d.rzUnskip) { const [k, id] = d.rzUnskip.split('|'); t.disabled = true; await A.unskip(k, id); A.notice('↩ Wapas ginti mein — agle larke ki list mein aa sakta hai'); setTimeout(paint, 400); return; }
     if (d.rzOn != null) { const on = d.rzOn === '1'; await A.cloud.setRozCfg({ ...C, on }); if (on && !A.autoOn() && A.cloud.setStockAuto) await A.cloud.setStockAuto(true);
       let lk = ''; if (on && A.locked?.() && A.cloud.setStockLock) { try { await A.cloud.setStockLock(false); lk = ' · 🟢 Counting ON'; } catch {} }
@@ -128,4 +163,4 @@ document.addEventListener('click', async e => {
     if (d.rzForce) { force.add(d.rzForce); A.notice('✓ Isi ginti par theek hoga — ab "✅ Sab theek karo"'); paint(); return; }
   } catch (er) { A.notice('Nahi hua: ' + (er?.message || er)); }
 });
-export const _rzTest = { farqRows: api => { A = api; return farqRows(); }, kindOf, locCover: (api, L) => { A = api; return locCover(L); } };
+export const _rzTest = { waHTML: (api, w, ws) => { A = api; W = w; WS = ws; return waHTML(); }, dash: (api, tab) => { A = api; st.tab = tab; return dashHTML(); }, farqRows: api => { A = api; return farqRows(); }, kindOf, locCover: (api, L) => { A = api; return locCover(L); } };
