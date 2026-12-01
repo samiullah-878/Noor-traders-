@@ -1,4 +1,8 @@
 // =========================================================
+//  a4-print.js  v1.11 (2026-12-01 shaam, malik: 'A4 printer ka dekhna · log mein chal kyun nahi raha'): 2:16 PM internet toota, a4Jobs ka listener
+//    'Exceeded maximum number of retries' de kar HAMESHA ke liye chup ho gaya (script zinda dikhti rahi, doctor ne dobara nahi chalaya) -> 4:38 + 5:26 ki
+//    WhatsApp parchi kabhi nahi chhapi. Ab: listener (a4Jobs / a4 setting) toote = jo print chal raha ho us ke baad script band -> bat 30 s mein dobara;
+//    saath har 30 s 'new' jobs ki khud jaanch (poll) — listener chup ho tab bhi koi print na ruke.
 //  a4-print.js  v1.10 (2026-12-01 malik: 'hazri cards ka auto print'): job k 'card' (Hazri cards ka safha) KABHI 2-up mein jora nahi jata (cfg.up 2 = card adhe naap ke ho jate) — har card safha apne poore A4 par.
 // 2026-11-30 shaam: th-drv v1.1 (thermal parchi ki likhai moti, Epson jaisi) — yeh service dobara shuru ho taake nayi th-drv lage.
 //  a4-print.js  v1.9 (2026-11-30): 🖨 thermal Epson driver wala = parchi th-drv.js se tasveer ban kar driver se (RAW nahi) ·
@@ -32,7 +36,7 @@ const http = require('http');
 const https = require('https');
 const path = require('path');
 const { execFile } = require('child_process');
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47839, VER = '1.9';
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47839, VER = '1.11';
 let TH_PRINTER = (() => { try { return require('./thermal-name.js').name(); } catch (e) { return 'TM-T88IV'; } })();   // dukan ka thermal (pos-khata-sync wala naam)
 // 2026-12-01: printer ka naam har minute taza (thermal-name v1.5 quick) — 1 Dec: PC restart par printer dobara laga, naam '(1)' bana phir wapas, script purane naam par 'printer nahi mila' kehti rahi
 setInterval(() => { try { const n = require('./thermal-name.js').quick(TH_PRINTER); if (n && n !== TH_PRINTER) { try { log('🖨 thermal printer ka naam badla: ' + TH_PRINTER + ' -> ' + n); } catch {} TH_PRINTER = n; } } catch {} }, 60000);
@@ -745,6 +749,24 @@ function main() {
     } catch (e) { log('⚠️ safai: ' + e.message); }
   }
 
+  // v1.11: naye jobs — listener aur poll dono isi se (dohra nahi: queue mein pehle ho to dobara nahi)
+  function gotNew(docs, full) {
+    const ids = new Set(docs.map(d => d.id));
+    if (full) for (const k of [...meta.keys()]) if (!ids.has(k) && !queue.includes(k)) meta.delete(k);
+    let n = 0;
+    for (const d of docs) { const x = d.data() || {}; meta.set(d.id, { to: String(x.to || 'a4'), k: String(x.k || ''), t: d.updateTime ? d.updateTime.toMillis() : Number(x.at) || 0 }); if (!queue.includes(d.id)) { queue.push(d.id); n++; } }
+    if (docs.length) work().catch(e => log('⚠️ ' + e.message));
+    return n;
+  }
+  // v1.11: listener toota = chalta print poora hone do (2 min tak), phir band -> bat 30 s mein dobara (sale / label scripts jaisa)
+  let restarting = false;
+  function restartSoon(why) {
+    if (restarting) return; restarting = true;
+    log('🔁 ' + why + ' — script 30 sec mein dobara chalegi');
+    const t0 = Date.now();
+    const go = () => { if (busy && Date.now() - t0 < 120000) return setTimeout(go, 2000); process.exit(1); };
+    setTimeout(go, 1500);
+  }
   const lock = net.createServer().listen(LOCK_PORT, '127.0.0.1');
   lock.on('error', () => { console.log('a4-print pehle se chal raha hai — yeh copy band.'); process.exit(3); });
   lock.on('listening', async () => {
@@ -756,16 +778,21 @@ function main() {
       if (prev.pr !== cfg.pr || prev.ip !== cfg.ip) { cur = pick(cfg, list) || null; if (!cur || prev.ip !== cfg.ip) scan('setting badli').catch(() => {}); else status().then(() => publish(true)).catch(() => {}); }
       const sr = Number(cfg.scanAt) || 0; if (sr > lastScanReq) { lastScanReq = sr; if (Date.now() - sr < 10 * 60000) scan('malik ne kaha').catch(() => {}); }
       const tr = Number(cfg.testAt) || 0; if (tr > lastTest) { lastTest = tr; if (Date.now() - tr < 10 * 60000) testPage().catch(() => {}); }
-    }, e => log('⚠️ a4 setting: ' + e.message));
+    }, e => { log('⚠️ a4 setting: ' + e.message); restartSoon('A4 setting ka listener toota'); });
     await new Promise(r => setTimeout(r, 1500));
     lastTest = Math.max(lastTest, Number(cfg.testAt) || 0); lastScanReq = Math.max(lastScanReq, Number(cfg.scanAt) || 0);
     await quick('shuru').catch(() => {});   // v1.7: yaad wala printer foran — poori talaash peeche
     await scan('shuru').catch(e => log('⚠️ ' + e.message));
-    JOBS.where('status', '==', 'new').onSnapshot(s => {
-      const ids = new Set(s.docs.map(d => d.id)); for (const k of [...meta.keys()]) if (!ids.has(k)) meta.delete(k);
-      for (const d of s.docs) { const x = d.data() || {}; meta.set(d.id, { to: String(x.to || 'a4'), k: String(x.k || ''), t: d.updateTime ? d.updateTime.toMillis() : Number(x.at) || 0 }); if (!queue.includes(d.id)) queue.push(d.id); }
-      work().catch(e => log('⚠️ ' + e.message));
-    }, e => { log('⚠️ a4Jobs: ' + e.message); if (e.code === 16 || /UNAUTHENTICATED/.test(String(e.message))) process.exit(1); });
+    JOBS.where('status', '==', 'new').onSnapshot(s => { gotNew(s.docs, true); },
+      e => { log('⚠️ a4Jobs: ' + e.message); if (e.code === 16 || /UNAUTHENTICATED/.test(String(e.message))) process.exit(1); restartSoon('Naye print sunne wala listener toota'); });
+    // v1.11: listener chup ho jaye (bina ghalti ke) tab bhi har 30 s baqi 'new' jobs khud dekho
+    let polling = false;
+    setInterval(async () => {
+      if (polling || restarting) return; polling = true;
+      try { const q = await JOBS.where('status', '==', 'new').limit(20).get(); const n = gotNew(q.docs, false); if (n) log(`🔎 jaanch: ${n} print listener se chhoot gaye the — ab line mein`); }
+      catch (e) { /* internet na ho to agli dafa */ }
+      finally { polling = false; }
+    }, 30000);
     const tick = async () => {
       if (queue.length && !cur && Date.now() - lastQuick > 30000 && await quick('intezar').catch(() => false)) { /* v1.7: 30 s mein yaad wala IP */ }
       else if (Date.now() - lastScan > (cur ? SCAN_EVERY * 3 : SCAN_EVERY) || (queue.length && !cur && Date.now() - lastScan > 120000)) await scan('waqt').catch(() => {});

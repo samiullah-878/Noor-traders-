@@ -10617,3 +10617,15 @@ Malik ki photo (2:26 pm): Bills screen par aakhri bill 2:08 — 'net nahi tha ab
 - pos-sales-dekho v2.24: fsExit ON, bigPut / fastPut ki kamyabi = fsOk, ghalti = fsBad; 💓 lines ab pos-sales-log mein. Yeh push khud bhi atki script ko dobara chalata hai (doctor nayi file).
 - Test: naqli net — ghair-network ghalti nahi gini, net band = sirf intezar, net chalu + 3 min = exit 7, fsOk = saaf. Asal PC par azmaya nahi. AI nahi.
 - Saath: server PC ab 10.93… network par — NVR (192.168.10.49) tak rasta nahi, 2:22 se sab recording -138 (bill video nahi banengi). Dukan ka asal net aaye to PC wapas usi par.
+
+=== PC a4-print v1.11 (2026-12-01 shaam) — 🔁 toota listener = script dobara + 30 s jaanch ===
+Malik: 'A4 printer ka dekhna zara · log mein chal kyun nahi raha' + 5:26 ki Business number 'Print' parchi ki screenshot.
+- Wajah (server log, malik ne C:\khata-sync joda hua tha): 2:12–5:17 internet / Firebase baar baar (DEADLINE_EXCEEDED, 'Firebase ne 30 sec mein jawab nahi diya').
+  [2:15:48] '⚠️ a4 setting: Exceeded maximum number of retries allowed.' [2:16:04] '⚠️ a4Jobs: …' — us ke baad a4-print ne koi job nahi uthaya (sirf har 30 min printer talaash).
+  wa-parchi: [4:38:36] + [5:26:39] '🖨 A4 1 copy → Business number' = job bana; a4-print log mein kuch nahi. zinda ki jaanch theek = doctor ne dobara nahi chalaya.
+- Ilaaj: listener ke error par `restartSoon` (busy ho to 2 min tak intezar, phir process.exit(1) -> a4-print-auto.bat 30 s mein dobara) + `gotNew` shared (listener + poll),
+  har 30 s `JOBS.where(status == new).limit(20).get()` (chhoota job = log '🔎 jaanch: N print listener se chhoot gaye'). VER '1.9' -> '1.11' (v1.10 mein VER badalna reh gaya tha).
+- Push = doctor main file badli dekh kar a4-print dobara chalata hai = abhi ka atka process bhi khatam; 30 min se kam purani 'new' parchi khud chhap jayegi (printer on ho to).
+- Saath dikha: 4:09 se HP P1102w WiFi talaash mein nahi (631 khula 0) — printer so gaya / band; Windows wali line NPICEC87C 'Offline'. Malik ko batti dekhne ko kaha.
+- Baqi scripts mein bhi wohi kami (sirf log): live-cam setting / turnKey · bill-clip gintiEv / billClipCam · wa-parchi callEvt / deliveryCfg / factory awaaz / kh-wa listeners — malik ke OK par.
+- Test: node --check. Asal PC par azmaya nahi (agla toota internet hi asal test). AI nahi.
