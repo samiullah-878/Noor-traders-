@@ -10780,3 +10780,27 @@ Malik: 'neeche jo Blue Khata Meri baatein hai us ko hide kar do' -> 'reminder me
   dialog mein '📸 Photo = 1 bottle (hadaf 6) — ginti Blue Khata …' aur 'Aaj ab tak N glass' hata, 'Baad mein' toast '1 ghante baad phir yaad'.
 - pkg.py: mp (💧 Paani) macros mein, off = Sehat lock · Coffee · Screen time · Pani aur Fruit Reminder.
 - Jaancha: If / EndIf barabar (30 / 30), javac stub: popup message mein sirf reminder, sehat button khali. Phone par azmaya nahi. AI nahi.
+
+=== v2.429.0 (2 Dec 2026) — 📦 Transfer note = TABLE parchi + WhatsApp (godam / dukan) + sab PDF lines wali ===
+Malik: "transfer note ki parchi ginti report jaisi bana — lines ke saath (oper wali item se neeche wali na parh lein) · oper Urdu neeche English, moti lakeer,
+aage tadad · packet ka size + tadad · kitna stock reh gaya / nahi raha WhatsApp par shift · godam 1 / 2 / 3 ki setting mein WhatsApp number — TN bante hi paigham,
+5 tak items likhai, zyada = PDF · reply mein gate pass ki tarah 1 = dukan ke larke ko paigham, wo bhi 1 = stock 'Aane wala maal' se hat jaye · likhai mein sirf godam
+ka bacha stock ('5 transfer · ab godam mein -10') · PDF bhi lines mein · WhatsApp ki sab reports PDF · Transfer screen par jo note aa jaye wo peela". Plan + namoona tasveer par OK.
+APP:
+- pos-stock.js: Transfer notes list — pohancha (tcState k 'ok') = `.th-rw.th-got` PEELA card (style.css, dark bhi) · tile '📲 TN WhatsApp' (sirf malik, ⋮ mein) → tnwa.js.
+- tnwa.js (naya): setting khirki — ON / BAND + har jagah (branch, brInfo se, dukan aakhir) ke number (naam + 03…, ✕ do tap), haal blueAccess/tnWaSt.
+- cloud.js: listenTnWa / listenTnWaSt / setTnWa (blueAccess/tnWa {on, m:[{b,n,p}]} — poora doc, merge nahi). Rules nahi badle (blueAccess = malik).
+PC:
+- transfer-sync v4.16: transferText = header (wahi) + UR.row sar-khi + har item UR.row {u Urdu, e English (kai packet = doosri line), q tadad, q2 neeche (+ Pcs / packet size)};
+  'pehle -> baad' stock lines HATA. tqOf (tadad) · bachaTxt (minus bhi) · tnWa(r, from, to, note) → tn-wa onNew (create + edit + POS ka note posNotesOnce).
+- urdu-names v1.9: ROW nishan, row() / rowOf / rowPlain, has() qatar bhi, toJob → {t,u,e,q,q2,f,w}, strip → saadi likhai (item gayab nahi).
+- th-drv v1.2: C# NtDrvR.Row (kaali sar-khi · Urdu upar daayein · English neeche · moti khari lakeer (x 344) · tadad daayein, lambi = chhota font · neeche lakeer), PS Run-Jobs $s.t, DLL NtDrv3.
+- nt-parchi v1.4: RAW (driver nahi) raaste par rowsPlain — Urdu tasveer + saadi likhai + '-' lakeer (purana C# NtPrint3 nahi badla — counter safe).
+- tn-wa.js v1.0 (naya module): onNew (transfer-sync) · reply / sent (wa-out). Details: CLAUDE.md '📦 Transfer note = table + WhatsApp'.
+- pdf-lines.js v1.0 (naya module): table PDF (Courier ASCII, A4, har qatar ke neeche lakeer, safha badle to sar-khi dobara, lamba naam wrap, sar-khi khane se bahar nahi).
+- wa-out v1.46: TNW (tn-wa) — isFast kind 'tn', din ki hadd mein nahi, wid yaad (TNW.sent), onMsgs mein gpReply ke baad TNW.reply.
+- ginti-wa v1.2: pdfDoc (pdf-lines) — shaam / reports 9 ki ginti PDF lines wali (na bane = purani). auto-backup v2.6 (restart).
+- raat-report v2.7: rpFields (txt = chhota caption, pt = poori likhai, doc = PDF) — Daily Sale · Larka-wise · Profit · Hazri (malik + Mubeen) · Udhaar · Maal khatam; hzSpec / hzFields; PDF na bane = likhai.
+- Restart ke liye chhui: pos-khata-sync, sale-post, post-farq, factory-post, a4-print, wa-parchi, label-print (shared th-drv / urdu-names / nt-parchi).
+TEST: mono mcs + libgdiplus se NtDrvR (transfer note parchi tasveer — Urdu Noto Naskh se), naqli Firestore se tn-wa (send / dohra nahi / sirf hisaab / ghalat number / g 1 → G + give + tnr / r 1 → check / dobara 1 / 2 = malik), PDF pdftoppm se dekhi.
+Asal Epson printer / WhatsApp par azmaya NAHI. Epson ka device font nahi azmaya. AI nahi.

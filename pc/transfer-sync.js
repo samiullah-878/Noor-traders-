@@ -1,4 +1,9 @@
 // =========================================================
+// v4.16 (2026-12-02, malik: "transfer note ki parchi ginti report jaisi — lines ke saath · oper Urdu neeche English · moti lakeer · aage tadad ·
+//   kitna stock reh gaya WhatsApp par shift · godam ki setting ke number par TN ka paigham · reply 1 = dukan ke larke ko · wo 1 = 'Aane wala maal' se hat jaye"):
+//   (1) transferText = TABLE (urdu-names v1.9 row → th-drv v1.2 tasveer): har item ki qatar = Urdu naam upar, English neeche, moti khari lakeer, daayein
+//       tadad (Ctn / + Pcs neeche · packet = N pkt + size). Har item ke neeche 'pehle -> baad' stock ki lines HATA (ab WhatsApp par, sirf godam ka bacha).
+//   (2) tn-wa.js onNew — TN bante hi (app ka + POS ka) nikalne wali jagah ke number par paigham (5 tak likhai, zyada = lines wali PDF). Jawab wa-out.js mein.
 // 2026-11-30 shaam: th-drv v1.1 (thermal parchi ki likhai moti, Epson jaisi) — yeh service dobara shuru ho taake nayi th-drv lage.
 //  transfer-sync.js  (2026-11-30: 🖨 thermal Epson driver wala = parchi th-drv.js se tasveer ban kar driver se) · v3  (2026-09-20: + POS POSTING — postJobs, usp_Voucher_Post, status app mein) — Blue Khata app se POS STOCK TRANSFER NOTE (STN) + PURCHASE BILL PRINT
 //  1) transferJobs: app (Stock -> ⇄ Transfer) ka hukum -> POS ke apne procedures usp_StockTransfer_InsertUpdate +
@@ -64,6 +69,7 @@ SQL_CONFIG.options = { ...(SQL_CONFIG.options || {}), useUTC: false };
 if (!getApps().length) initializeApp({ credential: cert(require(path.join(DIR, 'firebase-key.json'))) });
 const db = getFirestore();
 const UR = require('./urdu-names.js'); UR.watch(db, BUSINESS_ID, m => { try { log(m); } catch { console.log(m); } });   // v4.8
+let TNW = null; try { TNW = require('./tn-wa.js')({ biz: db.collection('businesses').doc(BUSINESS_ID), log: (...a) => console.log(`[${new Date().toLocaleTimeString()}]`, ...a), FieldValue }); } catch (e) { console.log('tn-wa.js nahi chala: ' + e.message); }   // v4.16: 📦 TN WhatsApp par
 let PARCHI = null; const getParchi = () => PARCHI || (PARCHI = require('./nt-parchi.js').make({ dir: DIR, width: PRINT_WIDTH, dots: 512 }));
 const biz = db.collection('businesses').doc(BUSINESS_ID);
 const trCol = biz.collection('transferJobs'), prCol = biz.collection('printJobs'), poCol = biz.collection('postJobs');
@@ -208,25 +214,36 @@ function pkNameLines(nm, pkL) {
   if (room >= 14) { const out = [B0 + pad(nm.length > room ? nm.slice(0, room - 1) + '.' : nm, PRINT_WIDTH - first.length) + first + B1]; if (pk.length > 1) { const rest = pk.slice(1).join(' + ') + ' packet'; out.push(B0 + pad('', Math.max(0, PRINT_WIDTH - rest.length)) + rest.slice(0, PRINT_WIDTH) + B1); } return out; }
   return [B0 + nm.slice(0, PRINT_WIDTH) + B1, B0 + pad('', Math.max(0, PRINT_WIDTH - all.length)) + all.slice(0, PRINT_WIDTH) + B1];
 }
+// v4.16: 🧾 table ki qatar ki tadad — {q bari, q2 neeche chhoti, pkl doosri English line (kai packet size), pk packet ki likhai}
+function tqOf(x) {
+  const pkL = Array.isArray(x.pk) && x.pk.length ? x.pk.filter(p => Number(p.n) > 0) : null;
+  if (pkL && pkL.length) { const pt = pkL.map(p => `${ascii(p.nm || n(p.z))} x ${n(p.n)}`).join(' + '), tot = pkL.reduce((s, p) => s + (Number(p.n) || 0), 0), one = pkL.length === 1;
+    return { q: n(tot) + ' pkt', q2: one ? ascii(pkL[0].nm || n(pkL[0].z)) : '', pkl: one ? '' : pt, pk: pt, w: n(tot) + ' pkt' + (one ? ' (' + ascii(pkL[0].nm || n(pkL[0].z)) + ')' : '') }; }
+  const pk = Number(x.pack) || 0, cn = ascii(x.cName || 'Ctn'), un = ascii(x.uName || 'Pcs');
+  if (pk > 1) {
+    let c = Number(x.ctn) || 0, p = Number(x.pcs) || 0;
+    if (!c && !p) { const v = Number(x.qty) || 0; c = Math.floor(v / pk + 1e-9); p = r3(v - c * pk); }
+    const q = c ? n(c) + ' ' + cn : n(p) + ' ' + un, q2 = c && p ? '+ ' + n(p) + ' ' + un : '';
+    return { q, q2, pkl: '', pk: '', w: q + (q2 ? ' ' + q2 : '') };
+  }
+  const q = n(x.qty) + (ascii(x.uName) && !/^pcs$/i.test(ascii(x.uName)) ? ' ' + ascii(x.uName) : '');
+  return { q, q2: '', pkl: '', pk: '', w: q };
+}
+// v4.16: stock (minus bhi) ka matn — "3 Ctn + 2 Pcs" / "-10 Ctn"
+const bachaTxt = (v, l) => { const x = Number(v); if (!Number.isFinite(x)) return ''; return x < 0 ? '-' + ctnPcs(-x, l) : ctnPcs(x, l); };
 function transferText(r, note, reprint) {
   const out = head('STOCK TRANSFER NOTE', 'اسٹاک ٹرانسفر نوٹ', r.at);
   out.push(line('STN No: ' + r.transferNo, stamp(r.at)));
   { const c = String(r.transferNo || '').replace(/[^\x20-\x7e]/g, '').trim(); if (c) out.push(ESC + 'a' + '\x01' + GS + 'h' + '\x50' + GS + 'w' + '\x02' + GS + 'H' + '\x02' + GS + 'k' + '\x49' + String.fromCharCode(c.length + 2) + '{B' + c + '\n' + ESC + 'a' + '\x00'); }   // v4.1: barcode (CODE128) — app ka 🧾 Transfer check scan
   out.push(`Se : ${ascii(r.from)}`, `Ko : ${ascii(r.to)}`);
-  if (r.pos) out.push('(POS se bana note - stock ki parchi)');   // v4.4
+  if (r.pos) out.push('(POS se bana note)');   // v4.4
   if (note) { if (UR.note) { const u = UR.note(note, 50, 'نوٹ'); if (u) out.push(u); } out.push(ESC + 'a' + '\x00' + 'Note: ' + ascii(note).slice(0, PRINT_WIDTH - 6)); }   // v4.10: 📝 Note Urdu bara (AI)
-  out.push('-'.repeat(PRINT_WIDTH), pad('Item', PRINT_WIDTH - 22) + pad('Qty', 22, true), '-'.repeat(PRINT_WIDTH));
-  if (r.rows.some(x => x.baqiFrom != null || x.baqiTo != null)) out.push('(har item ke neeche stock: pehle -> baad)');   // v4.3
+  out.push(UR.row({ k: 1, e: 'ITEM', q: 'TADAD' }));   // v4.16: 🧾 table (sar-khi kaali patti)
   for (const x of r.rows) {
-    const pkL = Array.isArray(x.pk) && x.pk.length ? x.pk : null;   // v4.9: 📦 sub-barcode packet — "500 gm x 20 packet" + POS ka wazan
-    const q = pkL ? 'POS: ' + n(x.qty) + (ascii(x.uName) && !/^pcs$/i.test(ascii(x.uName)) ? ' ' + ascii(x.uName) : '') : qtyText(x);
-    if (pkL) out.push(...pkNameLines(ascii(x.name), pkL));   // v4.11: packet naam ke AAGE usi line par (mota)
-    else if (ascii(x.name).length + q.length + 1 > PRINT_WIDTH) { out.push(ascii(x.name).slice(0, PRINT_WIDTH)); out.push(pad('', PRINT_WIDTH - q.length) + q); } else out.push(pad(ascii(x.name), PRINT_WIDTH - q.length) + q);
-    { const ur = UR.item ? UR.item(x.itemId, x.name) : UR.get(x.itemId); if (ur) out.push(UR.line(ur, 40)); }   // v4.8: 🔤 Urdu naam · v4.12: na ho to bina AI Urdu (line kabhi gayab nahi)
-    if (pkL) out.push(pad('', PRINT_WIDTH - q.length) + q);   // v4.11: POS ka wazan chhota, daayein
-    const b = baqiText(x, r); if (b) out.push(...b.split('\r\n'));   // v4.2: baqi stock usi parchi par
+    const t = tqOf(x), ur = UR.item ? UR.item(x.itemId, x.name) : UR.get(x.itemId);   // v4.8 / v4.12: Urdu naam (na ho to bina AI Urdu)
+    out.push(UR.row({ k: 2, u: ur || '', e: ascii(x.name) + (t.pkl ? '\n' + t.pkl : ''), q: t.q, q2: t.q2 }));   // v4.16: Urdu upar · English neeche · moti lakeer · tadad aage (stock pehle -> baad ab WhatsApp par)
   }
-  out.push('-'.repeat(PRINT_WIDTH), line('Items: ' + r.rows.length, 'Kul POS: ' + n(r.rows.reduce((s, x) => s + (Number(x.qty) || 0), 0))));
+  out.push(line('Items: ' + r.rows.length, 'Kul POS: ' + n(r.rows.reduce((s, x) => s + (Number(x.qty) || 0), 0))));
   { const kp = r.rows.reduce((s, x) => s + (Array.isArray(x.pk) ? x.pk.reduce((t, p) => t + (Number(p.n) || 0), 0) : 0), 0); if (kp) out.push(line('', 'Kul packet: ' + n(kp))); }   // v4.9
   if (reprint) {
     out.push('', ESC + 'a' + '\x01', ESC + '!' + '\x30' + 'DOBARA PRINT (' + reprint.n + ')' + ESC + '!' + '\x00', ESC + 'a' + '\x00');
@@ -235,6 +252,16 @@ function transferText(r, note, reprint) {
   }
   out.push('', 'Dastakhat (nikala): ____________', '', 'Dastakhat (mila):   ____________', '', GS + 'V' + '\x42' + '\x00');   // 2026-10-27: kaghaz kam
   return out.join('\r\n');
+}
+// v4.16: 📦📲 TN WhatsApp par — rows [[English, Urdu, tadad, packet, godam ka bacha]] · bacha SIRF godam wali taraf (malik: Noor Traders ka nahi)
+function tnWa(r, fId, tId, note) {
+  try {
+    if (!TNW || !r || !r.transferId) return;
+    const shopN = nm => /noor/i.test(String(nm || '')) && !/godam/i.test(String(nm || ''));
+    const gSide = !shopN(r.from) ? 'f' : !shopN(r.to) ? 't' : 'f', gn = gSide === 'f' ? r.from : r.to;
+    const rows = r.rows.map(x => { const t = tqOf(x), b = gSide === 'f' ? x.baqiFrom : x.baqiTo, ur = UR.item ? UR.item(x.itemId, x.name) : UR.get(x.itemId); return [ascii(x.name), ur || '', t.w, t.pk, b == null ? '' : bachaTxt(b, x)]; });
+    TNW.onNew({ key: 'T' + r.transferId, id: r.transferId, no: r.transferNo, f: Number(fId) || 0, t: Number(tId) || 0, fn: ascii(r.from), tnm: ascii(r.to), at: r.at instanceof Date ? r.at.getTime() : Number(r.at) || Date.now(), rows, gn: ascii(gn), note }).catch(e => log('TN WhatsApp masla: ' + e.message));
+  } catch (e) { log('TN WhatsApp masla: ' + e.message); }
 }
 function purchaseText(b, entry) {
   const money = c => (Math.round((Number(c) || 0)) / 100).toLocaleString('en-PK', { maximumFractionDigits: 2 });
@@ -329,11 +356,13 @@ async function handleTransfer(doc) {
         catch (e) { throw new Error(`Purana note ${old.transferNo} cancel ho gaya magar naya NAHI bana: ${e.message} — app se naya note dobara banayein`); }
         await ref.update({ status: 'done', transferId: r.transferId, transferNo: r.transferNo, oldNo: old.transferNo, oldId: Number(j.transferId) || 0, cogs: r.cogs, doneAt: Date.now(), error: FieldValue.delete(), baqi: r.rows.map(x => ({ itemId: x.itemId, f: x.baqiFrom ?? null, t: x.baqiTo ?? null })) });
         log(`✏️ Edit ho gaya: ${old.transferNo} -> naya ${r.transferNo} · ${r.rows.length} items`);
+        tnWa(r, j.from, j.to, j.note);   // v4.16
         { const nC = Math.min(3, Math.max(1, Number(j.copies) || 1)), txt = transferText(r, (j.note ? j.note + ' · ' : '') + 'EDIT (purana ' + old.transferNo + ')'); let e = null; for (let i = 0; i < nC && !e; i++) e = await sendRaw(txt, 'STN ' + r.transferNo); if (e) log('Print masla: ' + e.message); }
       } else {
         const r = await createTransfer({ ...j, id: doc.id });
         await ref.update({ status: 'done', transferId: r.transferId, transferNo: r.transferNo, cogs: r.cogs, doneAt: Date.now(), error: FieldValue.delete(), baqi: r.rows.map(x => ({ itemId: x.itemId, f: x.baqiFrom ?? null, t: x.baqiTo ?? null })) });   // v4.2: baqi save — reprint par bhi dikhe
         log(`Transfer note bana: ${r.transferNo} · ${r.from} -> ${r.to} · ${r.rows.length} items`);
+        tnWa(r, j.from, j.to, j.note);   // v4.16: 📦📲 godam ke number par paigham
         if (AUTO_PRINT || j.print) { const nC = Math.min(3, Math.max(1, Number(j.copies) || 1)), txt = transferText(r, j.note); let e = null; for (let i = 0; i < nC && !e; i++) e = await sendRaw(txt, 'STN ' + r.transferNo); if (e) log('Print masla: ' + e.message); else log('Transfer note print ho gaya' + (nC > 1 ? ' x' + nC : '')); }   // 2026-10-02: copies 1-3
       }
     } catch (e) {
@@ -510,7 +539,9 @@ async function posNotesOnce(p, st, print) {
       return { itemId: Number(d.ItemID), name: String(d.ItemName || 'Item ' + d.ItemID).trim(), qty, pack, ctn: c, pcs: pack > 1 ? r3(qty - c * pack) : 0,
         cName: String(d.PackQtyName || 'Ctn').trim(), uName: String(d.QtyName || 'Pcs').trim(), baqiFrom: d.F == null ? null : r3(d.F), baqiTo: d.T == null ? null : r3(d.T) };
     });
-    const text = transferText({ transferNo: no, at: Date.now(), from: names[h.FromBranchID] || 'Godam ' + h.FromBranchID, to: names[h.ToBranchID] || 'Godam ' + h.ToBranchID, rows, pos: true }, String(h.Remarks || '').trim(), null);
+    const pr = { transferId: id, transferNo: no, at: Date.now(), from: names[h.FromBranchID] || 'Godam ' + h.FromBranchID, to: names[h.ToBranchID] || 'Godam ' + h.ToBranchID, rows, pos: true };
+    const text = transferText(pr, String(h.Remarks || '').trim(), null);
+    tnWa(pr, h.FromBranchID, h.ToBranchID, String(h.Remarks || '').trim());   // v4.16: 📦📲 POS ka note bhi (dohra nahi — waOut create)
     const err = await print(text, 'Transfer ' + no);
     if (err) { if (tnWarned !== id) { tnWarned = id; log(`POS transfer note ${no} ki stock parchi print NAHI hui: ${err.message} — dobara koshish hogi`); } break; }
     log(`POS transfer note ${no} ki stock parchi chhapi (${rows.length} items)`);
@@ -549,7 +580,7 @@ const lock = net.createServer();
 lock.once('error', () => { console.log('transfer-sync pehle se chal raha hai.'); process.exit(3); });
 lock.listen(LOCK_PORT, '127.0.0.1', async () => {
   try { await getPool(); } catch (e) { log('SQL se nahi jura: ' + e.message); process.exit(1); }
-  log('transfer-sync v4.12 chal raha hai — transfer note, print, POSTING aur 🖨 purchase auto-print. Band: Ctrl+C');
+  log('transfer-sync v4.16 chal raha hai — transfer note, print, POSTING aur 🖨 purchase auto-print. Band: Ctrl+C');
   const fail = name => e => { log(`${name} listener toot gaya: ${e.message} — band, bat 30 sec mein dobara chalayega`); process.exit(1); };
   trCol.where('status', '==', 'new').onSnapshot(s => { s.docChanges().forEach(c => { if (c.type !== 'removed') later(() => handleTransfer(c.doc)); }); }, fail('transfer'));
   prCol.where('status', '==', 'new').onSnapshot(s => { s.docChanges().forEach(c => { if (c.type !== 'removed') later(() => handlePrint(c.doc)); }); }, fail('print'));

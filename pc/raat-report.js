@@ -23,7 +23,7 @@ const os = require('os');
 const net = require('net');
 const path = require('path');
 
-const VER = '2.6';   // 2026-12-01 (v2.6): 🧹 Chhoot / Discount khata (app v2.425.0 Khata zero) udhaar report mein NAHI
+const VER = '2.7';   // 2026-12-02 (v2.7): 📄 WhatsApp ki har report PDF mein (pdf-lines — lines wali table) + chhota caption; reply 'print' = poori likhai thermal (pt) · (v2.6): 🧹 Chhoot / Discount khata (app v2.425.0 Khata zero) udhaar report mein NAHI
 // (pehle) 2026-11-17 (v2.5): closing cash / farq HATA (malik: 'closing cash ki ab zaroorat nahi') -> Aaj ka change + Galle mein hona
 // v1.9 (14 Nov, malik ki screenshot: '✕ Report nahi bani: Invalid column name COGS'): POS ke dbo.Sale mein COGS ka khana HAI HI NAHI — har report isi par girti thi.
 //   Ab colOf() pehle sys.columns dekhta hai (asal naam, bari / chhoti likhai); na ho = NULL -> nafa line ke khareed rate se (pehle se bana hisaab).
@@ -340,10 +340,45 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
     if (age > 40) L.push('', `⚠️ Yeh data ${hzDur(age)} purana hai (hazri app ka server chup).`);
     return L.join('\n');
   }
+  // v2.7: 📄 hazri ki PDF — har larka ek qatar (Haal · Waqt · Tafseel). Data na ho / din purana / band = null (sirf likhai)
+  function hzSpec(h, t, full) {
+    const day = dayOf(t), nowMin = t.getHours() * 60 + t.getMinutes();
+    if (!h || h.d !== day || h.closed) return null;
+    const R = h.rows || [], rows = [], bold = new Set();
+    const outT = r => (r.b || []).map(b => `${b[3] || (b[0] === 'k' ? 'Khana' : 'bahar')} ${hz12(b[1])} (${Number(b[2]) < 0 ? 'ABHI BAHAR' : hzDur(Number(b[2]))})`).join(', ');
+    const add = (r, haal, waqt, taf, b) => { if (b) bold.add(rows.length); rows.push([String(rows.length + 1), r.n, haal, waqt, taf]); };
+    const came = R.filter(r => r.i), lv = R.filter(r => !r.i && (r.lv === 'f' || r.off)), rest = R.filter(r => !r.i && !(r.lv === 'f' || r.off));
+    for (const r of came) { const late = Number(r.l) > 0, xt = [late ? hzDur(Number(r.l)) + ' late' : '', r.o ? 'gaya ' + hz12(r.o) : full ? 'duty par' : '', (full || (r.b || []).some(b => Number(b[2]) < 0)) ? outT(r) : '', Number(r.t) > 0 ? `ticket x ${r.t}` : ''].filter(Boolean).join(' - ');
+      add(r, late ? 'LATE' : 'Waqt par', hz12(r.i), xt, late); }
+    for (const r of rest) { const st = hzMin(r.s), abs = st == null || nowMin >= st + 30; add(r, abs ? 'NAHI AAYA' : 'Duty baqi', abs ? '' : hz12(r.s), r.lv === 'h' ? 'aadhi chutti' : '', abs); }
+    for (const r of lv) add(r, 'Chutti / off', '', r.off && r.lv !== 'f' ? 'off' : '', false);
+    const late = came.filter(r => Number(r.l) > 0).length, absN = rest.filter(r => { const st = hzMin(r.s); return st == null || nowMin >= st + 30; }).length;
+    return { sum: `Aaye ${came.length} / ${R.length - lv.length} · Late ${late} · Nahi aaye ${absN}`, fn: `Hazri-${day}.pdf`,
+      spec: { title: 'NOOR TRADERS - HAZRI', sub: [`${dLong(day)}   -   ${hz12(nowMin)} tak`, `Aaye ${came.length} / ${R.length - lv.length}   -   Late ${late}   -   Nahi aaye ${absN}   -   Chutti ${lv.length}`],
+        blocks: [{ cols: [{ h: '#', w: 3, r: 1 }, { h: 'Naam', w: 20 }, { h: 'Haal', w: 12 }, { h: 'Waqt', w: 8 }, { h: 'Tafseel', w: 30 }], rows, bold }],
+        foot: ['Moti line = late / nahi aaya'] } };
+  }
+  function hzFields(t, full) {
+    const txt = hzText(hzRead(), t, full), sp = hzSpec(hzRead(), t, full);
+    if (!sp) return { txt };
+    const dt = t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    return rpFields(txt, { cap: rpCap(`👥 *Hazri — ${dt}* (${hz12(t.getHours() * 60 + t.getMinutes())} tak)`, sp.sum), spec: sp.spec, fn: sp.fn });
+  }
   let WA_FOR = '';   // v2.1: 'reports' menu kisi jure number ne maanga = report usi ko (nafa kabhi nahi)
   async function waMb() { try { const w = await access.doc('waParchi').get(), pt = w.exists ? (w.data() || {}).prTo : null; return String((Array.isArray(pt) && pt[0]) || '').replace(/\D/g, ''); } catch { return ''; } }
   async function waTo() { if (WA_FOR) return WA_FOR; let to = ''; try { const w = await access.doc('waParchi').get(), pf = w.exists ? (w.data() || {}).prFrom : null; to = String((Array.isArray(pf) && pf[0]) || ''); } catch {} return String(to || '03450412515').replace(/\D/g, ''); }
   async function waErr(txt) { try { const id = `rp-err-${Date.now().toString(36)}`; await biz.collection('waOut').doc(id).create({ st: 'new', at: Date.now(), to: await waTo(), nm: 'Malik', kind: 'rem', eid: id, txt: String(txt).slice(0, 600) }); } catch (e) { log('waErr: ' + e.message); } }
+  // ---------- 📄 v2.7 (2 Dec, malik: "WhatsApp par jitni bhi reports hain wo sab PDF mein · lines ke saath — oper wali item se neeche wali na parh lein"):
+  //   har report = PDF (pdf-lines.js table: har qatar ke neeche lakeer) + chhota caption · reply 'print' = poori likhai thermal (waOut pt) ·
+  //   PDF na bane = purani likhai (report kabhi na ruke). Alarm / ghalti ke paigham likhai hi. AI nahi.
+  let PL = null; try { PL = require('./pdf-lines.js'); } catch (e) { log('pdf-lines.js nahi mili — reports likhai mein: ' + e.message); }
+  const rpCap = (...ls) => [...ls.filter(x => x != null && x !== ''), '📄 Poori report PDF mein · is par reply mein *print* = thermal'].join('\n');
+  function rpFields(txt, x) {   // x = {cap, spec, fn} -> waOut khane
+    if (!x || !PL || !x.spec) return { txt };
+    try { return { txt: x.cap, pt: txt, doc: PL.make(x.spec), fn: x.fn }; } catch (e) { log('report PDF nahi bani: ' + e.message); return { txt }; }
+  }
+  const dLong = d => { const x = new Date(String(d) + 'T12:00:00'); return `${pad2(x.getDate())}-${pad2(x.getMonth() + 1)}-${x.getFullYear()} (${x.toLocaleString('en-US', { weekday: 'short' })})`; };
+  const KV = [{ h: 'Cheez', w: 24 }, { h: 'Raqam', w: 18, r: 1 }];
   // ---------- 🧾 v2.0: UDHAAR REPORT (malik 15 Nov 2026: "un ka paigham hamein WhatsApp par aana chahiye rozana subah · 1 month se koi wasooli nahi aati") ----------
   //   Roz subah (udTime, default 10:00 — PC der se on ho to usi din jab bhi) malik ko: jin khaton se LENA hai aur udDays (30) din se wasooli nahi aayi.
   //   Baqaya = app jaisa hisaab (kh-wa balOf ki copy — ek badlo to doosra). Sirf malik ko (waOut id rp-…-u-… = reply 'print' bhi chale); gahak ko KABHI kuch nahi. AI nahi.
@@ -385,7 +420,12 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
     try {
       const sn = await biz.collection('blueKhata').select('type', 'partyId', 'kind', 'amount', 'date', 'deleted', 'purchase', 'posBillIds', 'posBill', 'name', 'opening', 'bank', 'active', 'kharcha').get();
       const rows = udCalc(sn.docs.map(d => [d.id, d.data() || {}]), N, dayOf(t)), id = `rp-${dayOf(t)}-u-${Date.now().toString(36)}`;
-      await biz.collection('waOut').doc(id).create({ st: 'new', at: Date.now(), to: await waTo(), nm: 'Malik', kind: 'rem', eid: id, txt: udText(rows, N, t) });
+      const txt = udText(rows, N, t), sum = rows.reduce((a, r) => a + r.b, 0);
+      const ux = rows.length ? { cap: rpCap(`🧾 *Udhaar — ${N} din se wasooli nahi*`, `${rows.length} khate · kul ${rs(sum / 100)}`), fn: `Udhaar-${dayOf(t)}.pdf`,
+        spec: { title: `NOOR TRADERS - UDHAAR (${N} din se wasooli nahi)`, sub: [`${dLong(dayOf(t))}   -   ${rows.length} khate   -   kul ${rs(sum / 100)}`],
+          blocks: [{ cols: [{ h: '#', w: 3, r: 1 }, { h: 'Khata', w: 30 }, { h: 'Baqaya', w: 14, r: 1 }, { h: 'Wasooli', w: 20 }], rows: rows.map((r, i) => [String(i + 1), r.n, rs(r.b / 100), r.d == null ? 'kabhi nahi' : r.w ? r.d + ' din pehle' : r.d + ' din (kabhi nahi)']) }],
+          foot: ['Sirf woh khate jin se Rs 10,000+ lena hai aur ' + N + ' din se wasooli nahi aayi.'] } } : null;
+      await biz.collection('waOut').doc(id).create({ st: 'new', at: Date.now(), to: await waTo(), nm: 'Malik', kind: 'rem', eid: id, ...rpFields(txt, ux) });
       try { await access.doc('reportWa').set({ uAt: Date.now(), uN: rows.length, uWhy: String(why || '') }, { merge: true }); } catch {}
       log(`🧾 udhaar report WhatsApp par (${why}) — ${rows.length} khate`);
       return rows.length;
@@ -401,15 +441,20 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
       top.forEach((x, i) => L.push(`${i + 1}. ${x.lvl === 'red' ? '🔴' : '🟡'} ${x.n} — stock ${x.have} ${x.u} · roz ${x.daily} · ${x.left <= 0 ? 'KHATAM' : x.left + ' din'}`));
       if (a.redN + a.yellowN > top.length) L.push('', `… aur ${a.redN + a.yellowN - top.length} items`);
       if (top.length) L.push('', 'Stock = sab jagah ka jor · roz = 30 din ki ausat bikri. Reply "print" = thermal.');
-      await biz.collection('waOut').doc(id).create({ st: 'new', at: Date.now(), to: await waTo(), nm: 'Malik', kind: 'rem', eid: id, txt: L.join('\n') });
+      const all = a.items.filter(x => x.lvl === 'red' || x.lvl === 'yellow'), kx = all.length ? { cap: rpCap('📦 *Maal khatam hone wala* (5 din se kam)', `${a.redN} 🔴 (2 din se kam) · ${a.yellowN} 🟡`), fn: `Maal-khatam-${dayOf(t)}.pdf`,
+        spec: { title: 'NOOR TRADERS - MAAL KHATAM HONE WALA (5 din se kam)', sub: [`${dLong(dayOf(t))}   -   ${a.redN} laal (2 din se kam)   -   ${a.yellowN} peela`],
+          blocks: [{ cols: [{ h: '#', w: 3, r: 1 }, { h: 'Item', w: 30 }, { h: 'Stock', w: 12, r: 1 }, { h: 'Roz bikri', w: 9, r: 1 }, { h: 'Kitne din', w: 9, r: 1 }], rows: all.map((x, i) => [String(i + 1), x.n, `${x.have} ${x.u || ''}`.trim(), String(x.daily), x.left <= 0 ? 'KHATAM' : x.left + ' din']), bold: i => all[i] && all[i].lvl === 'red' }],
+          foot: ['Stock = sab jagah ka jor - roz = 30 din ki ausat bikri - moti line = 2 din se kam (laal)'] } } : null;
+      await biz.collection('waOut').doc(id).create({ st: 'new', at: Date.now(), to: await waTo(), nm: 'Malik', kind: 'rem', eid: id, ...rpFields(L.join('\n'), kx) });
       log(`📦 khatam hone wala maal WhatsApp par (${why}) — ${top.length} items`); return top.length;
     } catch (e) { log('khatam report: ' + e.message); await waErr('✕ Khatam hone wale maal ki report nahi bani: ' + String((e && e.message) || e).slice(0, 300)); return -1; }
   }
   async function hzSend(why, full) {
     try { await hzPull(); } catch {}
     const t = now(), id = `rp-${dayOf(t)}-h-${Date.now().toString(36)}`, to = await waTo();
-    try { await biz.collection('waOut').doc(id).create({ st: 'new', at: Date.now(), to, nm: 'Malik', kind: 'rem', eid: id, txt: hzText(hzRead(), t, full) }); } catch (e) { log('waOut hazri: ' + e.message); return 0; }
-    if (!WA_FOR) { const mb = await waMb(); if (mb && mb !== to) { try { await biz.collection('waOut').doc(id + 'm').create({ st: 'new', at: Date.now(), to: mb, nm: 'Mubeen', kind: 'rem', eid: id + 'm', txt: hzText(hzRead(), t, full) }); } catch (e) { log('waOut hazri Mubeen: ' + e.message); } } }
+    const hf = hzFields(t, full);   // v2.7: 📄 PDF
+    try { await biz.collection('waOut').doc(id).create({ st: 'new', at: Date.now(), to, nm: 'Malik', kind: 'rem', eid: id, ...hf }); } catch (e) { log('waOut hazri: ' + e.message); return 0; }
+    if (!WA_FOR) { const mb = await waMb(); if (mb && mb !== to) { try { await biz.collection('waOut').doc(id + 'm').create({ st: 'new', at: Date.now(), to: mb, nm: 'Mubeen', kind: 'rem', eid: id + 'm', ...hf }); } catch (e) { log('waOut hazri Mubeen: ' + e.message); } } }
     try { await access.doc('hazriWa').set({ sent: Date.now(), why: String(why || ''), ver: VER }, { merge: true }); } catch {}
     log(`👥 hazri WhatsApp par (${why})`);
     return 1;
@@ -418,21 +463,35 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
   function waTexts(r, cfg) {
     const dt = new Date(r.day + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), t = new Date(r.at), tm = `${pad2(t.getHours())}:${pad2(t.getMinutes())}`, P = v => rs((Number(v) || 0) / 100), out = [];
     if (cfg.waD !== false) { const k = r.khata;
+      const galla = k ? (Number(k.sale) || 0) + (Number(k.collection) || 0) + (Number(k.opening) || 0) - (Number(k.expense) || 0) - (Number(k.payment) || 0) - (Number(k.change) || 0) : 0;
       out.push(['d', k ? [`📒 *Daily Sale — ${dt}* (${tm} tak)`, `Sale: ${P(k.sale)}`, `Wasooli: ${P(k.collection)}`, `Akhrajat: ${P((Number(k.expense) || 0) + (Number(k.payment) || 0))}`, `Kal ka change: ${P(k.opening)}`,
-        `Aaj ka change: ${P(k.change)}`, `Galle mein hona: ${P((Number(k.sale) || 0) + (Number(k.collection) || 0) + (Number(k.opening) || 0) - (Number(k.expense) || 0) - (Number(k.payment) || 0) - (Number(k.change) || 0))}`,
-        `Udhaar diya: ${P(k.credit)}`, '', `🖥 POS sale: ${rs(r.sale.total)} · ${r.sale.n} bill`, `cash ${rs(r.sale.cash)} · udhaar ${rs(r.sale.credit)}`].filter((x, i, A) => x !== '' || A[i + 1]).join('\n') : `📒 *Daily Sale — ${dt}*\nKhata nahi parha ja saka`]); }
-    if (cfg.waL !== false) out.push(['l', [`👦 *Larka-wise — ${dt}* (${tm} tak)`, ...((r.larka || []).length ? r.larka.map((x, i) => `${i + 1}. ${x.n} — ${rs(x.t)} · ${x.c} bill`) : ['Aaj kisi larke ke naam bill nahi'])].join('\n')]);
-    if (cfg.waP !== false) out.push(['p', [`💰 *Profit — ${dt}* (${tm} tak)`, `Sale: ${rs(r.sale.total)} · ${r.sale.n} bill`, `Nafa (andaza): ~${rs(r.sale.profit)} (${r.sale.profitPct}%)`, r.lossN ? `⚠️ Ghaate wale bill: ${r.lossN} (${rs(r.lossRs)})` : '',
-      (r.topNafa || []).length ? '\nSab se zyada nafa:' : '', ...(r.topNafa || []).map((x, i) => `${i + 1}. ${x.n} — ${rs(x.rs)}`)].filter(Boolean).join('\n')]);
-    if (cfg.waH !== false && hzRead()) out.push(['h', hzText(hzRead(), now(), true)]);
+        `Aaj ka change: ${P(k.change)}`, `Galle mein hona: ${P(galla)}`,
+        `Udhaar diya: ${P(k.credit)}`, '', `🖥 POS sale: ${rs(r.sale.total)} · ${r.sale.n} bill`, `cash ${rs(r.sale.cash)} · udhaar ${rs(r.sale.credit)}`].filter((x, i, A) => x !== '' || A[i + 1]).join('\n') : `📒 *Daily Sale — ${dt}*\nKhata nahi parha ja saka`,
+        k ? { cap: rpCap(`📒 *Daily Sale — ${dt}* (${tm} tak)`, `Sale: ${P(k.sale)} · Galle mein hona: ${P(galla)}`), fn: `Daily-Sale-${r.day}.pdf`,
+          spec: { title: 'NOOR TRADERS - DAILY SALE', sub: [`${dLong(r.day)}   -   ${tm} tak`], blocks: [
+            { cols: KV, rows: [['Sale', P(k.sale)], ['Wasooli', P(k.collection)], ['Akhrajat', P((Number(k.expense) || 0) + (Number(k.payment) || 0))], ['Kal ka change', P(k.opening)], ['Aaj ka change', P(k.change)], ['Galle mein hona', P(galla)], ['Udhaar diya', P(k.credit)]], bold: i => i === 5 },
+            { h: 'POS' }, { cols: KV, rows: [['POS sale', rs(r.sale.total)], ['Bill', String(r.sale.n || 0)], ['Cash', rs(r.sale.cash)], ['Udhaar', rs(r.sale.credit)]] }] } } : null]); }
+    if (cfg.waL !== false) { const L = r.larka || [], sum = L.reduce((a, x) => a + (Number(x.t) || 0), 0), bills = L.reduce((a, x) => a + (Number(x.c) || 0), 0);
+      out.push(['l', [`👦 *Larka-wise — ${dt}* (${tm} tak)`, ...(L.length ? L.map((x, i) => `${i + 1}. ${x.n} — ${rs(x.t)} · ${x.c} bill`) : ['Aaj kisi larke ke naam bill nahi'])].join('\n'),
+        L.length ? { cap: rpCap(`👦 *Larka-wise — ${dt}* (${tm} tak)`, `${L.length} larke · kul ${rs(sum)} · ${bills} bill`), fn: `Larka-wise-${r.day}.pdf`,
+          spec: { title: 'NOOR TRADERS - LARKA-WISE SALE', sub: [`${dLong(r.day)}   -   ${tm} tak`], blocks: [{ cols: [{ h: '#', w: 3, r: 1 }, { h: 'Larka', w: 24 }, { h: 'Sale', w: 14, r: 1 }, { h: 'Bill', w: 6, r: 1 }], rows: [...L.map((x, i) => [String(i + 1), x.n, rs(x.t), String(x.c)]), ['', 'KUL', rs(sum), String(bills)]], bold: i => i === L.length }] } } : null]); }
+    if (cfg.waP !== false) { const T = r.topNafa || [];
+      out.push(['p', [`💰 *Profit — ${dt}* (${tm} tak)`, `Sale: ${rs(r.sale.total)} · ${r.sale.n} bill`, `Nafa (andaza): ~${rs(r.sale.profit)} (${r.sale.profitPct}%)`, r.lossN ? `⚠️ Ghaate wale bill: ${r.lossN} (${rs(r.lossRs)})` : '',
+        T.length ? '\nSab se zyada nafa:' : '', ...T.map((x, i) => `${i + 1}. ${x.n} — ${rs(x.rs)}`)].filter(Boolean).join('\n'),
+        { cap: rpCap(`💰 *Profit — ${dt}* (${tm} tak)`, `Sale ${rs(r.sale.total)} · Nafa ~${rs(r.sale.profit)} (${r.sale.profitPct}%)`), fn: `Profit-${r.day}.pdf`,
+          spec: { title: 'NOOR TRADERS - PROFIT (andaza)', sub: [`${dLong(r.day)}   -   ${tm} tak`], blocks: [
+            { cols: KV, rows: [['Sale', rs(r.sale.total)], ['Bill', String(r.sale.n || 0)], ['Nafa (andaza)', '~' + rs(r.sale.profit)], ['Nafa %', String(r.sale.profitPct) + '%'], ...(r.lossN ? [['Ghaate wale bill', `${r.lossN} (${rs(r.lossRs)})`]] : [])], bold: i => i === 2 },
+            ...(T.length ? [{ h: 'Sab se zyada nafa' }, { cols: [{ h: '#', w: 3, r: 1 }, { h: 'Item', w: 30 }, { h: 'Nafa', w: 14, r: 1 }], rows: T.map((x, i) => [String(i + 1), x.n, rs(x.rs)]) }] : [])] } }]); }
+    if (cfg.waH !== false && hzRead()) { const tt = now(), sp = hzSpec(hzRead(), tt, true), dt2 = tt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+      out.push(['h', hzText(hzRead(), tt, true), sp ? { cap: rpCap(`👥 *Hazri — ${dt2}* (${hz12(tt.getHours() * 60 + tt.getMinutes())} tak)`, sp.sum), spec: sp.spec, fn: sp.fn } : null]); }
     return out;
   }
   async function waSend(r, cfg, why) {
     let n = 0;
     if (cfg.waOn !== false) {
       const to = await waTo(), stamp = Date.now().toString(36);
-      for (const [k, txt] of waTexts(r, cfg)) { const id = `rp-${r.day}-${k}-${stamp}`; try { await biz.collection('waOut').doc(id).create({ st: 'new', at: Date.now(), to, nm: 'Malik', kind: 'rem', eid: id, txt }); n++; } catch (e) { log('waOut: ' + e.message); }
-        if (k === 'h' && !WA_FOR) { const mb = await waMb(); if (mb && mb !== to) { try { await biz.collection('waOut').doc(id + 'm').create({ st: 'new', at: Date.now(), to: mb, nm: 'Mubeen', kind: 'rem', eid: id + 'm', txt }); } catch (e) { log('waOut Mubeen: ' + e.message); } } } }
+      for (const [k, txt, x] of waTexts(r, cfg)) { const id = `rp-${r.day}-${k}-${stamp}`, f = rpFields(txt, x); try { await biz.collection('waOut').doc(id).create({ st: 'new', at: Date.now(), to, nm: 'Malik', kind: 'rem', eid: id, ...f }); n++; } catch (e) { log('waOut: ' + e.message); }
+        if (k === 'h' && !WA_FOR) { const mb = await waMb(); if (mb && mb !== to) { try { await biz.collection('waOut').doc(id + 'm').create({ st: 'new', at: Date.now(), to: mb, nm: 'Mubeen', kind: 'rem', eid: id + 'm', ...f }); } catch (e) { log('waOut Mubeen: ' + e.message); } } } }
     }
     try { await access.doc('reportWa').set({ at: Date.now(), day: r.day, n, why: String(why || ''), ver: VER }); } catch (e) { log('reportWa: ' + e.message); }
     return n;

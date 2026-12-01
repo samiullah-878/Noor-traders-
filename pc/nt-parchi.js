@@ -1,5 +1,5 @@
 // ============================================================
-//  nt-parchi.js  v1.3 (2026-11-30: 🖨 server ka thermal Epson driver (Generic nahi) wala ho = th-drv.js se tasveer ban kar driver se; counter par th-drv nahi = pehle jaisa) · v1.2 (2026-10-27: 🧻 kaghaz kam — Urdu tasveer 20% chhoti, kaatne se pehle 1 khali line) · v1.1.1 (2026-10-06: ⚠ v1.1 ka C# compile NAHI hota tha (px naam do dafa) -> print ruk gaya; theek + NtPrint3.dll) · v1.1 (2026-10-06: ⚡ TEZ — PowerShell EK dafa khula (worker), har print seedha; Urdu tasveer LockBits se; parchiyon
+//  nt-parchi.js  v1.4 (2026-12-02: 🧾 table ki qatar {t,u,e,q,q2} (urdu-names v1.9 row — transfer note) — Epson driver (th-drv) tasveer banata hai; is purane RAW raaste par qatar = Urdu tasveer + saadi likhai + '-' lakeer (rowsPlain), C# nahi badla) · v1.3 (2026-11-30: 🖨 server ka thermal Epson driver (Generic nahi) wala ho = th-drv.js se tasveer ban kar driver se; counter par th-drv nahi = pehle jaisa) · v1.2 (2026-10-27: 🧻 kaghaz kam — Urdu tasveer 20% chhoti, kaatne se pehle 1 khali line) · v1.1.1 (2026-10-06: ⚠ v1.1 ka C# compile NAHI hota tha (px naam do dafa) -> print ruk gaya; theek + NtPrint3.dll) · v1.1 (2026-10-06: ⚡ TEZ — PowerShell EK dafa khula (worker), har print seedha; Urdu tasveer LockBits se; parchiyon
 //                     ke beech 150 ms; worker atke to purana tareeqa khud) · v1.0 (2026-10-04) — SAANJHI parchi: ESC/POS segments + Urdu/bara text ka raster + Windows RAW print (har job alag cut)
 //  Istemal: nt-print.js (💻 PC) aur sale-post.js (counter: Abdurehman / Bilal / Mithu) — token parchi dono jagah ek jaisi.
 //  make(opts) -> { Seg, tokenJobs(d), sendJobs(jobs, printer), ESC, GS, line, hr, big, bold, when, FONT_UR }
@@ -166,10 +166,28 @@ function compactJobs(jobs) {
     return g;
   }) } : j);
 }
+// v1.4: 🧾 table ki qatar (t) — th-drv tasveer banata hai; yahan (RAW) Urdu naam tasveer + English / tadad saadi likhai + lakeer (item kabhi gayab nahi)
+const asc1 = x => String(x || '').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
+function rowsPlain(jobs) {
+  return (Array.isArray(jobs) ? jobs : []).map(j => (j && Array.isArray(j.s) && j.s.some(g => g && g.t)) ? { ...j, s: j.s.flatMap(g => {
+    if (!g || !g.t) return [g];
+    const B0 = ESC + '!' + '\x08', B1 = ESC + '!' + '\x00', q = asc1(g.q), q2 = asc1(g.q2), out = [];
+    if (Number(g.t) === 1) return [{ r: Buffer.from('='.repeat(W) + '\r\n' + B0 + (asc1(g.e) || 'ITEM').padEnd(Math.max(1, W - q.length)) + q + B1 + '\r\n' + '='.repeat(W) + '\r\n', 'latin1').toString('base64') }];
+    if (g.u) out.push({ i: String(g.u), f: g.f || FONT_UR, px: 32, b: true, w: DOTS, a: 2 });
+    const ls = String(g.e || '').split('\n').map(asc1).filter(Boolean), n0 = ls[0] || '', t = [];
+    if (n0.length + 1 + q.length <= W) t.push(B0 + n0.padEnd(W - q.length) + q + B1); else { t.push(B0 + n0.slice(0, W) + B1); t.push(B0 + ' '.repeat(Math.max(0, W - q.length)) + q + B1); }
+    for (const l of ls.slice(1)) t.push(l.slice(0, W));
+    if (q2) t.push(' '.repeat(Math.max(0, W - q2.length)) + q2.slice(0, W));
+    t.push('-'.repeat(W));
+    out.push({ r: Buffer.from(t.join('\r\n') + '\r\n', 'latin1').toString('base64') });
+    return out;
+  }) } : j);
+}
 function sendJobs(jobs, printer) {   // -> null (theek) ya Error
   jobs = compactJobs(jobs);   // v1.2 (2026-10-27): har parchi chhoti
   let TD = null; try { TD = require('./th-drv.js'); } catch { TD = null; }   // v1.3
   if (TD && TD.isDrv(printer)) return TD.sendJobs(jobs, printer, 'NT parchi');
+  jobs = rowsPlain(jobs);   // v1.4: purane C# (NtPrint3) ko qatar nahi aati
   const run = async () => {
     if (process.platform === 'win32' && opts.worker !== false) {
       const r = await viaWorker(jobs, printer);

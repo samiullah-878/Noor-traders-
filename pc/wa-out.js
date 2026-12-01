@@ -1,4 +1,6 @@
 // =========================================================
+// v1.46 (2 Dec, malik: 'transfer note godam ki setting ke number par · reply 1 = dukan ke larke ko · wo 1 = Aane wala maal se hat jaye'): kind 'tn' (transfer-sync -> tn-wa.js) =
+//   tez line (apna mulazim) + gahak ki din ki hadd mein nahi; jawab TNW.reply — SIRF usi paigham par reply 1 / 2, SIRF jis number ko woh paigham gaya tha.
 // v1.44 (1 Dec raat, malik: 'ginti ki report WhatsApp par + shaam PDF'): repPrint ab job.pt (thermal ki poori likhai) pehle leta hai — ginti-wa.js ki PDF ka caption chhota, list pt mein.
 // v1.43 (1 Dec raat): hz-card v1.3 (kaam ki 5 tak tasveerein + larkon ki tasveer hzPic) — yeh file sirf dobara shuru ke liye chhui.
 // v1.42 (1 Dec raat, malik: 'camera sirf WiFi par · dukan ka hotspot par nahi' + 'net badalne par cheezein rukti hain'): 📶 PC hotspot par ho (net-mode.js, doctor
@@ -71,7 +73,7 @@ const path = require('path');
 // v1.2 (8 Nov): .alive heartbeat (zinda.js) — doctor latki hui wa-out ko dobara chalaye (pehle .alive nahi tha: atka node 'zinda' dikhta, naya bat lock (3) par band, app mein 'PC chup')
 const ZINDA = (() => { try { return require('./zinda.js')(__filename, { fsExit: true, snapExit: true }); } catch (e) { const f = path.join(__dirname, path.basename(__filename, '.js') + '.alive'); setInterval(() => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }, 30000); return { guard: fn => fn }; } })();
 const { pathToFileURL } = require('url');
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.45';   // v1.45 (1 Dec raat): kh-wa v1.18 — 'reports' menu 9 = 📋 Stock report (ginti PDF), sirf malik + ginti report wale number
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.46';   // v1.46 (2 Dec): 📦 TN WhatsApp (tn-wa.js) — godam ke number par transfer note, reply 1 / 2 (sirf jis ko paigham gaya) · pdf-lines (lines wali PDF)   // v1.45 (1 Dec raat): kh-wa v1.18 — 'reports' menu 9 = 📋 Stock report (ginti PDF), sirf malik + ginti report wale number
 const NM = (() => { try { return require('./net-mode.js'); } catch (e) { return { hs: () => false, say: () => '', onChange: () => () => {} }; } })();   // v2.423.0: 📶 hotspot par camera ka kaam nahi
 const MODS = path.join(DIR, 'wa-mods'), AUTH_DIR = path.join(DIR, 'wa-auth-out'), PKG = '@whiskeysockets/baileys';
 const log = (...a) => console.log(`[${new Date().toLocaleTimeString()}]`, ...a);
@@ -243,7 +245,7 @@ async function main() {
   let smSet = new Set(); BA.doc('larkaWa').onSnapshot(sn => { const d = (sn.exists && sn.data()) || {}, o = new Set(); if (d.on === true && d.m && typeof d.m === 'object') for (const v of Object.values(d.m)) for (const p of String(v || '').split(/[,;\/\n]+/).map(normPh)) if (isMob(p)) o.add(p); smSet = o; }, () => {});
   const isSm = d => !!d && d.kind === 'sm' && smSet.has(normPh(d.to));
   const isHz = d => { try { return !!d && d.kind === 'hz' && !!HZ && !!HZ.isStaff && HZ.isStaff(normPh(d.to)); } catch { return false; } };   // v1.38: apna larka (hazri ke code wala)
-  const isFast = d => { try { return !!((KHW && KHW.who && KHW.who(normPh(d.to))) || (d && d.kind === 'gate') || isSm(d) || isHz(d)); } catch { return false; } };   // v1.15 (13 Nov, malik: 'WhatsApp ke jawab mein time lag raha hai'): apne (malik / Mubeen / jure) number = line mein aage, gahak wala faasla nahi
+  const isFast = d => { try { return !!((KHW && KHW.who && KHW.who(normPh(d.to))) || (d && (d.kind === 'gate' || d.kind === 'tn')) || isSm(d) || isHz(d)); } catch { return false; } };   // v1.15 (13 Nov, malik: 'WhatsApp ke jawab mein time lag raha hai'): apne (malik / Mubeen / jure) number = line mein aage, gahak wala faasla nahi
   const tLane = d => !!d && !grpOf(d) && plainOf(d) && isFast(d);   // v1.35: tez line sirf LIKHAI — tasveer / video wala apna paigham 'm' line mein (sab se aage)
   // ---------- v1.5: 🚚 DELIVERY ----------
   const CUST_F = path.join(DIR, 'wa-out-cust.json'), DQ = biz.collection('deliveryReq');
@@ -262,7 +264,8 @@ async function main() {
     return '';
   }
   // v1.7 (12 Nov): 🔢 KHARCHA WHATSAPP SE — ijazat wale number (kh-wa.js: malik / Mubeen / khWa.allow) ka paigham jo 3 hindson se shuru ho. Baqi har paigham pehle jaisa chhor diya jata hai (na parha, na log).
-  let KHW = null; try { KHW = require('./kh-wa.js')({ biz, log }); if (KHW.startRem) KHW.startRem(); } catch (e) { log('⚠️ kh-wa.js nahi chala: ' + e.message); }   // v1.13: 🔔 roz ke reminder isi service se (ek hi jagah)
+  let KHW = null; try { KHW = require('./kh-wa.js')({ biz, log }); if (KHW.startRem) KHW.startRem(); } catch (e) { log('⚠️ kh-wa.js nahi chala: ' + e.message); }
+  let TNW = null; try { TNW = require('./tn-wa.js')({ biz, log, FieldValue }); } catch (e) { log('⚠️ tn-wa.js nahi chala: ' + e.message); }   // v1.46: 📦 transfer note ka jawab   // v1.13: 🔔 roz ke reminder isi service se (ek hi jagah)
   // v1.18 (13 Nov, malik: "gate pass ka system bhi WhatsApp par · item name, bill number · 1 de diya · 2 nahi diya · sirf wohi numbers jo main joron · sab godam"):
   //   🚪 GATE PASS — gatePass/<SaleID> (gate-pass.js likhta hai) POSTED hote hi (ps 2, off nahi, post ON ke baad + 3 ghante ke andar) blueAccess/gpWa.nums ke har number ko
   //   waOut gp-<SaleID>-<number> (create = dohra kabhi nahi). Jawab SIRF usi paigham par REPLY mein '1' / '2', SIRF unhi numbers se: 1 = har baqi line g.<k> {n, q, t} (app ki tick jaisa) ·
@@ -511,7 +514,8 @@ async function main() {
         if (!m || !m.key || m.key.fromMe || !m.message) continue;
         let c = m.message; c = (c.ephemeralMessage && c.ephemeralMessage.message) || (c.viewOnceMessage && c.viewOnceMessage.message) || c;
         const ktx = String(c.conversation || (c.extendedTextMessage && c.extendedTextMessage.text) || '').trim();
-        if (ktx && ktx.length <= 3 && await gpReply(m, c, ktx, s)) continue;   // v1.18: 🚪 gate pass ka jawab (1 / 2) — sirf gate numbers, sirf gate paigham par reply
+        if (ktx && ktx.length <= 3 && await gpReply(m, c, ktx, s)) continue;
+        if (ktx && ktx.length <= 3 && TNW && await TNW.reply(m, c, ktx, s, { fromNum })) continue;   // v1.46: 📦 transfer note ka jawab (1 / 2)   // v1.18: 🚪 gate pass ka jawab (1 / 2) — sirf gate numbers, sirf gate paigham par reply
         if (ktx && ktx.length <= 8 && await repPrint(m, c, ktx, s, false)) continue;   // v1.24: 🖨 report par reply print -> thermal (sirf malik)
         if (ktx && ktx.length <= 60 && await giReply(m, c, ktx, s, false)) continue;   // v1.30: 📦 Loading ginti alarm ka jawab (sirf malik)
         if (ktx && (ktx.length <= 30 || (ktx.length <= 160 && /^\s*(?:ha[zj]i?r[iy]\s|\d{1,3}(?:[\s,]+\d{1,3})*\s*$)/i.test(ktx))) && await hzIn(m, c, ktx, s, false)) continue;
@@ -670,8 +674,9 @@ async function main() {
         throw e;
       }
       if (grp) lastGrp = Date.now(); else if (fast) { lastFast = Date.now(); jidOk.set(to, jid); } else lastSent = Date.now();
-      if (!grp && !isSm(d) && !isHz(d)) L.n++;   // v1.28: group gahak ki din ki hadd mein nahi
+      if (!grp && !isSm(d) && !isHz(d) && d.kind !== 'tn') L.n++;   // v1.28: group gahak ki din ki hadd mein nahi
       if (r && r.key) { sentM.set(id, r); if (sentM.size > 200) sentM.delete(sentM.keys().next().value); if (r.key.id) { ownSent.add(String(r.key.id)); if (ownSent.size > 400) ownSent.delete(ownSent.values().next().value); } }
+      if (r && r.key && r.key.id && d.kind === 'tn' && TNW) TNW.sent(String(r.key.id), d);   // v1.46
       if (r && r.key && r.key.id && d.kind === 'gate' && d.gp) { gpWid.set(String(r.key.id), { kind: 'gate', gp: String(d.gp) }); if (gpWid.size > 600) gpWid.delete(gpWid.keys().next().value); }   // v1.35: reply aate hi yaad se
       if (d.kind === 'bill') { CU[to] = { at: Date.now(), nm, bn: String(d.bn || ''), eid: id }; custSave(); }   // v1.5: is gahak ki location 24 ghante tak
       await done('sent', '', { wid: String((r && r.key && r.key.id) || '') });

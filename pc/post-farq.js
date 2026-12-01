@@ -1,3 +1,4 @@
+// 2026-12-02: th-drv v1.2 (transfer note ki table qatar) + urdu-names v1.9 + nt-parchi v1.4 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // v20 (2026-11-30): 🖨 thermal Epson driver wala (Generic nahi) = parchi th-drv.js se tasveer ban kar driver se (RAW se phansti thi).
 // 2026-11-30 shaam: th-drv v1.1 (thermal parchi ki likhai moti, Epson jaisi) — yeh service dobara shuru ho taake nayi th-drv lage.
 // v19 (2026-11-13): ⚖️ stock theek ka Sale — POS se wapas parh kar jaanch ke PartyID = "stock fraq" (na ho = rollback) + _adj doc mein party / mode (app dikhata hai). Malik: "stock theek counter sale account mein jata hai — stock fraq select kare".

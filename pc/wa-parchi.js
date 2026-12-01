@@ -1,3 +1,4 @@
+// 2026-12-02: th-drv v1.2 (transfer note ki table qatar) + urdu-names v1.9 + nt-parchi v1.4 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // =========================================================
 // 2026-11-30 shaam: th-drv v1.1 (thermal parchi ki likhai moti, Epson jaisi) — yeh service dobara shuru ho taake nayi th-drv lage.
 // 2.37 (17 Nov, malik: 'Parchi A4 ko gayi likha, abhi tak print nahi hua'): WhatsApp ka jawab ab ASAL nateeja — pehle '⏳ A4 printer ko bheji',

@@ -1,5 +1,5 @@
 // =========================================================
-//  ginti-wa.js  v1.1 (2026-12-01) — 📋 STOCK GINTI KI REPORT WHATSAPP PAR (auto-backup.js ke andar chalta hai)
+//  ginti-wa.js  v1.2 (2026-12-02, malik: "pdf bi lines ma banana — oper wali item se neechay wali item na parh lein"): shaam / 'reports' 9 ki PDF ab pdf-lines.js ki TABLE (har qatar ke neeche lakeer, khanon ki khari lakeerein, kaali sar-khi) · v1.1 (2026-12-01) — 📋 STOCK GINTI KI REPORT WHATSAPP PAR (auto-backup.js ke andar chalta hai)
 //  Malik (1 Dec 2026): "Zeeshan roz godam mein counting karta hai — jaise jaise tick kare, us item ki report mere number par WhatsApp ·
 //    shaam ko ek PDF — konsa stock check hua, konsa nahi · yeh report kisi aur number par bhi chahiye to mil jaye" (+ plan par OK: sab larke).
 //  Kaam:
@@ -18,7 +18,7 @@
 // =========================================================
 const fs = require('fs');
 const path = require('path');
-const VER = '1.1';
+const VER = '1.2';
 const KW = (() => { try { return require('./kh-wa.js'); } catch { return null; } })();
 const pad2 = n => String(n).padStart(2, '0');
 const normPh = x => { if (KW && KW.normPh) return KW.normPh(x); let d = String(x || '').replace(/\D/g, ''); if (/^92\d{10}$/.test(d)) d = '0' + d.slice(2); return /^03\d{9}$/.test(d) ? d : ''; };
@@ -95,6 +95,28 @@ function pdfLines(S, day, at) {
   return L;
 }
 
+// v1.2: 📄 lines wali table (pdf-lines.js) — wohi khane, har qatar alag dabbe mein
+function pdfDoc(S, day, at) {
+  const PL = require('./pdf-lines.js'), d = new Date(day + 'T12:00:00'), blocks = [];
+  let tD = 0, tM = 0, tF = 0;
+  for (const s of S) {
+    const fq = s.done.filter(x => x.f != null && x.f !== 0).length; tD += s.done.length; tM += s.miss.length; tF += fq;
+    blocks.push({ h: `${asc(s.name).toUpperCase()}   Gine: ${s.done.length}   Nahi gine: ${s.miss.length}   Farq wale: ${fq}${s.list != null ? `   (list: ${s.list})` : ''}` });
+    if (s.done.length) {
+      blocks.push({ t: 'GINE HUE', b: 1 });
+      blocks.push({ cols: [{ h: 'Waqt', w: 8 }, { h: 'Item', w: 26 }, { h: 'Gina', w: 9, r: 1 }, { h: 'System', w: 9, r: 1 }, { h: 'Farq', w: 7, r: 1 }, { h: 'Dukan', w: 7, r: 1 }, { h: 'Kis ne', w: 10 }],
+        rows: s.done.map(x => [t12(x.at), x.nm, num(x.t) + (x.tick ? ' tk' : ''), x.sys == null ? '' : num(x.sys), x.f == null ? '' : x.f === 0 ? 'ok' : (x.f > 0 ? '+' : '') + num(x.f), isF(x.f) && x.dk != null ? num(x.dk) : '', x.n || '']),
+        bold: i => { const x = s.done[i]; return !!x && x.f != null && x.f !== 0; } });
+    }
+    if (s.miss.length) {
+      blocks.push({ t: 'NAHI GINE (aaj ki list mein the)', b: 1 });
+      blocks.push({ cols: [{ h: '#', w: 3, r: 1 }, { h: 'Item', w: 40 }, { h: 'System', w: 10, r: 1 }, { h: 'Kis ko mila tha', w: 16 }], rows: s.miss.map((x, i) => [String(i + 1), x.nm, x.sys == null ? '' : num(x.sys), x.n || '']) });
+    }
+    if (!s.done.length && !s.miss.length) blocks.push({ t: 'Aaj kuch nahi.' });
+  }
+  return PL.make({ title: 'NOOR TRADERS - AAJ KI GINTI', sub: [`Tareekh: ${day.split('-').reverse().join('-')} (${d.toLocaleString('en-US', { weekday: 'short' })})   -   bani: ${t12(at)}`], blocks,
+    foot: [`KUL: gine ${tD}   -   nahi gine ${tM}   -   farq wale ${tF}`, 'tk = tick (system jitna)  -  Farq = gina - system  -  farq wali line moti', 'Dukan = Noor Traders (dukan) ka system stock, sirf farq wali item par'] });
+}
 function make({ base, log = () => {}, DIR = __dirname, rozState = async () => null, dayOf }) {
   const BA = base.collection('blueAccess'), CC = base.collection('stockCount'), Q = base.collection('waOut');
   const FILE = path.join(DIR, 'ginti-wa.json');
@@ -203,7 +225,7 @@ function make({ base, log = () => {}, DIR = __dirname, rozState = async () => nu
     const S2 = await sections(day), stamp = Date.now().toString(36), at = Date.now();
     if (!S2.length) { await put(`rp-gp-${day}-${stamp}`, { txt: `📋 *Aaj ki ginti* · ${day.split('-').reverse().join('-')}\nAaj koi item nahi gina gaya (aur roz ki list bhi nahi bani).` }, only); log('📋📲 shaam: aaj koi ginti nahi'); }
     else {
-      const pdf = KW && KW.pdfMake ? KW.pdfMake(pdfLines(S2, day, at)) : null;
+      let pdf = null; try { pdf = pdfDoc(S2, day, at); } catch (e) { log('📋📲 lines PDF nahi bani (' + e.message + ') — purani'); pdf = KW && KW.pdfMake ? KW.pdfMake(pdfLines(S2, day, at)) : null; }   // v1.2
       const n = await put(`rp-gp-${day}-${stamp}`, { txt: capTxt(S2, day), pt: thermTxt(S2, day), ...(pdf ? { doc: pdf, fn: `Ginti-${day}.pdf` } : {}) }, only);
       log(`📋📲 shaam ki ginti PDF (${why}): ${S2.map(s => s.name + ' ' + s.done.length + '/' + s.miss.length).join(' · ')} → ${n} number`);
     }
@@ -233,4 +255,4 @@ function make({ base, log = () => {}, DIR = __dirname, rozState = async () => nu
 }
 
 module.exports = make;
-module.exports._t = { lineTxt, flushText, capTxt, thermTxt, pdfLines, farqOf, num, t12, isF };
+module.exports._t = { lineTxt, flushText, capTxt, thermTxt, pdfLines, pdfDoc, farqOf, num, t12, isF };

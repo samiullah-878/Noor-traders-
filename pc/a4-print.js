@@ -1,3 +1,4 @@
+// 2026-12-02: th-drv v1.2 (transfer note ki table qatar) + urdu-names v1.9 + nt-parchi v1.4 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // =========================================================
 //  a4-print.js  v1.11 (2026-12-01 shaam, malik: 'A4 printer ka dekhna · log mein chal kyun nahi raha'): 2:16 PM internet toota, a4Jobs ka listener
 //    'Exceeded maximum number of retries' de kar HAMESHA ke liye chup ho gaya (script zinda dikhti rahi, doctor ne dobara nahi chalaya) -> 4:38 + 5:26 ki
