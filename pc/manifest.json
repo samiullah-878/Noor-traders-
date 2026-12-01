@@ -1,6 +1,6 @@
 {
- "version": "2026-12-01.5",
- "note": "thermal-name v1.5: print wali 7 scripts har minute printer ka taaza naam (1 Dec PC restart par printer '(1)' bana phir wapas — parchi 'printer nahi mila')",
+ "version": "2026-12-01.6",
+ "note": "a4-print v1.10: Hazri cards ka safha (job k card) kabhi 2-up mein nahi jorta",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "5a5b42cc69ee72f67a318bca5c770d048ccb8a2a7694eb46602d25ce56f0d935",
@@ -94,7 +94,7 @@
   "gaari-gps-auto.bat": "073db65451adf707e390fa0344cc88d926163889076fac282c8605f80c446830",
   "gate-pass.js": "fd3cbf1a87850caf5f0ad8f27d8a2e521a9ed0ab8a4f26389993943eedd9507f",
   "gate-pass-auto.bat": "346f3aaa8be4f1923775d6d9ca364dbc12f7089ba50e90a68c750f98a0f4d751",
-  "a4-print.js": "d44b6094a0ce53d2241b8f04f92c2851d1eeb97d772191b868a654ac6bf89a4b",
+  "a4-print.js": "46b2e8f96880ab8d315bba3eafa11678b2c060308a2e02385e7da69bea378830",
   "a4-print-auto.bat": "c306dc288a3ab7390fb51fac96175893a7fae3ac93b5e2e26c296621c78ec269",
   "wa-parchi.js": "7831cbf8931580c2826b851c86c884b779e538f4746a07ae9a5eeba237b19d20",
   "wa-parchi-auto.bat": "0d07e04e51af91a216b5f48e5b22d7e6bcdb0657e493a89ca4a6408dc8439c93",

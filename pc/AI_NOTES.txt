@@ -6538,3 +6538,17 @@ Malik (screenshot 13:09: Thermal '✕ aakhri parchi nahi chhapi: PrintAll Access
   '🖨 thermal printer ka naam badla'. Push par sab dobara chalti hain = abhi wala masla foran khatam.
 - Qaida: printer / setting ka naam script ke shuru mein pakka mat karo — Windows mein printer dobara lag sakta hai (naam '(1)'); har print se pehle ya har minute taza.
   'Malik ki parchi nahi' = pehle server log mein 'Print nahi hua' ki asal ghalti dekho (naam / driver / spooler). AI nahi.
+
+=== v2.421.0 (2026-12-01) — 🖨 Hazri cards ka seedha print (PC a4-print v1.10) ===
+Malik (Cards PDF ki screenshot): 'auto print card SB ka bhi aur akela akela ka bhi check laga do' -> plan OK.
+- hazri.js: Cards screen mein '📄 N card ka PDF' (pehle 🖨 icon tha) · '🖨 Print (N)' (tick wale, ☑ Sab) · har card line par 🖨 (data-hz-p1, sirf ek).
+- cardPages: 8 card fi A4 safha (1654 x 2339, 200 dpi, PDF jaisi jagah / naap), drawCard (purana cardImg ka drawing — ab context par, g.scale) · QR ek path (pehle
+  har khana alag fillRect = chhota karne par khanon ke beech halki lakeer) · jpgOf < 860k (q 0.9 -> 0.6, phir 0.8 guna chhota) · thOf 150 px namoona.
+- Bhejna: cloud.a4Queue({img, th, k:'card', to:'a4', ph:'', t, byName, copies:1}) — wahi a4Img + a4Jobs (rules nahi badle). ensureSec = raaz na ho to pehle bana (PDF + print).
+- Pehle blueAccess/a4Pc (a4Pc(): taza copy foran, warna 5 s baad aakhri): null = A4 Print set nahi · 20 min purana = PC chup · use khali = printer nahi chuna -> paigham, kuch nahi bheja.
+- Haal: watchA4Job har job -> prJobs (aakhri 12) -> #hzPrs chips: ⏳ line mein · ⏳ PC ka intezar (60 s) · 🖨 chhap raha · ⏳ printer jaagne ka intezar (rw) · ✅ · ✕ err · ⚠️ ghante ki hadd.
+  Sirf #hzPrs ka innerHTML badalta hai (✏️ edit ka khana na toote). done / failed / old par listener band.
+- PC a4-print v1.10: meta mein k; job k 'card' = cfg.up 2 ke bawajood akela safha (pehla 'card' ho ya agla 'card' — dono taraf).
+- Naap: safha poore A4 ki shakal — PC PDF raasta 18 pt kinara (94%), IPP fit printer ke hisaab se: card thore chhote, kabhi bare nahi. Pakka naap = PDF.
+- Test: headless Chrome + naqli cloud — ROW '📄 2 card ka PDF · 🖨 Print (2)', safha bana, cv2 QRCodeDetector ne dono QR parhe (NT1|1|… NT1|2|…),
+  done / failed haal chips theek. Asal HP printer par azmaya nahi. AI nahi.

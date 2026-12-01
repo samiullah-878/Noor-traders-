@@ -10,7 +10,10 @@
 //   khate ke upar mahine ka calendar · report sab larkon ki · roti WhatsApp se'): ⏰ duty = hzCmd 'sched' (PC -> hazri bluein) · data hzMon/<ym> (PC) ·
 //   📲 hzSet.to ['2:3'] (code 2 ke paigham code 3 ke phone par) · 📒 Khate = party.hzc (app.js hzKhataNew / hzKhataLink) · 📊 report + PDF. Calendar khud hz-cal.js.
 
-import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.420.0';
+// v2.421.0 (1 Dec, malik: 'auto print card sab ka bhi aur akela akela ka bhi'): Cards par 🖨 Print (tick wale) + har line ka 🖨 (ek card) = A4 safha JPEG
+//   (8 card, PDF jaisa naap, 200 dpi) -> WAHI cloud.a4Queue (k 'card') -> PC a4-print dukan ka A4 printer · haal watchA4Job (#hzPrs). AI nahi.
+
+import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.421.0';
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,7 +29,7 @@ const DEV = (() => { try { let d = localStorage.getItem('sam-hz-dev'); if (!d) {
 let cloud = null, notice = () => {}, own = false, canKaam = false, whoF = () => '', pdfF = null;
 let view = 'list', menu = false, help = false, day = null, dayErr = '', unsubs = [], q = '';
 let kaams = [], klog = [], kForm = null, kOpen = '', set = null, setErr = '', warn = null, codes = null, cardSel = new Set(), cardBusy = '';
-let partiesF = () => [], khNewF = null, khLinkF = null, khOpenF = null, khRenF = null, khDelF = null, cardEd = '', cardOp = {}, cardMsg = null;
+let partiesF = () => [], khNewF = null, khLinkF = null, khOpenF = null, khRenF = null, khDelF = null, cardEd = '', cardOp = {}, cardMsg = null, prJobs = [], prBusy = '';
 let mon = { ym: ymNow(), M: null, err: '', unsub: null, asked: {} }, du = null, duEdit = 0, duOwn = null, cmdSt = null, cmdUn = null, khBusy = {}, khPick = 0, khQ = '', repOpen = 0;
 
 function dlg() {
@@ -216,9 +219,10 @@ function cardList() { if (!codes) return []; const R = day?.rows || []; return O
 function cardsHTML() {
   if (cardBusy === 'load' || !codes) return `<div class="gn-empty">${cardBusy === 'load' ? '⏳ larkon ki list aa rahi hai…' : 'Abhi koi code nahi — hazri app juri ho to PC khud har larke ko code deta hai.'}</div>`;
   const L = cardList();
-  return `<p class="gn-mut">Har card par: naam · kaam · code · phone · QR. A4 par 8 card — kaat kar plastic cover mein dein. <b>🔄 Naya</b> = purana card band (gum ho jaye to). <b>✏️</b> naam / kaam · <b>🗑</b> larka hatao.</p>${cardMsgHTML()}
-    <div class="gn-row"><button type="button" class="gn-save is-in" data-hz-pdf="1" ${cardBusy ? 'disabled' : ''}>${cardBusy === 'pdf' ? '⏳ PDF ban rahi…' : `🖨 ${cardSel.size} card ka PDF`}</button>
-      <button type="button" class="gn-chip" data-hz-all="1">${cardSel.size === L.length ? '☐ Sab hatao' : '☑ Sab'}</button></div>
+  return `<p class="gn-mut">Har card par: naam · kaam · code · phone · QR. A4 par 8 card — kaat kar plastic cover mein dein. <b>🖨 Print</b> = tick wale seedha dukan ke A4 printer par · card ki line ka <b>🖨</b> = sirf woh ek. <b>🔄 Naya</b> = purana card band (gum ho jaye to). <b>✏️</b> naam / kaam · <b>🗑</b> larka hatao.</p>${cardMsgHTML()}
+    <div class="gn-row"><button type="button" class="gn-save is-in" data-hz-pdf="1" ${cardBusy ? 'disabled' : ''}>${cardBusy === 'pdf' ? '⏳ PDF ban rahi…' : `📄 ${cardSel.size} card ka PDF`}</button>
+      <button type="button" class="gn-chip hz-prb" data-hz-print="1" ${cardBusy || prBusy ? 'disabled' : ''}>${prBusy === 'all' ? '⏳ bhej rahe…' : `🖨 Print (${cardSel.size})`}</button>
+      <button type="button" class="gn-chip" data-hz-all="1">${cardSel.size === L.length ? '☐ Sab hatao' : '☑ Sab'}</button></div><div id="hzPrs" class="hz-prs">${prHTML()}</div>
     <div class="gn-list">${L.map(x => `<div class="gn-r hz-r"><div class="gn-l1"><label class="hz-ck"><input type="checkbox" data-hz-ck="${esc(x.p)}" ${cardSel.has(x.p) ? 'checked' : ''}></label><span class="hz-c">${x.c}</span><b>${esc(x.n)}</b><span class="gn-p">${esc(x.r)}</span>
       <span class="gn-st ${x.has ? 'ok' : 'wait'}">${x.has ? '✓ card' : 'naya banega'}</span>${x.has ? `<button type="button" class="gn-chip hz-sm" data-hz-renew="${esc(x.p)}">🔄 Naya</button>` : ''}</div>${cardL2(x)}</div>`).join('')}</div>`;
 }
@@ -227,7 +231,7 @@ const cardKh = c => (partiesF() || []).find(k => Number(k.hzc) === Number(c)) ||
 function cardL2(x) {
   const op = cardOp[x.p], busy = op && op.st === 'new';
   if (own && cardEd === x.p) return `<div class="gn-l2 hz-ed"><input id="hzEdN" maxlength="60" placeholder="Naam" value="${esc(x.n)}" autocomplete="off"><input id="hzEdR" maxlength="40" placeholder="Kaam (Worker…)" value="${esc(x.r)}" autocomplete="off"><button type="button" class="gn-chip hz-sm hz-ok" data-hz-edsave="${esc(x.p)}">💾</button><button type="button" class="gn-chip hz-sm" data-hz-edx="1">✕</button></div>`;
-  return `<div class="gn-l2">📞 ${esc(x.p)}${own ? `<span class="hz-ops">${busy ? `<span class="gn-st wait">⏳ ${esc(op.op === 'del' ? 'hata rahe…' : 'badal rahe…')}</span>` : `<button type="button" class="gn-chip hz-sm hz-ic" data-hz-ed="${esc(x.p)}" title="Naam / kaam badlo">✏️</button><button type="button" class="gn-chip hz-sm hz-ic hz-del" data-hz-cdel="${esc(x.p)}" title="Larka hatao">🗑</button>`}</span>` : ''}</div>`;
+  return `<div class="gn-l2">📞 ${esc(x.p)}${own ? `<span class="hz-ops">${busy ? `<span class="gn-st wait">⏳ ${esc(op.op === 'del' ? 'hata rahe…' : 'badal rahe…')}</span>` : `<button type="button" class="gn-chip hz-sm hz-ic" data-hz-p1="${esc(x.p)}" title="Sirf yeh card print" ${prBusy ? 'disabled' : ''}>${prBusy === x.p ? '⏳' : '🖨'}</button><button type="button" class="gn-chip hz-sm hz-ic" data-hz-ed="${esc(x.p)}" title="Naam / kaam badlo">✏️</button><button type="button" class="gn-chip hz-sm hz-ic hz-del" data-hz-cdel="${esc(x.p)}" title="Larka hatao">🗑</button>`}</span>` : ''}</div>`;
 }
 const cardMsgHTML = () => cardMsg ? `<div class="hz-cmsg ${cardMsg.st === 'ok' ? 'ok' : cardMsg.st === 'x' ? 'al' : ''}">${cardMsg.st === 'new' ? '⏳' : cardMsg.st === 'ok' ? '✅' : '✕'} ${esc(String(cardMsg.r || '').replace(/^[⏳✅✕⚠️\s]+/u, ''))}</div>` : '';
 async function cardCmd(x, d, after) {
@@ -275,13 +279,16 @@ async function renew(p) {
 }
 let qrLib = null, jsLib = null;
 const scr = (src, test) => new Promise((ok, no) => { if (test()) return ok(); const s = document.createElement('script'); s.src = new URL(src, import.meta.url).href; s.onload = () => test() ? ok() : no(Error('library')); s.onerror = () => no(Error('library nahi aayi (internet?)')); document.head.appendChild(s); });
+async function ensureSec(L) {   // card ka raaz na bana ho to pehle bana do (PDF / print dono)
+  const miss = {}; for (const x of L) if (!codes.sec[x.p]) miss[x.p] = raaz();
+  if (Object.keys(miss).length) { await cloud.setHzBA('hzCard', { m: miss }); Object.assign(codes.sec, miss); }
+  qrLib = qrLib || scr('./vendor/qrcode.js?v=1.4.4', () => !!window.qrcode); await qrLib;
+}
 async function cardsPdf() {
   const L = cardList().filter(x => cardSel.has(x.p)); if (!L.length) { notice('Pehle larke chunein'); return; }
   cardBusy = 'pdf'; paintBody();
   try {
-    const miss = {}; for (const x of L) if (!codes.sec[x.p]) miss[x.p] = raaz();
-    if (Object.keys(miss).length) { await cloud.setHzBA('hzCard', { m: miss }); Object.assign(codes.sec, miss); }
-    qrLib = qrLib || scr('./vendor/qrcode.js?v=1.4.4', () => !!window.qrcode); await qrLib;
+    await ensureSec(L);
     jsLib = jsLib || scr('./vendor/jspdf.js', () => !!window.jspdf); await jsLib;
     const imgs = L.map(x => cardImg(x));
     const prepare = async () => {
@@ -296,8 +303,9 @@ async function cardsPdf() {
   } catch (e) { notice('Cards nahi bane: ' + (e?.message || e)); }
   cardBusy = ''; if (view === 'cards') paintBody();
 }
-function cardImg(x) {
-  const W = 1011, H = 638, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+function cardImg(x) { const cv = document.createElement('canvas'); cv.width = 1011; cv.height = 638; drawCard(cv.getContext('2d'), x); return cv.toDataURL('image/jpeg', 0.92); }
+function drawCard(g, x) {   // 1011 × 638 (85.6 × 54 mm, 300 dpi) — print mein g.scale se seedha safhe par (QR saaf)
+  const W = 1011, H = 638;
   const rr = (x0, y0, w, h, r) => { g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x0 + w, y0, x0 + w, y0 + h, r); g.arcTo(x0 + w, y0 + h, x0, y0 + h, r); g.arcTo(x0, y0 + h, x0, y0, r); g.arcTo(x0, y0, x0 + w, y0, r); g.closePath(); };
   g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
   const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, '#13285a'); gr.addColorStop(1, '#2350b8'); g.fillStyle = gr; g.fillRect(0, 0, W, 130);
@@ -307,7 +315,7 @@ function cardImg(x) {
   const qr = window.qrcode(0, 'M'); qr.addData(`NT1|${x.c}|${codes.sec[x.p]}`); qr.make();
   const n = qr.getModuleCount(), box = 360, cell = Math.floor(box / (n + 4)), qs = cell * (n + 4), qx = W - qs - 36, qy = 176;
   rr(qx - 6, qy - 6, qs + 12, qs + 12, 18); g.fillStyle = '#eef2fb'; g.fill(); g.fillStyle = '#fff'; g.fillRect(qx, qy, qs, qs); g.fillStyle = '#0b1530';
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) g.fillRect(qx + (c + 2) * cell, qy + (r + 2) * cell, cell, cell);
+  g.beginPath(); for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) g.rect(qx + (c + 2) * cell, qy + (r + 2) * cell, cell, cell); g.fill();   // ek path = chhota karne par khanon ke beech lakeer nahi
   const fit = (t, px, wmax, wt) => { let s = px; g.font = `${wt} ${s}px system-ui, sans-serif`; while (g.measureText(t).width > wmax && s > 22) { s -= 2; g.font = `${wt} ${s}px system-ui, sans-serif`; } return s; };
   const tw = qx - 70;
   g.fillStyle = '#0b1530'; fit(x.n, 64, tw, 800); g.fillText(x.n, 40, 220);
@@ -316,7 +324,72 @@ function cardImg(x) {
   g.fillStyle = '#0b1530'; g.font = '700 38px system-ui, sans-serif'; g.fillText('📞 ' + x.p.replace(/^(\d{4})(\d+)$/, '$1-$2'), 40, 470);
   g.fillStyle = '#6b7896'; g.font = '600 26px system-ui, sans-serif'; g.fillText('Hazri / bahar / chhutti: card PC camera ke saamne', 40, 560);
   g.fillText('Gum ho jaye to foran malik ko batayein', 40, 598);
-  return cv.toDataURL('image/jpeg', 0.92);
+}
+
+// ---------- v2.421.0: 🖨 cards ka SEEDHA print (malik 1 Dec: 'auto print card sab ka bhi aur akela akela ka bhi') ----------
+// Tick wale (ya line ka 🖨 = ek) → har A4 safha (8 card, PDF jaisa naap) ek JPEG → WAHI cloud.a4Queue (a4Img + a4Jobs, k 'card') → PC a4-print
+// dukan ke A4 printer par (k 'card' = 2-up mein kabhi nahi jorta). Safha poore A4 ki shakal ka — printer apne kinare chhore to card thore chhote, bare kabhi nahi.
+// Haal: watchA4Job → ⏳ / 🖨 / ✅ / ✕ (sirf #hzPrs dobara, list nahi). AI nahi.
+const PX = 200 / 25.4;   // 200 dpi
+function cardPages(L) {
+  const W = Math.round(210 * PX), H = Math.round(297 * PX), cw = 85.6 * PX, ch = 54 * PX, gx = 6 * PX, gy = 6 * PX, x0 = (W - 2 * cw - gx) / 2, y0 = (H - 4 * ch - 3 * gy) / 2, out = [];
+  for (let i = 0; i < L.length; i += 8) {
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    L.slice(i, i + 8).forEach((x, k) => {
+      const cx = x0 + (k % 2) * (cw + gx), cy = y0 + Math.floor(k / 2) * (ch + gy);
+      g.save(); g.translate(cx, cy); g.scale(cw / 1011, ch / 638); drawCard(g, x); g.restore();
+      g.save(); g.strokeStyle = '#bbb'; g.lineWidth = 2; g.setLineDash([9, 9]); g.strokeRect(cx - 5, cy - 5, cw + 10, ch + 10); g.restore();
+    });
+    out.push(cv);
+  }
+  return out;
+}
+function jpgOf(cv, limit = 860000) {
+  let q = 0.9, s = cv.toDataURL('image/jpeg', q);
+  while (s.length > limit && q > 0.6) { q -= 0.08; s = cv.toDataURL('image/jpeg', q); }
+  let c = cv; while (s.length > limit && c.width > 900) { const d = document.createElement('canvas'); d.width = Math.round(c.width * 0.8); d.height = Math.round(c.height * 0.8); d.getContext('2d').drawImage(c, 0, 0, d.width, d.height); c = d; s = c.toDataURL('image/jpeg', 0.8); }
+  return s.length <= limit ? s : '';
+}
+function thOf(cv) { const k = 150 / Math.max(cv.width, cv.height), t = document.createElement('canvas'); t.width = Math.round(cv.width * k); t.height = Math.round(cv.height * k); t.getContext('2d').drawImage(cv, 0, 0, t.width, t.height); const s = t.toDataURL('image/jpeg', 0.6); return s.length < 38000 ? s : ''; }
+const tmsOf = v => typeof v === 'number' ? v : v?.toMillis ? v.toMillis() : v?.seconds ? v.seconds * 1000 : 0;
+function a4Pc() {   // blueAccess/a4Pc — pehli copy phone ki yaad se purani ho sakti hai: taza mile to foran, warna 5 s baad jo aakhri mila (undefined = parh nahi sake)
+  return new Promise(res => { let done = false, un = null, last; const fin = v => { if (done) return; done = true; try { un && un(); } catch {} res(v); };
+    try { un = cloud.listenA4Pc(d => { last = d; if (d === undefined || (d && Date.now() - tmsOf(d.at) < 20 * 60000)) fin(d); }); if (done) { try { un(); } catch {} } } catch { fin(undefined); }
+    setTimeout(() => fin(last), 5000); });
+}
+const PR_TXT = { new: '⏳ line mein', printing: '🖨 chhap raha', done: '✅ chhap gaya', failed: '✕ nahi chhapa', old: '✕ purana — A4 Print se 🖨 Dobara', hold: '⚠️ ghante ki hadd — A4 Print screen se ✓' };
+function prHTML() {
+  return prJobs.slice(0, 8).map(j => { const k = j.st === 'done' ? 'ok' : /failed|old/.test(j.st) ? 'al' : j.st === 'hold' ? 'wn' : 'wt';
+    const t = j.st === 'printing' && j.rw ? '⏳ printer jaagne ka intezar' : j.st === 'new' && j.slow ? '⏳ PC ka intezar…' : (PR_TXT[j.st] || '⏳');
+    return `<span class="hz-pj ${k}" title="${esc(j.err || '')}">${esc(j.lbl)} · ${esc(t)}${j.err && k === 'al' ? ' — ' + esc(String(j.err).slice(0, 60)) : ''}</span>`; }).join('');
+}
+function prPaint() { const b = $('hzPrs'); if (b) b.innerHTML = prHTML(); }
+async function cardsPrint(L, one) {
+  if (prBusy) return; if (!L.length) { notice('Pehle larke chunein'); return; }
+  prBusy = one ? L[0].p : 'all'; paintBody();
+  try {
+    const pc = await a4Pc();
+    if (pc === null) throw Error('A4 Print abhi set nahi — ☰ 🖨 A4 Print mein printer chunein');
+    if (pc && Date.now() - tmsOf(pc.at) > 20 * 60000) throw Error('🖥 Dukan ka PC jawab nahi de raha — print nahi hoga (PC on karein)');
+    if (pc && !pc.use) throw Error('🖨 A4 printer nahi mila — ☰ 🖨 A4 Print → ⋮ Printer chunein');
+    await ensureSec(L);
+    const pages = cardPages(L), n = pages.length, by = String(whoF() || '').slice(0, 60);
+    for (let i = 0; i < n; i++) {
+      const img = jpgOf(pages[i]); if (!img) throw Error('safha bohat bara bana');
+      const lbl = one ? `🪪 ${L[0].n}` : `🪪 Safha ${i + 1}/${n}`;
+      const id = await cloud.a4Queue({ img, th: thOf(pages[i]), k: 'card', to: 'a4', ph: '', t: (one ? `Hazri card · ${L[0].n}` : `Hazri cards ${i + 1}/${n} (${Math.min(8, L.length - i * 8)})`).slice(0, 100), byName: by, copies: 1 });
+      const j = { id, lbl, st: 'new', err: '', rw: 0, slow: 0, un: null };
+      prJobs.unshift(j); while (prJobs.length > 12) { const o = prJobs.pop(); try { o.un && o.un(); } catch {} }
+      j.un = cloud.watchA4Job(id, d => { if (!d) return; const was = j.st; j.st = String(d.status || 'new'); j.err = String(d.err || ''); j.rw = Number(d.rw) || 0;
+        if (was !== j.st && j.st === 'done') notice(`✅ ${j.lbl} chhap gaya`);
+        if (was !== j.st && /failed|old/.test(j.st)) notice(`✕ ${j.lbl} nahi chhapa: ${j.err.slice(0, 80)}`);
+        if (/done|failed|old/.test(j.st)) { try { j.un && j.un(); } catch {} j.un = null; }
+        prPaint(); });
+      setTimeout(() => { if (j.st === 'new') { j.slow = 1; prPaint(); } }, 60000);
+    }
+    notice(`🖨 ⏳ ${one ? L[0].n + ' ka card' : L.length + ' card (' + n + ' safha)'} A4 printer ko bheje`);
+  } catch (e) { notice('✕ ' + String(e?.message || e)); }
+  prBusy = ''; if (view === 'cards') paintBody();
 }
 
 // ---------- 📅 mahine ka data (hzMon — PC likhe) ----------
@@ -603,6 +676,8 @@ function onClick(e) {
   if ((b = g('[data-hz-w]'))) { const [id, w] = b.dataset.hzW.split('|'); pick(id, w); return; }
   if (g('[data-hz-flip]')) { kioskStop(); K.camI = K.cams.length > 1 ? (K.camI + 1) % K.cams.length : -1; K.facing = K.facing === 'user' ? 'environment' : 'user'; paint(); kioskStart(); return; }
   if (g('[data-hz-pdf]')) { cardsPdf(); return; }
+  if (g('[data-hz-print]')) { cardsPrint(cardList().filter(x => cardSel.has(x.p)), false); return; }
+  if ((b = g('[data-hz-p1]'))) { const x = cardList().find(y => y.p === b.dataset.hzP1); if (x) cardsPrint([x], true); return; }
   if (g('[data-hz-all]')) { const L = cardList(); if (cardSel.size === L.length) cardSel.clear(); else L.forEach(x => cardSel.add(x.p)); paintBody(); return; }
   if ((b = g('[data-hz-renew]'))) { renew(b.dataset.hzRenew); return; }
   if ((b = g('[data-hz-ed]'))) { cardEd = b.dataset.hzEd; paintBody(); setTimeout(() => $('hzEdN')?.focus(), 30); return; }

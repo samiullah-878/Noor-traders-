@@ -1,4 +1,5 @@
 // =========================================================
+//  a4-print.js  v1.10 (2026-12-01 malik: 'hazri cards ka auto print'): job k 'card' (Hazri cards ka safha) KABHI 2-up mein jora nahi jata (cfg.up 2 = card adhe naap ke ho jate) — har card safha apne poore A4 par.
 // 2026-11-30 shaam: th-drv v1.1 (thermal parchi ki likhai moti, Epson jaisi) — yeh service dobara shuru ho taake nayi th-drv lage.
 //  a4-print.js  v1.9 (2026-11-30): 🖨 thermal Epson driver wala = parchi th-drv.js se tasveer ban kar driver se (RAW nahi) ·
 //  a4-print.js  v1.7 (2026-11-17 malik: 'abhi tak print nahi hua — taiz treen kar do · spooler ka issue na aaye'): aakhri chalne wala printer
@@ -636,13 +637,13 @@ function main() {
   async function metaOf(id) {   // v1.2: { to, t } — snapshot se (to kabhi nahi badalta), na ho to ek read
     let m = meta.get(id); if (m) return m;
     const p = await JOBS.doc(id).get().catch(() => null); if (!p || !p.exists) return null; const d = p.data() || {};
-    m = { to: String(d.to || 'a4'), t: p.updateTime ? p.updateTime.toMillis() : Number(d.at) || 0, st: d.status }; meta.set(id, m); return m;
+    m = { to: String(d.to || 'a4'), k: String(d.k || ''), t: p.updateTime ? p.updateTime.toMillis() : Number(d.at) || 0, st: d.status }; meta.set(id, m); return m;
   }
   async function ageOut(id) {   // v1.2: HP nahi mila aur A4 30 min purani = 'old' (app par 🖨 Dobara) — taza ho (Dobara dabaya) to kuch nahi
     const ref = JOBS.doc(id);
     return db.runTransaction(async tx => {
       const s = await tx.get(ref); if (!s.exists) return true; const d = s.data(); if (d.status !== 'new') return true;
-      const t0 = s.updateTime ? s.updateTime.toMillis() : Number(d.at) || 0; if (Date.now() - t0 <= OLD_MS) { meta.set(id, { to: String(d.to || 'a4'), t: t0 }); return false; }
+      const t0 = s.updateTime ? s.updateTime.toMillis() : Number(d.at) || 0; if (Date.now() - t0 <= OLD_MS) { meta.set(id, { to: String(d.to || 'a4'), k: String(d.k || ''), t: t0 }); return false; }
       tx.update(ref, { status: 'old', err: 'A4 printer 30 min nahi mila — 🖨 Dobara dabao', pcAt: Date.now() }); return true;
     });
   }
@@ -674,10 +675,10 @@ function main() {
         const pr = cur;   // v1.2: is chhapai ka printer pakka
         const first = await claim(queue.shift()).catch(e => { log('⚠️ claim: ' + e.message); return null; }); if (!first) continue;
         const jobs = [first];
-        if (Number(cfg.up) === 2) {
+        if (Number(cfg.up) === 2 && first.k !== 'card') {   // v1.10: card ka safha akela
           const twoOk = pr.how === 'win' || pr.win || (pr.fmt || []).includes('application/pdf');
           if (twoOk) { const t = Date.now(); while (!queue.length && Date.now() - t < 15000) await new Promise(r => setTimeout(r, 500));
-            if (queue.length) { const p2 = await metaOf(queue[0]); if (p2 && p2.to !== 'th') { const s2 = await claim(queue.shift()).catch(() => null); if (s2) jobs.push(s2); } } }
+            if (queue.length) { const p2 = await metaOf(queue[0]); if (p2 && p2.to !== 'th' && p2.k !== 'card') { const s2 = await claim(queue.shift()).catch(() => null); if (s2) jobs.push(s2); } } }
         }
         const t0 = Date.now();
         try {
@@ -762,7 +763,7 @@ function main() {
     await scan('shuru').catch(e => log('⚠️ ' + e.message));
     JOBS.where('status', '==', 'new').onSnapshot(s => {
       const ids = new Set(s.docs.map(d => d.id)); for (const k of [...meta.keys()]) if (!ids.has(k)) meta.delete(k);
-      for (const d of s.docs) { const x = d.data() || {}; meta.set(d.id, { to: String(x.to || 'a4'), t: d.updateTime ? d.updateTime.toMillis() : Number(x.at) || 0 }); if (!queue.includes(d.id)) queue.push(d.id); }
+      for (const d of s.docs) { const x = d.data() || {}; meta.set(d.id, { to: String(x.to || 'a4'), k: String(x.k || ''), t: d.updateTime ? d.updateTime.toMillis() : Number(x.at) || 0 }); if (!queue.includes(d.id)) queue.push(d.id); }
       work().catch(e => log('⚠️ ' + e.message));
     }, e => { log('⚠️ a4Jobs: ' + e.message); if (e.code === 16 || /UNAUTHENTICATED/.test(String(e.message))) process.exit(1); });
     const tick = async () => {
