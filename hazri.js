@@ -13,7 +13,7 @@
 // v2.421.0 (1 Dec, malik: 'auto print card sab ka bhi aur akela akela ka bhi'): Cards par 🖨 Print (tick wale) + har line ka 🖨 (ek card) = A4 safha JPEG
 //   (8 card, PDF jaisa naap, 200 dpi) -> WAHI cloud.a4Queue (k 'card') -> PC a4-print dukan ka A4 printer · haal watchA4Job (#hzPrs). AI nahi.
 
-import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.423.0';
+import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.424.0';
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

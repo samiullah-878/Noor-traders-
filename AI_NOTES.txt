@@ -10672,3 +10672,13 @@ Malik: 'A4 printer ka dekhna zara · log mein chal kyun nahi raha' + 5:26 ki Bus
   (zinda unhein bhi milegi magar bina flag — sirf jaldi jaanch). PowerShell (WinRT) yahan nahi chalta — asal PC par pehle din pcNet ki patti se pakka karo.
 - Test: node --check sab; naqli: zinda lapet (handler chala, busy par ruka, phir exit 8, permission par nahi), decide 12 halaat PASS, reader (hold / purani file),
   patti headless Chrome. Asal net badal kar azmaya nahi. AI nahi.
+
+=== v2.424.0 (2026-12-01) — 💰 CLOSING CASH SCREEN BAND ===
+- Malik (screenshot Dhoondo: 'Shop closing cash KO band Kar do ... Es ki ab zaroort Nahi ha' -> plan -> 'Ok..').
+- Daily ke andar ka closing cash v2.317.0 mein pehle hi hat chuka tha — yeh ALAG screen 'Daily Closing Cash Khata' (view 'cash', #cashNav) thi.
+- app.js: route('cash') -> 'daily' (purana link / recent / Dhoondo = Daily Sale) · renderSurface mein view 'cash' -> 'daily' ·
+  mulazim ki alt list se 'cash' hata · nav hide expression mein `b.id==='cashNav'` = hamesha chhupa (malik + mulazim).
+- ☰ (nav.js allowed() = !b.hidden) aur 🔍 Dhoondo (shell.js dhData = nazar aate nav buttons, VIEW_NAV vis) khud chhupa dete hain — un files mein badlaav nahi.
+- recent.js rd(): 'v:cash' wala purana card filter (🗂 Haal hi mein).
+- Data / code WAHI (renderFinanceView 'cash' block, cashNav button index.html mein) — kuch mitaya nahi. PC / rules nahi badle. AI nahi.
+- Wapas chahiye = route redirect + renderSurface redirect + nav hide se cashNav hatao (malik ke kehne par hi).

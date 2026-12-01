@@ -11,7 +11,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const clean = t => String(t || '').replace(/\s+/g, ' ').trim();
 const cssq = s => String(s).replace(/["\\]/g, '\\$&');
 const EMO = /^((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u200D|\p{Extended_Pictographic}|\p{Emoji_Modifier})*)\s*(.*)$/u;
-const rd = () => { try { const a = JSON.parse(localStorage.getItem(LS) || '[]'); return Array.isArray(a) ? a.filter(x => x && x.key) : []; } catch { return []; } };
+const rd = () => { try { const a = JSON.parse(localStorage.getItem(LS) || '[]'); return Array.isArray(a) ? a.filter(x => x && x.key && x.key !== 'v:cash') : []; } catch { return []; } };   // v2.424.0: 💰 Closing Cash screen BAND (malik) — purana card bhi nahi
 const wr = a => { try { localStorage.setItem(LS, JSON.stringify(a.slice(0, MAX))); } catch {} };
 const VI = { khata: ['📒', 'Khate'], daily: ['🧾', 'Daily Sale'], transfer: ['⇄', 'Transfer'], notes: ['🔔', 'Reminder'], due: ['⏰', 'Due'], purchase: ['🛒', 'Purchase'], ppurchase: ['🛒', 'POS Purchase'], pos: ['🖥', 'POS'], sale: ['🧾', 'Sale'], wsale: ['📲', 'WhatsApp Sale'], stock: ['📦', 'Stock'], expenses: ['💸', 'Akhrajat'], cash: ['💵', 'Cash'], dasti: ['💼', 'Dasti'], hbl: ['🏦', 'HBL'], barcode: ['🏷', 'Barcode'], history: ['🕘', 'History'], nazar: ['👀', 'Nazar'], galla: ['💰', 'Galla'], larka: ['🏆', 'Larka report'], irep: ['📊', 'Item report'], factory: ['🏭', 'Factory'], gaari: ['🚚', 'Gaari'] };
 const sv = () => { try { return String(window.ntShellView?.() || ''); } catch { return ''; } };
