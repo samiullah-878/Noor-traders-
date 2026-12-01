@@ -1,6 +1,6 @@
 {
- "version": "2026-12-01.3",
- "note": "wa-out v1.40 + wa-parchi v2.46: WhatsApp ne 1 Dec 5:19 se purana version 405 se roka — version ab WhatsApp Web se seedha (pickVer: sab se naya) + 405 par dobara + saaf paigham",
+ "version": "2026-12-01.4",
+ "note": "hz-card v1.2 + hz-wa v1.4 (+ wa-out v1.41 dobara shuru): Cards se larka ✏️ naam / kaam · 🗑 hatao (hazri bluein staff) · hzCodes.x = hataya larka (code kisi aur ko nahi) · card band",
  "files": {
   "thermal-name.js": "19818831ac3321d687848e35c40521282e6fa3d5db3d10a6cb3f284bb1733a76",
   "th-drv.js": "5a5b42cc69ee72f67a318bca5c770d048ccb8a2a7694eb46602d25ce56f0d935",
@@ -58,8 +58,8 @@
   "raat-report.js": "eea9d98592b5d31e8c45679c0f19bfadd307b73acef23d3ad59cb5b09f7cc2d4",
   "report-auto.bat": "867f58bc2fee20409d1682975ebaa305d5cf287a3dad6e1cd3e4f08708130af8",
   "kh-wa.js": "a435ea837bb3281fcdcf74ceaa1f8a9f67358125064bde17202b4e4987f4c9c2",
-  "hz-wa.js": "8f90e175abbbc951a060633105521bca2086e8f62d9575c6b8c8deb830c34e10",
-  "hz-card.js": "6383299d8270b96ff96f1358ccfb4c899f986ab8675bc6c310579f68bd48e4f3",
+  "hz-wa.js": "d3b8b1ba5d54c033a68f457b50ed1835e0ec4ecdd653218c69e296d6cf3db6d6",
+  "hz-card.js": "b17372f19ccf32d43738becc5083de979ab291567e7b1d9880a835bc4f57b940",
   "zinda.js": "de1e04f6906b66493dc3da2606ea0cf2ee200053841516e3e1fcf84a32a950a3",
   "bank-parchi.js": "b79e74836c832a48846460e1938346ff561da401bb591cf3d9946af3adb5e80f",
   "photo-print.js": "e14e3374c4d15f1298182698db34b1973a4cc1da468ead1d5717b97ae49e659e",
@@ -103,7 +103,7 @@
   "pos-jaanch.js": "fb67fcb4b1650b83ccdb2ab04a0ddb2d6e66842aa14618264647f5d3804f27e4",
   "rate-change.js": "d52a54abae46ab3d88e8e30765dfcb9146ff1d1c593357a01c1896174d51f4b6",
   "rate-change-auto.bat": "d7200a332dba717aaceb9126e0d03b70efddc262832bd4e6f1ae57070c0b40f9",
-  "wa-out.js": "50269a7f55a5138342c5298f65bae5941f78eebdc26a358754346c8bcf058425",
+  "wa-out.js": "c775b85093480e70263555f4c5ec555311e8fbacec6334723116d2a9ff1e6af9",
   "wa-out-auto.bat": "0e360898f98b844136dbe917ab27295ac020c0e79d59a2ec40e39c5e5aefde66",
   "bill-clip.js": "08e525eb373b6b5a372acd5dfcf506c9d378522733bee059fa0fd03cf8920afc",
   "bill-clip-auto.bat": "c6fa1db0ce55a1617105ee4fb3bc63978dd6741cbbf79694b720d8bf6265e8ce",

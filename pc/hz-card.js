@@ -1,5 +1,5 @@
 'use strict';
-// hz-card.js v1.1 (1 Dec 2026; v1.0 30 Nov) — 🪪 CARD WALI HAZRI (Blue Khata ki 'Hazri' screen) · 🤳 link selfie · ⚠️ hazri na lagi = warning · 📋 kaam ka reminder
+// hz-card.js v1.2 (1 Dec 2026; v1.0 30 Nov) — 🪪 CARD WALI HAZRI (Blue Khata ki 'Hazri' screen) · 🤳 link selfie · ⚠️ hazri na lagi = warning · 📋 kaam ka reminder
 // Malik: "larkon ka card — PC ke camera par scan = hazri · bahar jaye to bhi scan · chhutti ka waqt fix (7 bje), us ke baad scan = chhutti ·
 //         pehle jana ho to request WhatsApp par, main reply mein OK · link par selfie = hazri pakki · jo hazri na lagaye us ko WhatsApp, malik / Mubeen ko
 //         na bataye to 3 warning ke baad chutti (faisla malik ka) · kaam ka waqt par reminder + link, tasveer AI jaanche, malik ko report".
@@ -13,7 +13,10 @@
 //   · aaj ki list (kiosk + app) hzDay/<din> — sirf code, naam, kaam, waqt (number nahi)
 // AI: sirf kaam ki tasveer jaanchne mein (Gemini, blueAccess/aiConfig — key kabhi log mein nahi). Hazri / warning / faisla = qaide, AI nahi.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const VER = '1.1';
+const VER = '1.2';
+// v1.2 (1 Dec 2026, malik: 'Cards par larke ka edit / delete — khata bhi saath'): hzCmd a 'staff' {c, op: 'ed', n, r} | {c, op: 'del'} (sirf malik ki app)
+//   -> hazri bluein staff (WAHI likhai jo hazri app ka saveStaff / deleteStaff) -> ed: hzCodes.nm taza · del: hzCodes.x[phone] 1 (code kisi aur ko nahi) +
+//   hzCard.m[phone] '' (card foran band) + aaj ki list (publish) se bahar. Khata (party.hzc) malik ki APP badalti / hatati hai (baqaya 0 = delete, warna band).
 // v1.1 (1 Dec 2026, malik: 'duty ka time + Friday alag + har larke ka apna · jis larke ke paas mobile nahi us ka link kisi aur larke ke phone par ·
 //   larkon ke khate + mahine ka calendar · link mein khata ka chip · roti ka waqt WhatsApp se (roti 30) · 5 min pehle yaad · late walon ke code reply · 6 se zyada = ghair zimmedar'):
 //   · chhutti ka waqt ab har larke ki DUTY KHATAM (hazri khulasa row.e — Juma ko Juma wali); cfg.co sirf jab duty khatam ka waqt na ho
@@ -87,7 +90,7 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
   try { HK.onSnapshot(s => { kaams = s.docs.map(d => ({ id: d.id, ...(d.data() || {}) })); }, e => log('⚠️ hzKaam: ' + e.message)); } catch {}
 
   const rowOf = p => { const h = hz(); return h ? (h.rows || []).find(r => String(r.p || '') === p) || null : null; };
-  const staffOf = async n => { const c = await codesGet(), p = Object.keys(c.m).find(k => Number(c.m[k]) === Number(n)); return p ? { phone: p, code: Number(n), name: String(c.nm[p] || p) } : null; };
+  const staffOf = async n => { const c = await codesGet(), p = Object.keys(c.m).find(k => Number(c.m[k]) === Number(n) && !(c.x && c.x[k])); return p ? { phone: p, code: Number(n), name: String(c.nm[p] || p) } : null; };
   const toLarka = async (id, p, txt, extra) => { if (!cfg.wa || !p) return; await put(id, { to: p, kind: 'hz', txt, ...(extra || {}) }); };
   const coOf = r => minOf(r && r.e) ?? minOf(cfg.co) ?? 19 * 60;   // v1.1: chhutti = us larke ki duty khatam (Juma ko Juma wali)
 
@@ -308,7 +311,7 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
   async function publish() {
     const h = hz(), S = st0(), c = await codesGet(), W = await warnGet();
     const R = h ? (h.rows || []) : [];
-    const rows = R.filter(r => r.p && c.m[r.p]).map(r => {
+    const rows = R.filter(r => r.p && c.m[r.p] && !(c.x && c.x[r.p])).map(r => {   // v1.2: hataya larka nahi
       const l = S.loc[r.p] || {}, out = Object.prototype.hasOwnProperty.call(l, 'out') ? l.out : ((r.b || []).find(b => Number(b[2]) < 0) || [])[3];
       const o = { c: Number(c.m[r.p]), n: String(r.n || '').slice(0, 40), r: String(r.r || '').slice(0, 24) };
       const i = pick(l, r, 'i'), oo = pick(l, r, 'o'); if (i) o.i = String(i).slice(0, 5); if (oo) o.o = String(oo).slice(0, 5);
@@ -428,7 +431,7 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
   // ---------- 🧾 app ke hukum (hzCmd) ----------
   const cmdBusy = new Set();
   const cmdRes = (ref, o) => ref.set({ ...o, done: Date.now() }, { merge: true }).catch(e => log('⚠️ hzCmd jawab: ' + e.message));
-  const schedErr = e => e === 'time' ? 'Waqt sahi likhein (jaise 09:15)' : e === 'same' ? 'Shuru aur khatam ka waqt ek jaisa hai' : e === 'staff' ? 'Yeh larka hazri app mein nahi' : e === 'a' ? 'Hazri app purani hai (update ka intezar)' : errTxt(e);
+  const schedErr = e => e === 'time' ? 'Waqt sahi likhein (jaise 09:15)' : e === 'same' ? 'Shuru aur khatam ka waqt ek jaisa hai' : e === 'staff' ? 'Yeh larka hazri app mein nahi' : e === 'a' ? 'Hazri app purani hai (update ka intezar)' : e === 'name' ? 'Naam likhein' : errTxt(e);
   async function cmdOne(doc) {
     const id = doc.id, d = doc.data() || {};
     if (d.st !== 'new' || cmdBusy.has(id) || did.has('cmd|' + id)) return; cmdBusy.add(id); didOnce('cmd|' + id);
@@ -445,6 +448,27 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
         await cmdRes(doc.ref, { st: 'ok', r: x.all ? '✅ Sab ki duty badal gayi' : x.reset ? `✅ ${r.name || ''} — ab sab wali duty` : `✅ ${r.name || ''} ki apni duty lag gayi` });
         monAt = 0; setTimeout(() => monTick().catch(() => {}), 1500);
         return;
+      }
+      if (d.a === 'staff') {   // v1.2: ✏️ / 🗑 Cards se
+        const op = x.op === 'del' ? 'del' : x.op === 'ed' ? 'ed' : '';
+        if (!op) return cmdRes(doc.ref, { st: 'x', r: '✕ Anjaan hukum' });
+        const st = await staffOf(Number(x.c)); if (!st) return cmdRes(doc.ref, { st: 'x', r: '✕ Larka nahi mila (code ' + (Number(x.c) || '?') + ')' });
+        const body = { a: 'staff', by, phone: st.phone, op };
+        if (op === 'ed') { body.name = String(x.n || '').trim().slice(0, 60); body.role = String(x.r || '').trim().slice(0, 40); if (!body.name) return cmdRes(doc.ref, { st: 'x', r: '✕ Naam likhein' }); }
+        const r = await call(body);
+        if (!r || !r.ok) return cmdRes(doc.ref, { st: 'x', r: '⚠️ ' + schedErr(r && r.err) });
+        if (op === 'ed') {
+          try { await BA.doc('hzCodes').set({ nm: { [st.phone]: body.name }, at: Date.now() }, { merge: true }); } catch (e) { log('⚠️ hz codes naam: ' + e.message); }
+          try { const c = await codesGet(); c.nm[st.phone] = body.name; } catch {}
+          log(`✏️ ${st.code} ${st.name} -> ${body.name} · ${body.role || 'Staff'} (${by})`);
+          return cmdRes(doc.ref, { st: 'ok', r: `✅ ${body.name} — naam / kaam badal gaya`, c: st.code, n: body.name, rl: body.role || 'Staff' });
+        }
+        try { await BA.doc('hzCodes').set({ x: { [st.phone]: 1 }, at: Date.now() }, { merge: true }); } catch (e) { log('⚠️ hz codes x: ' + e.message); }
+        try { const c = await codesGet(); c.x = Object.assign({}, c.x, { [st.phone]: 1 }); } catch {}
+        try { await BA.doc('hzCard').set({ m: { [st.phone]: '' } }, { merge: true }); } catch (e) { log('⚠️ hz card band: ' + e.message); }
+        pubLast = ''; pubSoon();   // aaj ki list foran (publish hataye hue ko chhorta hai)
+        log(`🗑 ${st.code} ${st.name} hazri app se hataya (${by})${r.gone ? ' — pehle se nahi tha' : ''}`);
+        return cmdRes(doc.ref, { st: 'ok', r: `✅ ${st.name} hata diya${r.gone ? ' (hazri app mein pehle se nahi tha)' : ''} · card band`, c: st.code, n: st.name });
       }
       if (d.a === 'mon') {
         const ym = /^\d{4}-\d\d$/.test(String(x.ym || '')) ? String(x.ym) : ymOf(today());

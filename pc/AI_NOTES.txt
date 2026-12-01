@@ -6513,3 +6513,16 @@ Log (server C:\khata-sync — malik ne is chat ko server PC se joda, folder C:\k
 - Malik ka 9:47 ka '🔢 Code se jorein' wa-auth-out mita chuka — Business number ek dafa phir jorna hoga (update ke baad). Malik ka apna link + Mubeen ka print phone: creds pare hain, khud jurne chahiyen.
 - Test: pickVer node test (web naya / web fail / Baileys naya) PASS; asal WhatsApp par nahi (sandbox se web.whatsapp.com band). PC update 3-5 min.
 - Sabaq: WhatsApp na jure to pehle log mein close ka number — 405 = version, 401 = link hata, 440 = replaced. 405 ke waqt Code / QR dabane se purana link mit jata hai.
+
+
+=== v2.420.0 (rules 2.117) + PC hz-card v1.2 / hz-wa v1.4 / wa-out v1.41 + hazri functions v258 — Cards se larka ✏️ / 🗑 (1 Dec 2026) ===
+- Malik (screenshot Hazri ⋮ 🪪 Cards): 'yahan edit aur delete ka option larke ka — aur khata bhi delete ho jaye saath hi' -> plan OK.
+- App hazri.js: cardL2 = phone ki line + daayein ✏️ / 🗑 (own); ✏️ = usi line par 2 khane (Naam · Kaam) + 💾 / ✕; cardCmd -> cloud.hzCmdAdd('staff', {c, op, n, r}) +
+  listenHzCmd (khirki band ho tab bhi sunta — khata ka qadam PC ke jawab ke baad); row par ⏳, upar .hz-cmsg + notice. cardList / cardSel hzCodes.x wale chhorte hain.
+- App app.js: hzKhataRen (doosra khata usi naam ka = 'dup', naam nahi badalta) · hzKhataDel (baqaya 0 = deleted, warna active false = BAND; PC POS mein IsActive / delete khud).
+- Rules 2.117: hzCmd a in ['sched','mon','staff'] (staff sirf malik — non-owner sirf 'mon').
+- PC hz-card v1.2: hzCmd 'staff' -> staffOf(c) -> bluein {a:'staff', phone, op, name, role} -> ed: hzCodes.nm · del: hzCodes.x[phone] 1 + hzCard.m[phone] '' + publish (aaj ki
+  list) x wale chhorta hai. hz-wa v1.4: codesGet x · live(c) (byCode / listText / aaj ki list) · codesSync hataya number wapas = x 0 (purana code). wa-out v1.41 sirf dobara shuru.
+- Hazri functions v258 (alag repo, GitHub Actions deploy): bluein staff — WAHI likhai jo hazri app ka saveStaff / deleteStaff + staffAudit + blueSync(true).
+- Test: headless Chrome (naqli cloud): ✏️ -> hukum {c:1, op:'ed', n, r} -> ✅ par row + khata naam; 🗑 (baqaya Rs 500) -> confirm mein 'sirf BAND' -> ✅ par row gayab + khataDel; PASS.
+  Asal PC / hazri Firebase par nahi.

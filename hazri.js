@@ -10,7 +10,7 @@
 //   khate ke upar mahine ka calendar · report sab larkon ki · roti WhatsApp se'): ⏰ duty = hzCmd 'sched' (PC -> hazri bluein) · data hzMon/<ym> (PC) ·
 //   📲 hzSet.to ['2:3'] (code 2 ke paigham code 3 ke phone par) · 📒 Khate = party.hzc (app.js hzKhataNew / hzKhataLink) · 📊 report + PDF. Calendar khud hz-cal.js.
 
-import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.419.0';
+import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.420.0';
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,7 +26,7 @@ const DEV = (() => { try { let d = localStorage.getItem('sam-hz-dev'); if (!d) {
 let cloud = null, notice = () => {}, own = false, canKaam = false, whoF = () => '', pdfF = null;
 let view = 'list', menu = false, help = false, day = null, dayErr = '', unsubs = [], q = '';
 let kaams = [], klog = [], kForm = null, kOpen = '', set = null, setErr = '', warn = null, codes = null, cardSel = new Set(), cardBusy = '';
-let partiesF = () => [], khNewF = null, khLinkF = null, khOpenF = null;
+let partiesF = () => [], khNewF = null, khLinkF = null, khOpenF = null, khRenF = null, khDelF = null, cardEd = '', cardOp = {}, cardMsg = null;
 let mon = { ym: ymNow(), M: null, err: '', unsub: null, asked: {} }, du = null, duEdit = 0, duOwn = null, cmdSt = null, cmdUn = null, khBusy = {}, khPick = 0, khQ = '', repOpen = 0;
 
 function dlg() {
@@ -52,7 +52,7 @@ window.ntHzClose = () => {   // phone back = ek qadam
 
 export function openHazri(o) {
   cloud = o.cloud; notice = o.notice || notice; own = !!o.owner; canKaam = own || !!o.kaam; whoF = o.who || whoF; pdfF = o.pdf || null;
-  partiesF = o.parties || partiesF; khNewF = o.khataNew || null; khLinkF = o.khataLink || null; khOpenF = o.khataOpen || null;
+  partiesF = o.parties || partiesF; khNewF = o.khataNew || null; khLinkF = o.khataLink || null; khOpenF = o.khataOpen || null; khRenF = o.khataRen || null; khDelF = o.khataDel || null;
   view = o.tab === 'kiosk' ? 'kiosk' : 'list'; menu = false; help = false; kForm = null;
   const d = dlg(); if (!d.open) d.showModal();
   watch(); paint();
@@ -208,19 +208,64 @@ async function pick(id, w) {
 // ---------- 🪪 cards (sirf malik) ----------
 async function cardsLoad() {
   cardBusy = 'load'; paintBody();
-  try { const [c, s] = await Promise.all([cloud.getHzCodes(), cloud.getHzBA('hzCard')]); codes = { m: c.m || {}, nm: c.nm || {}, sec: (s && s.m) || {} }; if (!cardSel.size) Object.keys(codes.m).forEach(p => cardSel.add(p)); }
+  try { const [c, s] = await Promise.all([cloud.getHzCodes(), cloud.getHzBA('hzCard')]); codes = { m: c.m || {}, nm: c.nm || {}, x: c.x || {}, sec: (s && s.m) || {} }; if (!cardSel.size) cardList().forEach(x => cardSel.add(x.p)); }
   catch (e) { codes = null; notice('Cards ka data nahi aaya: ' + (e?.message || e)); }
   cardBusy = ''; paintBody();
 }
-function cardList() { if (!codes) return []; const R = day?.rows || []; return Object.keys(codes.m).map(p => { const c = Number(codes.m[p]), r = R.find(x => Number(x.c) === c) || {}; return { p, c, n: String(codes.nm[p] || r.n || p), r: String(r.r || ''), has: !!codes.sec[p] }; }).sort((a, b) => a.c - b.c); }
+function cardList() { if (!codes) return []; const R = day?.rows || []; return Object.keys(codes.m).filter(p => !(codes.x && codes.x[p])).map(p => { const c = Number(codes.m[p]), r = R.find(x => Number(x.c) === c) || {}; return { p, c, n: String(codes.nm[p] || r.n || p), r: String(r.r || ''), has: !!codes.sec[p] }; }).sort((a, b) => a.c - b.c); }
 function cardsHTML() {
   if (cardBusy === 'load' || !codes) return `<div class="gn-empty">${cardBusy === 'load' ? '⏳ larkon ki list aa rahi hai…' : 'Abhi koi code nahi — hazri app juri ho to PC khud har larke ko code deta hai.'}</div>`;
   const L = cardList();
-  return `<p class="gn-mut">Har card par: naam · kaam · code · phone · QR. A4 par 8 card — kaat kar plastic cover mein dein. <b>🔄 Naya</b> = purana card band (gum ho jaye to).</p>
+  return `<p class="gn-mut">Har card par: naam · kaam · code · phone · QR. A4 par 8 card — kaat kar plastic cover mein dein. <b>🔄 Naya</b> = purana card band (gum ho jaye to). <b>✏️</b> naam / kaam · <b>🗑</b> larka hatao.</p>${cardMsgHTML()}
     <div class="gn-row"><button type="button" class="gn-save is-in" data-hz-pdf="1" ${cardBusy ? 'disabled' : ''}>${cardBusy === 'pdf' ? '⏳ PDF ban rahi…' : `🖨 ${cardSel.size} card ka PDF`}</button>
       <button type="button" class="gn-chip" data-hz-all="1">${cardSel.size === L.length ? '☐ Sab hatao' : '☑ Sab'}</button></div>
     <div class="gn-list">${L.map(x => `<div class="gn-r hz-r"><div class="gn-l1"><label class="hz-ck"><input type="checkbox" data-hz-ck="${esc(x.p)}" ${cardSel.has(x.p) ? 'checked' : ''}></label><span class="hz-c">${x.c}</span><b>${esc(x.n)}</b><span class="gn-p">${esc(x.r)}</span>
-      <span class="gn-st ${x.has ? 'ok' : 'wait'}">${x.has ? '✓ card' : 'naya banega'}</span>${x.has ? `<button type="button" class="gn-chip hz-sm" data-hz-renew="${esc(x.p)}">🔄 Naya</button>` : ''}</div><div class="gn-l2">📞 ${esc(x.p)}</div></div>`).join('')}</div>`;
+      <span class="gn-st ${x.has ? 'ok' : 'wait'}">${x.has ? '✓ card' : 'naya banega'}</span>${x.has ? `<button type="button" class="gn-chip hz-sm" data-hz-renew="${esc(x.p)}">🔄 Naya</button>` : ''}</div>${cardL2(x)}</div>`).join('')}</div>`;
+}
+// ---------- v2.420.0: ✏️ / 🗑 larka (sirf malik) — hzCmd 'staff' -> PC hz-card -> hazri app (WAHI saveStaff / deleteStaff) · khata app mein (baqaya 0 = delete, warna band) ----------
+const cardKh = c => (partiesF() || []).find(k => Number(k.hzc) === Number(c)) || null;
+function cardL2(x) {
+  const op = cardOp[x.p], busy = op && op.st === 'new';
+  if (own && cardEd === x.p) return `<div class="gn-l2 hz-ed"><input id="hzEdN" maxlength="60" placeholder="Naam" value="${esc(x.n)}" autocomplete="off"><input id="hzEdR" maxlength="40" placeholder="Kaam (Worker…)" value="${esc(x.r)}" autocomplete="off"><button type="button" class="gn-chip hz-sm hz-ok" data-hz-edsave="${esc(x.p)}">💾</button><button type="button" class="gn-chip hz-sm" data-hz-edx="1">✕</button></div>`;
+  return `<div class="gn-l2">📞 ${esc(x.p)}${own ? `<span class="hz-ops">${busy ? `<span class="gn-st wait">⏳ ${esc(op.op === 'del' ? 'hata rahe…' : 'badal rahe…')}</span>` : `<button type="button" class="gn-chip hz-sm hz-ic" data-hz-ed="${esc(x.p)}" title="Naam / kaam badlo">✏️</button><button type="button" class="gn-chip hz-sm hz-ic hz-del" data-hz-cdel="${esc(x.p)}" title="Larka hatao">🗑</button>`}</span>` : ''}</div>`;
+}
+const cardMsgHTML = () => cardMsg ? `<div class="hz-cmsg ${cardMsg.st === 'ok' ? 'ok' : cardMsg.st === 'x' ? 'al' : ''}">${cardMsg.st === 'new' ? '⏳' : cardMsg.st === 'ok' ? '✅' : '✕'} ${esc(String(cardMsg.r || '').replace(/^[⏳✅✕⚠️\s]+/u, ''))}</div>` : '';
+async function cardCmd(x, d, after) {
+  let id; cardOp[x.p] = { st: 'new', op: d.op }; cardMsg = { st: 'new', r: `${x.n} — PC ko bheja…` }; paintBody();
+  try { id = await cloud.hzCmdAdd('staff', d, String(whoF() || '').slice(0, 40)); }
+  catch (e) { delete cardOp[x.p]; cardMsg = { st: 'x', r: 'Nahi bheja: ' + String(e?.message || e) }; paintBody(); return; }
+  let done = false, un = null;
+  un = cloud.listenHzCmd(id, async o => {   // khirki band ho jaye tab bhi suno — khata ka qadam PC ke jawab ke baad hi
+    if (!o || o.st === 'new' || done) return; done = true; try { un && un(); } catch {}
+    delete cardOp[x.p]; let r = String(o.r || '');
+    if (o.st === 'ok') { try { const ex = await after(o); if (ex) r += ' · ' + ex; } catch (e) { r += ' · ⚠️ khata: ' + String(e?.message || e); } }
+    cardMsg = { st: o.st, r }; notice((o.st === 'ok' ? '✅ ' : '✕ ') + r.replace(/^[⏳✅✕⚠️\s]+/u, '')); if (view === 'cards') paintBody();
+  });
+  setTimeout(() => { if (!done && cardMsg && cardMsg.st === 'new') { cardMsg = { st: 'new', r: `${x.n} — 1 min mein PC ka jawab nahi. Server PC on hai? (hukum save hai, PC aate hi lagega)` }; if (view === 'cards') paintBody(); } }, 60000);
+}
+function cardEdSave(p) {
+  const x = cardList().find(y => y.p === p); if (!x) return;
+  const n = String($('hzEdN')?.value || '').trim().slice(0, 60), r = String($('hzEdR')?.value || '').trim().slice(0, 40);
+  if (!n) { notice('Naam likhein'); $('hzEdN')?.focus(); return; }
+  cardEd = '';
+  if (n === x.n && r === x.r) { paintBody(); return; }
+  cardCmd(x, { c: x.c, op: 'ed', n, r }, async () => {
+    codes.nm[p] = n; const row = (day?.rows || []).find(q => Number(q.c) === x.c); if (row) { row.n = n; row.r = r; }
+    const k = cardKh(x.c); if (!k || !khRenF || k.name === n) return '';
+    const rr = await khRenF(k.id, n); return rr === 'ok' ? '📒 khata ka naam bhi' : rr === 'dup' ? `📒 "${n}" naam ka doosra khata pehle se — khata ka naam wahi` : '';
+  });
+}
+function cardDel(p) {
+  const x = cardList().find(y => y.p === p); if (!x) return;
+  const k = cardKh(x.c), bal = k ? Number(k.bal) || 0 : 0;
+  const kt = !k ? 'Koi khata juda nahi.' : bal === 0 ? `Khata "${k.name}": baqaya 0 — khata bhi DELETE hoga (POS se bhi).` : `Khata "${k.name}": ${balTxt(bal)} — khata delete NAHI hoga, sirf BAND (pehle hisaab barabar karein).`;
+  if (!confirm(`${x.n} (code ${x.c}) ko hazri app se HATA dein?\n\n• Card foran band\n• Code ${x.c} kisi aur ko nahi milega\n• ${kt}\n\nPurani hazri ka record hazri app mein rahega.`)) return;
+  cardEd = '';
+  cardCmd(x, { c: x.c, op: 'del' }, async () => {
+    codes.x = { ...(codes.x || {}), [p]: 1 }; codes.sec[p] = ''; cardSel.delete(p);
+    if (!k || !khDelF) return '';
+    const r = await khDelF(k.id); return r === 'del' ? '📒 khata bhi delete' : r === 'band' ? '📒 khata BAND (baqaya baqi)' : '';
+  });
 }
 const raaz = () => { const a = new Uint8Array(10); crypto.getRandomValues(a); const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...a].map(b => A[b % A.length]).join(''); };
 async function renew(p) {
@@ -560,6 +605,10 @@ function onClick(e) {
   if (g('[data-hz-pdf]')) { cardsPdf(); return; }
   if (g('[data-hz-all]')) { const L = cardList(); if (cardSel.size === L.length) cardSel.clear(); else L.forEach(x => cardSel.add(x.p)); paintBody(); return; }
   if ((b = g('[data-hz-renew]'))) { renew(b.dataset.hzRenew); return; }
+  if ((b = g('[data-hz-ed]'))) { cardEd = b.dataset.hzEd; paintBody(); setTimeout(() => $('hzEdN')?.focus(), 30); return; }
+  if ((b = g('[data-hz-edsave]'))) { cardEdSave(b.dataset.hzEdsave); return; }
+  if (g('[data-hz-edx]')) { cardEd = ''; paintBody(); return; }
+  if ((b = g('[data-hz-cdel]'))) { cardDel(b.dataset.hzCdel); return; }
   if ((b = g('[data-hz-set]'))) { const [k, v] = b.dataset.hzSet.split('|'); set[k] = Number(v); paintBody(); return; }
   if ((b = g('[data-hz-tg]'))) { const k = b.dataset.hzTg; set[k] = set[k] === false; paintBody(); return; }
   if (g('[data-hz-save]')) { setSave(); return; }

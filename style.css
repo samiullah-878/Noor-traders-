@@ -9481,6 +9481,12 @@ html.dk body #summary .bq-all{background:linear-gradient(180deg,#1e293b,#0f172a)
 #hzDlg .gn-st.done{background:#8881;border-color:#8884}
 #hzDlg .hz-scanb{height:32px;padding:0 12px}
 #hzDlg .hz-sm{height:28px;padding:0 9px;font-size:12px;flex:none}
+/* v2.420.0: Cards par ✏️ / 🗑 (phone wali line ke daayein — nayi qatar nahi) + chhota edit */
+#hzDlg .hz-ops{margin-left:auto;display:inline-flex;gap:6px;align-items:center;flex:none}#hzDlg .gn-l2:has(.hz-ops){display:flex;align-items:center;gap:8px}
+#hzDlg .hz-ic{width:30px;height:28px;padding:0;justify-content:center;border-radius:999px;font-size:13px}#hzDlg .hz-del{border-color:#d9485f55!important;background:linear-gradient(180deg,#fff,#fdeef1)!important}
+html.dk #hzDlg .hz-del{background:#d9485f1f!important}
+#hzDlg .hz-ed{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;margin-top:6px}#hzDlg .hz-ed input{flex:1 1 0;min-width:0;height:32px;border-radius:10px;padding:0 9px;font-size:14px}#hzDlg .hz-ed input#hzEdR{flex:.8 1 0}#hzDlg .hz-ok{border-color:#46b37a88!important;background:#46b37a1a!important}
+#hzDlg .hz-cmsg{margin:4px 0 8px;padding:7px 11px;border-radius:11px;font-size:13px;font-weight:600;border:1px solid #e3b23c66;background:#e3b23c14}#hzDlg .hz-cmsg.ok{border-color:#46b37a88;background:#46b37a1a;color:#145c35}#hzDlg .hz-cmsg.al{border-color:#d9485f66;background:#d9485f14;color:#9b1c31}html.dk #hzDlg .hz-cmsg.ok{color:#9fe0bb}html.dk #hzDlg .hz-cmsg.al{color:#ffb3bf}
 #hzDlg .hz-ck input{width:18px;height:18px;margin:0}
 #hzDlg .hz-s input{height:34px}
 #hzDlg .hz-w{width:min(340px,100%);flex:1}

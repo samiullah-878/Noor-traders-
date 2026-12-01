@@ -1,4 +1,5 @@
 // =========================================================
+// v1.41 (1 Dec): hz-wa v1.4 + hz-card v1.2 (Cards se larke ka ✏️ / 🗑) — yeh file sirf dobara shuru ke liye chhui.
 // v1.40 (1 Dec, malik: 'Pc code nahi bhej raha'): WhatsApp ne 5:19 se purana version 405 se rok diya (sab Baileys duniya mein) — version ab WhatsApp Web se seedha + 405 par dobara + saaf paigham.
 // v1.39 (1 Dec, malik: 'WhatsApp par roti likhein to roti ka waqt shuru'): 'roti 30' / 'roti band' (malik / Mubeen) + roti ki list par reply mein codes (3 7 · 0) hz-wa tak.
 // v1.38 (30 Nov, malik: 'larkon ka card — PC par scan = hazri · selfie link · warning · kaam ka reminder'): kind 'hz' (hz-card.js) = larke ko hazri / kaam ka paigham —
@@ -65,7 +66,7 @@ const path = require('path');
 // v1.2 (8 Nov): .alive heartbeat (zinda.js) — doctor latki hui wa-out ko dobara chalaye (pehle .alive nahi tha: atka node 'zinda' dikhta, naya bat lock (3) par band, app mein 'PC chup')
 const ZINDA = (() => { try { return require('./zinda.js')(__filename, {}); } catch (e) { const f = path.join(__dirname, path.basename(__filename, '.js') + '.alive'); setInterval(() => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }, 30000); return { guard: fn => fn }; } })();
 const { pathToFileURL } = require('url');
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.40';
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.41';
 const MODS = path.join(DIR, 'wa-mods'), AUTH_DIR = path.join(DIR, 'wa-auth-out'), PKG = '@whiskeysockets/baileys';
 const log = (...a) => console.log(`[${new Date().toLocaleTimeString()}]`, ...a);
 const within = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(Error(`${what} ${Math.round(ms / 1000)} sec mein nahi hua`)), ms); })]).finally(() => clearTimeout(t)); };
