@@ -13,7 +13,11 @@
 //   · aaj ki list (kiosk + app) hzDay/<din> — sirf code, naam, kaam, waqt (number nahi)
 // AI: sirf kaam ki tasveer jaanchne mein (Gemini, blueAccess/aiConfig — key kabhi log mein nahi). Hazri / warning / faisla = qaide, AI nahi.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const VER = '1.2';
+const VER = '1.3';
+// v1.3 (1 Dec 2026, malik: 'kaam wale reminder ki tasveer mein multiple pics lagayi ja sakein · sab larkon ki selfie bhi saath mein aaye · card print par bhi'):
+//   · kaam: link se 5 tak tasveerein (hzUp/<token> {im, n} + hzUp/<token>/p/<1..4>) -> Gemini sab ek saath -> hzKaamLog {im, pn} + hzKaamLog/<id>/p/<i>
+//     -> malik ko WhatsApp par har tasveer (pehli par AI ki line). Selfie pehle jaisi EK.
+//   · picTick: hazri bluein 'pics' -> hzPic/<code> (larke ki profile tasveer, sirf badli) — app ki list / scan / cards / khate / card print.
 // v1.2 (1 Dec 2026, malik: 'Cards par larke ka edit / delete — khata bhi saath'): hzCmd a 'staff' {c, op: 'ed', n, r} | {c, op: 'del'} (sirf malik ki app)
 //   -> hazri bluein staff (WAHI likhai jo hazri app ka saveStaff / deleteStaff) -> ed: hzCodes.nm taza · del: hzCodes.x[phone] 1 (code kisi aur ko nahi) +
 //   hzCard.m[phone] '' (card foran band) + aaj ki list (publish) se bahar. Khata (party.hzc) malik ki APP badalti / hatati hai (baqaya 0 = delete, warna band).
@@ -245,8 +249,8 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
     const tok = doc.id; if (upBusy.has(tok) || did.has('up|' + tok)) return; upBusy.add(tok); didOnce('up|' + tok);
     try {
       const x = doc.data() || {}, t = TOK[tok], im = String(x.im || '');
-      const lref = HL.doc(tok);
-      if (!t) { await lref.set({ st: 'lost' }, { merge: true }).catch(() => {}); await doc.ref.delete().catch(() => {}); log('⚠️ hz tasveer: token PC ko yaad nahi'); return; }
+      const lref = HL.doc(tok); let subs = [];
+      if (!t) { await lref.set({ st: 'lost' }, { merge: true }).catch(() => {}); try { for (const d of (await doc.ref.collection('p').get()).docs) await d.ref.delete(); } catch {} await doc.ref.delete().catch(() => {}); log('⚠️ hz tasveer: token PC ko yaad nahi'); return; }
       const st = { phone: t.p, code: t.c, name: t.n };
       if (t.w === 'i' || t.w === 'o') {
         const r = await call({ a: 'selfie', phone: t.p, img: im, w: t.w, d: t.d });
@@ -256,19 +260,26 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
           await toLarka(`hzc-sf-${tok.slice(0, 12)}`, t.p, `✅ *${t.n}* — selfie mil gayi, ${t.w === 'i' ? 'hazri' : 'chhutti'} PAKKI.`);
         } else { await lref.set({ st: 'err', err: String(r.err || '') }, { merge: true }); log('⚠️ hz selfie: ' + r.err); await toLarka(`hzc-sx-${tok.slice(0, 12)}`, t.p, `⚠️ *${t.n}* — selfie nahi lagi (${errTxt(r.err)}). Malik / Mubeen ko batayein.`); }
       } else if (t.w === 't') {
+        // v1.3: kai tasveerein — pehli hzUp/<token> {im, n}, baqi hzUp/<token>/p/<1..4> (link ne PEHLE likhi thin)
+        const n = Math.max(1, Math.min(5, Number(x.n) || 1)), ims = [im];
+        if (n > 1) { try { const ps = await doc.ref.collection('p').get(), m = new Map(ps.docs.map(d => [d.id, String((d.data() || {}).im || '')])); subs = ps.docs;
+          for (let i = 1; i < n; i++) { const s = m.get(String(i)); if (s && /^data:image\//.test(s)) ims.push(s); } } catch (e) { log('⚠️ hz tasveerein: ' + e.message); } }
         await lref.set({ st: 'done', got: Date.now() }, { merge: true });
         const k = kaams.find(q => q.id === t.kid) || { t: t.t || 'kaam' };
-        let ai = null; try { ai = await aiCheck(im, k); } catch (e) { ai = { ok: null, why: 'AI nahi chala: ' + String(e.message || e).slice(0, 60) }; }
+        let ai = null; try { ai = await aiCheck(ims, k); } catch (e) { ai = { ok: null, why: 'AI nahi chala: ' + String(e.message || e).slice(0, 60) }; }
         const lid = `${t.kid}_${t.c}_${t.d}`;
-        await KL.doc(lid).set({ kid: String(t.kid || ''), c: t.c, n: t.n, t: String(k.t || t.t || ''), d: t.d, st: 'got', got: Date.now(), ok: ai ? ai.ok : null, why: ai ? String(ai.why || '').slice(0, 200) : '', im: im.length <= 400000 ? im : '' }, { merge: true });
+        await KL.doc(lid).set({ kid: String(t.kid || ''), c: t.c, n: t.n, t: String(k.t || t.t || ''), d: t.d, st: 'got', got: Date.now(), ok: ai ? ai.ok : null, why: ai ? String(ai.why || '').slice(0, 200) : '', im: im.length <= 400000 ? im : '', pn: ims.length }, { merge: true });
+        for (let i = 1; i < 5; i++) { const pr = KL.doc(lid).collection('p').doc(String(i)); if (i < ims.length && ims[i].length <= 400000) await pr.set({ im: ims[i], at: Date.now() }); else await pr.delete().catch(() => {}); }
         const S = st0(), kk = `${t.kid}|${t.c}`; if (S.kaam[kk]) { S.kaam[kk].g = Date.now(); stSave(); }
         const ap = await approvers(), mk = ap[0];
         const line = ai && ai.ok === true ? `🤖 AI: ✅ kaam hua lagta hai — ${ai.why}` : ai && ai.ok === false ? `🤖 AI: ❓ shak — ${ai.why}` : `🤖 ${ai ? ai.why : 'AI nahi chala'}`;
-        const buf = /^data:image\/jpeg;base64,/.test(im) ? Buffer.from(im.split(',')[1], 'base64') : null;
-        if (mk) await put(`hzk-${lid.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80)}`, { to: mk.p, nm: mk.n, kind: 'rem', txt: `📋 ${st.code} ${st.name} — *${k.t || t.t}*\n${line}`, ...(buf && buf.length < 600000 ? { im: buf } : {}) });
-        await toLarka(`hzc-kt-${tok.slice(0, 12)}`, t.p, `✅ *${t.n}* — "${k.t || t.t}" ki tasveer mil gayi. Shukria.`);
+        const bufOf = s => /^data:image\/jpeg;base64,/.test(s) ? Buffer.from(s.split(',')[1], 'base64') : null, wid = `hzk-${lid.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80)}`;
+        if (mk) for (let i = 0; i < ims.length; i++) { const buf = bufOf(ims[i]);
+          await put(i ? `${wid}-${i}` : wid, { to: mk.p, nm: mk.n, kind: 'rem', txt: i ? `📋 ${st.code} ${st.name} — tasveer ${i + 1}/${ims.length}` : `📋 ${st.code} ${st.name} — *${k.t || t.t}*${ims.length > 1 ? ` (${ims.length} tasveerein)` : ''}\n${line}`, ...(buf && buf.length < 600000 ? { im: buf } : {}) }); }
+        await toLarka(`hzc-kt-${tok.slice(0, 12)}`, t.p, `✅ *${t.n}* — "${k.t || t.t}" ki ${ims.length > 1 ? ims.length + ' tasveerein' : 'tasveer'} mil gayi. Shukria.`);
       }
       delete TOK[tok]; tokSave();
+      for (const d of subs) await d.ref.delete().catch(() => {});
       await doc.ref.delete().catch(() => {});
     } catch (e) { log('⚠️ hz tasveer: ' + e.message); }
     finally { upBusy.delete(tok); }
@@ -293,12 +304,14 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
     for (const m of (await models()).slice(0, 3)) { if (DEAD.has(m) || list.includes(m)) continue; try { const o = await tryOne(m); GOOD = m; return o; } catch (e) { if (e.code === 404) DEAD.add(m); } }
     throw Error('AI model nahi chala');
   }
-  async function aiCheck(im, k) {
+  async function aiCheck(ims, k) {   // v1.3: ek ya kai tasveerein (sab EK sawal mein)
     if (!AI.key) return { ok: null, why: 'AI key nahi (Settings → AI)' };
-    const m = String(im).match(/^data:(image\/[a-z]+);base64,(.+)$/); if (!m) return { ok: null, why: 'tasveer nahi' };
-    const q = `Yeh tasveer ek dukan (Noor Traders) ke mulazim ne bheji hai. Us ko diya gaya kaam: "${String(k.t || '').slice(0, 120)}".` + (k.ai ? ` Tasveer mein yeh nazar aana chahiye: "${String(k.ai).slice(0, 200)}".` : '') +
-      ` Kya tasveer se lagta hai ke yeh kaam hua hai? Sirf JSON do: {"ok": true | false | null, "why": "Roman Urdu mein ek chhoti line (Latin harf, Urdu / Hindi script nahi)"}. null = tasveer saaf nahi / samajh nahi aayi.`;
-    const out = await gemini([{ text: q }, { inline_data: { mime_type: m[1], data: m[2] } }]);
+    const parts = (Array.isArray(ims) ? ims : [ims]).map(s => String(s).match(/^data:(image\/[a-z]+);base64,(.+)$/)).filter(Boolean).slice(0, 5).map(m => ({ inline_data: { mime_type: m[1], data: m[2] } }));
+    if (!parts.length) return { ok: null, why: 'tasveer nahi' };
+    const many = parts.length > 1;
+    const q = `Yeh ${many ? parts.length + ' tasveerein' : 'tasveer'} ek dukan (Noor Traders) ke mulazim ne bheji ${many ? 'hain (ek hi kaam ke alag hisse / alag rukh)' : 'hai'}. Us ko diya gaya kaam: "${String(k.t || '').slice(0, 120)}".` + (k.ai ? ` Tasveer mein yeh nazar aana chahiye: "${String(k.ai).slice(0, 200)}".` : '') +
+      ` Kya ${many ? 'sab tasveeron ko mila kar' : 'tasveer se'} lagta hai ke yeh kaam hua hai? Sirf JSON do: {"ok": true | false | null, "why": "Roman Urdu mein ek chhoti line (Latin harf, Urdu / Hindi script nahi)"}. null = tasveer saaf nahi / samajh nahi aayi.`;
+    const out = await gemini([{ text: q }, ...parts]);
     let j = null; try { j = JSON.parse(String(out).replace(/^```(json)?|```$/g, '').trim()); } catch {}
     if (!j || typeof j !== 'object') return { ok: null, why: String(out || '').slice(0, 120) };
     const ok = j.ok === true ? true : j.ok === false ? false : null, why = String(Array.isArray(j.why) ? j.why.join(' ') : j.why || '').slice(0, 160);
@@ -406,7 +419,39 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
     await publish().catch(e => log('⚠️ hzDay: ' + e.message));
     await monTick().catch(e => log('⚠️ hzMon: ' + e.message));
     await khRefresh().catch(e => log('⚠️ hz khata: ' + e.message));
+    await picTick().catch(e => log('⚠️ hz tasveerein: ' + e.message));
     await poll();
+  }
+
+  // ---------- 🙂 v1.3: larkon ki tasveer (hazri app ki profile photo) -> hzPic/<code> {c, im, s, at} ----------
+  //   har 30 min (shuru par foran) hazri bluein 'pics' {have: phone -> sig} = sirf BADLI tasveerein · hata di / larka hata = hzPic se bhi. Number NAHI (doc = code).
+  const HP = biz.collection('hzPic'), picFile = path.join(dir, 'hz-pic.json');
+  let PIC = {}; try { PIC = JSON.parse(fs.readFileSync(picFile, 'utf8')) || {}; } catch {}
+  let picAt = 0, picFail = 0;
+  async function picTick() {
+    if (Date.now() - picAt < (picFail ? 10 : 30) * 60000) return; picAt = Date.now();
+    const c = await codesGet(), cOf = p => (c.x && c.x[p]) ? 0 : Number(c.m[p]) || 0, have = {};
+    for (const p of Object.keys(PIC)) if (PIC[p].c && PIC[p].c === cOf(p)) have[p] = PIC[p].s;   // code baad mein mila = dobara mangwao
+    let got = 0;
+    for (let round = 0; round < 6; round++) {
+      const r = await call({ a: 'pics', have });
+      if (!r || !r.ok) { picFail++; log('⚠️ hz tasveerein: ' + errTxt(r && r.err)); break; }
+      picFail = 0;
+      for (const x of (r.pics || [])) {
+        const p = String(x.p || ''), code = cOf(p), im = String(x.im || ''), s = String(x.s || '');
+        if (!code) { PIC[p] = { s, c: 0 }; continue; }
+        if (!/^data:image\/(jpeg|png|webp);base64,/.test(im) || im.length > 900000) continue;
+        if (PIC[p] && PIC[p].c && PIC[p].c !== code) await HP.doc(String(PIC[p].c)).delete().catch(() => {});
+        await HP.doc(String(code)).set({ c: code, im, s, at: Date.now() });
+        PIC[p] = { s, c: code }; have[p] = s; got++;
+      }
+      if (r.more) continue;
+      const live = new Set((r.all || []).map(a => String(Array.isArray(a) ? a[0] : '')));
+      for (const p of Object.keys(PIC)) if (!live.has(p) || !cOf(p)) { const old = PIC[p].c; delete PIC[p]; if (old) await HP.doc(String(old)).delete().catch(() => {}); got++; }
+      break;
+    }
+    try { fs.writeFileSync(picFile, JSON.stringify(PIC)); } catch {}
+    if (got) log(`🙂 hazri tasveerein: ${got} badli`);
   }
 
   // ---------- 📅 mahine ki hazri (larkon ke khate ka calendar / report) ----------

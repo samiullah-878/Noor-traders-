@@ -9613,3 +9613,17 @@ html body #list .kt-pin{font-style:normal;margin-right:3px}
 html body #list .ledger-item.kt-r.kt-last>.kt-d{box-shadow:inset 3px 0 0 #f59e0b}
 @keyframes ktFl{0%,55%{outline:3px solid #f59e0b;outline-offset:-3px}100%{outline:3px solid transparent;outline-offset:-3px}}
 html body #list .ledger-item.kt-r.kt-flash{animation:ktFl 2.2s ease-out 1}
+/* v2.426.0: 🙂 Hazri — larkon ki tasveer (hzPic) · khate ki line mein naam hamesha · kaam ki kai tasveerein */
+html body #hzDlg .hz-av{width:30px;height:30px;flex:0 0 30px;border-radius:999px;object-fit:cover;border:1.5px solid #fff;box-shadow:0 0 0 1px #c9d4ea;background:#eef2fb;display:inline-block}
+html body #hzDlg .hz-avn{display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#2350b8;line-height:1}
+html body #hzDlg .hz-avl{width:46px;height:46px;flex-basis:46px;font-size:18px}
+html body #hzDlg .hz-r .gn-l1>b{flex:0 1 auto;min-width:4.5em}
+html body #hzDlg .hz-sug{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:4px}
+html body #hzDlg .hz-sug .gn-chip{display:inline-block;max-width:min(100%,240px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;line-height:26px}
+html body #hzDlg .hz-kps{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0}
+html body #hzDlg .hz-kp{height:110px;width:auto;max-width:46%;border-radius:10px;object-fit:cover;cursor:pointer;border:1px solid #d6deef}
+html body #hzDlg .hz-kp.big{height:auto;width:100%;max-width:100%}
+html body #hzDlg .hz-kpw{display:inline-flex;align-items:center;height:30px;padding:0 10px;border-radius:999px;background:#eef2fb;color:#2350b8;font-size:12px;font-weight:700;align-self:center}
+html.dk body #hzDlg .hz-av{border-color:#111a2b;box-shadow:0 0 0 1px #2a3650;background:#1b2740}
+html.dk body #hzDlg .hz-avn{color:#9fb6ff}
+html.dk body #hzDlg .hz-kpw{background:#1b2740;color:#9fb6ff}

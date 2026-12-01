@@ -10697,3 +10697,14 @@ Malik: 'A4 printer ka dekhna zara · log mein chal kyun nahi raha' + 5:26 ki Bus
   list dobara nahi). Ek khate par ek dafa (`ktJ`, route() par saaf) — aam render / tick par scroll nahi. Tick ab bhi sirf isi phone par
   (sam-kh-tk:<khata>, tarteeb = aakhri tick aakhir mein).
 - Test: node --check; naqli kh-zero (dono taraf ka transfer, chhoot ek hi bana, kzLast). Asal POS par azmaya nahi — pehla zero malik ke saamne.
+
+
+=== v2.426.0 (1 Dec 2026 raat) — 🤳 kaam ki 5 tasveerein + 🙂 larkon ki tasveer + khate mein naam ===
+Malik: 'kaaam wala reminder ha us ki pics ma multiple pics lagyi ja sake' · 'SB larko ke selfies bi sath m aiya' · 'Yaha pr name bi Sahi SE nahi arha' · 'Card print pr bi lag jaiya'.
+- h.html v1.2: kaam par 5 tak tasveerein (thumbnail + ✕, '📷 Aur tasveer (n/5)', '✅ Bhejo (n)'), sirf live camera. Extra pehle hzUp/<tok>/p/1..4 (409 = theek), phir asli hzUp/<tok> {im, at, n}.
+- firestore.rules 2.118: hzUp create n (1..5) · hzUp/<t>/p/<1..4> create sirf jab asli doc nahi + link khula + exp · hzKaamLog/<id>/p read owner/blueStaff · naya hzPic/<code> read owner/realStaff, write owner.
+- PC hz-card v1.3: kaam upload = /p bhi parho -> aiCheck(ims) sab ek saath (5 tak) -> hzKaamLog.pn + /p/<i> (purane zyada wale mitao) -> malik ko har tasveer WhatsApp ('tasveer i/N') -> larke ko 'N tasveerein mil gayi' -> /p + asli mita. picTick har 30 min (fail = 10 min): hazri bluein {a:'pics', have} -> hzPic/<code> {c, im, s, at}; larka hata / code nahi = doc mita. hz-pic.json yaad. wa-out v1.43 sirf dobara shuru.
+- hazri functions v259 (ALAG repo nt-traders-): blueAct 'pics' — staffAccounts.photo (data:image, <700k) sha1 sig; sirf badli; 2 MB fi call (more 1 = agla chakkar).
+- App hazri.js: av(code) gol tasveer (na ho = pehla harf) list / kiosk (46px) / Cards / Larkon ke khate; khate mein mashware neeche alag line (.hz-sug) — pehle nowrap chips naam ko 0 kar dete the. Kaam log: tap = tasveerein (getHzKaamPics, ek dafa), tap = bari. Card (drawCard) par tasveer baayein (210x262), naam / kaam / code daayein, phone neeche; tasveer na ho = purana layout. cloud.js listenHzPics / getHzKaamPics.
+- Test: headless Chrome (list / khate / cards / card jpg / kaam / kiosk) + h.html mock REST (3 tasveer, extra 409, asli fail -> dobara) + PC fake Firestore (AI ko 4 parts, 3 WhatsApp, /p saaf, hzPic bana, number nahi) — sab PASS. Asal phone / PC par azmaya nahi.
+- AI: sirf kaam ki tasveer ka purana Gemini (ab sab tasveerein ek saath). Tasveer / hazri / naam = AI nahi.

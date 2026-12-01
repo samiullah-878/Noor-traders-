@@ -1,4 +1,5 @@
 // =========================================================
+// v1.43 (1 Dec raat): hz-card v1.3 (kaam ki 5 tak tasveerein + larkon ki tasveer hzPic) — yeh file sirf dobara shuru ke liye chhui.
 // v1.42 (1 Dec raat, malik: 'camera sirf WiFi par · dukan ka hotspot par nahi' + 'net badalne par cheezein rukti hain'): 📶 PC hotspot par ho (net-mode.js, doctor
 //   pehchanta) = VIDEO wale paigham (vf: bill / group / 📼 / gate pass / maangi hui video) ruke rehte hain, WiFi aate hi khud (ruki video 48 ghante tak purani nahi
 //   maani jati) · likhai / tasveer pehle jaisi · zinda v1.2: toota sunne wala hissa / atka rabta = khud dobara (chalta paigham poora kar ke). AI nahi.

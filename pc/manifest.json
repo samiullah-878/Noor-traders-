@@ -1,6 +1,6 @@
 {
- "version": "2026-12-01.10",
- "note": "raat-report v2.6: Chhoot / Discount khata (app v2.425.0 Khata zero) udhaar report mein nahi",
+ "version": "2026-12-01.11",
+ "note": "hz-card v1.3: kaam ki 5 tak tasveerein (AI sab dekhe, WhatsApp par sab) + larkon ki hazri tasveer hzPic · wa-out v1.43 (sirf dobara shuru)",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "5a5b42cc69ee72f67a318bca5c770d048ccb8a2a7694eb46602d25ce56f0d935",
@@ -59,7 +59,7 @@
   "report-auto.bat": "867f58bc2fee20409d1682975ebaa305d5cf287a3dad6e1cd3e4f08708130af8",
   "kh-wa.js": "361bdff82cd3391ce385ab1789094b99360d5daaaddee633e6f33e77fc5ef7ba",
   "hz-wa.js": "d3b8b1ba5d54c033a68f457b50ed1835e0ec4ecdd653218c69e296d6cf3db6d6",
-  "hz-card.js": "b17372f19ccf32d43738becc5083de979ab291567e7b1d9880a835bc4f57b940",
+  "hz-card.js": "16134049f81ec8a047f6ba6d5f92c61c48adb845c4367f217e27f5cc4505b4c9",
   "net-mode.js": "c5d8742b7ac90bec457bd6ab91fbf9ba392c754fe5394d41387547dd5c912ce8",
   "zinda.js": "1dcba0e483f4de6399913bb619938cdd98c933c0aa1f7bd1669aa88a212f2baa",
   "bank-parchi.js": "b79e74836c832a48846460e1938346ff561da401bb591cf3d9946af3adb5e80f",
@@ -104,7 +104,7 @@
   "pos-jaanch.js": "fb67fcb4b1650b83ccdb2ab04a0ddb2d6e66842aa14618264647f5d3804f27e4",
   "rate-change.js": "d52a54abae46ab3d88e8e30765dfcb9146ff1d1c593357a01c1896174d51f4b6",
   "rate-change-auto.bat": "d7200a332dba717aaceb9126e0d03b70efddc262832bd4e6f1ae57070c0b40f9",
-  "wa-out.js": "605045ac87ff70159840ace777a92e8e60b7133a0406a449aec00749e62e7dde",
+  "wa-out.js": "706d2c047aa3e291596216c2d49d2c809c04dd117cfe8b8c5e7edf8064e9bfd4",
   "wa-out-auto.bat": "0e360898f98b844136dbe917ab27295ac020c0e79d59a2ec40e39c5e5aefde66",
   "bill-clip.js": "cbcae55fd214eff83b71bec424960abe17d62e5ca542f8f98655b30a8a78fe91",
   "bill-clip-auto.bat": "c6fa1db0ce55a1617105ee4fb3bc63978dd6741cbbf79694b720d8bf6265e8ce",

@@ -6,7 +6,10 @@
      Sirf LIVE camera (gallery / file wala raasta jaan kar nahi) → JPEG chhoti → hzUp/<token> sirf ek dafa (rules: link khula + waqt baqi). AI yahan nahi.
      v1.1 (2026-12-01, app v2.417.0, malik: 'hazri wale link se larkon ko un ka khata bhi show ho — usi link ke andar khata ka chip'): hzLink.kh (PC likhe —
      jura khata: baqaya + aakhri 30 entries, raqam paisa) -> upar '📒 Mera khata' chip -> sirf dekhna. Link ka waqt khatam / tasveer lag gayi ho tab bhi khata dikhta hai.
-     App pehle se install ho (link app ke andar khule) to bhi theek — yeh alag page hai, login / app ki setting nahi chhoota. -->
+     App pehle se install ho (link app ke andar khule) to bhi theek — yeh alag page hai, login / app ki setting nahi chhoota.
+     v1.2 (2026-12-01, app v2.426.0, malik: 'kaam wale reminder ki tasveer mein multiple pics lagayi ja sakein'): KAAM par 5 tak tasveerein (har ek sirf
+     camera se, ✕ se hatao, "📷 Aur tasveer") -> pehle hzUp/<token>/p/<1..4>, phir asal hzUp/<token> {im, at, n} (rules: baqi tasveerein sirf asal se pehle).
+     Selfie pehle jaisi EK. -->
 <style>
 *{box-sizing:border-box}html{background:#13285a}html,body{margin:0;min-height:100dvh;background:linear-gradient(170deg,#0d1d44,#1b3c8f 60%,#2350b8);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 .w{max-width:480px;margin:0 auto;padding:18px 16px 28px;display:grid;gap:14px}
@@ -25,18 +28,23 @@ h1{margin:0 0 6px;font-size:22px}p{margin:6px 0;line-height:1.5;opacity:.92}
 .chip.is-in{background:#fff}.kh h2{margin:0 0 4px;font-size:18px}.kb{font-size:26px;font-weight:900;margin:6px 0}.kb.r{color:#ffb4a8}.kb.g{color:#9ff0c0}
 .kr{display:grid;grid-template-columns:62px 1fr auto;gap:2px 8px;align-items:center;padding:8px 0;border-top:1px solid #ffffff1f;font-size:14px}
 .kr small{grid-column:2/4;opacity:.7;font-size:12px}.kr .a{font-weight:800;white-space:nowrap}.kr .a.r{color:#ffb4a8}.kr .a.g{color:#9ff0c0}.kd{opacity:.8;font-size:12.5px}
+.th{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}.ti{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:#000;border:1px solid #ffffff33}
+.ti img{width:100%;height:100%;object-fit:cover;display:block}.tn{position:absolute;left:6px;bottom:6px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#13285acc;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.tx{position:absolute;right:5px;top:5px;width:30px;height:30px;border-radius:999px;border:1px solid #fff6;background:#b3261ecc;color:#fff;font-size:15px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0}
+.row.one{grid-template-columns:1fr}.cam .cn{position:absolute;left:10px;top:10px;height:28px;padding:0 10px;border-radius:999px;background:#13285acc;font-size:13px;font-weight:800;display:flex;align-items:center}
 </style></head><body><div class="w">
 <div class="top"><b>NOOR TRADERS</b><small id="tg">hazri</small></div>
 <div id="app" class="card"><p>⏳ Link khul raha hai…</p></div>
 <div id="kh" class="card kh" hidden></div>
 </div>
 <script type="module">
-import { firebaseConfig as F, BUSINESS_ID } from './config.js?v=2.425.0';
+import { firebaseConfig as F, BUSINESS_ID } from './config.js?v=2.426.0';
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const tok = (location.hash || '').slice(1).replace(/[^A-Za-z0-9]/g, '');
 const base = `https://firestore.googleapis.com/v1/projects/${F.projectId}/databases/(default)/documents/businesses/${BUSINESS_ID}`;
-let L = null, stream = null, shot = '', KH = null;
+let L = null, stream = null, shot = '', KH = null, shots = [];
+const MAXP = 5;   // kaam: zyada se zyada tasveerein
 // ---------- 📒 mera khata (sirf dekhna) ----------
 const rs = p => 'Rs ' + Math.round(Math.abs(Number(p) || 0) / 100).toLocaleString('en-PK');
 const MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], dd = d => { const m = String(d || '').match(/^(\d{4})-(\d\d)-(\d\d)/); return m ? `${Number(m[3])} ${MO[Number(m[2]) - 1]}` : ''; };
@@ -71,7 +79,7 @@ async function load() {
   const what = L.k === 't' ? `📋 Kaam: <b>${esc(L.t)}</b>` : L.w === 'o' ? '🏠 Chhutti ki selfie' : '🤳 Hazri ki selfie';
   const left = Math.max(1, Math.round((L.exp - Date.now()) / 60000));
   show(`<span class="k">${L.k === 't' ? '📋 KAAM' : '🤳 SELFIE'}</span><h1 style="margin-top:10px">Assalam o Alaikum, ${esc(L.n)}</h1><p>${what}</p>
-    <p style="opacity:.75;font-size:13px">⏰ ${left} min baqi · sirf camera se (gallery nahi)</p>
+    <p style="opacity:.75;font-size:13px">⏰ ${left} min baqi · sirf camera se (gallery nahi)${L.k === 't' ? ` · ${MAXP} tasveer tak` : ''}</p>
     <button class="b" id="open">📷 Camera kholo</button>`);
   $('#open').onclick = openCam;
 }
@@ -80,9 +88,22 @@ async function openCam() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: self ? 'user' : 'environment', width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false });
   } catch (e) { return show(`<div class="big">📷</div><p class="msg er">${/NotAllowed|Permission/i.test(String(e.name || e)) ? 'Camera ki ijazat nahi di. Upar 🔒 / ⋮ → Camera → Allow, phir dobara.' : 'Camera nahi khula: ' + esc(e.message || e)}</p><button class="b sm" onclick="location.reload()">↻ Dobara</button>`); }
-  show(`<div class="cam${self ? ' self' : ''}"><video id="v" playsinline autoplay muted></video></div><button class="b" id="snap">📸 Tasveer lo</button>`);
+  show(`<div class="cam${self ? ' self' : ''}"><video id="v" playsinline autoplay muted></video>${!self ? `<span class="cn">📷 ${shots.length + 1}/${MAXP}</span>` : ''}</div>
+    ${!self && shots.length ? `<div class="row"><button class="b sm" id="bk">‹ Wapas (${shots.length})</button><button class="b" id="snap">📸 Tasveer lo</button></div>` : '<button class="b" id="snap">📸 Tasveer lo</button>'}`);
   const v = $('#v'); v.srcObject = stream; await v.play().catch(() => {});
   $('#snap').onclick = () => snap(v, self);
+  const bk = $('#bk'); if (bk) bk.onclick = () => { try { stream.getTracks().forEach(t => t.stop()); } catch {} kaamView(); };
+}
+// 📋 kaam: li hui tasveerein — ✕ hatao · 📷 aur · ✅ sab bhejo
+function kaamView() {
+  if (!shots.length) return openCam();
+  const more = shots.length < MAXP;
+  show(`<p>📋 <b>${esc(L.t)}</b></p><div class="th">${shots.map((s, i) => `<div class="ti"><img src="${s}" alt=""><span class="tn">${i + 1}</span><button type="button" class="tx" data-x="${i}" aria-label="hatao">✕</button></div>`).join('')}</div>
+    <div class="row${more ? '' : ' one'}">${more ? `<button class="b sm" id="more">📷 Aur tasveer (${shots.length}/${MAXP})</button>` : ''}<button class="b go" id="send">✅ Bhejo (${shots.length})</button></div>
+    <p style="opacity:.7;font-size:12.5px;text-align:center;margin:8px 0 0">Kaam ke alag hisse · ghalat tasveer par ✕</p>`);
+  app.querySelectorAll('[data-x]').forEach(b => { b.onclick = () => { shots.splice(Number(b.dataset.x), 1); kaamView(); }; });
+  const m = $('#more'); if (m) m.onclick = openCam;
+  $('#send').onclick = send;
 }
 function snap(v, self) {
   const vw = v.videoWidth, vh = v.videoHeight; if (!vw) return;
@@ -92,18 +113,29 @@ function snap(v, self) {
   while (shot.length > 280000 && q > 0.35) { q -= 0.1; shot = cv.toDataURL('image/jpeg', q); }
   if (shot.length > 280000) { const c2 = document.createElement('canvas'); c2.width = Math.round(cv.width * 0.7); c2.height = Math.round(cv.height * 0.7); c2.getContext('2d').drawImage(cv, 0, 0, c2.width, c2.height); shot = c2.toDataURL('image/jpeg', 0.6); }
   try { stream.getTracks().forEach(t => t.stop()); } catch {}
+  if (!self) { shots.push(shot); return kaamView(); }   // kaam: tasveer list mein, aur bhi le sakte
   show(`<div class="cam"><img src="${shot}" alt=""></div><div class="row"><button class="b sm" id="re">↺ Dobara</button><button class="b go" id="send">✅ Bhejo</button></div>`);
   $('#re').onclick = openCam; $('#send').onclick = send;
 }
+const post = (path, id, fields) => fetch(`${base}/${path}?documentId=${id}&key=${F.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
 async function send() {
   const b = $('#send'); b.disabled = true; b.textContent = '⏳ bhej rahe…';
+  const list = L.k === 't' ? shots.slice(0, MAXP) : [shot], many = list.length > 1;
+  const fail = (t, st) => { b.disabled = false; b.textContent = '✅ Dobara bhejo'; alertLine(st === 403 ? 'Link band / waqt khatam. Malik / Mubeen ko batayein.' : t); };
   try {
-    const r = await fetch(`${base}/hzUp?documentId=${tok}&key=${F.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { im: { stringValue: shot }, at: { integerValue: String(Date.now()) } } }) });
-    if (r.ok) return show(`<div class="big">✅</div><h1>${esc(L.n)}</h1><p class="msg ok">Tasveer chali gayi. Tasdeeq WhatsApp par aayegi.</p>`);
+    // baqi tasveerein PEHLE (rules: asal hzUp ke baad nahi lagti) — 409 = pichhli koshish mein pohanch chuki
+    for (let i = 1; i < list.length; i++) {
+      b.textContent = `⏳ tasveer ${i + 1}/${list.length}…`;
+      const r = await post(`hzUp/${tok}/p`, String(i), { im: { stringValue: list[i] } });
+      if (!r.ok && r.status !== 409) return r.status === 403 ? show(`<div class="big">⌛</div><p class="msg er">Link band / waqt khatam. Malik / Mubeen ko batayein.</p>`) : fail(`Tasveer ${i + 1} nahi gayi (${r.status}) — dobara dabayein.`, r.status);
+    }
+    b.textContent = many ? `⏳ tasveer 1/${list.length}…` : '⏳ bhej rahe…';
+    const r = await post('hzUp', tok, { im: { stringValue: list[0] }, at: { integerValue: String(Date.now()) }, ...(many ? { n: { integerValue: String(list.length) } } : {}) });
+    if (r.ok) return show(`<div class="big">✅</div><h1>${esc(L.n)}</h1><p class="msg ok">${many ? list.length + ' tasveerein chali gayin' : 'Tasveer chali gayi'}. Tasdeeq WhatsApp par aayegi.</p>`);
     if (r.status === 409) return show(`<div class="big">✅</div><p class="msg ok">Tasveer pehle hi chali gayi thi.</p>`);
     if (r.status === 403) return show(`<div class="big">⌛</div><p class="msg er">Link band / waqt khatam. Malik / Mubeen ko batayein.</p>`);
-    b.disabled = false; b.textContent = '✅ Dobara bhejo'; alertLine(`Nahi gayi (${r.status}) — dobara dabayein.`);
-  } catch { b.disabled = false; b.textContent = '✅ Dobara bhejo'; alertLine('Internet nahi — net chala kar dobara dabayein.'); }
+    fail(`Nahi gayi (${r.status}) — dobara dabayein.`, r.status);
+  } catch { fail('Internet nahi — net chala kar dobara dabayein.'); }
 }
 function alertLine(t) { let p = $('#al'); if (!p) { p = document.createElement('p'); p.id = 'al'; p.className = 'msg er'; app.append(p); } p.textContent = t; }
 load();

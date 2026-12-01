@@ -13,7 +13,10 @@
 // v2.421.0 (1 Dec, malik: 'auto print card sab ka bhi aur akela akela ka bhi'): Cards par 🖨 Print (tick wale) + har line ka 🖨 (ek card) = A4 safha JPEG
 //   (8 card, PDF jaisa naap, 200 dpi) -> WAHI cloud.a4Queue (k 'card') -> PC a4-print dukan ka A4 printer · haal watchA4Job (#hzPrs). AI nahi.
 
-import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.425.0';
+// v2.426.0 (1 Dec raat, malik: 'kaam wale reminder ki tasveer mein multiple pics · sab larkon ki selfie bhi saath mein aaye · card print par bhi' +
+//   'Larkon ke khate mein naam sahi se nahi aa raha'): 🙂 hzPic/<code> (hazri app ki profile tasveer, PC hz-card v1.3) -> list / scan / cards / khate mein gol
+//   tasveer + card (PDF / print) par baayein tasveer · 📋 kaam: 5 tak tasveerein (hzKaamLog.pn + /p, kholne par) · khate: mashware neeche apni line mein. AI nahi.
+import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.426.0';
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,6 +34,9 @@ let view = 'list', menu = false, help = false, day = null, dayErr = '', unsubs =
 let kaams = [], klog = [], kForm = null, kOpen = '', set = null, setErr = '', warn = null, codes = null, cardSel = new Set(), cardBusy = '';
 let partiesF = () => [], khNewF = null, khLinkF = null, khOpenF = null, khRenF = null, khDelF = null, cardEd = '', cardOp = {}, cardMsg = null, prJobs = [], prBusy = '';
 let mon = { ym: ymNow(), M: null, err: '', unsub: null, asked: {} }, du = null, duEdit = 0, duOwn = null, cmdSt = null, cmdUn = null, khBusy = {}, khPick = 0, khQ = '', repOpen = 0;
+// v2.426.0: 🙂 larkon ki tasveer (hazri app ki profile photo -> PC -> hzPic/<code>) · kaam ki baqi tasveerein (hzKaamLog/<id>/p, kholne par)
+let pics = {}, kPics = {};
+const av = (c, n) => { const s = pics[String(c)]; return s ? `<img class="hz-av" src="${esc(s)}" alt="" loading="lazy" decoding="async">` : `<span class="hz-av hz-avn">${esc(String(n || '?').trim().slice(0, 1).toUpperCase() || '?')}</span>`; };
 
 function dlg() {
   let d = $('hzDlg');
@@ -65,9 +71,11 @@ function watch() {
   stopAll();
   const dd = dayOf(Date.now());
   unsubs.push(cloud.listenHzDay(dd, (x, e) => { if (e) { dayErr = /permission/i.test(String(e.message || e)) ? 'Hazri screen ki ijazat nahi (malik se 👥 Hazri ON karwayein)' : String(e.message || e); } else { day = x; dayErr = ''; } if (view === 'list') paintBody(); else if (view === 'kiosk') paintKioskPat(); }));
+  if (cloud.listenHzPics) unsubs.push(cloud.listenHzPics((m, e) => { if (e || !m) return; const sig = Object.keys(m).map(k => k + ':' + m[k].length).sort().join(','); if (sig === pics.__s) return; pics = m; pics.__s = sig;
+    if (view === 'list' || view === 'cards' || view === 'khate') paintBody(); else if (view === 'kiosk') paintRes(); }));
   if (canKaam) {
     unsubs.push(cloud.listenHzKaam((rows, e) => { if (!e) { kaams = rows || []; if (view === 'kaam') paintBody(); } }));
-    unsubs.push(cloud.listenHzKaamLog(dd, (rows, e) => { if (!e) { klog = rows || []; if (view === 'kaam') paintBody(); } }));
+    unsubs.push(cloud.listenHzKaamLog(dd, (rows, e) => { if (!e) { klog = rows || []; for (const x of klog) { const kp = kPics[x.id]; if (kp && kp.g !== x.got) delete kPics[x.id]; } if (view === 'kaam') { paintBody(); if (kOpen) kPicsLoad(kOpen); } } }));
   }
 }
 
@@ -112,7 +120,7 @@ function rowHTML(r) {
   const [st, cl] = stOf(r);
   const l2 = [r.r ? esc(r.r) : '', r.e ? `🏠 ${esc(t12(r.e))}` : '', r.l ? `⏰ ${dur(Number(r.l))} late` : '', r.i && !r.sf && day?.sf ? '🤳 selfie baqi' : '', r.o && r.of ? '🤳 chhutti selfie' : '', r.v === 'card' ? '🪪 card' : r.v === 'wa' ? '📲 WhatsApp' : '',
     !r.i && r.w1 ? '⚠️ WhatsApp gaya' : '', r.tb ? `👍 bata diya (${esc(r.tb)})` : '', r.wn ? `⚠️ ${r.wn} warning` : '', r.q ? '⏳ request' : ''].filter(Boolean).join(' · ');
-  return `<div class="gn-r hz-r st-${cl === 'bina' ? 'bina' : cl === 'ok' ? 'ok' : cl === 'kam' ? 'kam' : 'wait'}"><div class="gn-l1"><span class="hz-c">${esc(r.c)}</span><b>${esc(r.n)}</b><span class="gn-p"></span><span class="gn-st ${cl === 'done' ? 'wait' : cl}">${esc(st)}</span></div>${l2 ? `<div class="gn-l2">${l2}</div>` : ''}</div>`;
+  return `<div class="gn-r hz-r st-${cl === 'bina' ? 'bina' : cl === 'ok' ? 'ok' : cl === 'kam' ? 'kam' : 'wait'}"><div class="gn-l1">${av(r.c, r.n)}<span class="hz-c">${esc(r.c)}</span><b>${esc(r.n)}</b><span class="gn-p"></span><span class="gn-st ${cl === 'done' ? 'wait' : cl}">${esc(st)}</span></div>${l2 ? `<div class="gn-l2">${l2}</div>` : ''}</div>`;
 }
 function listHTML() {
   if (dayErr) return `<p class="gn-warn">${esc(dayErr)}</p>`;
@@ -138,7 +146,7 @@ function resHTML() {
   return K.res.map(R => {
     let o = []; try { o = R.o ? JSON.parse(R.o) : []; } catch {}
     const cl = R.st === 'ok' ? 'ok' : R.st === 'x' ? 'x' : R.st === 'ask' ? 'ask' : 'wt';
-    return `<div class="hz-card st-${cl}"><div class="hz-cl1"><span class="hz-c">${esc(R.c ?? '')}</span><b>${esc(R.n || '…')}</b><span class="hz-t">${esc(new Date(R.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))}</span></div>
+    return `<div class="hz-card st-${cl}"><div class="hz-cl1">${R.c != null && R.c !== '' ? av(R.c, R.n).replace('class="hz-av', 'class="hz-av hz-avl') : ''}<span class="hz-c">${esc(R.c ?? '')}</span><b>${esc(R.n || '…')}</b><span class="hz-t">${esc(new Date(R.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))}</span></div>
       <div class="hz-cr">${esc(R.r || '')}</div>${R.s ? `<div class="hz-cs">${esc(R.s)}</div>` : ''}
       ${R.st === 'ask' ? `<div class="hz-opts">${o.map(([k, n]) => `<button type="button" class="gn-chip${k === 'home' ? ' hz-home' : ''}" data-hz-w="${esc(R.id)}|${esc(k)}">${esc(n)}</button>`).join('')}</div>` : ''}</div>`;
   }).join('');
@@ -223,7 +231,7 @@ function cardsHTML() {
     <div class="gn-row"><button type="button" class="gn-save is-in" data-hz-pdf="1" ${cardBusy ? 'disabled' : ''}>${cardBusy === 'pdf' ? '⏳ PDF ban rahi…' : `📄 ${cardSel.size} card ka PDF`}</button>
       <button type="button" class="gn-chip hz-prb" data-hz-print="1" ${cardBusy || prBusy ? 'disabled' : ''}>${prBusy === 'all' ? '⏳ bhej rahe…' : `🖨 Print (${cardSel.size})`}</button>
       <button type="button" class="gn-chip" data-hz-all="1">${cardSel.size === L.length ? '☐ Sab hatao' : '☑ Sab'}</button></div><div id="hzPrs" class="hz-prs">${prHTML()}</div>
-    <div class="gn-list">${L.map(x => `<div class="gn-r hz-r"><div class="gn-l1"><label class="hz-ck"><input type="checkbox" data-hz-ck="${esc(x.p)}" ${cardSel.has(x.p) ? 'checked' : ''}></label><span class="hz-c">${x.c}</span><b>${esc(x.n)}</b><span class="gn-p">${esc(x.r)}</span>
+    <div class="gn-list">${L.map(x => `<div class="gn-r hz-r"><div class="gn-l1"><label class="hz-ck"><input type="checkbox" data-hz-ck="${esc(x.p)}" ${cardSel.has(x.p) ? 'checked' : ''}></label>${av(x.c, x.n)}<span class="hz-c">${x.c}</span><b>${esc(x.n)}</b><span class="gn-p">${esc(x.r)}</span>
       <span class="gn-st ${x.has ? 'ok' : 'wait'}">${x.has ? '✓ card' : 'naya banega'}</span>${x.has ? `<button type="button" class="gn-chip hz-sm" data-hz-renew="${esc(x.p)}">🔄 Naya</button>` : ''}</div>${cardL2(x)}</div>`).join('')}</div>`;
 }
 // ---------- v2.420.0: ✏️ / 🗑 larka (sirf malik) — hzCmd 'staff' -> PC hz-card -> hazri app (WAHI saveStaff / deleteStaff) · khata app mein (baqaya 0 = delete, warna band) ----------
@@ -283,6 +291,8 @@ async function ensureSec(L) {   // card ka raaz na bana ho to pehle bana do (PDF
   const miss = {}; for (const x of L) if (!codes.sec[x.p]) miss[x.p] = raaz();
   if (Object.keys(miss).length) { await cloud.setHzBA('hzCard', { m: miss }); Object.assign(codes.sec, miss); }
   qrLib = qrLib || scr('./vendor/qrcode.js?v=1.4.4', () => !!window.qrcode); await qrLib;
+  // v2.426.0: 🙂 larke ki tasveer card par (hzPic) — pehle load, drawCard sync hai
+  await Promise.all(L.map(x => new Promise(r => { const s = pics[String(x.c)]; x.img = null; if (!s) return r(); const im = new Image(); im.onload = () => { x.img = im; r(); }; im.onerror = () => r(); im.src = s; })));
 }
 async function cardsPdf() {
   const L = cardList().filter(x => cardSel.has(x.p)); if (!L.length) { notice('Pehle larke chunein'); return; }
@@ -317,11 +327,23 @@ function drawCard(g, x) {   // 1011 × 638 (85.6 × 54 mm, 300 dpi) — print me
   rr(qx - 6, qy - 6, qs + 12, qs + 12, 18); g.fillStyle = '#eef2fb'; g.fill(); g.fillStyle = '#fff'; g.fillRect(qx, qy, qs, qs); g.fillStyle = '#0b1530';
   g.beginPath(); for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) g.rect(qx + (c + 2) * cell, qy + (r + 2) * cell, cell, cell); g.fill();   // ek path = chhota karne par khanon ke beech lakeer nahi
   const fit = (t, px, wmax, wt) => { let s = px; g.font = `${wt} ${s}px system-ui, sans-serif`; while (g.measureText(t).width > wmax && s > 22) { s -= 2; g.font = `${wt} ${s}px system-ui, sans-serif`; } return s; };
-  const tw = qx - 70;
-  g.fillStyle = '#0b1530'; fit(x.n, 64, tw, 800); g.fillText(x.n, 40, 220);
-  g.fillStyle = '#3b4a6b'; fit(x.r || 'Mulazim', 38, tw, 600); g.fillText(x.r || 'Mulazim', 40, 290);
-  rr(40, 340, 210, 76, 38); g.fillStyle = '#13285a'; g.fill(); g.fillStyle = '#fff'; g.font = '800 40px system-ui, sans-serif'; g.fillText(`Code ${x.c}`, 64, 380);
-  g.fillStyle = '#0b1530'; g.font = '700 38px system-ui, sans-serif'; g.fillText('📞 ' + x.p.replace(/^(\d{4})(\d+)$/, '$1-$2'), 40, 470);
+  const ph = '📞 ' + x.p.replace(/^(\d{4})(\d+)$/, '$1-$2');
+  if (x.img && x.img.naturalWidth) {   // v2.426.0: tasveer baayein (210 × 260), naam / kaam / code us ke daayein, phone neeche
+    const px = 40, py = 162, pw = 210, phH = 262, iw = x.img.naturalWidth, ih = x.img.naturalHeight, k = Math.max(pw / iw, phH / ih), sw = pw / k, sh = phH / k;
+    g.save(); rr(px, py, pw, phH, 22); g.clip(); g.fillStyle = '#eef2fb'; g.fillRect(px, py, pw, phH); g.drawImage(x.img, (iw - sw) / 2, Math.max(0, (ih - sh) * 0.35), sw, sh, px, py, pw, phH); g.restore();
+    rr(px, py, pw, phH, 22); g.strokeStyle = '#13285a'; g.lineWidth = 5; g.stroke();
+    const tx = px + pw + 26, tw = qx - 30 - tx;
+    g.fillStyle = '#0b1530'; fit(x.n, 60, tw, 800); g.fillText(x.n, tx, 205);
+    g.fillStyle = '#3b4a6b'; fit(x.r || 'Mulazim', 36, tw, 600); g.fillText(x.r || 'Mulazim', tx, 262);
+    rr(tx, 300, Math.min(tw, 210), 72, 36); g.fillStyle = '#13285a'; g.fill(); g.fillStyle = '#fff'; fit(`Code ${x.c}`, 38, Math.min(tw, 210) - 40, 800); g.fillText(`Code ${x.c}`, tx + 22, 337);
+    g.fillStyle = '#0b1530'; fit(ph, 38, qx - 70, 700); g.fillText(ph, 40, 478);
+  } else {
+    const tw = qx - 70;
+    g.fillStyle = '#0b1530'; fit(x.n, 64, tw, 800); g.fillText(x.n, 40, 220);
+    g.fillStyle = '#3b4a6b'; fit(x.r || 'Mulazim', 38, tw, 600); g.fillText(x.r || 'Mulazim', 40, 290);
+    rr(40, 340, 210, 76, 38); g.fillStyle = '#13285a'; g.fill(); g.fillStyle = '#fff'; g.font = '800 40px system-ui, sans-serif'; g.fillText(`Code ${x.c}`, 64, 380);
+    g.fillStyle = '#0b1530'; g.font = '700 38px system-ui, sans-serif'; g.fillText(ph, 40, 470);
+  }
   g.fillStyle = '#6b7896'; g.font = '600 26px system-ui, sans-serif'; g.fillText('Hazri / bahar / chhutti: card PC camera ke saamne', 40, 560);
   g.fillText('Gum ho jaye to foran malik ko batayein', 40, 598);
 }
@@ -524,11 +546,12 @@ function khateHTML() {
     ${un.length ? `<div class="gn-row"><button type="button" class="gn-save is-in" data-hz-khall="1">➕ Sab ke naye khate (${un.length})</button><span class="gn-mut">jin ka pehle se khata hai un ko pehle 🔗 Jodo se jorein</span></div>` : ''}
     <div class="gn-list">${R.map(x => {
       const b = khBusy[x.c] || '';
-      if (x.linked) return `<div class="gn-r hz-r hz-kh st-ok"><div class="gn-l1"><span class="hz-c">${x.c}</span><b>${esc(x.n)}</b><span class="gn-p">📒 ${esc(x.linked.name)} · ${esc(balTxt(x.linked.bal))}</span>
+      if (x.linked) return `<div class="gn-r hz-r hz-kh st-ok"><div class="gn-l1">${av(x.c, x.n)}<span class="hz-c">${x.c}</span><b>${esc(x.n)}</b><span class="gn-p">📒 ${esc(x.linked.name)} · ${esc(balTxt(x.linked.bal))}</span>
         <button type="button" class="gn-chip hz-sm" data-hz-kho="${esc(x.linked.id)}">Kholo ›</button><button type="button" class="gn-chip hz-sm gn-no" data-hz-khu="${x.c}" title="Khata alag karo">✕</button></div>${b ? `<div class="gn-l2">${esc(b)}</div>` : ''}</div>`;
-      return `<div class="gn-r hz-r st-wait"><div class="gn-l1"><span class="hz-c">${x.c}</span><b>${esc(x.n)}</b><span class="gn-p"></span>
-        ${(x.sug || []).map(p => `<button type="button" class="gn-chip hz-sm" data-hz-khs="${x.c}|${esc(p.id)}">🔗 ${esc(p.name)}</button>`).join('')}
-        <button type="button" class="gn-chip hz-sm" data-hz-khp="${x.c}">🔗 Jodo</button><button type="button" class="gn-chip hz-sm" data-hz-khn="${x.c}">➕ Naya</button></div>${b ? `<div class="gn-l2">${esc(b)}</div>` : ''}</div>`;
+      // v2.426.0 (malik ki screenshot: 'yahan par naam bhi sahi se nahi aa raha'): mashware ke lambe chips naam ko daba dete the — ab neeche apni patli line mein
+      return `<div class="gn-r hz-r st-wait"><div class="gn-l1">${av(x.c, x.n)}<span class="hz-c">${x.c}</span><b class="hz-nm">${esc(x.n)}</b><span class="gn-p"></span>
+        <button type="button" class="gn-chip hz-sm" data-hz-khp="${x.c}">🔗 Jodo</button><button type="button" class="gn-chip hz-sm" data-hz-khn="${x.c}">➕ Naya</button></div>
+        ${(x.sug || []).length ? `<div class="gn-l2 hz-sug"><span class="gn-mut">Mashwara:</span>${x.sug.map(p => `<button type="button" class="gn-chip hz-sm" data-hz-khs="${x.c}|${esc(p.id)}" title="${esc(p.name)}">🔗 ${esc(p.name)}</button>`).join('')}</div>` : ''}${b ? `<div class="gn-l2">${esc(b)}</div>` : ''}</div>`;
     }).join('')}</div>`;
 }
 async function khLink(c, id) {
@@ -612,7 +635,21 @@ function kaamHTML() {
       const open = kOpen && lg.find(x => x.id === kOpen);
       return `<div class="gn-r hz-r${k.on === false ? ' st-x' : ' st-wait'}"><div class="gn-l1"><b>${esc(k.t || '')}</b><span class="gn-p">⏰ ${esc(t12(k.at))} · ${k.r === 'roz' ? 'roz' : esc(k.d || '')}</span>
         <button type="button" class="gn-chip hz-sm" data-hz-kon="${esc(k.id)}">${k.on === false ? '○ band' : '✓ chalu'}</button><button type="button" class="gn-chip hz-sm gn-no" data-hz-kdel="${esc(k.id)}">🗑</button></div>
-        <div class="hz-kcs">${chips}</div>${open ? `<div class="gn-x2">${open.im ? `<img class="gn-col" src="${esc(open.im)}" alt="">` : ''}<div class="gn-xr">${open.ok === true ? '🤖 ✅ kaam hua lagta hai' : open.ok === false ? '🤖 ❓ shak' : '🤖'} — ${esc(open.why || '')}</div></div>` : ''}</div>`; }).join('')}</div>` : '<div class="gn-empty">Abhi koi kaam nahi.</div>'}`;
+        <div class="hz-kcs">${chips}</div>${open ? `<div class="gn-x2">${kPicsHTML(open)}<div class="gn-xr">${open.ok === true ? '🤖 ✅ kaam hua lagta hai' : open.ok === false ? '🤖 ❓ shak' : '🤖'} — ${esc(open.why || '')}</div></div>` : ''}</div>`; }).join('')}</div>` : '<div class="gn-empty">Abhi koi kaam nahi.</div>'}`;
+}
+// v2.426.0: kaam ki kai tasveerein — pehli hzKaamLog.im, baqi hzKaamLog/<id>/p (sirf kholne par, ek dafa) · tap = bari
+function kPicsHTML(x) {
+  const L = [x.im, ...(kPics[x.id] || [])].filter(Boolean), n = Number(x.pn) || (x.im ? 1 : 0);
+  if (!L.length) return '';
+  const wait = n > L.length && !Array.isArray(kPics[x.id]);
+  return `<div class="hz-kps">${L.map((s, i) => `<img class="hz-kp" data-hz-kpic="${i}" src="${esc(s)}" alt="">`).join('')}${wait ? `<span class="hz-kpw">⏳ ${n - L.length} aur…</span>` : ''}</div>${n > 1 ? `<div class="gn-mut">📷 ${n} tasveerein · tap = bari</div>` : ''}`;
+}
+async function kPicsLoad(id) {
+  const x = klog.find(y => y.id === id); if (!x || !(Number(x.pn) > 1) || kPics[id] !== undefined || !cloud.getHzKaamPics) return;
+  kPics[id] = null;   // aa rahi hain (dohra mangwana nahi)
+  let a = []; try { a = await cloud.getHzKaamPics(id); } catch (e) { notice('Baqi tasveerein nahi aayin: ' + (e?.message || e)); }
+  a.g = x.got; kPics[id] = a;
+  if (view === 'kaam' && kOpen === id) paintBody();
 }
 function kFormHTML() {
   const f = kForm, R = (day?.rows || []).filter(r => !kForm.q || String(r.n).toLowerCase().includes(kForm.q.toLowerCase()) || String(r.c) === kForm.q);
@@ -710,7 +747,8 @@ function onClick(e) {
   if (g('[data-hz-kx]')) { kForm = null; paintBody(); return; }
   if ((b = g('[data-hz-kon]'))) { const k = kaams.find(x => x.id === b.dataset.hzKon); if (k) { const { id, ...rest } = k; cloud.saveHzKaam(id, { ...rest, on: k.on === false }).catch(er => notice('Nahi hua: ' + (er?.message || er))); } return; }
   if ((b = g('[data-hz-kdel]'))) { const k = kaams.find(x => x.id === b.dataset.hzKdel); if (k && confirm(`"${k.t}" hata dein?`)) cloud.delHzKaam(k.id).catch(er => notice('Nahi hua: ' + (er?.message || er))); return; }
-  if ((b = g('[data-hz-klog]'))) { const id = b.dataset.hzKlog; if (!id) return; kOpen = kOpen === id ? '' : id; paintBody(); return; }
+  if ((b = g('[data-hz-klog]'))) { const id = b.dataset.hzKlog; if (!id) return; kOpen = kOpen === id ? '' : id; paintBody(); if (kOpen) kPicsLoad(id); return; }
+  if ((b = g('[data-hz-kpic]'))) { b.classList.toggle('big'); return; }
   if (view === 'kiosk' && isPc() && !g('input,select,textarea')) setTimeout(() => $('hzUsb')?.focus(), 60);   // PC: USB scanner ka khana hamesha tayyar
 }
 function onInput(e) {
