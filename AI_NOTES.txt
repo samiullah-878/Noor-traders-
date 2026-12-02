@@ -10936,3 +10936,16 @@ App bacha.js: Papa mode ke button / badge / setup chip HATA; `migrate()` load pa
 QAIDA: bachon ke phone par kuch bhi 'khulna' = sirf 🔑 PIN (Papa mode wapas mat lao jab tak malik na kahe). PIN ka sirf hash phone / Firestore mein.
   MacroDroid ka apna popup (prompt) MacroDroid ki khirki hai — us ke dauran MacroDroid ki rok sirf asal screen par (CheckText), warna PIN ka
   dabba khud band ho jayega. Asal phone par azmaya nahi (prompt Recents, CheckText apni khirki) — malik se pehli dafa ka nateeja. AI NAHI.
+
+=== v2.435.0 (2 Dec 2026 raat) — 👶 BACHON KE PHONE: 🕐 phone ka waqt (kab se kab tak) ===
+Malik: "es par time ki limit bhi lagao — jab se le kar kab tak mobile use kar sake" + plan par OK (waqt khud ⚙️ mein chunega).
+Phone (build_macro.py VER 5, khud update; Ami VER 5 sirf dobara build — Ami par waqt ki khirki NAHI): qaide se wf / wt (din ke minute) →
+  ④b nm = {hour}*60+{minute} (phone ki ghari, 24 ghante wala {hour}; internet nahi chahiye) → dw / d1 / d2 se ow (bahar 1): wt > wf = usi din,
+  wt < wf = raat 12 ke paar, barabar (0/0) = poora din. Rok mein 'Aaj band' ke baad: ✅ allow se bahar wali app + ow 1 = Home + '⏰ Abhi phone ka
+  waqt nahi' + log W. Har minute: d2 == -10 (aur ow 0, khirki lagi, pm nahi) = '⏳ 10 minute baad phone ka waqt khatam'. NOKEEP: nm dw d1 d2 ow.
+App bacha.js: ⚙️ Bachon ke qaide '🕐 Phone kab chale' chips (Poora din · 4–9 PM · 3–8 PM · 2–9 PM · 10 AM–9 PM · ✏️ Khud = do prompt, '4 pm' /
+  '16:00' — toMin) → saveRules sab bachon par wf / wt; migrate har bache ke doc mein wf / wt ('0' default = poora din — kuch nahi badla jab tak
+  malik na chune); naya phone pehle bache ka waqt leta hai; card par '🕐 4 PM – 9 PM' ya abhi bahar ho to laal '⏰ Waqt band · …' (winOut = phone
+  wala hi qaida, Python sim 1440 minute x 6 khirkiyan PASS); 'Aaj ki koshishein' mein W. MCP validator VALID (khirki + yaad).
+QAIDA: bachon ke phone ka waqt wala koi naya kaam isi wf / wt se (din ke minute, sab bachon par ek); bacha ghari isliye nahi badal sakta ke Settings
+  band hain (PIN se hi khulti hain). Asal phone par azmaya nahi. AI NAHI.

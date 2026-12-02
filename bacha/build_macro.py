@@ -15,7 +15,7 @@ import json, os, sys, hashlib
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..', 'md', 'tools'))
 from full import to_full
-VER = 4   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchanta hai
+VER = 5   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchanta hai
 PAGES = 'https://samiullah-878.github.io/Noor-traders-/bacha/'
 UDIR = '/storage/emulated/0/MacroDroid/NT'
 PROJ = 'note-traders-khata-7ccc1'
@@ -176,7 +176,7 @@ def pin_block(pins, danger, opens, sayB, sayW):   # pk pehle se set ho; aakhir m
 PIN_LV = lambda var: [var('pinH', 2), var('pinU', 1), var('pinA', 1), var('pinB', 1), var('pinX', 1), var('pinIn', 2), var('pinR', 2), var('pa', 1), var('pb', 1)]
 
 # ---------- 🔄 khud update (bachon + Ami dono) ----------
-NOKEEP = {'resp', 'r', 'mv', 'uf', 'ufs', 'uv', 'ur', 'uc', 'nw', 'hit', 'so', 'ap', 'rc3', 'pinIn', 'pinR', 'pa', 'pb', 'pinA'}
+NOKEEP = {'resp', 'r', 'mv', 'uf', 'ufs', 'uv', 'ur', 'uc', 'nw', 'hit', 'so', 'ap', 'rc3', 'pinIn', 'pinR', 'pa', 'pb', 'pinA', 'nm', 'dw', 'd1', 'd2', 'ow'}
 def jv(code, resp): return {'m_classType': 'JavaAction', 'm_SIGUID': 0, 'scriptText': code, 'blockNextAction': True,
                             'responseVariableName': resp, 'runInBackgroundThread': True}
 EV = 'String ev(String k) { try { String v = magicText.evaluateString("{" + "lv=" + k + "}"); return v == null ? "" : v; } catch (Throwable e) { return ""; } }'
@@ -304,7 +304,18 @@ A += [iff(same('{lv=day}', TODAY, False)), setS('day', TODAY), setI('used', 0), 
 # ④ Aaj ka hisaab: cap = lim (+ papa ka diya zyada time, addU = kab tak — epoch, phone ki tareekh ki shakal par bharosa nahi)
 A += [expr('au', '{lv=addU}-{system_time}'), iff(igt('au', 0)), expr('cap', '{lv=lim}+{lv=add}'), ELSE, expr('cap', '{lv=lim}'), END,
       expr('pm', '{lv=pinU}-{system_time}'), expr('sm', '{lv=stop}-{system_time}'), expr('left', '{lv=cap}-{lv=used}')]
+# ④b v2.435.0 🕐 phone ka waqt (malik: "jab se le kar kab tak mobile use kar sake"): wf se wt tak (din ke minute, phone ki apni ghari — internet nahi
+#   chahiye); wt < wf = raat 12 ke paar; dono barabar (0) = poora din. Bahar = ow 1 → sirf ✅ hamesha wali apps.
+A += [expr('nm', '{hour}*60+{minute}'), expr('dw', '{lv=wt}-{lv=wf}'), expr('d1', '{lv=nm}-{lv=wf}'), expr('d2', '{lv=nm}-{lv=wt}'), setI('ow', 0),
+      iff(igt('dw', 0)),
+        iff(ilt('d1', 0)), setI('ow', 1), END,
+        iff(igt('d2', -1)), setI('ow', 1), END,
+      elif_(ilt('dw', 0)),
+        iff(ilt('d1', 0), igt('d2', -1)), setI('ow', 1), END,
+      END]
 # ⑤ Har minute: ginti + qaide lao (5 min) + data bhejo (10 min)
+A += [iff(trig(T_MIN), ieq('ow', 0), ieq('d2', -10), OR(igt('dw', 0), ilt('dw', 0)), ilt('pm', 1)),
+        say('दस मिनट बाद फ़ोन का टाइम ख़त्म।'), pop('⏳ 10 minute baad phone ka waqt khatam', -14527489), END]
 A += [iff(trig(T_MIN)), inc('n'), inc('m5'),
       iff(SCR_ON, NO_CALL, same('{fg_app_package}', '', False)),
         iff(OR(has('{lv=allow}', ',{fg_app_package},'), LAUNCHER)), ELSE,
@@ -317,7 +328,7 @@ A += [iff(trig(T_MIN)), inc('n'), inc('m5'),
 A += [iff(OR(trig(T_START), igt('m5', 2))), setI('m5', 0), http_get(),   # v2.432.0: har 3 min (pehle 5)
       iff(ieq('rc', 200)),
         {'m_classType': 'JsonParseAction', 'm_SIGUID': 0, 'stringVarName': 'resp', 'dictionaryVarName': 'r', 'parseColors': False},
-        expr('lim', F('lim')), iff(ilt('lim', 1)), setI('lim', LIM), END, expr('add', F('add')), expr('addU', F('addU')), setS('pinH', F('pinH')), expr('stop', F('stop')),
+        expr('lim', F('lim')), iff(ilt('lim', 1)), setI('lim', LIM), END, expr('add', F('add')), expr('addU', F('addU')), setS('pinH', F('pinH')), expr('stop', F('stop')), expr('wf', F('wf')), expr('wt', F('wt')),
         setS('allow', F('allow')), setS('block', F('block')),
         *cfg_upd(),
         iff(ieq('nw', 1)), setI('nw', 0), say('जुड़ गया। शुक्रिया।'), pop('✅ Jur gaya — Blue Khata se qaide aa gaye', -15108810), END,
@@ -342,6 +353,8 @@ A += [iff(OR(trig(T_APP), trig(T_MIN)), SCR_ON, ilt('pm', 1), seq('pk', '', Fals
           iff(trig(T_APP)), logE('B', '{lv=pk}'), END,
           iff(has(KID_DANGER, ',{lv=pk},')), *guard(KID_DANGER), END,
         elif_(has('{lv=allow}', ',{lv=pk},', False), igt('sm', 0)), HOME, say('आज फ़ोन बंद है। पापा से पूछो।'), pop('⏸ Aaj phone band hai — Papa se poochho'),
+        elif_(has('{lv=allow}', ',{lv=pk},', False), ieq('ow', 1)), HOME, say('अभी फ़ोन का टाइम नहीं है।'), pop('⏰ Abhi phone ka waqt nahi'),
+          iff(trig(T_APP)), logE('W', '{lv=pk}'), END,
         elif_(has('{lv=allow}', ',{lv=pk},', False), ilt('left', 1)), HOME, say('टाइम ख़त्म हो गया है। अब फ़ोन रख दो।'), pop('⏰ Time khatam ho gaya hai\nAb phone rakh do 🙂'),
         END,
       END]
@@ -369,7 +382,7 @@ def var(n, t, v=None):
     if t == 2: o['m_stringValue'] = v or ''
     if t == 4: o['dictionary'] = {'entries': [], 'isArray': False}
     return o
-LV = [var('code', 2), var('day', 2), var('used', 1), var('cap', 1, LIM), var('lim', 1, LIM), var('add', 1), var('addU', 1), var('au', 1), var('stop', 1),
+LV = [var('code', 2), var('day', 2), var('used', 1), var('cap', 1, LIM), var('lim', 1, LIM), var('add', 1), var('addU', 1), var('au', 1), var('stop', 1), var('wf', 1), var('wt', 1), var('nm', 1), var('dw', 1), var('d1', 1), var('d2', 1), var('ow', 1),
       var('allow', 2, ',' + ','.join(ALLOW) + ','), var('block', 2, ',' + ','.join(BLOCK) + ','), var('log', 2), var('n', 1), var('m5', 1), var('rc', 1), var('rc2', 1),
       var('resp', 2), var('r', 4), var('pk', 2), var('pm', 1), var('sm', 1), var('left', 1, LIM),
       var('mv', 1, VER), var('uf', 1), var('ufs', 2), var('upl', 2), var('uc', 1), var('uv', 2), var('ur', 2), var('nw', 1), var('cok', 1),
@@ -377,7 +390,7 @@ LV = [var('code', 2), var('day', 2), var('used', 1), var('cap', 1, LIM), var('li
 # ⑨ khud update (har 3 min, sirf jab qaide aaye) — hamesha aakhir mein
 A += upd_block('bacha.json', 'kv.txt', 'Bachon ka phone', LV)
 MACRO = {'macroExportVersion': 1, 'macro': {
-    'm_name': '👶 Bachon ka phone (Blue Khata)', 'm_description': '(khud update + live — har 3 min · 🔑 MacroDroid / Settings PIN se) Roz ka time (Blue Khata se), band apps, YouTube Shorts / TikTok / Play Store / Settings / uninstall ki rok, patli awaaz, data Blue Khata mein.',
+    'm_name': '👶 Bachon ka phone (Blue Khata)', 'm_description': '(khud update + live — har 3 min · 🔑 MacroDroid / Settings PIN se · 🕐 phone ka waqt) Roz ka time (Blue Khata se), band apps, YouTube Shorts / TikTok / Play Store / Settings / uninstall ki rok, patli awaaz, data Blue Khata mein.',
     'm_enabled': True, 'm_completed': True, 'm_GUID': 0, 'aiGenerated': 1, 'm_category': 'Blue Khata', 'm_excludeLog': True,
     'localVariables': LV, 'm_triggerList': TRIG, 'm_actionList': A, 'm_constraintList': []},
     'globalVariables': [], 'userIcons': None}

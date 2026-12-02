@@ -20,6 +20,9 @@
 //   Papa mode poora HATA (button / badge / setup ka 30 min; load par jo laga ho foran 0). Ab MacroDroid (aur bachon ke phone par band Settings)
 //   kholte hi phone PIN maangta hai. App sirf SHA-256('ntbk:' + PIN) = pinH har phone doc mein likhti hai (PIN khud kahin save nahi);
 //   jaanch phone par (internet nahi chahiye). Sahi PIN = 10 min sab khula, phone lock = phir band; 5 ghalat = 10 min ruko. Card par 'P' / 'K'.
+// v2.435.0 🕐 Phone ka waqt (malik: "jab se le kar kab tak mobile use kar sake" + OK): ⚙️ Bachon ke qaide → wf / wt (din ke minute, sab bachon
+//   par ek; dono '0' = poora din, default). Phone (VER 5) apni ghari se dekhta hai (internet nahi) — bahar = sirf ✅ hamesha wali apps, 10 min pehle yaad.
+//   Card par 🕐 chip + abhi bahar ho to ⏰ Waqt band. Ami ka phone is mein nahi.
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
 export const MACRO_URL = 'https://samiullah-878.github.io/Noor-traders-/bacha/bacha.macro';
@@ -109,7 +112,7 @@ export function summarize(docs, now = Date.now()) {
   const T = out.days[today]; if (T) { out.mins = T.mins; out.ev = T.ev; out.used = Math.max(out.used, T.used); for (const k of AK) out[k] = T[k]; }
   return out;
 }
-const evName = { B: 'Band app kholi', S: 'YouTube Shorts', U: 'Uninstall ki koshish', X: 'Time khatam', M: 'Settings mein MacroDroid', P: 'Ghalat PIN', K: '🔑 PIN se khola' };
+const evName = { W: 'Waqt se bahar app kholi', B: 'Band app kholi', S: 'YouTube Shorts', U: 'Uninstall ki koshish', X: 'Time khatam', M: 'Settings mein MacroDroid', P: 'Ghalat PIN', K: '🔑 PIN se khola' };
 const AMI_NM = { tk: '🎵 TikTok', fb: '📘 Facebook', yt: '▶️ YouTube' };
 const evApp = pk => AMI_NM[pk] || appName(pk);
 
@@ -163,9 +166,21 @@ async function migrate() {   // v2.434.0: Papa mode khatam (jo laga ho band) + h
     const patch = {};
     if (Number(ph.papa) > 0) patch.papa = '0';
     if (typeof ph.pinH !== 'string' || (h && ph.pinH !== h)) patch.pinH = h;
+    if (!isAmi(ph) && (typeof ph.wf !== 'string' || typeof ph.wt !== 'string')) { patch.wf = String(Number(ph.wf) || 0); patch.wt = String(Number(ph.wt) || 0); }
     if (Object.keys(patch).length) { try { await A.cloud.bachaSet(ph.code, patch); Object.assign(ph, patch); } catch {} }
   }
 }
+const tmL = m => { m = ((Number(m) || 0) % 1440 + 1440) % 1440; const h = Math.floor(m / 60), mi = m % 60, h12 = h % 12 || 12; return h12 + (mi ? ':' + String(mi).padStart(2, '0') : '') + (h < 12 ? ' AM' : ' PM'); };
+const winOn = ph => (Number(ph?.wf) || 0) !== (Number(ph?.wt) || 0);
+const winL = ph => tmL(ph.wf) + ' – ' + tmL(ph.wt);
+function winOut(ph) {   // abhi waqt se bahar? (phone wala hi qaida)
+  if (!winOn(ph)) return false;
+  const d = new Date(), n = d.getHours() * 60 + d.getMinutes(), f = Number(ph.wf) || 0, t = Number(ph.wt) || 0;
+  return t > f ? (n < f || n >= t) : (n < f && n >= t);
+}
+const toMin = v => { const m = /^\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\s*$/i.exec(String(v || '')); if (!m) return -1; let h = Number(m[1]), mi = Number(m[2] || 0); const ap = (m[3] || '').toLowerCase();
+  if (h > 23 || mi > 59) return -1; if (ap === 'pm' && h < 12) h += 12; if (ap === 'am' && h === 12) h = 0; return h * 60 + mi; };
+const WINS = [[0, 0, 'Poora din'], [960, 1260, '4 – 9 PM'], [900, 1200, '3 – 8 PM'], [840, 1260, '2 – 9 PM'], [600, 1260, '10 AM – 9 PM']];
 const pinAll = () => (P || []).map(x => x.pinH).find(h => typeof h === 'string' && /^[0-9a-f]{64}$/.test(h)) || '';
 const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(x => x.toString(16).padStart(2, '0')).join('');
 async function setPin() {
@@ -255,7 +270,7 @@ function cardHTML(ph) {
   const last = S?.last || 0, dot = dotOf(last);
   const top = Object.entries(S?.mins || {}).sort((a, b) => b[1] - a[1]);
   const evc = {}; for (const e of S?.ev || []) if (evName[e.k]) evc[e.k] = (evc[e.k] || 0) + 1;
-  const badges = [nowHTML(S), stopOn(ph) ? '<i class="kd-bd r">⏸ Aaj band</i>' : '', addOn(ph) ? `<i class="kd-bd b">➕ ${addOn(ph)} min aaj</i>` : '', busy === ph.code ? '<i class="kd-bd">⏳ save…</i>' : '', verHTML(ph)].join('');
+  const badges = [nowHTML(S), winOn(ph) ? (winOut(ph) ? `<i class="kd-bd r">⏰ Waqt band · ${esc(winL(ph))}</i>` : `<i class="kd-bd">🕐 ${esc(winL(ph))}</i>`) : '', stopOn(ph) ? '<i class="kd-bd r">⏸ Aaj band</i>' : '', addOn(ph) ? `<i class="kd-bd b">➕ ${addOn(ph)} min aaj</i>` : '', busy === ph.code ? '<i class="kd-bd">⏳ save…</i>' : '', verHTML(ph)].join('');
   let h = `<div class="kd-card${is ? ' is-in' : ''}" data-kd-open="${esc(ph.code)}">
     <div class="kd-l1"><span>${dot} <b>${esc(ph.nm || 'Phone')}</b></span><small>${S?.err ? '⚠️ ' + esc(S.err) : last ? esc(stOf(last)) + (S.bat ? ' · 🔋' + esc(S.bat) + '%' : '') : '⏳ abhi khabar nahi aayi'}</small></div>
     <div class="kd-big"><span>⏱ <b>${hm(used)}</b> dekha</span><span class="${left ? '' : 'over'}">${left ? '⏳ <b>' + hm(left) + '</b> bacha' : '⛔ <b>Time khatam</b>'}</span></div>
@@ -264,7 +279,7 @@ function cardHTML(ph) {
     ${top.length ? `<div class="kd-apps">${top.slice(0, is ? 30 : 3).map(([p, n]) => `<span data-kd-app="${esc(p)}">${esc(appName(p))} <b>${hm(n)}</b>${al.has(p) ? ' ✅' : blk.has(p) ? ' ⛔' : ''}</span>`).join('')}</div>` : ''}
     ${Object.keys(evc).length ? `<div class="kd-ev">⚠️ ${Object.entries(evc).map(([k, n]) => esc(evName[k]) + ' ×' + n).join(' · ')}</div>` : ''}`;
   if (is) {
-    const bl = (S?.ev || []).filter(e => 'BUPK'.includes(e.k)).slice(-8).reverse();
+    const bl = (S?.ev || []).filter(e => 'BUPKW'.includes(e.k)).slice(-8).reverse();
     h += `<div class="kd-acts">
       <button type="button" class="kd-c" data-kd-act="add15">➕ 15 min</button><button type="button" class="kd-c" data-kd-act="add30">➕ 30 min</button>
       ${stopOn(ph) ? '<button type="button" class="kd-c pri" data-kd-act="unstop">▶ Phone kholo</button>' : '<button type="button" class="kd-c warn" data-kd-act="stop">⏸ Aaj band</button>'}
@@ -351,7 +366,7 @@ async function saveAlim() {
 const setOf = s => new Set(String(s || '').split(',').filter(Boolean));
 function rulesDraft() {
   const f = kids()[0] || {};
-  return { lim: Number(f.lim) || DEF_LIM, allow: setOf(f.allow || ',' + DEF_ALLOW.join(',') + ','), block: setOf(f.block || ',' + DEF_BLOCK.join(',') + ',') };
+  return { lim: Number(f.lim) || DEF_LIM, wf: Number(f.wf) || 0, wt: Number(f.wt) || 0, allow: setOf(f.allow || ',' + DEF_ALLOW.join(',') + ','), block: setOf(f.block || ',' + DEF_BLOCK.join(',') + ',') };
 }
 const stateOf = ps => ps.every(p => draft.allow.has(p)) ? 'a' : ps.some(p => draft.block.has(p)) ? 'b' : 't';
 function rulesHTML() {
@@ -363,6 +378,9 @@ function rulesHTML() {
   return `<div class="kd-set">
     <h4>⏱ Roz ka time (sirf ⏱ wali apps ginti mein)</h4>
     <div class="kd-row">${[30, 45, 60, 80, 90, 120, 150].map(m => `<button type="button" class="kd-c${draft.lim === m ? ' is-in' : ''}" data-kd-lim="${m}">${hm(m)}</button>`).join('')}<button type="button" class="kd-c" data-kd-lim="?">✏️ Khud</button></div>
+    <h4>🕐 Phone kab chale — ${draft.wf === draft.wt ? 'poora din' : esc(tmL(draft.wf) + ' se ' + tmL(draft.wt) + ' tak')}</h4>
+    <div class="kd-row">${WINS.map(([f, t, l]) => `<button type="button" class="kd-c${draft.wf === f && draft.wt === t ? ' is-in' : ''}" data-kd-win="${f}:${t}">${l}</button>`).join('')}<button type="button" class="kd-c${WINS.some(([f, t]) => draft.wf === f && draft.wt === t) ? '' : ' is-in'}" data-kd-win="?">✏️ Khud</button></div>
+    <p class="kd-note">Is waqt ke bahar sirf ✅ hamesha wali apps (Phone, WhatsApp…) chalengi. Waqt khatam hone se 10 min pehle yaad. Phone apni ghari dekhta hai — internet nahi chahiye.</p>
     <h4>📱 Apps — tap = ✅ Hamesha chale · ⏱ Time mein · ⛔ Hamesha band</h4>
     <div class="kd-qs">${KNOWN.map(([i, n, ps]) => chip(i + ' ' + n, ps)).join('')}</div>
     ${[...new Set([...extra, ...seen])].length ? `<h4>📦 Doosri apps (bachon ke phone par dekhi gayin)</h4><div class="kd-qs">${[...new Set([...extra, ...seen])].map(p => chip(appName(p).replace(/^📦 /, '') + ' · ' + p, [p])).join('')}</div>` : ''}
@@ -378,7 +396,7 @@ function cycle(ps) {
 async function saveRules() {
   const K = kids(); if (!K.length) { A.notice('Pehle ⋮ → ➕ Bache ka phone jorein'); return; }
   if (KNOWN.find(k => k[1] === 'Phone / Contacts')[2].some(p => draft.block.has(p))) { if (!confirm('Phone (call) band karna hai? Emergency call bhi nahi hogi.')) return; }
-  const patch = { lim: String(draft.lim), allow: ',' + [...draft.allow].join(',') + ',', block: ',' + [...draft.block].join(',') + ',' };
+  const patch = { lim: String(draft.lim), wf: String(draft.wf || 0), wt: String(draft.wt || 0), allow: ',' + [...draft.allow].join(',') + ',', block: ',' + [...draft.block].join(',') + ',' };
   busy = 'rules'; paint();
   try { await Promise.all(K.map(ph => A.cloud.bachaSet(ph.code, { ...patch, at2: Date.now() }))); K.forEach(ph => Object.assign(ph, patch)); A.notice('✅ Qaide ' + K.length + ' bachon ke phone par — 3 min mein lag jayenge'); mode = 'list'; draft = null; }
   catch (e) { A.notice('❌ Save nahi hua: ' + (e?.code || e?.message || e)); }
@@ -394,7 +412,7 @@ async function addPhone(kind) {
   const doc = ami
     ? { kind: 'ami', nm: nm.slice(0, 40), tkL: String(AMI_LIM.tk), fbL: String(AMI_LIM.fb), ytL: String(AMI_LIM.yt), tkX: '0', fbX: '0', ytX: '0', xU: '0',
         pinH: pinAll(), block: ',' + AMI_BLOCK.join(',') + ',', upf: '0', at: Date.now() }
-    : { nm: nm.slice(0, 40), lim: String(f?.lim || DEF_LIM), add: '0', addU: '0', pinH: pinAll(), stop: '0',
+    : { nm: nm.slice(0, 40), lim: String(f?.lim || DEF_LIM), add: '0', addU: '0', pinH: pinAll(), stop: '0', wf: f?.wf || '0', wt: f?.wt || '0',
         allow: f?.allow || ',' + DEF_ALLOW.join(',') + ',', block: f?.block || ',' + DEF_BLOCK.join(',') + ',', upf: '0', at: Date.now() };   // v2.434.0: Papa mode nahi — ijazatein code se PEHLE, baad mein 🔑 PIN
   try { await A.cloud.bachaSet(code, doc, false); (P || (P = [])).push({ ...doc, code }); newCode = code; mode = 'setup'; menu = false; paint(); }
   catch (e) { A.notice('❌ Phone nahi bana: ' + (e?.code || e?.message || e)); }
@@ -424,7 +442,7 @@ function setupHTML() {
 async function copy(t, msg) { try { await navigator.clipboard.writeText(t); A.notice(msg || '📋 Copy ho gaya'); } catch { prompt('Copy karein:', t); } }
 
 async function onClick(e) {
-  const t = e.target.closest('[data-kd],[data-kd-open],[data-kd-act],[data-kd-lim],[data-kd-al],[data-kd-q],[data-kd-app]'); if (!t) return;
+  const t = e.target.closest('[data-kd],[data-kd-open],[data-kd-act],[data-kd-lim],[data-kd-win],[data-kd-al],[data-kd-q],[data-kd-app]'); if (!t) return;
   const d = t.dataset;
   if (d.kd) {
     const k = d.kd; if (k !== 'menu') menu = false;
@@ -447,6 +465,16 @@ async function onClick(e) {
     if (k === 'link') return copy(url0, '🔗 Link copy');
     if (k === 'wa') { window.open('https://wa.me/?text=' + encodeURIComponent((ami0 ? '📱 Ami ka phone' : '👶 Bachon ka phone') + ' — MacroDroid macro:\n' + url0), '_blank'); return; }
     return;
+  }
+  if (d.kdWin) {
+    if (!draft) return;
+    if (d.kdWin === '?') {
+      const a = toMin(prompt('Phone kab se chale? (jaise 4 pm ya 16:00)', tmL(draft.wf || 960))); if (a < 0) { A.notice('Waqt samajh nahi aaya — jaise 4 pm'); return; }
+      const b = toMin(prompt('Kab tak? (jaise 9 pm ya 21:00)', tmL(draft.wt || 1260))); if (b < 0) { A.notice('Waqt samajh nahi aaya — jaise 9 pm'); return; }
+      if (a === b) { A.notice('Shuru aur khatam ek hi — poora din rakhna ho to "Poora din" dabayein'); return; }
+      draft.wf = a; draft.wt = b; return paint();
+    }
+    const [f, w] = d.kdWin.split(':').map(Number); draft.wf = f; draft.wt = w; return paint();
   }
   if (d.kdLim) { let m = d.kdLim === '?' ? Number(prompt('Roz kitne minute? (jaise 80 = 1 ghanta 20 min)', String(draft.lim))) : Number(d.kdLim); if (!(m >= 5 && m <= 900)) return; draft.lim = Math.round(m); return paint(); }
   if (d.kdAl) { const [k, v] = d.kdAl.split(':'); const m = v === '?' ? Number(prompt(AMI_NM[k] + ' — roz kitne minute? (jaise 120 = 2 ghante)', String(draft?.[k] || ''))) : Number(v); if (!draft || !(m >= 5 && m <= 900)) return; draft[k] = Math.round(m); return paint(); }
