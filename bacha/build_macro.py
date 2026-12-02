@@ -7,11 +7,15 @@
 #   variable ki maujooda qeemat) → ImportMacros 'Overwrite by ID'. Code / aaj ka time / log wahi rehte hain, link dobara nahi. App ka
 #   🔄 Abhi update = bachaCfg.upf (naya waqt) → agle 3 min mein zabardasti update. Phone apna version (mv) + nateeja (ug) data mein bhejta hai.
 #   MacroDroid ko 'All files access' chahiye (warna ug e2). Purana (bina mv) macro mile to Java usay band (m_enabled false) kar deta hai.
+# v2.433.0 (VER 3, malik: "2-3 minute mein data · bacha jo apps use kar raha hai aur kitna time reh gaya app mein · MacroDroid uninstall na ho,
+#   Play Store khula ho tab bhi"): har 3 min (qaide ke saath, screen band ho tab bhi + code lagte hi) bachaLive/<code> PATCH {k, p} —
+#   waqt · gina · hadd · battery · screen (s) · saamne ki app (a) · version · abhi tak na bheji minute-log. Play Store mein 'MacroDroid' +
+#   uninstall / disable likha = Back + Home + log U (Device admin wala pakka hal app ki setup khirki mein).
 import json, os, sys, hashlib
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..', 'md', 'tools'))
 from full import to_full
-VER = 2   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchanta hai
+VER = 3   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchanta hai
 PAGES = 'https://samiullah-878.github.io/Noor-traders-/bacha/'
 UDIR = '/storage/emulated/0/MacroDroid/NT'
 PROJ = 'note-traders-khata-7ccc1'
@@ -36,7 +40,8 @@ BLOCK = ['com.zhiliaoapp.musically', 'com.ss.android.ugc.trill', 'com.zhiliaoapp
 LIM = 80   # 1 ghanta 20 minute
 
 T_MIN, T_APP, T_SHORTS, T_UNI, T_START = 112233445566771, 112233445566772, 112233445566773, 112233445566774, 112233445566775
-TN = {T_MIN: 'Har minute', T_APP: 'App khuli', T_SHORTS: 'YouTube Shorts', T_UNI: 'Uninstall', T_START: 'Shuru (code)'}
+T_PS = 112233445566777   # Play Store mein MacroDroid (Ami ka T_MDS 776)
+TN = {T_MIN: 'Har minute', T_APP: 'App khuli', T_SHORTS: 'YouTube Shorts', T_UNI: 'Uninstall', T_START: 'Shuru (code)', T_PS: 'Play Store mein MacroDroid'}
 
 def lv(n, t): return {'m_name': n, 'm_type': t, 'isLocalVar': True}
 def setS(n, v): return {'m_classType': 'SetVariableAction', 'm_SIGUID': 0, 'm_variable': lv(n, 2), 'm_newStringValue': v}
@@ -85,8 +90,28 @@ def http_post():
         'contentBodySource': 0, 'contentBodyText': body, 'blockNextAction': True, 'saveReturnCodeToVariable': True, 'returnCodeVariableName': 'rc2'}}
 def F(k): return '{lv=r[fields][' + k + '][stringValue]}'
 
+# ---------- 📡 live (har 3 min, screen band ho tab bhi) ----------
+def http_live(p):
+    body = '{"fields":{"k":{"stringValue":"{lv=code}"},"p":{"stringValue":"' + p + '"}}}'
+    return {'m_classType': 'HttpRequestAction', 'm_SIGUID': 0, 'requestConfig': {
+        'requestType': 4, 'urlToOpen': BASE + '/bachaLive/{lv=code}?key=' + API, 'requestTimeOutSeconds': 15, 'contentType': 'application/json',
+        'contentBodySource': 0, 'contentBodyText': body, 'blockNextAction': True, 'saveResponseType': 0,
+        'saveReturnCodeToVariable': True, 'returnCodeVariableName': 'rc3'}}
+def live_acts(p):   # screen on = saamne ki app, band = khali
+    return [iff(SCR_ON), setS('so', '1'), setS('ap', '{fg_app_package}'), ELSE, setS('so', '0'), setS('ap', ''), END, http_live(p)]
+LIVE_P = 'v2|t={system_time}|u={lv=used}|c={lv=cap}|b={battery_int}|mv={lv=mv}|ug={lv=ur}|s={lv=so}|a={lv=ap}|{lv=log}'
+PS_TRIG = {'m_classType': 'ScreenContentTrigger', 'm_SIGUID': T_PS, 'textToMatch': 'MacroDroid', 'enableRegex': False, 'ignoreCase': True, 'matchOption': 0,
+           'packageNameList': ['com.android.vending'], 'appNameList': ['Google Play Store']}
+def ps_guard(sayA, popA):   # Play Store mein MacroDroid ka safha + uninstall / disable = bahar
+    return [iff(trig(T_PS), ilt('pm', 1)),
+            {'m_classType': 'CheckTextOnScreenAction', 'm_SIGUID': 0, 'textToCheck': '.*(uninstall|ان انسٹال|disable|deactivate).*',
+             'booleanVariableName': 'hit', 'enableRegex': True, 'matchOption': 1, 'ignoreCase': True, 'ignoreHiddenText': True, 'forceScreenRefresh': True},
+            iff({'m_classType': 'MacroDroidVariableConstraint', 'm_SIGUID': 0, 'm_variable': lv('hit', 0), 'm_booleanValue': True}),
+              BACK, HOME, sayA, popA, logE('U', 'com.arlosoft.macrodroid'), END,
+            END]
+
 # ---------- 🔄 khud update (bachon + Ami dono) ----------
-NOKEEP = {'resp', 'r', 'mv', 'uf', 'ufs', 'uv', 'ur', 'uc', 'nw', 'hit'}
+NOKEEP = {'resp', 'r', 'mv', 'uf', 'ufs', 'uv', 'ur', 'uc', 'nw', 'hit', 'so', 'ap', 'rc3'}
 def jv(code, resp): return {'m_classType': 'JavaAction', 'm_SIGUID': 0, 'scriptText': code, 'blockNextAction': True,
                             'responseVariableName': resp, 'runInBackgroundThread': True}
 EV = 'String ev(String k) { try { String v = magicText.evaluateString("{" + "lv=" + k + "}"); return v == null ? "" : v; } catch (Throwable e) { return ""; } }'
@@ -232,7 +257,9 @@ A += [iff(OR(trig(T_START), igt('m5', 2))), setI('m5', 0), http_get(),   # v2.43
         iff(ieq('nw', 1)), setI('nw', 0), say('जुड़ गया। शुक्रिया।'), pop('✅ Jur gaya — Blue Khata se qaide aa gaye', -15108810), END,
       ELSE,
         iff(ieq('nw', 1)), setI('nw', 0), pop('⚠️ Code ghalat hai ya internet nahi — macro dobara band / chalu kar ke code likhein', -5636096), END,
-      END, END]
+      END,
+      *live_acts(LIVE_P),   # v2.433.0: app ko har 3 min khabar (code lagte hi bhi)
+      END]
 A += [iff(trig(T_MIN), igt('n', 9)),
       iff(seq('log', '', False)), http_post(), iff(ieq('rc2', 200)), setS('log', ''), setI('n', 0), END,
       ELSE, setI('n', 0), END, END]
@@ -249,6 +276,8 @@ A += [iff(trig(T_APP)), setS('pk', '{app_package}'), ELSE, setS('pk', '{fg_app_p
 A += [iff(trig(T_SHORTS), ilt('pm', 1)), BACK, HOME, say('शॉर्ट्स बंद हैं।'), pop('⛔ Shorts band hain'), logE('S'), END]
 # ⑧ Uninstall ki koshish (home screen par "Uninstall") = band
 A += [iff(trig(T_UNI), ilt('pm', 1)), BACK, HOME, say('पापा की इजाज़त के बग़ैर ऐप नहीं हट सकती।'), pop('⛔ Papa ki ijazat ke baghair app nahi hat sakti'), logE('U', '{fg_app_package}'), END]
+# ⑧b Play Store mein MacroDroid ka safha (uninstall / disable) = band — Play Store khula ho tab bhi
+A += ps_guard(say('पापा की इजाज़त के बग़ैर ऐप नहीं हट सकती।'), pop('⛔ MacroDroid nahi hat sakta — Papa se poochho'))
 
 TRIG = [
     {'m_classType': 'RegularIntervalTrigger', 'm_SIGUID': T_MIN, 'm_seconds': 60, 'm_useAlarm': False},
@@ -258,6 +287,7 @@ TRIG = [
     {'m_classType': 'ScreenContentTrigger', 'm_SIGUID': T_UNI, 'textToMatch': '.*(uninstall|ان انسٹال).*', 'enableRegex': True, 'ignoreCase': True, 'matchOption': 0,
      'm_constraintList': [LAUNCHER]},
     {'m_classType': 'MacroEnabledTrigger', 'm_SIGUID': T_START},
+    PS_TRIG,
 ]
 def var(n, t, v=None):
     o = {'m_name': n, 'm_type': t, 'isLocalVar': True}
@@ -268,11 +298,12 @@ def var(n, t, v=None):
 LV = [var('code', 2), var('day', 2), var('used', 1), var('cap', 1, LIM), var('lim', 1, LIM), var('add', 1), var('addU', 1), var('au', 1), var('papa', 1), var('stop', 1),
       var('allow', 2, ',' + ','.join(ALLOW) + ','), var('block', 2, ',' + ','.join(BLOCK) + ','), var('log', 2), var('n', 1), var('m5', 1), var('rc', 1), var('rc2', 1),
       var('resp', 2), var('r', 4), var('pk', 2), var('pm', 1), var('sm', 1), var('left', 1, LIM),
-      var('mv', 1, VER), var('uf', 1), var('ufs', 2), var('upl', 2), var('uc', 1), var('uv', 2), var('ur', 2), var('nw', 1), var('cok', 1)]
+      var('mv', 1, VER), var('uf', 1), var('ufs', 2), var('upl', 2), var('uc', 1), var('uv', 2), var('ur', 2), var('nw', 1), var('cok', 1),
+      var('so', 2), var('ap', 2), var('rc3', 1), {'m_name': 'hit', 'm_type': 0, 'isLocalVar': True, 'm_booleanValue': False}]
 # ⑨ khud update (har 3 min, sirf jab qaide aaye) — hamesha aakhir mein
 A += upd_block('bacha.json', 'kv.txt', 'Bachon ka phone', LV)
 MACRO = {'macroExportVersion': 1, 'macro': {
-    'm_name': '👶 Bachon ka phone (Blue Khata)', 'm_description': '(khud update — har 3 min) Roz ka time (Blue Khata se), band apps, YouTube Shorts / TikTok / Play Store / Settings / uninstall ki rok, patli awaaz, data Blue Khata mein.',
+    'm_name': '👶 Bachon ka phone (Blue Khata)', 'm_description': '(khud update + live — har 3 min) Roz ka time (Blue Khata se), band apps, YouTube Shorts / TikTok / Play Store / Settings / uninstall ki rok, patli awaaz, data Blue Khata mein.',
     'm_enabled': True, 'm_completed': True, 'm_GUID': 0, 'aiGenerated': 1, 'm_category': 'Blue Khata', 'm_excludeLog': True,
     'localVariables': LV, 'm_triggerList': TRIG, 'm_actionList': A, 'm_constraintList': []},
     'globalVariables': [], 'userIcons': None}

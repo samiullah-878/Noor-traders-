@@ -10900,3 +10900,22 @@ QAIDA: bachon / Ami ke macro mein koi bhi tabdeeli = build_*.py mein VER +1 → 
 Test: BeanShell 2.0b6 (gradle ka jar) + chhota org.json shim + local http: check = go / same / go(uf), build = ok3 (GUID 777 wahi, code / used /
   log / papa / upl / cok wahi, purana macro band, globals wahi), e6 (code nahi). Python: If / EndIf barabar, sab variable declared, SIGUID dohre
   nahi; MCP validator VALID (update hissa). Asal phone par azmaya nahi — pehli dafa card ka ug / mv dekho. AI NAHI.
+
+=== v2.433.0 (2 Dec 2026 raat, rules 2.121) — 👶 BACHON KE PHONE: har 3 min LIVE + abhi kaun si app + MacroDroid uninstall ki rok ===
+Malik: "har 10 minute ki bajaye 2-3 minute mein data · bacha jo apps use kar raha hai aur jitna un ka time reh gaya wo app mein nazar aaye ·
+  MacroDroid ko uninstall na kiya ja sake — Play Store on ho tab bhi" + OK.
+Phone (bacha/build_macro.py + build_ami.py, VER 3 — khud update se lagta hai, All files access chahiye): qaide wale 3-min hisse ke aakhir mein
+  (screen band ho tab bhi, aur code lagte hi T_START par) `live_acts`: so (screen 1/0) + ap (saamne ki app, screen band = khali) → HttpRequest
+  PATCH (requestType 4) `bachaLive/<code>` {k, p}; p bachon ka 'v2|t|u|c|b|mv|ug|s|a|<na bheji minute-log>', Ami ka 'v2|t|tk|fb|yt|tc|fc|yc|b|mv|ug|s|a|log'.
+  Minute-war tafseel pehle jaisi har 10 min bachaUse mein. Play Store guard: trigger T_PS (ScreenContent 'MacroDroid', com.android.vending) +
+  CheckTextOnScreen '.*(uninstall|ان انسٹال|disable|deactivate).*' → Back + Home + awaaz + log U (sirf Papa mode band ho). Ami ke Settings wale
+  MacroDroid safhe ki regex mein 'deactivate|device admin' bhi (Device admin wala safha). NOKEEP mein so / ap / rc3.
+Rules 2.121: bachaLive/{code} create / update sirf code 10–40 harf + keys hasOnly k,p + k == code + p string <= 20000 + bachaCfg/<code>
+  maujood; parhna / mitana sirf malik. cloud.js `bachaLiveWatch` (onSnapshot, sirf khirki khuli ho tab tak).
+App bacha.js: `view(code)` = bachaUse (minute) + live (gina / hadd / battery / version / ug / abhi tak na bheji log — sirf jab live.t > aakhri
+  bachaUse, dohra nahi) · dot `dotOf` 🟢 7 min · 🟡 30 min · ⚫ 'band / net nahi' · `nowHTML` badge 'Abhi: <app>' / '📴 Screen band' /
+  '🏠 Home screen' (live 10 min tak) · kids app list par ✅ (ginti mein nahi) / ⛔ (band) · har 60 s khud taza. Setup khirki mein naya qadam
+  '🛡 Device admin apps → MacroDroid ON' (Android khud uninstall rokta hai — Play Store se bhi; Settings bachon ke phone par band hain).
+QAIDA: bachon ke phone ka naya 'taza haal' field = LIVE_P / Ami ka live string + parseDoc ki regex dono mein. Live ki likhai har 3 min hai —
+  'kab dekha' ki koi nayi line 7 / 30 min ke hisaab se. Factory reset koi macro nahi rok sakta (Family Link). Test: node (parse / view / card
+  render), MCP validator VALID (live + guard), If / EndIf + variable + SIGUID jaanch. Asal phone par azmaya nahi. AI NAHI.

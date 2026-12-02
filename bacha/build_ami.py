@@ -7,7 +7,7 @@
 # v2.432.0: khud update (build_macro.py ka upd_block — ami.json + av.txt), qaide har 3 min, code sirf pehli dafa.
 import json, os, build_macro as B
 D = os.path.dirname(os.path.abspath(__file__))
-VER = 2   # har tabdeeli par +1 (av.txt)
+VER = 3   # har tabdeeli par +1 (av.txt) — v3: live har 3 min + Play Store / Device admin rok
 TK = ['com.zhiliaoapp.musically', 'com.ss.android.ugc.trill', 'com.zhiliaoapp.musically.go', 'com.ss.android.ugc.aweme']
 FB = ['com.facebook.katana', 'com.facebook.lite']
 YT = ['com.google.android.youtube']
@@ -74,7 +74,9 @@ A += [iff(OR(trig(T_START), igt('m5', 2))), setI('m5', 0), B.http_get(),   # v2.
         iff(ieq('nw', 1)), setI('nw', 0), say('जुड़ गया। शुक्रिया।'), pop('✅ Jur gaya — Blue Khata se qaide aa gaye', -15108810), END,
       ELSE,
         iff(ieq('nw', 1)), setI('nw', 0), pop('⚠️ Code ghalat hai ya internet nahi — macro dobara band / chalu kar ke code likhein', -5636096), END,
-      END, END]
+      END,
+      *B.live_acts('v2|t={system_time}|tk={lv=tk}|fb={lv=fb}|yt={lv=yt}|tc={lv=tkC}|fc={lv=fbC}|yc={lv=ytC}|b={battery_int}|mv={lv=mv}|ug={lv=ur}|s={lv=so}|a={lv=ap}|{lv=log}'),
+      END]
 # har 10 min data
 POST_BODY = ('{"fields":{"k":{"stringValue":"{lv=code}"},"d":{"stringValue":"{lv=day}"},'
              '"p":{"stringValue":"v1|t={system_time}|tk={lv=tk}|fb={lv=fb}|yt={lv=yt}|tc={lv=tkC}|fc={lv=fbC}|yc={lv=ytC}|b={battery_int}|mv={lv=mv}|ug={lv=ur}|{lv=log}"}}}')
@@ -94,8 +96,9 @@ A += [iff(trig(T_APP)), setS('pk', '{app_package}'), ELSE, setS('pk', '{fg_app_p
 A += [iff(trig(T_SHORTS), ilt('pm', 1)), BACK, HOME, say('शॉर्ट्स बंद हैं।'), pop('⛔ Shorts band hain'), logE('S'), END]
 A += [iff(trig(T_UNI), ilt('pm', 1)), BACK, HOME, say('इजाज़त के बग़ैर ऐप नहीं हट सकती।'), pop('⛔ Ijazat ke baghair app nahi hat sakti'), logE('U', '{fg_app_package}'), END]
 # Settings khuli — magar MacroDroid ka safha (Force stop / Uninstall / Use MacroDroid) nahi
+A += B.ps_guard(say('इजाज़त के बग़ैर ऐप नहीं हट सकती।'), pop('⛔ MacroDroid nahi hat sakta'))   # v3: Play Store mein MacroDroid
 A += [iff(trig(T_MDS), ilt('pm', 1)),
-      {'m_classType': 'CheckTextOnScreenAction', 'm_SIGUID': 0, 'textToCheck': '.*(force stop|uninstall|use macrodroid|disable|turn off|band karo).*',
+      {'m_classType': 'CheckTextOnScreenAction', 'm_SIGUID': 0, 'textToCheck': '.*(force stop|uninstall|use macrodroid|disable|turn off|band karo|deactivate|device admin).*',
        'booleanVariableName': 'hit', 'enableRegex': True, 'matchOption': 1, 'ignoreCase': True, 'ignoreHiddenText': True, 'forceScreenRefresh': True},
       iff({'m_classType': 'MacroDroidVariableConstraint', 'm_SIGUID': 0, 'm_variable': lv('hit', 0), 'm_booleanValue': True}),
         BACK, HOME, say('यह सेटिंग बंद है।'), pop('⛔ Ye setting band hai'), logE('M'), END,
@@ -108,16 +111,18 @@ TRIG = [
     {'m_classType': 'MacroEnabledTrigger', 'm_SIGUID': T_START},
     {'m_classType': 'ScreenContentTrigger', 'm_SIGUID': T_MDS, 'textToMatch': 'MacroDroid', 'enableRegex': False, 'ignoreCase': True, 'matchOption': 0,
      'packageNameList': SETTINGS, 'appNameList': ['Settings'] * len(SETTINGS)},
+    dict(B.PS_TRIG),
 ]
 v = B.var
 LV = [v('code', 2), v('day', 2), v('tk', 1), v('fb', 1), v('yt', 1), v('tkL', 1, LIM['tk']), v('fbL', 1, LIM['fb']), v('ytL', 1, LIM['yt']),
       v('tkX', 1), v('fbX', 1), v('ytX', 1), v('xU', 1), v('au', 1), v('tkC', 1, LIM['tk']), v('fbC', 1, LIM['fb']), v('ytC', 1, LIM['yt']),
       v('tkR', 1, LIM['tk']), v('fbR', 1, LIM['fb']), v('ytR', 1, LIM['yt']), v('papa', 1), v('p0', 1), v('pm', 1), v('block', 2, lst(BLOCK)),
       v('log', 2), v('n', 1), v('m5', 1), v('rc', 1), v('rc2', 1), v('resp', 2), v('r', 4), v('pk', 2), {'m_name': 'hit', 'm_type': 0, 'isLocalVar': True, 'm_booleanValue': False},
-      v('mv', 1, VER), v('uf', 1), v('ufs', 2), v('upl', 2), v('uc', 1), v('uv', 2), v('ur', 2), v('nw', 1), v('cok', 1)]
+      v('mv', 1, VER), v('uf', 1), v('ufs', 2), v('upl', 2), v('uc', 1), v('uv', 2), v('ur', 2), v('nw', 1), v('cok', 1),
+      v('so', 2), v('ap', 2), v('rc3', 1)]
 A += B.upd_block('ami.json', 'av.txt', 'Ami ka phone', LV)   # khud update — hamesha aakhir mein
 MACRO = {'macroExportVersion': 1, 'macro': {
-    'm_name': '📱 Ami ka phone (Blue Khata)', 'm_description': '(khud update — har 3 min) TikTok / Facebook / YouTube ka roz ka time (Blue Khata se), Shorts / games / Play Store band, uninstall ki rok, data Blue Khata mein.',
+    'm_name': '📱 Ami ka phone (Blue Khata)', 'm_description': '(khud update + live — har 3 min) TikTok / Facebook / YouTube ka roz ka time (Blue Khata se), Shorts / games / Play Store band, uninstall ki rok, data Blue Khata mein.',
     'm_enabled': True, 'm_completed': True, 'm_GUID': 0, 'aiGenerated': 1, 'm_category': 'Blue Khata', 'm_excludeLog': True,
     'localVariables': LV, 'm_triggerList': TRIG, 'm_actionList': A, 'm_constraintList': []},
     'globalVariables': [], 'userIcons': None}

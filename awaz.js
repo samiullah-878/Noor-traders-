@@ -20,7 +20,7 @@
 //   remPh/cur — phone ka MacroDroid har badlaav par khud bhejta hai, md pkg v108, rules 2.119). ✕ (do tap: ✕ → 'Hatao?') = webhook nt_rem?rmD=<likhai>
 //   (kai ek saath = har line alag) → phone hata kar nayi list bhejta hai → row ⏳ → gayab. 25 s jawab na aaye = ⚠️ (dobara tap). ➕ Jodo = wahi rmA (⏳ jab
 //   tak list mein na aaye). 🔄 = phone ko chaabi + 'abhi bhejo' (rmP). Likhte waqt list hi badalti hai, khana nahi (focus na toote). AI NAHI.
-import { smartFind } from './dukan/dhoond.js?v=2.432.0';
+import { smartFind } from './dukan/dhoond.js?v=2.433.0';
 
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
@@ -186,14 +186,14 @@ function setupHTML() {
 }
 async function copyGas() {
   try {
-    const m = await import('./awaz-gas.js?v=2.432.0');
+    const m = await import('./awaz-gas.js?v=2.433.0');
     const t = m.gasCode({ key, url: restUrl(), gem: A.aiKey?.() || '' });
     try { await navigator.clipboard.writeText(t); A.notice?.('📋 Script copy ho gaya — script.google.com par paste karein'); } catch { prompt('Copy karein:', t); }
   } catch (e) { A.notice?.('✕ ' + (e?.message || e)); }
 }
 async function copyMani() {
   try {
-    const m = await import('./awaz-gas.js?v=2.432.0'), t = m.gasManifest?.() || '';
+    const m = await import('./awaz-gas.js?v=2.433.0'), t = m.gasManifest?.() || '';
     if (!t) { A.notice?.('✕ Manifest nahi mila'); return; }
     try { await navigator.clipboard.writeText(t); A.notice?.('📋 Manifest copy — appsscript.json mein paste karein'); } catch { prompt('Copy karein:', t); }
   } catch (e) { A.notice?.('✕ ' + (e?.message || e)); }
@@ -210,7 +210,7 @@ async function gasAuto(force) {
     if (pg?.ok) { pend = pg.pend || null; listPaint(); }   // v2.419.0: har dafa — '⏳ N recording baqi'
     if (!force) { try { if (Date.now() - Number(localStorage.getItem('sam-aw-up') || 0) < 30 * 60000) return; } catch {} }
     try { localStorage.setItem('sam-aw-up', String(Date.now())); } catch {}
-    const g = await import('./awaz-gas.js?v=2.432.0'), want = g.GAS_VER || '0';
+    const g = await import('./awaz-gas.js?v=2.433.0'), want = g.GAS_VER || '0';
     if (!pg?.ok) { say('✕ Script: ' + (pg?.e || 'jawab nahi')); if (!force) A.notice?.('⚠️ Meri baatein ka script jawab nahi de raha — ⋮ ⚙️ Setup ⑥'); return; }
     const last = pg.up ? ` · aakhri jaanch: ${pg.up.m || ''}` : '';
     if (pg.err?.m) { if (force) say('⚠️ Notes nahi ban rahe: ' + pg.err.m); else A.notice?.('⚠️ Meri baatein ke notes nahi ban rahe: ' + pg.err.m.slice(0, 120)); }   // v2.412.0: khamosh nahi
@@ -501,7 +501,7 @@ async function plGo(id) {
   if (!cfg || !cfg.wu) await loadCfg();
   if (!cfg.wu) { P.st = 'err'; P.msg = '⋮ → ⚙️ Setup ⑥ mein Apps Script ka link lagayein'; plPaint(id); A.notice?.('🎧 Pehle ⋮ → ⚙️ Setup ⑥ — ek dafa ka kaam'); return; }
   try {
-    const m = await import('./awaz-cut.js?v=2.432.0');
+    const m = await import('./awaz-cut.js?v=2.433.0');
     const r = await m.cutAudio({ id, wu: cfg.wu, key: cfg.k, step: msg => { if (P.id === id) { P.msg = msg; plPaint(id); } } });
     if (P.id !== id) return;   // beech mein doosri dabayi
     LS('sam-aw-c:' + id, [Math.round(r.kept || 0), Math.round(r.dur || 0), r.why || '', r.cut ? 1 : 0].join('|'));
@@ -529,7 +529,7 @@ async function preRun() {
   if (!cfg?.wu) return;
   PRE.on = true; PRE.stop = false;
   try {
-    const m = await import('./awaz-cut.js?v=2.432.0');
+    const m = await import('./awaz-cut.js?v=2.433.0');
     for (const n of preList()) {
       if (PRE.stop || !$('awDlg')?.open) break;
       if (P.id === n.id || PRE.err[n.id]) continue;   // ▶ wali khud kat rahi / pehle ghalti
@@ -565,7 +565,7 @@ async function wuTest() {
   if (!wuOk(u)) { wuMsg = '✕ Pehle sahi /exec link paste karein'; paint(); return; }
   wuMsg = '⏳ Script se poochh rahe hain…'; paint();
   try {
-    const m = await import('./awaz-cut.js?v=2.432.0'), j = await m.ping(u, cfg?.k || key || '');
+    const m = await import('./awaz-cut.js?v=2.433.0'), j = await m.ping(u, cfg?.k || key || '');
     wuMsg = j?.ok ? `✅ Script juda (v${j.v || '?'}) — ab kisi baat ka ▶ dabayein` + (j.err?.m ? ` · ⚠️ Notes nahi ban rahe: ${j.err.m}` : '') : j?.e === 'chaabi ghalat' ? '✕ Script mein chaabi purani — ④ wala 📋 Script copy dobara paste karein, phir Deploy → New version' : '✕ ' + (j?.e || 'jawab nahi');
   } catch (er) { wuMsg = '✕ Rabta nahi — Deploy mein "Who has access: Anyone" chuna tha? (' + (er?.message || er) + ')'; }
   paint();

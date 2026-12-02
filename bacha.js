@@ -12,6 +12,10 @@
 //   macro har 3 min qaide + GitHub ki kv.txt / av.txt dekhta hai — naya version = khud lag jata (link dobara nahi). Phone data mein mv (version) +
 //   ug (nateeja: okN · e2 All files access · e4/e5 macro nahi mila · e6 code nahi · e9 ghalti) bhejta hai → card par ✅ / ⏳ / ⚠️.
 //   🔄 Abhi update = bachaCfg.upf (waqt) → phone agle 3 min mein zabardasti naya version. 📲 Link + code = setup khirki (WhatsApp / copy).
+// v2.433.0 📡 LIVE (malik: "2-3 minute mein data · jo apps use kar raha hai aur kitna time reh gaya · MacroDroid uninstall na ho, Play Store
+//   khula ho tab bhi"): phone har 3 min bachaLive/<code> {k, p} likhta hai (screen band ho tab bhi) → yahan onSnapshot (khirki khuli ho tab tak) →
+//   view() = bachaUse ke minute + live ka gina / hadd / screen / saamne ki app / abhi tak na bheji minute-log. 🟢 7 min · 🟡 30 min · ⚫ band / net nahi.
+//   Uninstall: setup mein Device admin (pakka) + macro ka Play Store guard (log U).
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
 export const MACRO_URL = 'https://samiullah-878.github.io/Noor-traders-/bacha/bacha.macro';
@@ -78,7 +82,7 @@ const clock = s => new Date(s * 1000 + PK).toISOString().slice(11, 16);
 export function parseDoc(p) {
   const s = String(p || ''); const o = { t: 0, u: 0, c: 0, b: '', mins: {}, ev: [] };
   const head = s.split('|'); let i = 0;
-  for (; i < head.length; i++) { if (/^v\d*$/.test(head[i])) continue; const m = /^(t|u|c|b|mv|ug|tk|fb|yt|tc|fc|yc)=(.*)$/.exec(head[i]); if (!m) break; o[m[1]] = m[1] === 'b' || m[1] === 'ug' ? m[2] : Number(m[2]) || 0; }
+  for (; i < head.length; i++) { if (/^v\d*$/.test(head[i])) continue; const m = /^(t|u|c|b|mv|ug|s|a|tk|fb|yt|tc|fc|yc)=(.*)$/.exec(head[i]); if (!m) break; o[m[1]] = m[1] === 'b' || m[1] === 'ug' || m[1] === 'a' ? m[2] : Number(m[2]) || 0; }
   const log = head.slice(i).join('|');
   for (const e of log.split(',')) {
     if (!e) continue;
@@ -106,6 +110,7 @@ const AMI_NM = { tk: '🎵 TikTok', fb: '📘 Facebook', yt: '▶️ YouTube' };
 const evApp = pk => AMI_NM[pk] || appName(pk);
 
 // ---------- 🖼 khirki ----------
+let LIVE = {}, liveStop = null, tick = null;
 let A = null, P = null, U = {}, H = {}, err = '', mode = 'list', open = '', menu = false, newCode = '', draft = null, busy = '', edit = '', skind = 'kid';
 export function kdOpen(ctx) {
   A = ctx; mode = 'list'; open = ''; menu = false;
@@ -119,9 +124,11 @@ export function kdOpen(ctx) {
   }
   try { d.showModal(); } catch { d.setAttribute('open', ''); }
   window.ntKdClose = () => { back(); return true; };
+  if (!liveStop && A.cloud.bachaLiveWatch) liveStop = A.cloud.bachaLiveWatch((L) => { if (!L) return; LIVE = {}; for (const x of L) LIVE[x.code] = parseDoc(x.p); if (mode === 'list' && !menu) paint(); });
+  clearInterval(tick); tick = setInterval(() => { if (mode === 'list' && !menu && $('kdDlg')?.open) paint(); }, 60000);
   load(); paint();
 }
-function close() { const d = $('kdDlg'); try { d?.close(); } catch {} window.ntKdClose = null; }
+function close() { const d = $('kdDlg'); try { d?.close(); } catch {} window.ntKdClose = null; try { liveStop?.(); } catch {} liveStop = null; clearInterval(tick); tick = null; }
 function back() { if (menu) { menu = false; paint(); return; } if (mode !== 'list') { mode = 'list'; draft = null; edit = ''; paint(); return; } close(); }
 async function load() {
   err = '';
@@ -165,10 +172,33 @@ const amiL = (ph, k) => Number(ph[k + 'L']) || AMI_LIM[k];
 const amiBl = ph => setOf(ph.block || ',' + AMI_BLOCK.join(',') + ',');
 const hs = m => { m = Math.max(0, Math.round(Number(m) || 0)); return m >= 60 ? Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') + ' gh' : m + ' min'; };
 
+// 📡 phone ka taza haal (bachaLive, har 3 min) + minute-war data (bachaUse) ek jagah
+function view(code) {
+  const S = U[code], L = LIVE[code];
+  if (!L || !L.t || S?.err) return S;
+  const o = { last: 0, used: 0, cap: 0, bat: '', mins: {}, ev: [], days: {}, tk: 0, fb: 0, yt: 0, mv: 0, ug: '', ...(S || {}) };
+  o.mins = { ...o.mins }; o.ev = [...o.ev];
+  if (L.t > (S?.last || 0)) { for (const [k, v] of Object.entries(L.mins)) o.mins[k] = (o.mins[k] || 0) + v; o.ev.push(...L.ev); }
+  if (L.t >= (o.last || 0)) {
+    o.last = L.t; if (L.b) o.bat = L.b; if (L.c) o.cap = L.c; if (L.mv) o.mv = L.mv; if (L.ug !== undefined) o.ug = L.ug;
+    if (pkDay(L.t * 1000) === pkDay(Date.now())) { o.used = L.u || 0; for (const k of AK) o[k] = L[k] || 0; }
+  }
+  o.live = { t: L.t, s: L.s, a: L.a || '' };
+  return o;
+}
+const dotOf = last => !last ? '⚪' : (now() - last) < 420 ? '🟢' : (now() - last) < 1800 ? '🟡' : '⚫';
+const stOf = last => (now() - last) < 420 ? 'chalu · ' + ago(last) : (now() - last) < 1800 ? 'khabar ' + ago(last) : '📴 band / net nahi · ' + ago(last);
+function nowHTML(S) {
+  const L = S?.live; if (!L || now() - L.t > 600) return '';
+  if (L.s === 0) return '<i class="kd-bd">📴 Screen band</i>';
+  if (!L.a) return '';
+  if (/launcher|\.home|systemui/i.test(L.a)) return '<i class="kd-bd">🏠 Home screen</i>';
+  return `<i class="kd-bd b">Abhi: ${esc(appName(L.a).replace(/^📦 /, ''))}</i>`;
+}
 // 🔄 macro ka version / update ka haal (phone ke aakhri data se)
 const UG = { e2: '⚠️ MacroDroid ko "All files access" do — warna khud update nahi', e4: '⚠️ Update nahi laga (macro list nahi mili)', e5: '⚠️ Update nahi laga (macro nahi mila)', e6: '⚠️ Update nahi laga (code nahi)', e9: '⚠️ Update mein ghalti — 🔄 dobara dabayein' };
 function verHTML(ph) {
-  const S = U[ph.code]; if (!S?.last || S.err) return '';
+  const S = view(ph.code); if (!S?.last || S.err) return '';
   const L = LATEST[isAmi(ph) ? 'ami' : 'kid'] || 0, mv = S.mv || 0, sent = Number(ph.upf) > now() - 900 && Number(ph.upf) > S.last;
   if (!mv) return '<i class="kd-bd r">⚠️ Purana macro — 📲 naya link ek dafa lagayein</i>';
   const bad = UG[String(S.ug || '').slice(0, 2)];
@@ -194,18 +224,19 @@ function paint() {
   b.innerHTML = P.map(ph => isAmi(ph) ? amiCardHTML(ph) : cardHTML(ph)).join('');
 }
 function cardHTML(ph) {
-  const S = U[ph.code], is = open === ph.code;
+  const S = view(ph.code), is = open === ph.code;
+  const al = setOf(ph.allow || ',' + DEF_ALLOW.join(',') + ','), blk = setOf(ph.block || ',' + DEF_BLOCK.join(',') + ',');
   const cap = lim(ph) + addOn(ph), used = S?.used || 0, left = Math.max(0, cap - used), pct = cap ? Math.min(100, Math.round(used / cap * 100)) : 0;
-  const last = S?.last || 0, dot = !last ? '⚪' : (now() - last) < 1200 ? '🟢' : (now() - last) < 7200 ? '🟡' : '⚫';
+  const last = S?.last || 0, dot = dotOf(last);
   const top = Object.entries(S?.mins || {}).sort((a, b) => b[1] - a[1]);
   const evc = {}; for (const e of S?.ev || []) if (evName[e.k]) evc[e.k] = (evc[e.k] || 0) + 1;
-  const badges = [papaOn(ph) ? `<i class="kd-bd g">🔓 Papa mode ${clock(Number(ph.papa))} tak</i>` : '', stopOn(ph) ? '<i class="kd-bd r">⏸ Aaj band</i>' : '', addOn(ph) ? `<i class="kd-bd b">➕ ${addOn(ph)} min aaj</i>` : '', busy === ph.code ? '<i class="kd-bd">⏳ save…</i>' : '', verHTML(ph)].join('');
+  const badges = [nowHTML(S), papaOn(ph) ? `<i class="kd-bd g">🔓 Papa mode ${clock(Number(ph.papa))} tak</i>` : '', stopOn(ph) ? '<i class="kd-bd r">⏸ Aaj band</i>' : '', addOn(ph) ? `<i class="kd-bd b">➕ ${addOn(ph)} min aaj</i>` : '', busy === ph.code ? '<i class="kd-bd">⏳ save…</i>' : '', verHTML(ph)].join('');
   let h = `<div class="kd-card${is ? ' is-in' : ''}" data-kd-open="${esc(ph.code)}">
-    <div class="kd-l1"><span>${dot} <b>${esc(ph.nm || 'Phone')}</b></span><small>${S?.err ? '⚠️ ' + esc(S.err) : last ? 'aakhri data ' + ago(last) + (S.bat ? ' · 🔋' + esc(S.bat) + '%' : '') : '⏳ abhi data nahi aaya'}</small></div>
+    <div class="kd-l1"><span>${dot} <b>${esc(ph.nm || 'Phone')}</b></span><small>${S?.err ? '⚠️ ' + esc(S.err) : last ? esc(stOf(last)) + (S.bat ? ' · 🔋' + esc(S.bat) + '%' : '') : '⏳ abhi khabar nahi aayi'}</small></div>
     <div class="kd-big"><span>⏱ <b>${hm(used)}</b> dekha</span><span class="${left ? '' : 'over'}">${left ? '⏳ <b>' + hm(left) + '</b> bacha' : '⛔ <b>Time khatam</b>'}</span></div>
     <div class="kd-bar"><i style="width:${pct}%" class="${pct >= 100 ? 'over' : pct >= 85 ? 'warn' : ''}"></i></div>
     ${badges ? `<div class="kd-bds">${badges}</div>` : ''}
-    ${top.length ? `<div class="kd-apps">${top.slice(0, is ? 30 : 3).map(([p, n]) => `<span data-kd-app="${esc(p)}">${esc(appName(p))} <b>${hm(n)}</b></span>`).join('')}</div>` : ''}
+    ${top.length ? `<div class="kd-apps">${top.slice(0, is ? 30 : 3).map(([p, n]) => `<span data-kd-app="${esc(p)}">${esc(appName(p))} <b>${hm(n)}</b>${al.has(p) ? ' ✅' : blk.has(p) ? ' ⛔' : ''}</span>`).join('')}</div>` : ''}
     ${Object.keys(evc).length ? `<div class="kd-ev">⚠️ ${Object.entries(evc).map(([k, n]) => esc(evName[k]) + ' ×' + n).join(' · ')}</div>` : ''}`;
   if (is) {
     const bl = (S?.ev || []).filter(e => e.k === 'B' || e.k === 'U').slice(-8).reverse();
@@ -217,7 +248,7 @@ function cardHTML(ph) {
     </div>
     ${bl.length ? `<div class="kd-sub"><small>Aaj ki koshishein</small>${bl.map(e => `<div>${esc(e.tm)} · ${esc(evName[e.k])}${e.pk ? ' — ' + esc(appName(e.pk)) : ''}</div>`).join('')}</div>` : ''}
     ${histHTML(ph)}
-    <p class="kd-note">Roz ki hadd: <b>${hm(lim(ph))}</b> (⚙️ Qaide se) · App par tap = us ko ✅ hamesha / ⏱ time / ⛔ band. Tabdeeli phone par 3 min mein.</p>
+    <p class="kd-note">Roz ki hadd: <b>${hm(lim(ph))}</b> (⚙️ Qaide se) · ✅ = ginti mein nahi (hamesha) · ⛔ = band · App par tap = us ko ✅ hamesha / ⏱ time / ⛔ band. Tabdeeli phone par 3 min mein.</p>
     <div class="kd-acts"><button type="button" class="kd-c pri" data-kd-act="upd">🔄 Abhi update</button><button type="button" class="kd-c" data-kd-act="code">📲 Link + code</button><button type="button" class="kd-c" data-kd-act="name">✏️ Naam</button><button type="button" class="kd-c" data-kd-act="del">🗑 Phone hatao</button></div>`;
   }
   return h + '</div>';
@@ -234,18 +265,18 @@ function histHTML(ph) {
 // ---------- 📱 Ami ka phone (kind 'ami') — 3 apps ka apna time, baqi apps khuli ----------
 const AMI_PRE = { tk: [60, 90, 120, 150, 180, 240], fb: [20, 30, 40, 60, 90], yt: [30, 45, 60, 90, 120] };
 function amiCardHTML(ph) {
-  const S = U[ph.code], is = open === ph.code, bl = amiBl(ph);
-  const last = S?.last || 0, dot = !last ? '⚪' : (now() - last) < 1200 ? '🟢' : (now() - last) < 7200 ? '🟡' : '⚫';
+  const S = view(ph.code), is = open === ph.code, bl = amiBl(ph);
+  const last = S?.last || 0, dot = dotOf(last);
   const top = Object.entries(S?.mins || {}).sort((a, b) => b[1] - a[1]);
   const evc = {}; for (const e of S?.ev || []) if (evName[e.k]) evc[e.k] = (evc[e.k] || 0) + 1;
   const xs = AMI_APPS.filter(([k]) => amiX(ph, k));
-  const badges = [papaOn(ph) ? `<i class="kd-bd g">🔓 Papa mode ${clock(Number(ph.papa))} tak</i>` : '', xs.length ? `<i class="kd-bd b">➕ aaj ${xs.map(([k, i]) => i + ' ' + amiX(ph, k)).join(' · ')} min</i>` : '', busy === ph.code ? '<i class="kd-bd">⏳ save…</i>' : '', verHTML(ph)].join('');
+  const badges = [nowHTML(S), papaOn(ph) ? `<i class="kd-bd g">🔓 Papa mode ${clock(Number(ph.papa))} tak</i>` : '', xs.length ? `<i class="kd-bd b">➕ aaj ${xs.map(([k, i]) => i + ' ' + amiX(ph, k)).join(' · ')} min</i>` : '', busy === ph.code ? '<i class="kd-bd">⏳ save…</i>' : '', verHTML(ph)].join('');
   const rows = AMI_APPS.map(([k, i, n, ps]) => {
     const band = ps.some(x => bl.has(x)), cap = amiL(ph, k) + amiX(ph, k), used = S?.[k] || 0, left = Math.max(0, cap - used), pct = cap ? Math.min(100, Math.round(used / cap * 100)) : 0;
     return `<div class="kd-ar"><span class="kd-an">${i} ${n}</span><span class="kd-av"><b>${hs(used)}</b> / ${hs(cap)}<em class="${band || !left ? 'over' : ''}">${band ? '⛔ poora band' : left ? hs(left) + ' bacha' : '⛔ khatam'}</em></span><div class="kd-bar"><i style="width:${band ? 100 : pct}%" class="${band || pct >= 100 ? 'over' : pct >= 85 ? 'warn' : ''}"></i></div></div>`;
   }).join('');
   let h = `<div class="kd-card ami${is ? ' is-in' : ''}" data-kd-open="${esc(ph.code)}">
-    <div class="kd-l1"><span>${dot} <b>${esc(ph.nm || 'Ami ka phone')}</b><i class="kd-tag">📱 Ami</i></span><small>${S?.err ? '⚠️ ' + esc(S.err) : last ? 'aakhri data ' + ago(last) + (S.bat ? ' · 🔋' + esc(S.bat) + '%' : '') : '⏳ abhi data nahi aaya'}</small></div>
+    <div class="kd-l1"><span>${dot} <b>${esc(ph.nm || 'Ami ka phone')}</b><i class="kd-tag">📱 Ami</i></span><small>${S?.err ? '⚠️ ' + esc(S.err) : last ? esc(stOf(last)) + (S.bat ? ' · 🔋' + esc(S.bat) + '%' : '') : '⏳ abhi khabar nahi aayi'}</small></div>
     <div class="kd-ars">${rows}</div>
     ${badges ? `<div class="kd-bds">${badges}</div>` : ''}
     ${top.length ? `<div class="kd-apps">${top.slice(0, is ? 30 : 3).map(([p, n]) => `<span data-kd-app="${esc(p)}">${bl.has(p) ? '⛔ ' : ''}${esc(appName(p))} <b>${hm(n)}</b></span>`).join('')}</div>` : ''}
@@ -356,10 +387,11 @@ function setupHTML() {
       <li>Play Store se <b>MacroDroid</b> install karein (baad mein Play Store band ho jayega).</li>
       <li>Neeche wala <b>${ami ? '📱 Ami ka' : '👶 bachon ka'} macro link</b> ${ami ? 'Ami' : 'bache'} ke phone par kholein → MacroDroid mein <b>Import / Save</b>.</li>
       <li>Code poochhe to upar wala <b>code</b> likhein → "✅ Jur gaya" + ${ami ? '' : 'patli '}awaaz aayegi.</li>
+      <li>🛡 <b>Uninstall ki pakki rok:</b> phone Settings → Security / Password &amp; security → (Other security settings) → <b>Device admin apps</b> → <b>MacroDroid ON</b>. Is ke baad MacroDroid kahin se nahi hatega — Play Store se bhi nahi.</li>
       <li>MacroDroid jo ijazat maange sab <b>Allow</b>: Accessibility, Usage access, Display over other apps, <b>All files access</b> (khud update ke liye — Settings → Apps → MacroDroid → Files / All files), Battery = <b>Unrestricted</b>.</li>
       <li><b>Notification chhupana:</b> MacroDroid ki notification ko lamba dabayein → band (macro phir bhi chalta rahega).</li>
       <li>Awaaz na aaye to phone Settings → Text-to-speech → Google → <b>Hindi</b> awaaz download.</li>
-      <li>Test: ${ami ? 'koi game / Play Store kholein → foran band (pehle 30 min sab khula — setup ke liye)' : 'TikTok kholein → foran band'}. 10 min baad yahan data aa jayega (card par 🔄 Macro v… ✅).</li>
+      <li>Test: ${ami ? 'koi game / Play Store kholein → foran band (pehle 30 min sab khula — setup ke liye)' : 'TikTok kholein → foran band'}. 3 min mein card par 🟢 chalu + 🔄 Macro v… ✅ aa jayega.</li>
     </ol>
     <div class="kd-sub"><small>📌 Pehle se juda phone (purana macro, card par "⚠️ Purana macro")</small><div>1. Upar 🔓 Papa mode 30 min · 2. MacroDroid kholein → purana "${ami ? '📱 Ami' : '👶 Bachon'} ka phone" macro <b>delete</b> · 3. Neeche wala link kholein → Import · 4. Yahi code likhein. Bas — is ke baad sab khud.</div></div>
     <div class="kd-row c"><button type="button" class="kd-c pri" data-kd="wa">📲 Link WhatsApp par bhejo</button><button type="button" class="kd-c" data-kd="link">🔗 Link copy</button><a class="kd-c" href="${url}" download>📥 Macro file</a></div>
