@@ -7,7 +7,7 @@
 # v2.432.0: khud update (build_macro.py ka upd_block — ami.json + av.txt), qaide har 3 min, code sirf pehli dafa.
 import json, os, build_macro as B
 D = os.path.dirname(os.path.abspath(__file__))
-VER = 6   # har tabdeeli par +1 (av.txt) — v3: live har 3 min + Play Store / Device admin rok
+VER = 7   # har tabdeeli par +1 (av.txt) — v3: live har 3 min + Play Store / Device admin rok
 TK = ['com.zhiliaoapp.musically', 'com.ss.android.ugc.trill', 'com.zhiliaoapp.musically.go', 'com.ss.android.ugc.aweme']
 FB = ['com.facebook.katana', 'com.facebook.lite']
 YT = ['com.google.android.youtube']

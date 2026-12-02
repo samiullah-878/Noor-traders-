@@ -15,7 +15,7 @@ import json, os, sys, hashlib
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..', 'md', 'tools'))
 from full import to_full
-VER = 6   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchanta hai
+VER = 8   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchanta hai
 PAGES = 'https://samiullah-878.github.io/Noor-traders-/bacha/'
 UDIR = '/storage/emulated/0/MacroDroid/NT'
 PROJ = 'note-traders-khata-7ccc1'
@@ -216,6 +216,7 @@ def build_java(jf, kw, keep):
      '  c.setConnectTimeout(15000);', '  c.setReadTimeout(30000);', '  c.setUseCaches(false);',
      '  JSONObject pk = new JSONObject(rd(c.getInputStream()));',
      '  JSONObject nm = pk.getJSONObject("macro");', '  int ver = pk.optInt("v");',
+     '  JSONObject n2 = pk.optJSONObject("macro2");', '  String kw2 = pk.optString("kw2", "");', '  JSONObject old2 = null;',
      '  File newest = null;', '  long now = System.currentTimeMillis();',
      '  String[] ds = new String[] { "' + UDIR + '", "/storage/emulated/0/MacroDroid", "/storage/emulated/0" };',
      '  for (int d = 0; d < ds.length; d++) {',
@@ -237,7 +238,9 @@ def build_java(jf, kw, keep):
      '  JSONArray ms = ex.getJSONArray(mk);', '  JSONObject old = null;', '  JSONArray out = new JSONArray();',
      '  for (int i = 0; i < ms.length(); i++) {',
      '    JSONObject m = ms.getJSONObject(i);',
-     '    if (m.optString("m_name").indexOf("' + kw + '") < 0) continue;',
+     '    String mn = m.optString("m_name");',
+     '    if (n2 != null && kw2.length() > 0 && mn.indexOf(kw2) >= 0) { if (old2 == null) { old2 = m; continue; } m.put("m_enabled", false); out.put(m); continue; }',
+     '    if (mn.indexOf("' + kw + '") < 0) continue;',
      '    if (old == null && hasMv(m)) { old = m; continue; }',
      '    m.put("m_enabled", false);', '    out.put(m);',
      '  }',
@@ -248,12 +251,21 @@ def build_java(jf, kw, keep):
      '  for (int i = 0; nl != null && i < nl.length(); i++) {',
      '    JSONObject v = nl.getJSONObject(i);', '    String n = v.optString("m_name");', '    int t = v.optInt("m_type");',
      '    if (n.equals("ur")) { v.put("m_stringValue", "ok" + ver); continue; }',
+     '    if (n.equals("mv")) { v.put("m_intValue", ver); continue; }',
      '    if (KEEP.indexOf("," + n + ",") < 0) continue;',
      '    String cur = ev(n);',
      '    if (t == 1) { try { v.put("m_intValue", Long.parseLong(cur.trim())); } catch (Exception e3) { } }',
      '    else if (t == 2) v.put("m_stringValue", cur);',
      '  }',
-     '  out.put(nm);', '  ex.put(mk, out);',
+     '  out.put(nm);',
+     '  if (n2 != null) {',
+     '    if (old2 != null) n2.put("m_GUID", old2.getLong("m_GUID")); else n2.put("m_GUID", new java.util.Random().nextLong() >>> 12);',
+     '    n2.put("m_enabled", true);',
+     '    JSONArray l2 = n2.optJSONArray("localVariables");',
+     '    for (int i = 0; l2 != null && i < l2.length(); i++) { JSONObject v = l2.getJSONObject(i); if (v.optString("m_name").equals("code")) v.put("m_stringValue", ev("code")); }',
+     '    out.put(n2);',
+     '  }',
+     '  ex.put(mk, out);',
      '  FileOutputStream o2 = new FileOutputStream("' + UDIR + '/ntb-new.mdr");',
      '  o2.write(ex.toString().getBytes("UTF-8"));', '  o2.close();',
      '  return "ok" + ver;',
@@ -305,18 +317,8 @@ A += [iff(same('{lv=day}', TODAY, False)), setS('day', TODAY), setI('used', 0), 
 # ④ Aaj ka hisaab: cap = lim (+ papa ka diya zyada time, addU = kab tak — epoch, phone ki tareekh ki shakal par bharosa nahi)
 A += [expr('au', '{lv=addU}-{system_time}'), iff(igt('au', 0)), expr('cap', '{lv=lim}+{lv=add}'), ELSE, expr('cap', '{lv=lim}'), END,
       expr('pm', '{lv=pinU}-{system_time}'), expr('sm', '{lv=stop}-{system_time}'), expr('left', '{lv=cap}-{lv=used}')]
-# ④b v2.435.0 🕐 phone ka waqt (malik: "jab se le kar kab tak mobile use kar sake"): wf se wt tak (din ke minute, phone ki apni ghari — internet nahi
-#   chahiye); wt < wf = raat 12 ke paar; dono barabar (0) = poora din. Bahar = ow 1 → sirf ✅ hamesha wali apps.
-A += [expr('nm', '{hour}*60+{minute}'), expr('dw', '{lv=wt}-{lv=wf}'), expr('d1', '{lv=nm}-{lv=wf}'), expr('d2', '{lv=nm}-{lv=wt}'), setI('ow', 0),
-      iff(igt('dw', 0)),
-        iff(ilt('d1', 0)), setI('ow', 1), END,
-        iff(igt('d2', -1)), setI('ow', 1), END,
-      elif_(ilt('dw', 0)),
-        iff(ilt('d1', 0), igt('d2', -1)), setI('ow', 1), END,
-      END]
+# ④b v2.437.0: 🕐 phone ka waqt is macro se HATA — alag droid '🕐 Bachon ka waqt' (WMACRO, neeche). Malik: 'us ka alehda droid'.
 # ⑤ Har minute: ginti + qaide lao (5 min) + data bhejo (10 min)
-A += [iff(trig(T_MIN), ieq('ow', 0), ieq('d2', -10), OR(igt('dw', 0), ilt('dw', 0)), ilt('pm', 1)),
-        say('दस मिनट बाद फ़ोन का टाइम ख़त्म।'), pop('⏳ 10 minute baad phone ka waqt khatam', -14527489), END]
 A += [iff(trig(T_MIN)), inc('n'), inc('m5'),
       iff(SCR_ON, NO_CALL, same('{fg_app_package}', '', False)),
         iff(OR(has('{lv=allow}', ',{fg_app_package},'), LAUNCHER)), ELSE,
@@ -329,7 +331,7 @@ A += [iff(trig(T_MIN)), inc('n'), inc('m5'),
 A += [iff(OR(trig(T_START), igt('m5', 2))), setI('m5', 0), http_get(),   # v2.432.0: har 3 min (pehle 5)
       iff(ieq('rc', 200)),
         {'m_classType': 'JsonParseAction', 'm_SIGUID': 0, 'stringVarName': 'resp', 'dictionaryVarName': 'r', 'parseColors': False},
-        expr('lim', F('lim')), iff(ilt('lim', 1)), setI('lim', LIM), END, expr('add', F('add')), expr('addU', F('addU')), setS('pinH', F('pinH')), expr('stop', F('stop')), expr('wf', F('wf')), expr('wt', F('wt')),
+        expr('lim', F('lim')), iff(ilt('lim', 1)), setI('lim', LIM), END, expr('add', F('add')), expr('addU', F('addU')), setS('pinH', F('pinH')), expr('stop', F('stop')),
         setS('allow', F('allow')), setS('block', F('block')),
         *cfg_upd(),
         iff(ieq('nw', 1)), setI('nw', 0), say('जुड़ गया। शुक्रिया।'), pop('✅ Jur gaya — Blue Khata se qaide aa gaye', -15108810), END,
@@ -354,8 +356,6 @@ A += [iff(OR(trig(T_APP), trig(T_MIN)), SCR_ON, ilt('pm', 1), seq('pk', '', Fals
           iff(trig(T_APP)), logE('B', '{lv=pk}'), END,
           iff(has(KID_DANGER, ',{lv=pk},')), *guard(KID_DANGER), END,
         elif_(has('{lv=allow}', ',{lv=pk},', False), igt('sm', 0)), HOME, say('आज फ़ोन बंद है। पापा से पूछो।'), pop('⏸ Aaj phone band hai — Papa se poochho'),
-        elif_(has('{lv=allow}', ',{lv=pk},', False), ieq('ow', 1)), HOME, say('अभी फ़ोन का टाइम नहीं है।'), pop('⏰ Abhi phone ka waqt nahi'),
-          iff(trig(T_APP)), logE('W', '{lv=pk}'), END,
         elif_(has('{lv=allow}', ',{lv=pk},', False), ilt('left', 1)), HOME, say('टाइम ख़त्म हो गया है। अब फ़ोन रख दो।'), pop('⏰ Time khatam ho gaya hai\nAb phone rakh do 🙂'),
         END,
       END]
@@ -383,22 +383,67 @@ def var(n, t, v=None):
     if t == 2: o['m_stringValue'] = v or ''
     if t == 4: o['dictionary'] = {'entries': [], 'isArray': False}
     return o
-LV = [var('code', 2), var('day', 2), var('used', 1), var('cap', 1, LIM), var('lim', 1, LIM), var('add', 1), var('addU', 1), var('au', 1), var('stop', 1), var('wf', 1), var('wt', 1), var('nm', 1), var('dw', 1), var('d1', 1), var('d2', 1), var('ow', 1),
+LV = [var('code', 2), var('day', 2), var('used', 1), var('cap', 1, LIM), var('lim', 1, LIM), var('add', 1), var('addU', 1), var('au', 1), var('stop', 1),
       var('allow', 2, ',' + ','.join(ALLOW) + ','), var('block', 2, ',' + ','.join(BLOCK) + ','), var('log', 2), var('n', 1), var('m5', 1), var('rc', 1), var('rc2', 1),
       var('resp', 2), var('r', 4), var('pk', 2), var('pm', 1), var('sm', 1), var('left', 1, LIM),
-      var('mv', 1, VER), var('uf', 1), var('ufs', 2), var('upl', 2), var('uc', 1), var('uv', 2), var('ur', 2), var('nw', 1), var('cok', 1),
+      var('mv', 1, VER - 1),   # v2.437.0: link / purane updater se aaya macro = VER-1 → agla update naya Java chalaye (alag droid bhi lage); naya Java mv = asal VER
+       var('uf', 1), var('ufs', 2), var('upl', 2), var('uc', 1), var('uv', 2), var('ur', 2), var('nw', 1), var('cok', 1),
       var('so', 2), var('ap', 2), var('rc3', 1), {'m_name': 'hit', 'm_type': 0, 'isLocalVar': True, 'm_booleanValue': False}] + PIN_LV(var)
 # ⑨ khud update (har 3 min, sirf jab qaide aaye) — hamesha aakhir mein
 A += upd_block('bacha.json', 'kv.txt', 'Bachon ka phone', LV)
+
+# ---------- 🕐 v2.437.0 ALAG DROID: phone ka waqt (malik 3 Dec: 'us ka alehda droid bana kar laga do') ----------
+# Waqt wala hissa main macro se nikal kar yahan — is mein kuch ghalat ho to bhi asal rok (band apps / time / PIN) par asar nahi.
+# Apna code (khud update ke waqt main macro se), apna GET bachaCfg (wf / wt / allow) har 3 min, apni ghari. Bahar = sirf ✅ allow apps.
+# MacroDroid / Settings / MIUI Security kabhi nahi (un par main macro ka 🔑 PIN — warna PIN ka sawal hi band ho jata).
+W_MIN, W_APP, W_START = 112233445566781, 112233445566782, 112233445566783
+TN.update({W_MIN: 'Har minute', W_APP: 'App khuli', W_START: 'Shuru'})
+W_SKIP = ',' + MD_PK + ',com.android.settings,com.miui.securitycenter,com.android.systemui,'
+WA = [iff(seq('code', '')), STOP_RUN, END,
+      iff(trig(W_MIN)), inc('m3'), END,
+      iff(OR(trig(W_START), igt('m3', 2))), setI('m3', 0), http_get(),
+        iff(ieq('rc', 200)),
+          {'m_classType': 'JsonParseAction', 'm_SIGUID': 0, 'stringVarName': 'resp', 'dictionaryVarName': 'r', 'parseColors': False},
+          expr('wf', F('wf')), expr('wt', F('wt')),
+          iff(has(F('allow'), ',com.')), setS('allow', F('allow')), END,
+        END,
+      END,
+      expr('nm', '{hour}*60+{minute}'), expr('dw', '{lv=wt}-{lv=wf}'), expr('d1', '{lv=nm}-{lv=wf}'), expr('d2', '{lv=nm}-{lv=wt}'), setI('ow', 0),
+      iff(igt('dw', 0)),
+        iff(ilt('d1', 0)), setI('ow', 1), END,
+        iff(igt('d2', -1)), setI('ow', 1), END,
+      elif_(ilt('dw', 0)),
+        iff(ilt('d1', 0), igt('d2', -1)), setI('ow', 1), END,
+      END,
+      iff(trig(W_MIN), ieq('ow', 0), ieq('d2', -10), OR(igt('dw', 0), ilt('dw', 0))),
+        say('दस मिनट बाद फ़ोन का टाइम ख़त्म।'), pop('⏳ 10 minute baad phone ka waqt khatam', -14527489), END,
+      iff(trig(W_APP)), setS('pk', '{app_package}'), ELSE, setS('pk', '{fg_app_package}'), END,
+      iff(OR(trig(W_APP), trig(W_MIN)), ieq('ow', 1), SCR_ON, NO_CALL, NOT_LAUNCHER, seq('pk', '', False),
+          has('{lv=allow}', ',{lv=pk},', False), has(W_SKIP, ',{lv=pk},', False)),
+        HOME, say('अभी फ़ोन का टाइम नहीं है।'), pop('⏰ Abhi phone ka waqt nahi'),
+      END]
+WTRIG = [{'m_classType': 'RegularIntervalTrigger', 'm_SIGUID': W_MIN, 'm_seconds': 60, 'm_useAlarm': False},
+         {'m_classType': 'ApplicationLaunchedTrigger', 'm_SIGUID': W_APP, 'm_launched': True, 'isAllApps': True, 'm_packageNameList': [], 'm_applicationNameList': []},
+         {'m_classType': 'MacroEnabledTrigger', 'm_SIGUID': W_START}]
+WLV = [var('code', 2), var('wf', 1), var('wt', 1), var('nm', 1), var('dw', 1), var('d1', 1), var('d2', 1), var('ow', 1),
+       var('allow', 2, ',' + ','.join(ALLOW) + ','), var('pk', 2), var('m3', 1), var('rc', 1), var('resp', 2), var('r', 4)]
+WMACRO = {'macroExportVersion': 1, 'macro': {
+    'm_name': '🕐 Bachon ka waqt (Blue Khata)', 'm_description': 'Phone kab se kab tak chale (Blue Khata ⚙️ Bachon ke qaide). Bahar = sirf ✅ hamesha wali apps. Khud lagta hai — main macro ka saathi.',
+    'm_enabled': True, 'm_completed': True, 'm_GUID': 0, 'aiGenerated': 1, 'm_category': 'Blue Khata', 'm_excludeLog': True,
+    'localVariables': WLV, 'm_triggerList': WTRIG, 'm_actionList': WA, 'm_constraintList': []},
+    'globalVariables': [], 'userIcons': None}
 MACRO = {'macroExportVersion': 1, 'macro': {
-    'm_name': '👶 Bachon ka phone (Blue Khata)', 'm_description': '(khud update + live — har 3 min · 🔑 MacroDroid / Settings PIN se · 🕐 phone ka waqt) Roz ka time (Blue Khata se), band apps, YouTube Shorts / TikTok / Play Store / Settings / uninstall ki rok, patli awaaz, data Blue Khata mein.',
+    'm_name': '👶 Bachon ka phone (Blue Khata)', 'm_description': '(khud update + live — har 3 min · 🔑 MacroDroid / Settings PIN se · 🕐 waqt alag droid mein) Roz ka time (Blue Khata se), band apps, YouTube Shorts / TikTok / Play Store / Settings / uninstall ki rok, patli awaaz, data Blue Khata mein.',
     'm_enabled': True, 'm_completed': True, 'm_GUID': 0, 'aiGenerated': 1, 'm_category': 'Blue Khata', 'm_excludeLog': True,
     'localVariables': LV, 'm_triggerList': TRIG, 'm_actionList': A, 'm_constraintList': []},
     'globalVariables': [], 'userIcons': None}
 if __name__ == '__main__':
     out = json.dumps(MACRO, ensure_ascii=False, separators=(',', ':'))
     open(os.path.join(D, 'bacha.macro'), 'w', encoding='utf-8').write(out)
-    js = json.dumps(import_json(MACRO, 'bacha', VER), ensure_ascii=False, separators=(',', ':'))
+    jo = import_json(MACRO, 'bacha', VER); jw = import_json(WMACRO, 'bachaw', VER)
+    jo['macro2'] = jw['macro']; jo['kw2'] = 'Bachon ka waqt'   # v2.437.0 alag droid — naya Java khud lagata hai
+    js = json.dumps(jo, ensure_ascii=False, separators=(',', ':'))
+    open(os.path.join(D, 'waqt.macro'), 'w', encoding='utf-8').write(json.dumps(WMACRO, ensure_ascii=False, separators=(',', ':')))
     open(os.path.join(D, 'bacha.json'), 'w', encoding='utf-8').write(js)
     open(os.path.join(D, 'kv.txt'), 'w').write(str(VER) + '\n')
     print(len(out), 'bytes,', len(A), 'actions · json', len(js), '· v', VER)

@@ -10960,3 +10960,16 @@ Ilaaj:
 - bacha.js: PINF (settings, securitycenter, macrodroid) — ⚙️ chip '🔑 … · PIN se' (disabled, peela .kd-pinf), cycle() in par kuch nahi, pinFix() rulesDraft / saveRules / ↺ Shuru wale qaide par = allow se nikal kar block mein.
 - Malik ko dobara save karne ki zaroorat nahi — macro khud sahi.
 Qaida: PIN / guard jaisi hifazat kabhi kisi tap wali list (allow / block) par mat tikao — hardcode list.
+
+=== v2.437.0 (3 Dec 2026, raat 12:40) — 👶 BACHON KE PHONE: 🕐 waqt = ALAG droid, main macro wapas v4 jaisa (VER 8) ===
+Malik: 'Settings / sab kuch chal raha hai (MacroDroid par PIN laga hai) · button dabane ka issue nahi · pehle sab sahi tha, time wale ke baad disturb · us ka alehda droid bana kar laga do'.
+Wajah code parh kar NAHI mili (v4 -> v5 diff: sirf waqt ke expressions / if / ek elif). Faisla: risky hissa alag.
+- bacha/build_macro.py: main A se ④b (nm/dw/d1/d2/ow), 10 min warning, cfg wf/wt, rok ka ow elif, LV wf..ow HATA. v6 ka PIN (pin_block sirf pins) wahi.
+- WMACRO '🕐 Bachon ka waqt (Blue Khata)' (triggers W_MIN 781 / W_APP 782 / W_START 783): code khali = ruk; har 3 min + shuru par GET bachaCfg -> wf / wt / allow (allow sirf ',com.' ho to);
+  nm = {hour}*60+{minute}; ow; 10 min pehle say + pop; ow 1 + screen on + call nahi + launcher nahi + pk allow mein nahi + W_SKIP mein nahi = HOME + say + pop.
+- Lagana: bacha.json {v 8, macro, macro2, kw2 'Bachon ka waqt'}; build_java: kw2 wala purana mile to wahi GUID (dohre band), na mile = nextLong()>>>12; macro2 ka code = ev('code'); mv = ver.
+  Pul: macro ka mv default VER-1 (7). Phone v6 -> v6 Java main lagata hai (mv 7) -> 3 min baad v7 Java (kv 8 > 7) dono lagata hai (mv 8, card ✅ v8).
+- BeanShell test (purana mdr: waqt nahi / waqt hai) PASS: main GUID 777 mv 8, waqt naya GUID / 888 wahi, code saath. MCP validator: waqt macro VALID.
+- Ami: build_java shared badla -> VER 7 (macro2 nahi, asar nahi).
+- App: ⚙️ qaide ki note mein 'ALAG droid' likha. All files access na ho (e2) to macro2 nahi lagega — card ka ⚠️ wahi.
+Phone par azmaya nahi — malik se: card v8 ✅, TikTok / Settings band, raat 9 ke baad waqt wala.

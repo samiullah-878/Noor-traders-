@@ -20,6 +20,7 @@
 //   Papa mode poora HATA (button / badge / setup ka 30 min; load par jo laga ho foran 0). Ab MacroDroid (aur bachon ke phone par band Settings)
 //   kholte hi phone PIN maangta hai. App sirf SHA-256('ntbk:' + PIN) = pinH har phone doc mein likhti hai (PIN khud kahin save nahi);
 //   jaanch phone par (internet nahi chahiye). Sahi PIN = 10 min sab khula, phone lock = phir band; 5 ghalat = 10 min ruko. Card par 'P' / 'K'.
+// v2.437.0: waqt ab ALAG droid (bacha/waqt.macro, khud update se lagta hai) — main macro wapas v4 jaisa.
 // v2.435.0 🕐 Phone ka waqt (malik: "jab se le kar kab tak mobile use kar sake" + OK): ⚙️ Bachon ke qaide → wf / wt (din ke minute, sab bachon
 //   par ek; dono '0' = poora din, default). Phone (VER 5) apni ghari se dekhta hai (internet nahi) — bahar = sirf ✅ hamesha wali apps, 10 min pehle yaad.
 //   Card par 🕐 chip + abhi bahar ho to ⏰ Waqt band. Ami ka phone is mein nahi.
@@ -383,7 +384,7 @@ function rulesHTML() {
     <div class="kd-row">${[30, 45, 60, 80, 90, 120, 150].map(m => `<button type="button" class="kd-c${draft.lim === m ? ' is-in' : ''}" data-kd-lim="${m}">${hm(m)}</button>`).join('')}<button type="button" class="kd-c" data-kd-lim="?">✏️ Khud</button></div>
     <h4>🕐 Phone kab chale — ${draft.wf === draft.wt ? 'poora din' : esc(tmL(draft.wf) + ' se ' + tmL(draft.wt) + ' tak')}</h4>
     <div class="kd-row">${WINS.map(([f, t, l]) => `<button type="button" class="kd-c${draft.wf === f && draft.wt === t ? ' is-in' : ''}" data-kd-win="${f}:${t}">${l}</button>`).join('')}<button type="button" class="kd-c${WINS.some(([f, t]) => draft.wf === f && draft.wt === t) ? '' : ' is-in'}" data-kd-win="?">✏️ Khud</button></div>
-    <p class="kd-note">Is waqt ke bahar sirf ✅ hamesha wali apps (Phone, WhatsApp…) chalengi. Waqt khatam hone se 10 min pehle yaad. Phone apni ghari dekhta hai — internet nahi chahiye.</p>
+    <p class="kd-note">Is waqt ke bahar sirf ✅ hamesha wali apps (Phone, WhatsApp…) chalengi. Waqt khatam hone se 10 min pehle yaad. Phone apni ghari dekhta hai — internet nahi chahiye. Yeh kaam phone par ALAG droid '🕐 Bachon ka waqt' karta hai (khud lagta hai) — asal rok is se alag.</p>
     <h4>📱 Apps — tap = ✅ Hamesha chale · ⏱ Time mein · ⛔ Hamesha band</h4>
     <div class="kd-qs">${KNOWN.map(([i, n, ps]) => chip(i + ' ' + n, ps)).join('')}</div>
     ${[...new Set([...extra, ...seen])].length ? `<h4>📦 Doosri apps (bachon ke phone par dekhi gayin)</h4><div class="kd-qs">${[...new Set([...extra, ...seen])].map(p => chip(appName(p).replace(/^📦 /, '') + ' · ' + p, [p])).join('')}</div>` : ''}
