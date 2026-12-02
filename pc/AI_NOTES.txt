@@ -6770,3 +6770,11 @@ Hifazat: group / status nahi · malik / Mubeen (waParchi) / jure number (KHW.who
   ek parchi ek dafa (opSeen + auto par waOut nw-<id> maujood) = 'ℹ️ pehle se' · 30 min se purana reply chup · download fail = saaf paigham (malik ko, waOut opr-*).
   ownPrint pehle chalta hai; us ka kaam ho to ownNum nahi (warna 'print auto 0300…' do dafa — bzHot ki baqi yaad).
 Gahak ka koi paigham parha nahi jata — sirf woh tasveer jis par khud reply kiya. Test: mock harness (14 haalat) + wa-parchi ke parseCaption / printReq / autoReq par caption PASS. Asal WhatsApp par azmaya NAHI. AI nahi.
+
+=== 2 Dec 2026 shaam — 🖨 A4 print ruka: WiFi printer vs hotspot (code nahi badla) ===
+Malik ki screenshot: WhatsApp par 'Abhi nahi chhapi (1½ min) — Offline · 30 min tak koshish jaari' · 'load zyada daal diya?'.
+Log (C:\khata-sync, Claude app mein jura folder): aakhri ✅ 1:56 PM · 2:40 PM dukan WiFi (TP-Link_IoT_5G) ka internet gaya · 2:57 PM doctor: HOTSPOT 'OnePlus 13R 6953'
+(net-mode.json hs true) · us ke baad har print NPICEC87C (HP P1102w, WiFi) par 'Printer ne print nahi liya' + talaash '631 khula 0 · printer 0'. Load nahi tha (36/36 chal rahi).
+Ilaaj: malik ne printer USB taar se server PC mein lagaya (Windows 'HP LaserJet Professional P 1102w (Copy 1)', port USB002, test page chhapa) -> app A4 Print ⋮ 🔄 Dobara dhoondo ->
+Copy 1 chuna (log 6:04 'malik ne kaha … istemal: Copy 1') -> 6:05 + 6:07 ✅. Camera recording bhi isi waqt band thi (NVR dukan ke network par) — PC wapas dukan WiFi par aaye to chalegi.
+Baqi kami (malik ke OK par): retryTick IP na ho to 60 s baad 'printer jaag gaya' samajh kar 30 min tak dobara bhejta hai (jhoota 'jaag gaya').
