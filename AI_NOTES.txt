@@ -10973,3 +10973,9 @@ Wajah code parh kar NAHI mili (v4 -> v5 diff: sirf waqt ke expressions / if / ek
 - Ami: build_java shared badla -> VER 7 (macro2 nahi, asar nahi).
 - App: ⚙️ qaide ki note mein 'ALAG droid' likha. All files access na ho (e2) to macro2 nahi lagega — card ka ⚠️ wahi.
 Phone par azmaya nahi — malik se: card v8 ✅, TikTok / Settings band, raat 9 ke baad waqt wala.
+
+=== 3 Dec 2026 00:50 — 👶 Abdurehman ka phone: ASAL WAJAH = Accessibility 'Not working' ===
+Malik ki screenshot (Xiaomi Settings → Accessibility → Downloaded apps): 'MacroDroid' aur 'MacroDroid UI Interaction' dono 'Not working. Tap for info.'
+Is liye Home / Back / CheckText / app-launch rok kuch nahi chal raha tha — sab apps khul rahi thin. v5 (waqt) ka code wajah NAHI tha; v2.437 ka alag droid nuqsan nahi, rehne diya.
+Ilaaj (malik phone par): dono OFF -> ON, ya phone restart; MacroDroid Autostart ON + Battery No restrictions + recents mein lock.
+Sabaq: 'macro kuch nahi rok raha' = pehle accessibility ka haal; Xiaomi import / restart ke baad aksar toot-ta hai — khud update kam bhejo.
