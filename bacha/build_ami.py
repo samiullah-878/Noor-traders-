@@ -4,8 +4,10 @@
 #   (doc kind 'ami'): tkL fbL ytL (roz ki hadd) · tkX fbX ytX + xU (aaj ka zyada, epoch tak) · papa · block (",pkg,").
 # Bachon wale macro (build_macro.py) se farq: koi kul hadd nahi, sirf 3 apps ka time; Settings khuli magar us mein MacroDroid ka safha
 #   (Force stop / Uninstall / Use MacroDroid) = Back; awaaz normal (pitch 1.0). Package mein "game" = band (Android category nahi deta).
+# v2.432.0: khud update (build_macro.py ka upd_block — ami.json + av.txt), qaide har 3 min, code sirf pehli dafa.
 import json, os, build_macro as B
 D = os.path.dirname(os.path.abspath(__file__))
+VER = 2   # har tabdeeli par +1 (av.txt)
 TK = ['com.zhiliaoapp.musically', 'com.ss.android.ugc.trill', 'com.zhiliaoapp.musically.go', 'com.ss.android.ugc.aweme']
 FB = ['com.facebook.katana', 'com.facebook.lite']
 YT = ['com.google.android.youtube']
@@ -38,10 +40,12 @@ def lst(L): return ',' + ','.join(L) + ','
 
 A = []
 A += [iff(trig(T_START)),
+      iff(ieq('cok', 0)),
       {'m_classType': 'SetVariableAction', 'm_SIGUID': 0, 'm_variable': lv('code', 2), 'm_userPrompt': True,
        'm_userPromptTitle': '📱 Code', 'm_userPromptMessage': 'Blue Khata → 👶 Bachon ke phone → Ami ka phone ka code yahan likhein', 'm_userPromptShowCancel': True,
        'm_userPromptStopAfterCancel': True, 'm_userPromptEmptyAtStart': True},
-      setI('m5', 9), setI('n', 0), expr('p0', '{system_time}+1800'), END]  # code likhne ke baad 30 min khula (ijazatein do; fetch ghalat ho to bhi code dobara)
+      setI('nw', 1), expr('p0', '{system_time}+1800'), END,
+      setI('m5', 9), setI('n', 0), END]  # code likhne ke baad 30 min khula (ijazatein do; fetch ghalat ho to bhi code dobara)
 A += [iff(seq('code', '')), STOP_RUN, END]
 A += [iff(same('{lv=day}', TODAY, False)), setS('day', TODAY), setI('tk', 0), setI('fb', 0), setI('yt', 0), logE('D'), END]
 # aaj ki hadd (+ papa ka diya zyada, xU = kab tak) aur bacha hua
@@ -62,17 +66,18 @@ A += [iff(trig(T_MIN)), inc('n'), inc('m5'),
       END, END]
 # har 5 min qaide (Blue Khata se)
 def lim(k): return [expr(k + 'L', F(k + 'L')), iff(ilt(k + 'L', 1)), setI(k + 'L', LIM[k]), END, expr(k + 'X', F(k + 'X'))]
-A += [iff(OR(trig(T_START), igt('m5', 4))), setI('m5', 0), B.http_get(),
+A += [iff(OR(trig(T_START), igt('m5', 2))), setI('m5', 0), B.http_get(),   # v2.432.0: har 3 min
       iff(ieq('rc', 200)),
         {'m_classType': 'JsonParseAction', 'm_SIGUID': 0, 'stringVarName': 'resp', 'dictionaryVarName': 'r', 'parseColors': False},
         *lim('tk'), *lim('fb'), *lim('yt'), expr('xU', F('xU')), expr('papa', F('papa')), setS('block', F('block')),
-        iff(trig(T_START)), say('जुड़ गया। शुक्रिया।'), pop('✅ Jur gaya — Blue Khata se qaide aa gaye', -15108810), END,
+        *B.cfg_upd(),
+        iff(ieq('nw', 1)), setI('nw', 0), say('जुड़ गया। शुक्रिया।'), pop('✅ Jur gaya — Blue Khata se qaide aa gaye', -15108810), END,
       ELSE,
-        iff(trig(T_START)), pop('⚠️ Code ghalat hai ya internet nahi — macro dobara band / chalu kar ke code likhein', -5636096), END,
+        iff(ieq('nw', 1)), setI('nw', 0), pop('⚠️ Code ghalat hai ya internet nahi — macro dobara band / chalu kar ke code likhein', -5636096), END,
       END, END]
 # har 10 min data
 POST_BODY = ('{"fields":{"k":{"stringValue":"{lv=code}"},"d":{"stringValue":"{lv=day}"},'
-             '"p":{"stringValue":"v1|t={system_time}|tk={lv=tk}|fb={lv=fb}|yt={lv=yt}|tc={lv=tkC}|fc={lv=fbC}|yc={lv=ytC}|b={battery_int}|{lv=log}"}}}')
+             '"p":{"stringValue":"v1|t={system_time}|tk={lv=tk}|fb={lv=fb}|yt={lv=yt}|tc={lv=tkC}|fc={lv=fbC}|yc={lv=ytC}|b={battery_int}|mv={lv=mv}|ug={lv=ur}|{lv=log}"}}}')
 post = B.http_post(); post['requestConfig']['contentBodyText'] = POST_BODY
 A += [iff(trig(T_MIN), igt('n', 9)),
       iff(seq('log', '', False)), post, iff(ieq('rc2', 200)), setS('log', ''), setI('n', 0), END,
@@ -108,13 +113,18 @@ v = B.var
 LV = [v('code', 2), v('day', 2), v('tk', 1), v('fb', 1), v('yt', 1), v('tkL', 1, LIM['tk']), v('fbL', 1, LIM['fb']), v('ytL', 1, LIM['yt']),
       v('tkX', 1), v('fbX', 1), v('ytX', 1), v('xU', 1), v('au', 1), v('tkC', 1, LIM['tk']), v('fbC', 1, LIM['fb']), v('ytC', 1, LIM['yt']),
       v('tkR', 1, LIM['tk']), v('fbR', 1, LIM['fb']), v('ytR', 1, LIM['yt']), v('papa', 1), v('p0', 1), v('pm', 1), v('block', 2, lst(BLOCK)),
-      v('log', 2), v('n', 1), v('m5', 1), v('rc', 1), v('rc2', 1), v('resp', 2), v('r', 4), v('pk', 2), {'m_name': 'hit', 'm_type': 0, 'isLocalVar': True, 'm_booleanValue': False}]
+      v('log', 2), v('n', 1), v('m5', 1), v('rc', 1), v('rc2', 1), v('resp', 2), v('r', 4), v('pk', 2), {'m_name': 'hit', 'm_type': 0, 'isLocalVar': True, 'm_booleanValue': False},
+      v('mv', 1, VER), v('uf', 1), v('ufs', 2), v('upl', 2), v('uc', 1), v('uv', 2), v('ur', 2), v('nw', 1), v('cok', 1)]
+A += B.upd_block('ami.json', 'av.txt', 'Ami ka phone', LV)   # khud update — hamesha aakhir mein
 MACRO = {'macroExportVersion': 1, 'macro': {
-    'm_name': '📱 Ami ka phone (Blue Khata)', 'm_description': 'TikTok / Facebook / YouTube ka roz ka time (Blue Khata se), Shorts / games / Play Store band, uninstall ki rok, data Blue Khata mein.',
+    'm_name': '📱 Ami ka phone (Blue Khata)', 'm_description': '(khud update — har 3 min) TikTok / Facebook / YouTube ka roz ka time (Blue Khata se), Shorts / games / Play Store band, uninstall ki rok, data Blue Khata mein.',
     'm_enabled': True, 'm_completed': True, 'm_GUID': 0, 'aiGenerated': 1, 'm_category': 'Blue Khata', 'm_excludeLog': True,
     'localVariables': LV, 'm_triggerList': TRIG, 'm_actionList': A, 'm_constraintList': []},
     'globalVariables': [], 'userIcons': None}
 if __name__ == '__main__':
     out = json.dumps(MACRO, ensure_ascii=False, separators=(',', ':'))
     open(os.path.join(D, 'ami.macro'), 'w', encoding='utf-8').write(out)
-    print(len(out), 'bytes,', len(A), 'actions')
+    js = json.dumps(B.import_json(MACRO, 'ami', VER), ensure_ascii=False, separators=(',', ':'))
+    open(os.path.join(D, 'ami.json'), 'w', encoding='utf-8').write(js)
+    open(os.path.join(D, 'av.txt'), 'w').write(str(VER) + '\n')
+    print(len(out), 'bytes,', len(A), 'actions · json', len(js), '· v', VER)

@@ -10877,3 +10877,26 @@ Rules 2.120: ownerLogin create — keys mein 'qr', code (6 hindse) YA qr (^[A-Za
 Test: PC qrLogin naqli firebase-admin (13 haalat PASS: sahi = token + used · dobara = mana · ghalat raaz se asal QR nahi jalta · 150 s baad old · band · anjaan uid · log mein raaz nahi · code raasta wahi);
   headless Chrome: QR zxing se parha (site#mq=raaz, hash = PC wala sha256), ✅ / ⌛ / band = x, site QR + poster PDF ka QR parha; poori app index.html#mq=… load = hash hata, koi ghalti nahi.
   Asal phone / PC par azmaya nahi. AI NAHI.
+
+=== v2.432.0 (2 Dec 2026 raat) — 👶 BACHON KE PHONE: macro KHUD UPDATE + 3 min + app mein link / 🔄 Abhi update ===
+Malik: "bachon ke phone par sab auto ho — jo bhi changing karein us ka macro link app mein, tumhare saath connect, aik click par changing" +
+  "30 ki bajaye 2-4 minute" (3 chuna, OK) · email wala hissa malik ne chhor diya ('email ko rehne do').
+Phone (bacha/build_macro.py + build_ami.py, VER 2): qaide (bachaCfg) ab har 3 min (pehle 5). Har dafa qaide aane ke baad (uc 1) macro ke AAKHIR
+  mein Java (chk) GitHub Pages ki bacha/kv.txt (Ami: av.txt) parhta hai → naya number > mv YA app ka 🔄 (uf 1) = ExportMacros (ntb-bk.mdr,
+  /storage/emulated/0/MacroDroid/NT, All files access) → Java (build) bacha.json / ami.json ({v, macro} — poori shakal, har cheez ka apna
+  SIGUID, trigger wahi) mein phone ki ASAL m_GUID + har local variable ki MAUJOODA qeemat (magicText.evaluateString, KEEP list — code / din /
+  gina time / log / papa…) → ntb-new.mdr → ImportMacros 'Overwrite by ID' (mode 1). Code / aaj ka time wahi, link dobara nahi.
+  Usi naam ka purana (bina mv) macro mile = m_enabled false (band) — dohri ginti nahi. Nateeja ur (okN · e2 file / All files access ·
+  e4 / e5 macro nahi mila · e6 code nahi · e9 ghalti) + mv data (bachaUse p 'mv=|ug=') mein → app card par ✅ / ⏳ / ⚠️.
+  Code ab sirf tab poocha jata hai jab is code se qaide kabhi nahi aaye (cok 0) — khud update ke baad macro dobara chale to na code na
+  'jur gaya' awaaz (nw sirf code likhte waqt). Pehli dafa code ke baad ek zabardasti update (self-test → card par okN ya e2).
+App bacha.js: card par 🔄 Macro vN ✅ / ⏳ vN → vM / ⚠️ Purana macro (naya link ek dafa) / ⚠️ All files access; har card par
+  🔄 Abhi update (bachaCfg.upf = waqt → phone ufs != upl = zabardasti) + 📲 Link + code (setup khirki: WhatsApp / copy / file + 🔓 Papa mode
+  30 min + purane phone ke 4 qadam) · ⋮ 🔄 Sab phones par update · 'phone par 3 min mein'. Naye phone doc mein upf '0'. Rules nahi badle.
+QAIDA: bachon / Ami ke macro mein koi bhi tabdeeli = build_*.py mein VER +1 → python3 bacha/build_macro.py && python3 bacha/build_ami.py
+  (bacha.macro + bacha.json + kv.txt / ami.*) → push → phones 3-5 min mein khud. Naya local variable jo din bhar yaad rehna chahiye =
+  NOKEEP mein mat daalo (KEEP khud banta hai). Update ka hissa (upd_block) hamesha action list ke AAKHIR mein. Jo phone abhi jude hain un par
+  AAKHRI dafa haath se: Papa mode → purana macro delete → naya link → wahi code.
+Test: BeanShell 2.0b6 (gradle ka jar) + chhota org.json shim + local http: check = go / same / go(uf), build = ok3 (GUID 777 wahi, code / used /
+  log / papa / upl / cok wahi, purana macro band, globals wahi), e6 (code nahi). Python: If / EndIf barabar, sab variable declared, SIGUID dohre
+  nahi; MCP validator VALID (update hissa). Asal phone par azmaya nahi — pehli dafa card ka ug / mv dekho. AI NAHI.

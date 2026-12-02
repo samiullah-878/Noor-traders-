@@ -2,8 +2,18 @@
 # python3 bacha/build_macro.py  → bacha/bacha.macro  (PUBLIC — is mein koi chaabi NAHI: har phone ka code pehli dafa phone par likha jata hai).
 # Ek hi macro (MacroDroid free mein bhi chale), sirf LOCAL variables (link / file import global variable nahi banata).
 # Qaide (Blue Khata → 👶 Bachon ke phone → ⚙️) Firestore bachaCfg/<code> se har 5 min; data har 10 min bachaUse mein.
-import json, os
+# v2.432.0 (malik 2 Dec 2026: "bachon ke phone par sab auto — jo bhi changing karein khud lage · 2-4 minute"): macro KHUD UPDATE hota hai —
+#   har 3 min qaide (bachaCfg) + GitHub ki kv.txt; naya version = ExportMacros (backup) → Java (bacha.json, phone ki asal GUID + har local
+#   variable ki maujooda qeemat) → ImportMacros 'Overwrite by ID'. Code / aaj ka time / log wahi rehte hain, link dobara nahi. App ka
+#   🔄 Abhi update = bachaCfg.upf (naya waqt) → agle 3 min mein zabardasti update. Phone apna version (mv) + nateeja (ug) data mein bhejta hai.
+#   MacroDroid ko 'All files access' chahiye (warna ug e2). Purana (bina mv) macro mile to Java usay band (m_enabled false) kar deta hai.
+import json, os, sys, hashlib
 D = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(D, '..', 'md', 'tools'))
+from full import to_full
+VER = 2   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchanta hai
+PAGES = 'https://samiullah-878.github.io/Noor-traders-/bacha/'
+UDIR = '/storage/emulated/0/MacroDroid/NT'
 PROJ = 'note-traders-khata-7ccc1'
 API = 'AIzaSyAex-DAr0PDQTZNYqA_K4aWadg6HLn_hLY'   # web API key — config.js mein pehle se public (chaabi nahi)
 BASE = f'https://firestore.googleapis.com/v1/projects/{PROJ}/databases/(default)/documents/businesses/noor-traders'
@@ -69,18 +79,132 @@ def http_get():
         'saveReturnCodeToVariable': True, 'returnCodeVariableName': 'rc', 'saveResponseType': 1, 'responseVariableName': 'resp'}}
 def http_post():
     body = ('{"fields":{"k":{"stringValue":"{lv=code}"},"d":{"stringValue":"{lv=day}"},'
-            '"p":{"stringValue":"v1|t={system_time}|u={lv=used}|c={lv=cap}|b={battery_int}|{lv=log}"}}}')
+            '"p":{"stringValue":"v1|t={system_time}|u={lv=used}|c={lv=cap}|b={battery_int}|mv={lv=mv}|ug={lv=ur}|{lv=log}"}}}')
     return {'m_classType': 'HttpRequestAction', 'm_SIGUID': 0, 'requestConfig': {
         'requestType': 1, 'urlToOpen': BASE + '/bachaUse?key=' + API, 'requestTimeOutSeconds': 25, 'contentType': 'application/json',
         'contentBodySource': 0, 'contentBodyText': body, 'blockNextAction': True, 'saveReturnCodeToVariable': True, 'returnCodeVariableName': 'rc2'}}
 def F(k): return '{lv=r[fields][' + k + '][stringValue]}'
 
+# ---------- 🔄 khud update (bachon + Ami dono) ----------
+NOKEEP = {'resp', 'r', 'mv', 'uf', 'ufs', 'uv', 'ur', 'uc', 'nw', 'hit'}
+def jv(code, resp): return {'m_classType': 'JavaAction', 'm_SIGUID': 0, 'scriptText': code, 'blockNextAction': True,
+                            'responseVariableName': resp, 'runInBackgroundThread': True}
+EV = 'String ev(String k) { try { String v = magicText.evaluateString("{" + "lv=" + k + "}"); return v == null ? "" : v; } catch (Throwable e) { return ""; } }'
+def chk_java(vf):
+    return "\n".join([
+     'import java.io.*;', 'import java.net.*;', EV,
+     'try {',
+     '  new File("' + UDIR + '").mkdirs();',
+     '  HttpURLConnection c = (HttpURLConnection) new URL("' + PAGES + vf + '?t=" + System.currentTimeMillis()).openConnection();',
+     '  c.setConnectTimeout(15000);', '  c.setReadTimeout(15000);', '  c.setUseCaches(false);',
+     '  BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));',
+     '  String v = r.readLine();', '  r.close();',
+     '  if (v == null) return "err";', '  v = v.trim();',
+     '  if (v.length() == 0 || v.length() > 6 || !v.matches("[0-9]+")) return "err";',
+     '  if (ev("uf").trim().equals("1")) return "go";',
+     '  int have = 0;', '  try { have = Integer.parseInt(ev("mv").trim()); } catch (Exception e2) { }',
+     '  if (Integer.parseInt(v) > have) return "go";',
+     '  return "same";',
+     '} catch (Exception e) {', '  return "err";', '}'])
+def build_java(jf, kw, keep):
+    return "\n".join([
+     'import java.io.*;', 'import java.net.*;', 'import org.json.*;',
+     'String rd(InputStream in) {',
+     '  BufferedReader r = new BufferedReader(new InputStreamReader(in, "UTF-8"));',
+     '  StringBuilder sb = new StringBuilder();', '  String line;',
+     '  while ((line = r.readLine()) != null) sb.append(line).append("\\n");',
+     '  r.close();', '  return sb.toString();', '}',
+     EV,
+     'boolean hasMv(JSONObject m) {',
+     '  JSONArray l = m.optJSONArray("localVariables");', '  if (l == null) return false;',
+     '  for (int i = 0; i < l.length(); i++) if ("mv".equals(l.getJSONObject(i).optString("m_name"))) return true;',
+     '  return false;', '}',
+     'try {',
+     '  if (ev("code").trim().length() < 10) return "e6";',
+     '  HttpURLConnection c = (HttpURLConnection) new URL("' + PAGES + jf + '?t=" + System.currentTimeMillis()).openConnection();',
+     '  c.setConnectTimeout(15000);', '  c.setReadTimeout(30000);', '  c.setUseCaches(false);',
+     '  JSONObject pk = new JSONObject(rd(c.getInputStream()));',
+     '  JSONObject nm = pk.getJSONObject("macro");', '  int ver = pk.optInt("v");',
+     '  File newest = null;', '  long now = System.currentTimeMillis();',
+     '  String[] ds = new String[] { "' + UDIR + '", "/storage/emulated/0/MacroDroid", "/storage/emulated/0" };',
+     '  for (int d = 0; d < ds.length; d++) {',
+     '    File[] fs = new File(ds[d]).listFiles();', '    if (fs == null) continue;',
+     '    for (int i = 0; i < fs.length; i++) {',
+     '      File f = fs[i];', '      String n = f.getName();',
+     '      if (f.isFile() && n.startsWith("ntb-bk") && n.endsWith(".mdr") && now - f.lastModified() < 300000 && (newest == null || f.lastModified() > newest.lastModified())) newest = f;',
+     '    }', '  }',
+     '  if (newest == null) return "e2";',
+     '  JSONObject ex = new JSONObject(rd(new FileInputStream(newest)));',
+     '  String mk = null;', '  java.util.Iterator it = ex.keys();',
+     '  while (it.hasNext()) {',
+     '    String k = (String) it.next();', '    JSONArray a = ex.optJSONArray(k);',
+     '    if (a == null || a.length() == 0) continue;',
+     '    JSONObject o = a.optJSONObject(0);', '    if (o == null) continue;',
+     '    if (o.has("m_triggerList") && !o.optBoolean("isActionBlock", false)) { mk = k; break; }',
+     '  }',
+     '  if (mk == null) return "e4";',
+     '  JSONArray ms = ex.getJSONArray(mk);', '  JSONObject old = null;', '  JSONArray out = new JSONArray();',
+     '  for (int i = 0; i < ms.length(); i++) {',
+     '    JSONObject m = ms.getJSONObject(i);',
+     '    if (m.optString("m_name").indexOf("' + kw + '") < 0) continue;',
+     '    if (old == null && hasMv(m)) { old = m; continue; }',
+     '    m.put("m_enabled", false);', '    out.put(m);',
+     '  }',
+     '  if (old == null) return "e5";',
+     '  nm.put("m_GUID", old.getLong("m_GUID"));', '  nm.put("m_enabled", true);',
+     '  String KEEP = "' + ',' + ','.join(keep) + ',' + '";',
+     '  JSONArray nl = nm.optJSONArray("localVariables");',
+     '  for (int i = 0; nl != null && i < nl.length(); i++) {',
+     '    JSONObject v = nl.getJSONObject(i);', '    String n = v.optString("m_name");', '    int t = v.optInt("m_type");',
+     '    if (n.equals("ur")) { v.put("m_stringValue", "ok" + ver); continue; }',
+     '    if (KEEP.indexOf("," + n + ",") < 0) continue;',
+     '    String cur = ev(n);',
+     '    if (t == 1) { try { v.put("m_intValue", Long.parseLong(cur.trim())); } catch (Exception e3) { } }',
+     '    else if (t == 2) v.put("m_stringValue", cur);',
+     '  }',
+     '  out.put(nm);', '  ex.put(mk, out);',
+     '  FileOutputStream o2 = new FileOutputStream("' + UDIR + '/ntb-new.mdr");',
+     '  o2.write(ex.toString().getBytes("UTF-8"));', '  o2.close();',
+     '  return "ok" + ver;',
+     '} catch (Exception e) {', '  return "e9";', '}'])
+EXPORT = {'m_classType': 'ExportMacrosAction', 'm_SIGUID': 0, 'option': 0, 'm_fileName': 'ntb-bk', 'useAllFilesAccess': True, 'allFilesPath': UDIR}
+IMPORT = {'m_classType': 'ImportMacrosAction', 'm_SIGUID': 0, 'importMode': 1, 'fileName': 'ntb-new', 'useAllFilesAccess': True, 'allFilesPath': UDIR}
+def cfg_upd():   # qaide aa gaye (rc 200) ke andar: app ka 🔄 (upf) + pehli dafa = zabardasti update, phir agle hisse mein jaanch
+    return [setS('ufs', F('upf')),
+            iff(trig(T_START)), setS('upl', '{lv=ufs}'), END,
+            iff(ieq('nw', 1)), setI('uf', 1), END,
+            iff(seq('ufs', '', False), seq('ufs', '0', False), same('{lv=ufs}', '{lv=upl}', False)), setI('uf', 1), setS('upl', '{lv=ufs}'), END,
+            setI('uc', 1), setI('cok', 1)]
+def upd_block(jf, vf, kw, lvs):   # macro ke AAKHIR mein — import ke baad kuch zaroori na chale
+    keep = [x['m_name'] for x in lvs if x['m_type'] in (1, 2) and x['m_name'] not in NOKEEP]
+    return [iff(ieq('uc', 1)), setI('uc', 0), setS('uv', 'err'), jv(chk_java(vf), 'uv'),
+            iff(seq('uv', 'go')), setI('uf', 0), EXPORT, setS('ur', 'e9'), jv(build_java(jf, kw, keep), 'ur'),
+              iff(has('{lv=ur}', 'ok')), IMPORT, END,
+            END, END]
+def h64(t): return int.from_bytes(hashlib.sha256(t.encode()).digest()[:8], 'big') & ((1 << 53) - 1)
+def import_json(macro_export, tag, ver):   # phone ke ImportMacros ke liye: poori shakal + har cheez ka apna SIGUID (trigger wahi)
+    ex = to_full(json.loads(json.dumps(macro_export)))
+    m = ex['macro']; m['aiGenerated'] = 0; m['m_GUID'] = 0
+    n = [0]
+    def walk(o):
+        if isinstance(o, dict):
+            if 'm_classType' in o and not o['m_classType'].endswith('Trigger'):
+                n[0] += 1; o['m_SIGUID'] = h64(f'{tag}|X|{n[0]}')
+            for v in o.values(): walk(v)
+        elif isinstance(o, list):
+            for v in o: walk(v)
+    walk(m['m_triggerList']); walk(m['m_actionList']); walk(m.get('m_constraintList', []))
+    return {'v': ver, 'macro': m}
+
 A = []
 # ① Pehli dafa: papa ka code (Blue Khata → 👶 Bachon ke phone → ➕ Naya phone)
+# v2.432.0: code sirf tab poochho jab is code se qaide kabhi nahi aaye (cok 0) — khud update ke baad macro dobara chale to code / awaaz nahi
 A += [iff(trig(T_START)),
+      iff(ieq('cok', 0)),
       {'m_classType': 'SetVariableAction', 'm_SIGUID': 0, 'm_variable': lv('code', 2), 'm_userPrompt': True,
        'm_userPromptTitle': '👶 Papa ka code', 'm_userPromptMessage': 'Blue Khata → 👶 Bachon ke phone mein likha code yahan likhein', 'm_userPromptShowCancel': True,
        'm_userPromptStopAfterCancel': True, 'm_userPromptEmptyAtStart': True},
+      setI('nw', 1), END,
       setI('m5', 9), setI('n', 0), END]
 # ② Code nahi = kuch nahi (setup ke dauran kuch band na ho)
 A += [iff(seq('code', '')), STOP_RUN, END]
@@ -99,14 +223,15 @@ A += [iff(trig(T_MIN)), inc('n'), inc('m5'),
         END,
         setS('log', '{lv=log}{hour}:{minute}~{fg_app_package},'),
       END, END]
-A += [iff(OR(trig(T_START), igt('m5', 4))), setI('m5', 0), http_get(),
+A += [iff(OR(trig(T_START), igt('m5', 2))), setI('m5', 0), http_get(),   # v2.432.0: har 3 min (pehle 5)
       iff(ieq('rc', 200)),
         {'m_classType': 'JsonParseAction', 'm_SIGUID': 0, 'stringVarName': 'resp', 'dictionaryVarName': 'r', 'parseColors': False},
         expr('lim', F('lim')), iff(ilt('lim', 1)), setI('lim', LIM), END, expr('add', F('add')), expr('addU', F('addU')), expr('papa', F('papa')), expr('stop', F('stop')),
         setS('allow', F('allow')), setS('block', F('block')),
-        iff(trig(T_START)), say('जुड़ गया। शुक्रिया।'), pop('✅ Jur gaya — Blue Khata se qaide aa gaye', -15108810), END,
+        *cfg_upd(),
+        iff(ieq('nw', 1)), setI('nw', 0), say('जुड़ गया। शुक्रिया।'), pop('✅ Jur gaya — Blue Khata se qaide aa gaye', -15108810), END,
       ELSE,
-        iff(trig(T_START)), pop('⚠️ Code ghalat hai ya internet nahi — macro dobara band / chalu kar ke code likhein', -5636096), END,
+        iff(ieq('nw', 1)), setI('nw', 0), pop('⚠️ Code ghalat hai ya internet nahi — macro dobara band / chalu kar ke code likhein', -5636096), END,
       END, END]
 A += [iff(trig(T_MIN), igt('n', 9)),
       iff(seq('log', '', False)), http_post(), iff(ieq('rc2', 200)), setS('log', ''), setI('n', 0), END,
@@ -142,13 +267,19 @@ def var(n, t, v=None):
     return o
 LV = [var('code', 2), var('day', 2), var('used', 1), var('cap', 1, LIM), var('lim', 1, LIM), var('add', 1), var('addU', 1), var('au', 1), var('papa', 1), var('stop', 1),
       var('allow', 2, ',' + ','.join(ALLOW) + ','), var('block', 2, ',' + ','.join(BLOCK) + ','), var('log', 2), var('n', 1), var('m5', 1), var('rc', 1), var('rc2', 1),
-      var('resp', 2), var('r', 4), var('pk', 2), var('pm', 1), var('sm', 1), var('left', 1, LIM)]
+      var('resp', 2), var('r', 4), var('pk', 2), var('pm', 1), var('sm', 1), var('left', 1, LIM),
+      var('mv', 1, VER), var('uf', 1), var('ufs', 2), var('upl', 2), var('uc', 1), var('uv', 2), var('ur', 2), var('nw', 1), var('cok', 1)]
+# ⑨ khud update (har 3 min, sirf jab qaide aaye) — hamesha aakhir mein
+A += upd_block('bacha.json', 'kv.txt', 'Bachon ka phone', LV)
 MACRO = {'macroExportVersion': 1, 'macro': {
-    'm_name': '👶 Bachon ka phone (Blue Khata)', 'm_description': 'Roz ka time (Blue Khata se), band apps, YouTube Shorts / TikTok / Play Store / Settings / uninstall ki rok, patli awaaz, data Blue Khata mein.',
+    'm_name': '👶 Bachon ka phone (Blue Khata)', 'm_description': '(khud update — har 3 min) Roz ka time (Blue Khata se), band apps, YouTube Shorts / TikTok / Play Store / Settings / uninstall ki rok, patli awaaz, data Blue Khata mein.',
     'm_enabled': True, 'm_completed': True, 'm_GUID': 0, 'aiGenerated': 1, 'm_category': 'Blue Khata', 'm_excludeLog': True,
     'localVariables': LV, 'm_triggerList': TRIG, 'm_actionList': A, 'm_constraintList': []},
     'globalVariables': [], 'userIcons': None}
 if __name__ == '__main__':
     out = json.dumps(MACRO, ensure_ascii=False, separators=(',', ':'))
     open(os.path.join(D, 'bacha.macro'), 'w', encoding='utf-8').write(out)
-    print(len(out), 'bytes,', len(A), 'actions')
+    js = json.dumps(import_json(MACRO, 'bacha', VER), ensure_ascii=False, separators=(',', ':'))
+    open(os.path.join(D, 'bacha.json'), 'w', encoding='utf-8').write(js)
+    open(os.path.join(D, 'kv.txt'), 'w').write(str(VER) + '\n')
+    print(len(out), 'bytes,', len(A), 'actions · json', len(js), '· v', VER)

@@ -8,12 +8,19 @@
 // v2.220.0 📱 AMI KA PHONE (malik: "TikTok 2 ghante · Facebook 40 min · YouTube 1 ghanta · Shorts / games / Play Store band · Settings khuli ·
 //   uninstall nahi · alag macro, app se link"): doc kind 'ami' — tkL fbL ytL (roz ki hadd) · tkX fbX ytX + xU (aaj ka zyada, epoch tak) · papa ·
 //   block. Alag macro bacha/ami.macro (bacha/build_ami.py) — AMI_BLOCK = build_ami.py ka BLOCK (ek badlo to doosra bhi). Data wahi bachaUse.
+// v2.432.0 🔄 KHUD UPDATE (malik 2 Dec: "bachon ke phone par sab auto · macro ka link app mein · aik click se changing · 2-4 minute"):
+//   macro har 3 min qaide + GitHub ki kv.txt / av.txt dekhta hai — naya version = khud lag jata (link dobara nahi). Phone data mein mv (version) +
+//   ug (nateeja: okN · e2 All files access · e4/e5 macro nahi mila · e6 code nahi · e9 ghalti) bhejta hai → card par ✅ / ⏳ / ⚠️.
+//   🔄 Abhi update = bachaCfg.upf (waqt) → phone agle 3 min mein zabardasti naya version. 📲 Link + code = setup khirki (WhatsApp / copy).
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
 export const MACRO_URL = 'https://samiullah-878.github.io/Noor-traders-/bacha/bacha.macro';
 export const DEF_LIM = 80;
 export const AMI_URL = 'https://samiullah-878.github.io/Noor-traders-/bacha/ami.macro';
 export const AMI_LIM = { tk: 120, fb: 40, yt: 60 };
+const VER_URL = { kid: 'https://samiullah-878.github.io/Noor-traders-/bacha/kv.txt', ami: 'https://samiullah-878.github.io/Noor-traders-/bacha/av.txt' };
+let LATEST = {};
+async function latest() { for (const k of ['kid', 'ami']) { try { const t = await (await fetch(VER_URL[k] + '?t=' + Date.now(), { cache: 'no-store' })).text(); const n = parseInt(t, 10); if (n > 0) LATEST[k] = n; } catch {} } }
 export const AMI_APPS = [['tk', '🎵', 'TikTok', ["com.zhiliaoapp.musically", "com.ss.android.ugc.trill", "com.zhiliaoapp.musically.go", "com.ss.android.ugc.aweme"]], ['fb', '📘', 'Facebook', ["com.facebook.katana", "com.facebook.lite"]], ['yt', '▶️', 'YouTube', ["com.google.android.youtube"]]];
 export const AMI_BLOCK = ["com.dts.freefireth", "com.dts.freefiremax", "com.tencent.ig", "com.pubg.imobile", "com.pubg.krmobile", "com.roblox.client", "com.mojang.minecraftpe", "com.king.candycrushsaga", "com.king.candycrushsodasaga", "com.kiloo.subwaysurf", "com.ludo.king", "com.miniclip.eightballpool", "com.miniclip.carrom", "com.supercell.clashofclans", "com.supercell.clashroyale", "com.supercell.brawlstars", "com.activision.callofduty.shooter", "com.imangi.templerun2", "com.outfit7.mytalkingtom2", "com.outfit7.mytalkingangelafree", "com.fingersoft.hillclimb", "com.nianticlabs.pokemongo", "com.innersloth.spacemafia", "com.playrix.township", "com.playrix.homescapes", "com.playrix.gardenscapes", "com.ea.gp.fifamobile", "com.gameloft.android.ANMP.GloftA9HM", "com.android.vending", "com.sec.android.app.samsungapps", "com.xiaomi.mipicks", "com.heytap.market", "com.bbk.appstore", "com.huawei.appmarket", "com.google.android.packageinstaller", "com.android.packageinstaller", "com.miui.packageinstaller", "com.samsung.android.packageinstaller", "com.arlosoft.macrodroid"];
 export const DEF_ALLOW = ['com.google.android.dialer', 'com.android.dialer', 'com.samsung.android.dialer', 'com.android.contacts', 'com.google.android.contacts',
@@ -71,7 +78,7 @@ const clock = s => new Date(s * 1000 + PK).toISOString().slice(11, 16);
 export function parseDoc(p) {
   const s = String(p || ''); const o = { t: 0, u: 0, c: 0, b: '', mins: {}, ev: [] };
   const head = s.split('|'); let i = 0;
-  for (; i < head.length; i++) { if (/^v\d*$/.test(head[i])) continue; const m = /^(t|u|c|b|tk|fb|yt|tc|fc|yc)=(.*)$/.exec(head[i]); if (!m) break; o[m[1]] = m[1] === 'b' ? m[2] : Number(m[2]) || 0; }
+  for (; i < head.length; i++) { if (/^v\d*$/.test(head[i])) continue; const m = /^(t|u|c|b|mv|ug|tk|fb|yt|tc|fc|yc)=(.*)$/.exec(head[i]); if (!m) break; o[m[1]] = m[1] === 'b' || m[1] === 'ug' ? m[2] : Number(m[2]) || 0; }
   const log = head.slice(i).join('|');
   for (const e of log.split(',')) {
     if (!e) continue;
@@ -82,14 +89,14 @@ export function parseDoc(p) {
 }
 const AK = ['tk', 'fb', 'yt'];
 export function summarize(docs, now = Date.now()) {
-  const today = pkDay(now), out = { last: 0, used: 0, cap: 0, bat: '', mins: {}, ev: [], days: {}, tk: 0, fb: 0, yt: 0 };
+  const today = pkDay(now), out = { last: 0, used: 0, cap: 0, bat: '', mins: {}, ev: [], days: {}, tk: 0, fb: 0, yt: 0, mv: 0, ug: '' };
   const L = (docs || []).map(d => ({ ...parseDoc(d.p), id: d.id })).filter(x => x.t > 0).sort((a, b) => a.t - b.t);
   for (const x of L) {
     const day = pkDay(x.t * 1000);
     const D = out.days[day] || (out.days[day] = { used: 0, tk: 0, fb: 0, yt: 0, mins: {}, ev: [], ids: [] });
     D.used = Math.max(D.used, x.u); for (const k of AK) D[k] = Math.max(D[k], x[k] || 0); D.ids.push(x.id); D.ev.push(...x.ev);
     for (const [k, v] of Object.entries(x.mins)) D.mins[k] = (D.mins[k] || 0) + v;
-    if (x.t >= out.last) { out.last = x.t; out.cap = x.c; out.bat = x.b; if (day === today) out.used = x.u; }
+    if (x.t >= out.last) { out.last = x.t; out.cap = x.c; out.bat = x.b; out.mv = x.mv || 0; out.ug = x.ug || ''; if (day === today) out.used = x.u; }
   }
   const T = out.days[today]; if (T) { out.mins = T.mins; out.ev = T.ev; out.used = Math.max(out.used, T.used); for (const k of AK) out[k] = T[k]; }
   return out;
@@ -120,7 +127,7 @@ async function load() {
   err = '';
   try {
     P = (await A.cloud.bachaList()).sort((a, b) => (a.at || 0) - (b.at || 0));
-    paint();
+    paint(); latest().then(paint);
     await Promise.all(P.map(async ph => { try { const docs = await A.cloud.bachaUse(ph.code); U[ph.code] = summarize(docs); clean(ph.code, docs, U[ph.code]); } catch (e) { U[ph.code] = { err: String(e?.code || e?.message || e) }; } }));
     try { const days = await A.cloud.bachaDays(); H = {}; for (const x of days) (H[x.code] || (H[x.code] = {}))[x.day] = x; } catch {}
   } catch (e) { err = String(e?.code || e?.message || e); P = P || []; }
@@ -142,7 +149,7 @@ async function clean(code, docs, S) {
 async function save(code, patch, msg) {
   const ph = P.find(x => x.code === code); if (!ph) return;
   Object.assign(ph, patch); busy = code; paint();
-  try { await A.cloud.bachaSet(code, { ...patch, at2: Date.now() }); A.notice((msg || '✅ Save') + ' — phone par 5 min mein'); }
+  try { await A.cloud.bachaSet(code, { ...patch, at2: Date.now() }); A.notice((msg || '✅ Save') + ' — phone par 3 min mein'); }
   catch (e) { A.notice('❌ Save nahi hua: ' + (e?.code || e?.message || e)); load(); }
   busy = ''; paint();
 }
@@ -158,10 +165,26 @@ const amiL = (ph, k) => Number(ph[k + 'L']) || AMI_LIM[k];
 const amiBl = ph => setOf(ph.block || ',' + AMI_BLOCK.join(',') + ',');
 const hs = m => { m = Math.max(0, Math.round(Number(m) || 0)); return m >= 60 ? Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') + ' gh' : m + ' min'; };
 
+// 🔄 macro ka version / update ka haal (phone ke aakhri data se)
+const UG = { e2: '⚠️ MacroDroid ko "All files access" do — warna khud update nahi', e4: '⚠️ Update nahi laga (macro list nahi mili)', e5: '⚠️ Update nahi laga (macro nahi mila)', e6: '⚠️ Update nahi laga (code nahi)', e9: '⚠️ Update mein ghalti — 🔄 dobara dabayein' };
+function verHTML(ph) {
+  const S = U[ph.code]; if (!S?.last || S.err) return '';
+  const L = LATEST[isAmi(ph) ? 'ami' : 'kid'] || 0, mv = S.mv || 0, sent = Number(ph.upf) > now() - 900 && Number(ph.upf) > S.last;
+  if (!mv) return '<i class="kd-bd r">⚠️ Purana macro — 📲 naya link ek dafa lagayein</i>';
+  const bad = UG[String(S.ug || '').slice(0, 2)];
+  return (sent ? '<i class="kd-bd">⏳ update bheja — 3 min</i>' : '') + (L && mv < L ? `<i class="kd-bd b">⏳ v${mv} → v${L} aa raha</i>` : `<i class="kd-bd g">🔄 Macro v${mv} ✅</i>`) + (bad ? `<i class="kd-bd r">${esc(bad)}</i>` : '');
+}
+async function updAll() {
+  const L = P || []; if (!L.length) return;
+  busy = 'upd'; paint();
+  try { const t = String(now()); await Promise.all(L.map(ph => A.cloud.bachaSet(ph.code, { upf: t }))); L.forEach(ph => ph.upf = t); A.notice('🔄 ' + L.length + ' phones ko update bheja — 3 min mein'); }
+  catch (e) { A.notice('❌ ' + (e?.code || e?.message || e)); }
+  busy = ''; paint();
+}
 function paint() {
   const b = $('kdB'), m = $('kdMenu'); if (!b) return;
   $('kdT').textContent = mode === 'rules' ? '⚙️ Qaide — sab bachon ke phone' : mode === 'setup' ? '📲 Naya phone jorna' : mode === 'alim' ? '⏱ Ami ka roz ka time' : '👶 Bachon ke phone';
-  m.hidden = !menu; if (menu) m.innerHTML = `<div class="kd-row"><button type="button" class="kd-c pri" data-kd="add">➕ Bache ka phone</button><button type="button" class="kd-c pri" data-kd="addAmi">➕ 📱 Ami ka phone</button><button type="button" class="kd-c" data-kd="rules">⚙️ Bachon ke qaide (time · apps)</button><button type="button" class="kd-c" data-kd="setup">📲 Macro link / setup</button><button type="button" class="kd-c" data-kd="reload">🔄 Taza karo</button></div>`;
+  m.hidden = !menu; if (menu) m.innerHTML = `<div class="kd-row"><button type="button" class="kd-c pri" data-kd="add">➕ Bache ka phone</button><button type="button" class="kd-c pri" data-kd="addAmi">➕ 📱 Ami ka phone</button><button type="button" class="kd-c" data-kd="rules">⚙️ Bachon ke qaide (time · apps)</button><button type="button" class="kd-c" data-kd="setup">📲 Macro link / setup</button><button type="button" class="kd-c" data-kd="updAll">🔄 Sab phones par update</button><button type="button" class="kd-c" data-kd="reload">🔄 Taza karo</button></div>`;
   if (mode === 'rules') { b.innerHTML = rulesHTML(); return; }
   if (mode === 'setup') { b.innerHTML = setupHTML(); return; }
   if (mode === 'alim') { b.innerHTML = amiLimHTML(); return; }
@@ -176,7 +199,7 @@ function cardHTML(ph) {
   const last = S?.last || 0, dot = !last ? '⚪' : (now() - last) < 1200 ? '🟢' : (now() - last) < 7200 ? '🟡' : '⚫';
   const top = Object.entries(S?.mins || {}).sort((a, b) => b[1] - a[1]);
   const evc = {}; for (const e of S?.ev || []) if (evName[e.k]) evc[e.k] = (evc[e.k] || 0) + 1;
-  const badges = [papaOn(ph) ? `<i class="kd-bd g">🔓 Papa mode ${clock(Number(ph.papa))} tak</i>` : '', stopOn(ph) ? '<i class="kd-bd r">⏸ Aaj band</i>' : '', addOn(ph) ? `<i class="kd-bd b">➕ ${addOn(ph)} min aaj</i>` : '', busy === ph.code ? '<i class="kd-bd">⏳ save…</i>' : ''].join('');
+  const badges = [papaOn(ph) ? `<i class="kd-bd g">🔓 Papa mode ${clock(Number(ph.papa))} tak</i>` : '', stopOn(ph) ? '<i class="kd-bd r">⏸ Aaj band</i>' : '', addOn(ph) ? `<i class="kd-bd b">➕ ${addOn(ph)} min aaj</i>` : '', busy === ph.code ? '<i class="kd-bd">⏳ save…</i>' : '', verHTML(ph)].join('');
   let h = `<div class="kd-card${is ? ' is-in' : ''}" data-kd-open="${esc(ph.code)}">
     <div class="kd-l1"><span>${dot} <b>${esc(ph.nm || 'Phone')}</b></span><small>${S?.err ? '⚠️ ' + esc(S.err) : last ? 'aakhri data ' + ago(last) + (S.bat ? ' · 🔋' + esc(S.bat) + '%' : '') : '⏳ abhi data nahi aaya'}</small></div>
     <div class="kd-big"><span>⏱ <b>${hm(used)}</b> dekha</span><span class="${left ? '' : 'over'}">${left ? '⏳ <b>' + hm(left) + '</b> bacha' : '⛔ <b>Time khatam</b>'}</span></div>
@@ -194,8 +217,8 @@ function cardHTML(ph) {
     </div>
     ${bl.length ? `<div class="kd-sub"><small>Aaj ki koshishein</small>${bl.map(e => `<div>${esc(e.tm)} · ${esc(evName[e.k])}${e.pk ? ' — ' + esc(appName(e.pk)) : ''}</div>`).join('')}</div>` : ''}
     ${histHTML(ph)}
-    <p class="kd-note">Roz ki hadd: <b>${hm(lim(ph))}</b> (⚙️ Qaide se) · App par tap = us ko ✅ hamesha / ⏱ time / ⛔ band. Tabdeeli phone par 5 min mein.</p>
-    <div class="kd-acts"><button type="button" class="kd-c" data-kd-act="name">✏️ Naam</button><button type="button" class="kd-c" data-kd-act="code">🔑 Code dikhao</button><button type="button" class="kd-c" data-kd-act="del">🗑 Phone hatao</button></div>`;
+    <p class="kd-note">Roz ki hadd: <b>${hm(lim(ph))}</b> (⚙️ Qaide se) · App par tap = us ko ✅ hamesha / ⏱ time / ⛔ band. Tabdeeli phone par 3 min mein.</p>
+    <div class="kd-acts"><button type="button" class="kd-c pri" data-kd-act="upd">🔄 Abhi update</button><button type="button" class="kd-c" data-kd-act="code">📲 Link + code</button><button type="button" class="kd-c" data-kd-act="name">✏️ Naam</button><button type="button" class="kd-c" data-kd-act="del">🗑 Phone hatao</button></div>`;
   }
   return h + '</div>';
 }
@@ -216,7 +239,7 @@ function amiCardHTML(ph) {
   const top = Object.entries(S?.mins || {}).sort((a, b) => b[1] - a[1]);
   const evc = {}; for (const e of S?.ev || []) if (evName[e.k]) evc[e.k] = (evc[e.k] || 0) + 1;
   const xs = AMI_APPS.filter(([k]) => amiX(ph, k));
-  const badges = [papaOn(ph) ? `<i class="kd-bd g">🔓 Papa mode ${clock(Number(ph.papa))} tak</i>` : '', xs.length ? `<i class="kd-bd b">➕ aaj ${xs.map(([k, i]) => i + ' ' + amiX(ph, k)).join(' · ')} min</i>` : '', busy === ph.code ? '<i class="kd-bd">⏳ save…</i>' : ''].join('');
+  const badges = [papaOn(ph) ? `<i class="kd-bd g">🔓 Papa mode ${clock(Number(ph.papa))} tak</i>` : '', xs.length ? `<i class="kd-bd b">➕ aaj ${xs.map(([k, i]) => i + ' ' + amiX(ph, k)).join(' · ')} min</i>` : '', busy === ph.code ? '<i class="kd-bd">⏳ save…</i>' : '', verHTML(ph)].join('');
   const rows = AMI_APPS.map(([k, i, n, ps]) => {
     const band = ps.some(x => bl.has(x)), cap = amiL(ph, k) + amiX(ph, k), used = S?.[k] || 0, left = Math.max(0, cap - used), pct = cap ? Math.min(100, Math.round(used / cap * 100)) : 0;
     return `<div class="kd-ar"><span class="kd-an">${i} ${n}</span><span class="kd-av"><b>${hs(used)}</b> / ${hs(cap)}<em class="${band || !left ? 'over' : ''}">${band ? '⛔ poora band' : left ? hs(left) + ' bacha' : '⛔ khatam'}</em></span><div class="kd-bar"><i style="width:${band ? 100 : pct}%" class="${band || pct >= 100 ? 'over' : pct >= 85 ? 'warn' : ''}"></i></div></div>`;
@@ -238,8 +261,8 @@ function amiCardHTML(ph) {
     ${ev.length ? `<div class="kd-sub"><small>Aaj ki koshishein</small>${ev.map(e => `<div>${esc(e.tm)} · ${esc(evName[e.k])}${e.pk ? ' — ' + esc(evApp(e.pk)) : ''}</div>`).join('')}</div>` : ''}
     ${extra.length ? `<div class="kd-sub"><small>⛔ Aap ki band ki hui apps (tap = kholo)</small><div class="kd-apps">${extra.map(p => `<span data-kd-app="${esc(p)}">⛔ ${esc(appName(p))}</span>`).join('')}</div></div>` : ''}
     ${amiHistHTML(ph)}
-    <p class="kd-note">Roz: 🎵 <b>${hm(amiL(ph, 'tk'))}</b> · 📘 <b>${hm(amiL(ph, 'fb'))}</b> · ▶️ <b>${hm(amiL(ph, 'yt'))}</b>. Hamesha band: YouTube Shorts · sab games · Play Store · naya app / uninstall · MacroDroid. Settings khuli (sirf MacroDroid ka safha nahi). Baqi apps par time nahi. App par tap = ⛔ band / ✅ kholo. Tabdeeli phone par 5 min mein.</p>
-    <div class="kd-acts"><button type="button" class="kd-c pri" data-kd-act="alim">⏱ Roz ka time badlo</button><button type="button" class="kd-c" data-kd-act="name">✏️ Naam</button><button type="button" class="kd-c" data-kd-act="code">🔑 Code dikhao</button><button type="button" class="kd-c" data-kd-act="del">🗑 Phone hatao</button></div>`;
+    <p class="kd-note">Roz: 🎵 <b>${hm(amiL(ph, 'tk'))}</b> · 📘 <b>${hm(amiL(ph, 'fb'))}</b> · ▶️ <b>${hm(amiL(ph, 'yt'))}</b>. Hamesha band: YouTube Shorts · sab games · Play Store · naya app / uninstall · MacroDroid. Settings khuli (sirf MacroDroid ka safha nahi). Baqi apps par time nahi. App par tap = ⛔ band / ✅ kholo. Tabdeeli phone par 3 min mein.</p>
+    <div class="kd-acts"><button type="button" class="kd-c pri" data-kd-act="alim">⏱ Roz ka time badlo</button><button type="button" class="kd-c pri" data-kd-act="upd">🔄 Abhi update</button><button type="button" class="kd-c" data-kd-act="code">📲 Link + code</button><button type="button" class="kd-c" data-kd-act="name">✏️ Naam</button><button type="button" class="kd-c" data-kd-act="del">🗑 Phone hatao</button></div>`;
   }
   return h + '</div>';
 }
@@ -254,7 +277,7 @@ function amiLimHTML() {
   const ph = P?.find(x => x.code === edit); if (!ph || !draft) return '<div class="kd-empty">Phone nahi mila</div>';
   return `<div class="kd-set"><p class="kd-note">📱 <b>${esc(ph.nm)}</b> — roz ka time (raat 12 baje naya din). Baqi apps par koi time nahi.</p>
     ${AMI_APPS.map(([k, i, n]) => `<h4>${i} ${n} — ${hm(draft[k])}</h4><div class="kd-row">${AMI_PRE[k].map(m => `<button type="button" class="kd-c${draft[k] === m ? ' is-in' : ''}" data-kd-al="${k}:${m}">${hm(m)}</button>`).join('')}<button type="button" class="kd-c" data-kd-al="${k}:?">✏️ Khud</button></div>`).join('')}
-    <div class="kd-row c"><button type="button" class="kd-c pri big" data-kd="saveAlim">💾 Save — phone par 5 min mein</button></div></div>`;
+    <div class="kd-row c"><button type="button" class="kd-c pri big" data-kd="saveAlim">💾 Save — phone par 3 min mein</button></div></div>`;
 }
 function amiToggle(ph, p) {
   if (/game/i.test(p)) { A.notice('🎮 Game hamesha band hai'); return; }
@@ -303,7 +326,7 @@ async function saveRules() {
   if (KNOWN.find(k => k[1] === 'Phone / Contacts')[2].some(p => draft.block.has(p))) { if (!confirm('Phone (call) band karna hai? Emergency call bhi nahi hogi.')) return; }
   const patch = { lim: String(draft.lim), allow: ',' + [...draft.allow].join(',') + ',', block: ',' + [...draft.block].join(',') + ',' };
   busy = 'rules'; paint();
-  try { await Promise.all(K.map(ph => A.cloud.bachaSet(ph.code, { ...patch, at2: Date.now() }))); K.forEach(ph => Object.assign(ph, patch)); A.notice('✅ Qaide ' + K.length + ' bachon ke phone par — 5 min mein lag jayenge'); mode = 'list'; draft = null; }
+  try { await Promise.all(K.map(ph => A.cloud.bachaSet(ph.code, { ...patch, at2: Date.now() }))); K.forEach(ph => Object.assign(ph, patch)); A.notice('✅ Qaide ' + K.length + ' bachon ke phone par — 3 min mein lag jayenge'); mode = 'list'; draft = null; }
   catch (e) { A.notice('❌ Save nahi hua: ' + (e?.code || e?.message || e)); }
   busy = ''; paint();
 }
@@ -316,9 +339,9 @@ async function addPhone(kind) {
   const f = kids()[0], code = genCode();
   const doc = ami
     ? { kind: 'ami', nm: nm.slice(0, 40), tkL: String(AMI_LIM.tk), fbL: String(AMI_LIM.fb), ytL: String(AMI_LIM.yt), tkX: '0', fbX: '0', ytX: '0', xU: '0',
-        papa: String(now() + 1800), block: ',' + AMI_BLOCK.join(',') + ',', at: Date.now() }
+        papa: String(now() + 1800), block: ',' + AMI_BLOCK.join(',') + ',', upf: '0', at: Date.now() }
     : { nm: nm.slice(0, 40), lim: String(f?.lim || DEF_LIM), add: '0', addU: '0', papa: String(now() + 1800), stop: '0',
-        allow: f?.allow || ',' + DEF_ALLOW.join(',') + ',', block: f?.block || ',' + DEF_BLOCK.join(',') + ',', at: Date.now() };   // papa 30 min = setup ke dauran ijazatein (Settings) de sakein
+        allow: f?.allow || ',' + DEF_ALLOW.join(',') + ',', block: f?.block || ',' + DEF_BLOCK.join(',') + ',', upf: '0', at: Date.now() };   // papa 30 min = setup ke dauran ijazatein (Settings) de sakein
   try { await A.cloud.bachaSet(code, doc, false); (P || (P = [])).push({ ...doc, code }); newCode = code; mode = 'setup'; menu = false; paint(); }
   catch (e) { A.notice('❌ Phone nahi bana: ' + (e?.code || e?.message || e)); }
 }
@@ -326,17 +349,19 @@ function setupHTML() {
   const ph = P?.find(x => x.code === newCode), ami = ph ? isAmi(ph) : skind === 'ami', url = ami ? AMI_URL : MACRO_URL, who = ami ? 'Ami' : 'Bache';
   return `<div class="kd-set">
     ${ph ? '' : `<div class="kd-row c"><button type="button" class="kd-c${ami ? '' : ' is-in'}" data-kd="skKid">👶 Bachon ka macro</button><button type="button" class="kd-c${ami ? ' is-in' : ''}" data-kd="skAmi">📱 Ami ka macro</button></div>`}
-    ${ph ? `<div class="kd-code"><small>${esc(ph.nm)} ka code</small><b>${esc(ph.code)}</b><button type="button" class="kd-c" data-kd="copy">📋 Copy</button><em>Setup ke liye 30 min sab khula (🔓 Papa mode)</em></div>` : `<p class="kd-note">Har phone ka code: us phone ke card par tap → 🔑 Code dikhao.</p>`}
+    ${ph ? `<div class="kd-code"><small>${esc(ph.nm)} ka code</small><b>${esc(ph.code)}</b><button type="button" class="kd-c" data-kd="copy">📋 Copy</button><button type="button" class="kd-c" data-kd="papa30">🔓 Papa mode 30 min (setup)</button><em>${papaOn(ph) ? '🔓 Papa mode ' + clock(Number(ph.papa)) + ' tak — setup kar lein' : 'Setup se pehle 🔓 Papa mode chalu karein'}</em></div>` : `<p class="kd-note">Har phone ka code: us phone ke card par tap → 📲 Link + code.</p>`}
+    <p class="kd-note">🔄 <b>Naya:</b> macro ab <b>khud update</b> hota hai (har 3 min jaanch) — aage kabhi link dobara nahi lagana. Card par version ✅ / ⏳ dikhta hai.</p>
     <h4>${who} ke phone par (ek dafa, ~5 min)</h4>
     <ol>
       <li>Play Store se <b>MacroDroid</b> install karein (baad mein Play Store band ho jayega).</li>
       <li>Neeche wala <b>${ami ? '📱 Ami ka' : '👶 bachon ka'} macro link</b> ${ami ? 'Ami' : 'bache'} ke phone par kholein → MacroDroid mein <b>Import / Save</b>.</li>
       <li>Code poochhe to upar wala <b>code</b> likhein → "✅ Jur gaya" + ${ami ? '' : 'patli '}awaaz aayegi.</li>
-      <li>MacroDroid jo ijazat maange sab <b>Allow</b>: Accessibility, Usage access, Display over other apps, Battery = <b>Unrestricted</b>.</li>
+      <li>MacroDroid jo ijazat maange sab <b>Allow</b>: Accessibility, Usage access, Display over other apps, <b>All files access</b> (khud update ke liye — Settings → Apps → MacroDroid → Files / All files), Battery = <b>Unrestricted</b>.</li>
       <li><b>Notification chhupana:</b> MacroDroid ki notification ko lamba dabayein → band (macro phir bhi chalta rahega).</li>
       <li>Awaaz na aaye to phone Settings → Text-to-speech → Google → <b>Hindi</b> awaaz download.</li>
-      <li>Test: ${ami ? 'koi game / Play Store kholein → foran band (pehle 30 min sab khula — setup ke liye)' : 'TikTok kholein → foran band'}. 10 min baad yahan data aa jayega.</li>
+      <li>Test: ${ami ? 'koi game / Play Store kholein → foran band (pehle 30 min sab khula — setup ke liye)' : 'TikTok kholein → foran band'}. 10 min baad yahan data aa jayega (card par 🔄 Macro v… ✅).</li>
     </ol>
+    <div class="kd-sub"><small>📌 Pehle se juda phone (purana macro, card par "⚠️ Purana macro")</small><div>1. Upar 🔓 Papa mode 30 min · 2. MacroDroid kholein → purana "${ami ? '📱 Ami' : '👶 Bachon'} ka phone" macro <b>delete</b> · 3. Neeche wala link kholein → Import · 4. Yahi code likhein. Bas — is ke baad sab khud.</div></div>
     <div class="kd-row c"><button type="button" class="kd-c pri" data-kd="wa">📲 Link WhatsApp par bhejo</button><button type="button" class="kd-c" data-kd="link">🔗 Link copy</button><a class="kd-c" href="${url}" download>📥 Macro file</a></div>
     ${ami ? `<p class="kd-note">📱 Ami ke phone par Settings khuli rahengi — sirf MacroDroid ka safha (Force stop / Uninstall / Accessibility) band. Factory reset koi app nahi rok sakti.</p>` : `<p class="kd-note">🛡 Sab se pakki rok: bache ke Gmail par Google <b>Family Link</b> (muft) — is ke saath bacha MacroDroid hata / phone reset nahi kar sakta.</p>`}
   </div>`;
@@ -357,6 +382,8 @@ async function onClick(e) {
     if (k === 'rules') { mode = 'rules'; draft = null; return paint(); }
     if (k === 'setup') { mode = 'setup'; newCode = ''; return paint(); }
     if (k === 'reload') { P = null; U = {}; paint(); return load(); }
+    if (k === 'updAll') return updAll();
+    if (k === 'papa30') { const ph = P?.find(x => x.code === newCode); if (ph) return save(ph.code, { papa: String(now() + 1800) }, '🔓 Papa mode 30 min'); return; }
     if (k === 'saveRules') return saveRules();
     if (k === 'defs') { draft = { lim: DEF_LIM, allow: new Set(DEF_ALLOW), block: new Set(DEF_BLOCK) }; return paint(); }
     if (k === 'pkg') { const p = (prompt('App ka package naam (jaise com.example.game)') || '').trim().toLowerCase(); if (!/^[a-z0-9_]+(\.[a-z0-9_]+)+$/.test(p)) { if (p) A.notice('Package naam theek nahi'); return; } draft.block.add(p); return paint(); }
@@ -380,6 +407,7 @@ async function onClick(e) {
       return save(code, patch, `➕ ${n} min ${AMI_NM[k]} (aaj kul +${patch[k + 'X']})`);
     }
     if (a === 'unx') return save(code, { tkX: '0', fbX: '0', ytX: '0', xU: '0' }, '↺ Zyada time hata');
+    if (a === 'upd') return save(code, { upf: String(now()) }, '🔄 Update bheja');
     if (a === 'alim') { edit = code; draft = { tk: amiL(ph, 'tk'), fb: amiL(ph, 'fb'), yt: amiL(ph, 'yt') }; mode = 'alim'; return paint(); }
     if (a === 'add15' || a === 'add30') { const n = a === 'add15' ? 15 : 30; return save(code, { add: String(addOn(ph) + n), addU: String(endOfDay(Date.now())) }, `➕ ${n} min (aaj kul +${addOn(ph) + n})`); }
     if (a === 'unadd') return save(code, { add: '0', addU: '0' }, '↺ Zyada time hata');
