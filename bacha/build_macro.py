@@ -15,7 +15,7 @@ import json, os, sys, hashlib
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..', 'md', 'tools'))
 from full import to_full
-VER = 3   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchanta hai
+VER = 4   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchanta hai
 PAGES = 'https://samiullah-878.github.io/Noor-traders-/bacha/'
 UDIR = '/storage/emulated/0/MacroDroid/NT'
 PROJ = 'note-traders-khata-7ccc1'
@@ -41,7 +41,8 @@ LIM = 80   # 1 ghanta 20 minute
 
 T_MIN, T_APP, T_SHORTS, T_UNI, T_START = 112233445566771, 112233445566772, 112233445566773, 112233445566774, 112233445566775
 T_PS = 112233445566777   # Play Store mein MacroDroid (Ami ka T_MDS 776)
-TN = {T_MIN: 'Har minute', T_APP: 'App khuli', T_SHORTS: 'YouTube Shorts', T_UNI: 'Uninstall', T_START: 'Shuru (code)', T_PS: 'Play Store mein MacroDroid'}
+T_OFF = 112233445566778  # v2.434.0: screen band = PIN se khula phone phir band
+TN = {T_MIN: 'Har minute', T_APP: 'App khuli', T_SHORTS: 'YouTube Shorts', T_UNI: 'Uninstall', T_START: 'Shuru (code)', T_PS: 'Play Store mein MacroDroid', T_OFF: 'Screen band'}
 
 def lv(n, t): return {'m_name': n, 'm_type': t, 'isLocalVar': True}
 def setS(n, v): return {'m_classType': 'SetVariableAction', 'm_SIGUID': 0, 'm_variable': lv(n, 2), 'm_newStringValue': v}
@@ -110,8 +111,72 @@ def ps_guard(sayA, popA):   # Play Store mein MacroDroid ka safha + uninstall / 
               BACK, HOME, sayA, popA, logE('U', 'com.arlosoft.macrodroid'), END,
             END]
 
+# ---------- 🔑 v2.434.0 PIN (malik: "Papa mode khatam · MacroDroid par code — bacha na khol sake, bina WiFi ke bhi") ----------
+# MacroDroid (aur bachon ke phone par band Settings) kholte hi Home + "🔑 PIN" ka sawal. PIN ka sirf SHA-256 (pinH, Blue Khata se) phone mein yaad —
+# jaanch phone par hi (internet nahi chahiye). Sahi = 10 min sab khula (pinU) + wohi app khud khule; screen band = foran phir band.
+# 5 ghalat = 10 min koi sawal nahi. Sawal ke dauran (pinA) MacroDroid ki asal screen (macro list) dikhe = Home (Recents se chori nahi).
+MD_PK = 'com.arlosoft.macrodroid'
+MAIN_UI = '.*(add macro|action blocks|macro wizard|templates|macro log|system log|bachon ka phone|ami ka phone|triggers|constraints|local variables).*'
+PIN_J = "\n".join([
+    'import java.security.MessageDigest;', 'String ev(String k) { try { String v = magicText.evaluateString("{" + "lv=" + k + "}"); return v == null ? "" : v; } catch (Throwable e) { return ""; } }',
+    'try {',
+    '  String p = ev("pinIn").trim();', '  String h = ev("pinH").trim().toLowerCase();',
+    '  if (p.length() == 0) return "e";',
+    '  if (h.length() != 64) return "0";',
+    '  byte[] b = MessageDigest.getInstance("SHA-256").digest(("ntbk:" + p).getBytes("UTF-8"));',
+    '  StringBuilder s = new StringBuilder();',
+    '  for (int i = 0; i < b.length; i++) { String x = Integer.toHexString(b[i] & 255); if (x.length() < 2) s.append("0"); s.append(x); }',
+    '  return s.toString().equals(h) ? "1" : "0";',
+    '} catch (Throwable e) { return "0"; }'])
+def pause(sec): return {'m_classType': 'PauseAction', 'm_SIGUID': 0, 'm_delayInSeconds': sec, 'm_useAlarm': False}
+HIT = {'m_classType': 'MacroDroidVariableConstraint', 'm_SIGUID': 0, 'm_variable': lv('hit', 0), 'm_booleanValue': True}
+CHK_MAIN = {'m_classType': 'CheckTextOnScreenAction', 'm_SIGUID': 0, 'textToCheck': MAIN_UI, 'booleanVariableName': 'hit', 'enableRegex': True,
+            'matchOption': 1, 'ignoreCase': True, 'ignoreHiddenText': True, 'forceScreenRefresh': True}
+PROMPT = {'m_classType': 'SetVariableAction', 'm_SIGUID': 0, 'm_variable': lv('pinIn', 2), 'm_userPrompt': True, 'm_userPromptTitle': '🔑 PIN',
+          'm_userPromptMessage': 'Kholne ke liye PIN likhein', 'm_userPromptShowCancel': True, 'm_userPromptStopAfterCancel': False, 'm_userPromptEmptyAtStart': True}
+def launch(pk, nm): return {'m_classType': 'LaunchActivityAction', 'm_SIGUID': 0, 'option': 1, 'm_packageToLaunch': pk, 'm_applicationName': nm, 'm_startNew': False, 'm_excludeFromRecents': False}
+def guard(danger):   # Home ke baad 30 sec tak har 2 sec dobara (trigger chook jaye to bhi)
+    return [{'m_classType': 'LoopAction', 'm_SIGUID': 0, 'm_option': 0, 'm_fixedOptionCount': 15}, pause(2),
+            expr('pm', '{lv=pinU}-{system_time}'), expr('pa', '{lv=pinA}-{system_time}'),
+            iff(SCR_ON, ilt('pm', 1), has(danger, ',{fg_app_package},')),
+              iff(igt('pa', 0), same('{fg_app_package}', MD_PK)), ELSE, HOME, END,
+            END,
+            {'m_classType': 'EndLoopAction', 'm_SIGUID': 0}]
+def pin_off(): return [iff(trig(T_OFF)), setI('pinU', 0), setI('pinA', 0), END]
+def pin_block(pins, danger, opens, sayB, sayW):   # pk pehle se set ho; aakhir mein pk = '' (aam rok dobara na chale)
+    rel = []
+    for i, (pk, nm) in enumerate(opens): rel += [(iff if i == 0 else elif_)(seq('pk', pk)), launch(pk, nm)]
+    rel += [END]
+    return [iff(OR(trig(T_APP), trig(T_MIN)), SCR_ON, ilt('pm', 1), has(pins, ',{lv=pk},'), OR(seq('pk', MD_PK), has('{lv=block}', ',{lv=pk},'))),
+              expr('pa', '{lv=pinA}-{system_time}'),
+              iff(igt('pa', 0)),
+                iff(seq('pk', MD_PK)), CHK_MAIN, iff(HIT), HOME, logE('P', MD_PK), END,
+                ELSE, HOME, END,
+              ELSE,
+                HOME, expr('pb', '{lv=pinB}-{system_time}'),
+                iff(igt('pb', 0)), pop('⏳ PIN 5 dafa ghalat — 10 minute baad'), *guard(danger),
+                elif_(seq('pinH', '')), sayB, pop('⛔ Ye band hai'), logE('B', '{lv=pk}'), *guard(danger),
+                ELSE,
+                  expr('pinA', '{system_time}+45'), pause(1), PROMPT,
+                  {'m_classType': 'JavaAction', 'm_SIGUID': 0, 'scriptText': PIN_J, 'blockNextAction': True, 'responseVariableName': 'pinR', 'runInBackgroundThread': True},
+                  setS('pinIn', ''), setI('pinA', 0),
+                  iff(seq('pinR', '1')),
+                    expr('pinU', '{system_time}+600'), setI('pinX', 0), expr('pm', '{lv=pinU}-{system_time}'),
+                    pop('🔓 10 minute khula — phone lock hote hi phir band', -15108810), logE('K', '{lv=pk}'), *rel,
+                  elif_(seq('pinR', 'e')), HOME,
+                  ELSE,
+                    inc('pinX'), HOME, sayW, pop('❌ Ghalat PIN'), logE('P', '{lv=pk}'),
+                    iff(igt('pinX', 4)), expr('pinB', '{system_time}+600'), setI('pinX', 0), END,
+                    *guard(danger),
+                  END,
+                END,
+              END,
+              setS('pk', ''),
+            END]
+PIN_LV = lambda var: [var('pinH', 2), var('pinU', 1), var('pinA', 1), var('pinB', 1), var('pinX', 1), var('pinIn', 2), var('pinR', 2), var('pa', 1), var('pb', 1)]
+
 # ---------- 🔄 khud update (bachon + Ami dono) ----------
-NOKEEP = {'resp', 'r', 'mv', 'uf', 'ufs', 'uv', 'ur', 'uc', 'nw', 'hit', 'so', 'ap', 'rc3'}
+NOKEEP = {'resp', 'r', 'mv', 'uf', 'ufs', 'uv', 'ur', 'uc', 'nw', 'hit', 'so', 'ap', 'rc3', 'pinIn', 'pinR', 'pa', 'pb', 'pinA'}
 def jv(code, resp): return {'m_classType': 'JavaAction', 'm_SIGUID': 0, 'scriptText': code, 'blockNextAction': True,
                             'responseVariableName': resp, 'runInBackgroundThread': True}
 EV = 'String ev(String k) { try { String v = magicText.evaluateString("{" + "lv=" + k + "}"); return v == null ? "" : v; } catch (Throwable e) { return ""; } }'
@@ -233,11 +298,12 @@ A += [iff(trig(T_START)),
       setI('m5', 9), setI('n', 0), END]
 # ② Code nahi = kuch nahi (setup ke dauran kuch band na ho)
 A += [iff(seq('code', '')), STOP_RUN, END]
+A += pin_off()   # v2.434.0: screen band = PIN wala khulna khatam
 # ③ Naya din = time dobara
 A += [iff(same('{lv=day}', TODAY, False)), setS('day', TODAY), setI('used', 0), logE('D'), END]
 # ④ Aaj ka hisaab: cap = lim (+ papa ka diya zyada time, addU = kab tak — epoch, phone ki tareekh ki shakal par bharosa nahi)
 A += [expr('au', '{lv=addU}-{system_time}'), iff(igt('au', 0)), expr('cap', '{lv=lim}+{lv=add}'), ELSE, expr('cap', '{lv=lim}'), END,
-      expr('pm', '{lv=papa}-{system_time}'), expr('sm', '{lv=stop}-{system_time}'), expr('left', '{lv=cap}-{lv=used}')]
+      expr('pm', '{lv=pinU}-{system_time}'), expr('sm', '{lv=stop}-{system_time}'), expr('left', '{lv=cap}-{lv=used}')]
 # ⑤ Har minute: ginti + qaide lao (5 min) + data bhejo (10 min)
 A += [iff(trig(T_MIN)), inc('n'), inc('m5'),
       iff(SCR_ON, NO_CALL, same('{fg_app_package}', '', False)),
@@ -251,7 +317,7 @@ A += [iff(trig(T_MIN)), inc('n'), inc('m5'),
 A += [iff(OR(trig(T_START), igt('m5', 2))), setI('m5', 0), http_get(),   # v2.432.0: har 3 min (pehle 5)
       iff(ieq('rc', 200)),
         {'m_classType': 'JsonParseAction', 'm_SIGUID': 0, 'stringVarName': 'resp', 'dictionaryVarName': 'r', 'parseColors': False},
-        expr('lim', F('lim')), iff(ilt('lim', 1)), setI('lim', LIM), END, expr('add', F('add')), expr('addU', F('addU')), expr('papa', F('papa')), expr('stop', F('stop')),
+        expr('lim', F('lim')), iff(ilt('lim', 1)), setI('lim', LIM), END, expr('add', F('add')), expr('addU', F('addU')), setS('pinH', F('pinH')), expr('stop', F('stop')),
         setS('allow', F('allow')), setS('block', F('block')),
         *cfg_upd(),
         iff(ieq('nw', 1)), setI('nw', 0), say('जुड़ गया। शुक्रिया।'), pop('✅ Jur gaya — Blue Khata se qaide aa gaye', -15108810), END,
@@ -264,10 +330,17 @@ A += [iff(trig(T_MIN), igt('n', 9)),
       iff(seq('log', '', False)), http_post(), iff(ieq('rc2', 200)), setS('log', ''), setI('n', 0), END,
       ELSE, setI('n', 0), END, END]
 # ⑥ Rok: kis app par (khulte hi = app ka naam, har minute = saamne wali app)
-A += [iff(trig(T_APP)), setS('pk', '{app_package}'), ELSE, setS('pk', '{fg_app_package}'), END,
-      iff(OR(trig(T_APP), trig(T_MIN)), SCR_ON, ilt('pm', 1), seq('pk', '', False), NOT_LAUNCHER),
+A += [iff(trig(T_APP)), setS('pk', '{app_package}'), ELSE, setS('pk', '{fg_app_package}'), END]
+# ⑥a 🔑 MacroDroid / Settings = PIN (v2.434.0)
+KID_PIN = ',' + MD_PK + ',com.android.settings,'
+KID_DANGER = ',' + ','.join([MD_PK, 'com.android.settings', 'com.miui.securitycenter', 'com.android.vending', 'com.sec.android.app.samsungapps', 'com.xiaomi.mipicks',
+    'com.heytap.market', 'com.bbk.appstore', 'com.huawei.appmarket', 'com.google.android.packageinstaller', 'com.android.packageinstaller',
+    'com.miui.packageinstaller', 'com.samsung.android.packageinstaller']) + ','
+A += pin_block(KID_PIN, KID_DANGER, [(MD_PK, 'MacroDroid'), ('com.android.settings', 'Settings')], say('पिन लिखो।'), say('ग़लत पिन।'))
+A += [iff(OR(trig(T_APP), trig(T_MIN)), SCR_ON, ilt('pm', 1), seq('pk', '', False), NOT_LAUNCHER),
         iff(has('{lv=block}', ',{lv=pk},')), HOME, say('यह ऐप बंद है। पापा से पूछो।'), pop('⛔ Ye app band hai — Papa se poochho'),
           iff(trig(T_APP)), logE('B', '{lv=pk}'), END,
+          iff(has(KID_DANGER, ',{lv=pk},')), *guard(KID_DANGER), END,
         elif_(has('{lv=allow}', ',{lv=pk},', False), igt('sm', 0)), HOME, say('आज फ़ोन बंद है। पापा से पूछो।'), pop('⏸ Aaj phone band hai — Papa se poochho'),
         elif_(has('{lv=allow}', ',{lv=pk},', False), ilt('left', 1)), HOME, say('टाइम ख़त्म हो गया है। अब फ़ोन रख दो।'), pop('⏰ Time khatam ho gaya hai\nAb phone rakh do 🙂'),
         END,
@@ -288,6 +361,7 @@ TRIG = [
      'm_constraintList': [LAUNCHER]},
     {'m_classType': 'MacroEnabledTrigger', 'm_SIGUID': T_START},
     PS_TRIG,
+    {'m_classType': 'ScreenOnOffTrigger', 'm_SIGUID': T_OFF, 'm_screenOn': False},
 ]
 def var(n, t, v=None):
     o = {'m_name': n, 'm_type': t, 'isLocalVar': True}
@@ -295,15 +369,15 @@ def var(n, t, v=None):
     if t == 2: o['m_stringValue'] = v or ''
     if t == 4: o['dictionary'] = {'entries': [], 'isArray': False}
     return o
-LV = [var('code', 2), var('day', 2), var('used', 1), var('cap', 1, LIM), var('lim', 1, LIM), var('add', 1), var('addU', 1), var('au', 1), var('papa', 1), var('stop', 1),
+LV = [var('code', 2), var('day', 2), var('used', 1), var('cap', 1, LIM), var('lim', 1, LIM), var('add', 1), var('addU', 1), var('au', 1), var('stop', 1),
       var('allow', 2, ',' + ','.join(ALLOW) + ','), var('block', 2, ',' + ','.join(BLOCK) + ','), var('log', 2), var('n', 1), var('m5', 1), var('rc', 1), var('rc2', 1),
       var('resp', 2), var('r', 4), var('pk', 2), var('pm', 1), var('sm', 1), var('left', 1, LIM),
       var('mv', 1, VER), var('uf', 1), var('ufs', 2), var('upl', 2), var('uc', 1), var('uv', 2), var('ur', 2), var('nw', 1), var('cok', 1),
-      var('so', 2), var('ap', 2), var('rc3', 1), {'m_name': 'hit', 'm_type': 0, 'isLocalVar': True, 'm_booleanValue': False}]
+      var('so', 2), var('ap', 2), var('rc3', 1), {'m_name': 'hit', 'm_type': 0, 'isLocalVar': True, 'm_booleanValue': False}] + PIN_LV(var)
 # ⑨ khud update (har 3 min, sirf jab qaide aaye) — hamesha aakhir mein
 A += upd_block('bacha.json', 'kv.txt', 'Bachon ka phone', LV)
 MACRO = {'macroExportVersion': 1, 'macro': {
-    'm_name': '👶 Bachon ka phone (Blue Khata)', 'm_description': '(khud update + live — har 3 min) Roz ka time (Blue Khata se), band apps, YouTube Shorts / TikTok / Play Store / Settings / uninstall ki rok, patli awaaz, data Blue Khata mein.',
+    'm_name': '👶 Bachon ka phone (Blue Khata)', 'm_description': '(khud update + live — har 3 min · 🔑 MacroDroid / Settings PIN se) Roz ka time (Blue Khata se), band apps, YouTube Shorts / TikTok / Play Store / Settings / uninstall ki rok, patli awaaz, data Blue Khata mein.',
     'm_enabled': True, 'm_completed': True, 'm_GUID': 0, 'aiGenerated': 1, 'm_category': 'Blue Khata', 'm_excludeLog': True,
     'localVariables': LV, 'm_triggerList': TRIG, 'm_actionList': A, 'm_constraintList': []},
     'globalVariables': [], 'userIcons': None}

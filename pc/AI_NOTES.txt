@@ -6838,3 +6838,20 @@ App bacha.js: `view(code)` = bachaUse (minute) + live (gina / hadd / battery / v
 QAIDA: bachon ke phone ka naya 'taza haal' field = LIVE_P / Ami ka live string + parseDoc ki regex dono mein. Live ki likhai har 3 min hai —
   'kab dekha' ki koi nayi line 7 / 30 min ke hisaab se. Factory reset koi macro nahi rok sakta (Family Link). Test: node (parse / view / card
   render), MCP validator VALID (live + guard), If / EndIf + variable + SIGUID jaanch. Asal phone par azmaya nahi. AI NAHI.
+
+=== v2.434.0 (2 Dec 2026 raat) — 👶 BACHON KE PHONE: Papa mode HATA + 🔑 MacroDroid / Settings PIN se (bina internet) ===
+Malik (Abdulla ke phone par Papa mode laga tha, us ne MacroDroid ka Uninstall wala dabba dikhaya): "Papa mode ko khatam kar do — samajh nahi aata,
+  zaroorat nahi, timer sahi hai · MacroDroid par code laga do ta ke bacha open na kar sake, bina WiFi ke".
+Phone (VER 4, khud update): `pin_block` (build_macro.py, Ami bhi B.pin_block): MacroDroid (bachon ke phone par Settings bhi — sirf jab block list
+  mein ho) khulte hi Home + MacroDroid ka sawal '🔑 PIN' (SetVariable prompt pinIn) → JavaAction SHA-256('ntbk:' + PIN) == pinH (phone mein yaad,
+  Blue Khata se aata) → sahi = pinU 10 min (pm = pinU − abhi, purane sab ilt('pm', 1) wahi) + wohi app khud khulti hai (logE K); ghalat = Home +
+  'P' log, 5 ghalat = pinB 10 min koi sawal nahi; khali = Home. Sawal ke 45 s (pinA) mein MacroDroid ki asal screen (CheckText: add macro /
+  macro list / triggers…) dikhe = Home (Recents se chori nahi). Screen band (T_OFF ScreenOnOffTrigger) = pinU 0. Danger apps (MacroDroid /
+  Settings / store / installer) par Home ke baad `guard` = 30 s tak har 2 s dobara (trigger chook jaye to bhi). Papa (cfg 'papa') aur Ami ka
+  code ke baad 30 min (p0) HATA. pinH na ho = MacroDroid / Settings kisi se nahi khulte (sirf khud update se theek). NOKEEP: pinIn pinR pa pb pinA.
+App bacha.js: Papa mode ke button / badge / setup chip HATA; `migrate()` load par jo papa laga ho '0' + har doc mein pinH (sab ka ek); ⋮ '🔑 MacroDroid
+  PIN' (`setPin`: 4–8 hindse, do dafa, sirf hash likha — PIN kahin save nahi); PIN na ho = list ke upar narangi `.kd-pinw` patti; naye phone ko
+  pinH saath; setup: pehle ijazatein + Device admin, code AAKHIR mein; card par 'Ghalat PIN' / '🔑 PIN se khola'. Hash JS = Python = BeanShell jaancha.
+QAIDA: bachon ke phone par kuch bhi 'khulna' = sirf 🔑 PIN (Papa mode wapas mat lao jab tak malik na kahe). PIN ka sirf hash phone / Firestore mein.
+  MacroDroid ka apna popup (prompt) MacroDroid ki khirki hai — us ke dauran MacroDroid ki rok sirf asal screen par (CheckText), warna PIN ka
+  dabba khud band ho jayega. Asal phone par azmaya nahi (prompt Recents, CheckText apni khirki) — malik se pehli dafa ka nateeja. AI NAHI.
