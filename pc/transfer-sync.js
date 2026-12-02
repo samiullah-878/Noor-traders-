@@ -1,4 +1,6 @@
 // =========================================================
+// v4.17 (2026-12-02, malik: "purchase bill bhi WhatsApp group mein PDF ki shakal mein · lazmi default · purchase parchi table · kaali lines"):
+//   purchase watcher (purchase-parchi v1.4 — parchi ab table) ko onBill / onGone = pur-wa.js v1.0 (blueAccess/purWa ka group, waOut pu-*); tn-wa v1.1 group bhi.
 // v4.16 (2026-12-02, malik: "transfer note ki parchi ginti report jaisi — lines ke saath · oper Urdu neeche English · moti lakeer · aage tadad ·
 //   kitna stock reh gaya WhatsApp par shift · godam ki setting ke number par TN ka paigham · reply 1 = dukan ke larke ko · wo 1 = 'Aane wala maal' se hat jaye"):
 //   (1) transferText = TABLE (urdu-names v1.9 row → th-drv v1.2 tasveer): har item ki qatar = Urdu naam upar, English neeche, moti khari lakeer, daayein
@@ -593,7 +595,8 @@ lock.listen(LOCK_PORT, '127.0.0.1', async () => {
   if (PP) {
     try {
       const sendQ = (text, docName) => new Promise(res => { later(async () => res(await sendRaw(text, docName))); });
-      PW = PP.createWatcher({ getPool, sql, log, sendRaw: sendQ, branchNames, cfgRef: biz.collection('blueAccess').doc('printConfig'),
+      let PUW = null; try { PUW = require('./pur-wa.js')({ biz, log, PP }); } catch (e) { log('⚠️ pur-wa.js nahi chala (' + e.message + ') — purchase WhatsApp band, print chalta'); }   // v4.17
+      PW = PP.createWatcher({ getPool, sql, log, sendRaw: sendQ, branchNames, cfgRef: biz.collection('blueAccess').doc('printConfig'), onBill: PUW ? PUW.onBill : null, onGone: PUW ? PUW.onGone : null,
         stateFile: path.join(DIR, 'purchase-print.json'),
         appWho: async id => { const d = (await biz.collection('appPurchases').doc(String(id)).get()).data(); return d ? (d.role === 'owner' ? 'Malik' : 'Mulazim') : ''; } });
       PW.start();

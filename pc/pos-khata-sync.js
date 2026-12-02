@@ -1,4 +1,5 @@
 // 2026-12-02: th-drv v1.2 (transfer note ki table qatar) + urdu-names v1.9 + nt-parchi v1.4 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
+// 2026-12-02 (v2.430.0): th-drv v1.3 (purchase parchi ki table qatar PRow) + urdu-names v2.0 + nt-parchi v1.5 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // ============================================================
 // 2026-12-01 raat (x2): khata / Daily print, dobara-print, galla parchi, POS taza ka sunne wala hissa NET ki ghalti se toote = main listener jaisa script dobara
 //   (chalta voucher / print poora hone ke baad, 90 s tak) — pehle sirf log likh kar chup ho jata tha (net badalne ke baad print nahi). Permission / index ki ghalti par nahi.

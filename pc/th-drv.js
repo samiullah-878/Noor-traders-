@@ -1,4 +1,7 @@
 // ============================================================
+//  th-drv.js  v1.3 (2026-12-02, malik: "purchase parchi ka poora bill table — pehli line naam, aage khareed rate, aage bechna, neeche nafa % · kaali lines jaise transfer note"): naya hissa
+//    PRow(kind, naam, neeche, khareed, bechna, nafa) = purchase table ki qatar ki tasveer (sar-khi kaali patti ITEM · KHAREED · BECHNA · item: naam 2 line tak moti,
+//    neeche tadad · godam, daayein do khane rate (lamba ho to khud chhota), un ke neeche nafa, moti kaali lakeerein) · jobs mein {p, pn, pb, pa, ps, pz} (urdu-names v2.0 prow) · DLL NtDrv4.
 //  th-drv.js  v1.2 (2026-12-02, malik: "transfer note ki parchi lines ke saath — oper Urdu neeche English, moti lakeer, aage tadad"): naya hissa
 //    Row(kind, ur, en, q, q2) = table ki ek qatar ki tasveer (sar-khi kaali patti · item: Urdu upar daayein, English neeche, beech moti khari lakeer,
 //    daayein bari tadad (lambi ho to khud chhoti), neeche lakeer) · jobs mein {t, u, e, q, q2} (urdu-names v1.9 row) · DLL NtDrv3.
@@ -21,7 +24,7 @@ const fs = require('fs'), path = require('path'), { spawn, execFile } = require(
 const DIR = __dirname, VER = '1.2';
 const SRV = path.join(DIR, 'th-drv-srv.ps1'), ONE = path.join(DIR, 'th-drv-one.ps1'), LAST = path.join(DIR, 'th-drv-last.json');
 
-// ---------- C# — ESC/POS parhne wala + tasveer + driver print (DLL ka naam badlo jab C# badlo: NtDrv3) ----------
+// ---------- C# — ESC/POS parhne wala + tasveer + driver print (DLL ka naam badlo jab C# badlo: NtDrv4) ----------
 const CS = String.raw`using System;using System.Collections.Generic;using System.Drawing;using System.Drawing.Drawing2D;using System.Drawing.Imaging;using System.Drawing.Printing;using System.Drawing.Text;using System.Runtime.InteropServices;using System.Text;
 public class NtDrvR{
  public const int DW=512;
@@ -178,6 +181,46 @@ public class NtDrvR{
    P.Add(new Pc{bm=bm,blank=false});
   }
  }
+ public void PRow(int kind,string nm,string sub,string ka,string kb,string nf){
+  if(L.Count>0)Flush(false,0);
+  int X0=1,X1=DW-2,XA=286,XB=398;nm=nm??"";sub=sub??"";ka=ka??"";kb=kb??"";nf=nf??"";
+  if(kind==1){
+   var hb=NB(DW,38);
+   using(var g=Graphics.FromImage(hb))using(var f=new Font(Fam(),20f,FontStyle.Bold,GraphicsUnit.Pixel)){
+    g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;g.FillRectangle(Brushes.Black,X0,0,X1-X0+1,38);
+    var sl=new StringFormat(StringFormatFlags.NoWrap);sl.LineAlignment=StringAlignment.Center;
+    var sc=new StringFormat(StringFormatFlags.NoWrap);sc.Alignment=StringAlignment.Center;sc.LineAlignment=StringAlignment.Center;
+    g.DrawString(nm.Length>0?nm:"ITEM",f,Brushes.White,new RectangleF(X0+8,0,XA-X0-8,38),sl);
+    g.DrawString(ka.Length>0?ka:"KHAREED",f,Brushes.White,new RectangleF(XA,0,XB-XA,38),sc);
+    g.DrawString(kb.Length>0?kb:"BECHNA",f,Brushes.White,new RectangleF(XB,0,X1-XB,38),sc);}
+   P.Add(new Pc{bm=hb,blank=false});return;}
+  using(var fn=new Font(Fam(),23f,FontStyle.Bold,GraphicsUnit.Pixel))using(var f2=new Font(Fam(),18f,FontStyle.Bold,GraphicsUnit.Pixel))using(var fz=new Font(Fam(),20f,FontStyle.Bold,GraphicsUnit.Pixel)){
+   int lw=XA-X0-16,nh=30;float pa=24f,pb=24f,p2=18f;
+   var se=new StringFormat();se.Trimming=StringTrimming.EllipsisWord;
+   using(var b0=new Bitmap(10,10))using(var g0=Graphics.FromImage(b0)){
+    float one=g0.MeasureString("Ag",fn).Height,full=g0.MeasureString(nm.Length>0?nm:" ",fn,lw,se).Height;
+    nh=(int)Math.Ceiling(Math.Min(full,one*2f+1f));
+    while(pa>14f){using(var q0=new Font(Fam(),pa,FontStyle.Bold,GraphicsUnit.Pixel)){if(g0.MeasureString(ka.Length>0?ka:" ",q0).Width<=XB-XA-12)break;}pa-=1f;}
+    while(pb>14f){using(var q0=new Font(Fam(),pb,FontStyle.Bold,GraphicsUnit.Pixel)){if(g0.MeasureString(kb.Length>0?kb:" ",q0).Width<=X1-XB-12)break;}pb-=1f;}
+    while(p2>12f){using(var q0=new Font(Fam(),p2,FontStyle.Bold,GraphicsUnit.Pixel)){if(g0.MeasureString(sub.Length>0?sub:" ",q0).Width<=lw)break;}p2-=1f;}}
+   int h=Math.Max(74,nh+40);
+   var bm=NB(DW,h);
+   using(var g=Graphics.FromImage(bm)){
+    g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
+    g.DrawString(nm,fn,Brushes.Black,new RectangleF(X0+8,4,lw,nh+2),se);g.DrawString(nm,fn,Brushes.Black,new RectangleF(X0+9,4,lw,nh+2),se);
+    var sl=new StringFormat(StringFormatFlags.NoWrap);sl.Trimming=StringTrimming.EllipsisCharacter;sl.LineAlignment=StringAlignment.Center;
+    if(sub.Length>0){using(var fs2=new Font(Fam(),p2,FontStyle.Bold,GraphicsUnit.Pixel)){g.DrawString(sub,fs2,Brushes.Black,new RectangleF(X0+8,h-31,lw,26),sl);g.DrawString(sub,fs2,Brushes.Black,new RectangleF(X0+9,h-31,lw,26),sl);}}
+    var sr=new StringFormat(StringFormatFlags.NoWrap);sr.Alignment=StringAlignment.Far;sr.LineAlignment=StringAlignment.Center;
+    using(var qa=new Font(Fam(),pa,FontStyle.Bold,GraphicsUnit.Pixel)){g.DrawString(ka,qa,Brushes.Black,new RectangleF(XA+3,0,XB-XA-9,37),sr);g.DrawString(ka,qa,Brushes.Black,new RectangleF(XA+4,0,XB-XA-9,37),sr);}
+    using(var qb=new Font(Fam(),pb,FontStyle.Bold,GraphicsUnit.Pixel)){g.DrawString(kb,qb,Brushes.Black,new RectangleF(XB+2,0,X1-XB-9,37),sr);g.DrawString(kb,qb,Brushes.Black,new RectangleF(XB+3,0,X1-XB-9,37),sr);}
+    var sc=new StringFormat(StringFormatFlags.NoWrap);sc.Alignment=StringAlignment.Center;sc.LineAlignment=StringAlignment.Center;
+    if(nf.Length>0){g.DrawString(nf,fz,Brushes.Black,new RectangleF(XA+3,38,X1-XA-6,h-41),sc);g.DrawString(nf,fz,Brushes.Black,new RectangleF(XA+4,38,X1-XA-6,h-41),sc);}
+    g.FillRectangle(Brushes.Black,X0,0,3,h);g.FillRectangle(Brushes.Black,X1-2,0,3,h);g.FillRectangle(Brushes.Black,XA-3,0,6,h);
+    g.FillRectangle(Brushes.Black,XB-1,0,3,37);g.FillRectangle(Brushes.Black,XA,36,X1-XA,2);g.FillRectangle(Brushes.Black,X0,h-3,X1-X0+1,3);
+   }
+   P.Add(new Pc{bm=bm,blank=false});
+  }
+ }
  public void Img(string text,string fonts,float px,bool bold,int width,int align){
   if(L.Count>0)Flush(false,0);if(string.IsNullOrEmpty(text))return;
   int wd=Math.Max(64,Math.Min(DW,width<=0?DW:width));bool rtl=false;foreach(char c in text)if(c>=0x0600&&c<=0x06FF){rtl=true;break;}if(rtl){urN++;urF=Pick(fonts);}
@@ -237,14 +280,14 @@ public class NtDrvR{
 `;
 
 // ---------- PowerShell (worker + ek dafa wala) ----------
-const DLL_PART = String.raw`$dll=Join-Path $PSScriptRoot 'NtDrv3.dll'
+const DLL_PART = String.raw`$dll=Join-Path $PSScriptRoot 'NtDrv4.dll'
 if(!(Test-Path $dll)){ Add-Type -ReferencedAssemblies System.Drawing -OutputAssembly $dll -TypeDefinition @"
 ` + CS + String.raw`
 "@ }
 Add-Type -Path $dll
 function Run-Jobs($o){
  $r=New-Object NtDrvR
- foreach($job in $o.jobs){ foreach($s in $job.s){ if($s.r){ $r.Feed([Convert]::FromBase64String([string]$s.r)) } elseif($s.t){ $r.Row([int]$s.t,[string]$s.u,[string]$s.e,[string]$s.q,[string]$s.q2,[string]$s.f) } elseif($s.i){ $r.Img([string]$s.i,[string]$s.f,[float]$s.px,[bool]$s.b,[int]$s.w,[int]$s.a) } }; $r.EndJob() }
+ foreach($job in $o.jobs){ foreach($s in $job.s){ if($s.r){ $r.Feed([Convert]::FromBase64String([string]$s.r)) } elseif($s.p){ $r.PRow([int]$s.p,[string]$s.pn,[string]$s.pb,[string]$s.pa,[string]$s.ps,[string]$s.pz) } elseif($s.t){ $r.Row([int]$s.t,[string]$s.u,[string]$s.e,[string]$s.q,[string]$s.q2,[string]$s.f) } elseif($s.i){ $r.Img([string]$s.i,[string]$s.f,[float]$s.px,[bool]$s.b,[int]$s.w,[int]$s.a) } }; $r.EndJob() }
  return $r.PrintAll([string]$o.printer,[string]$o.doc)
 }
 `;

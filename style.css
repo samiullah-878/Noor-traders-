@@ -9677,3 +9677,22 @@ html body #dialogBody .tnw-bh{display:flex;align-items:baseline;gap:8px;flex-wra
 html body #dialogBody .tnw-plus{height:34px;min-height:34px;padding:0 14px;border-radius:999px;border:1px dashed #93b4ea;background:linear-gradient(180deg,#fff,#eef4ff)!important;color:#1d4ed8!important;font-size:13.5px;font-weight:700;white-space:nowrap}
 html body #dialogBody .tnw-st{font-size:13px!important}
 html.dk body #dialogBody .tnw-b{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.14)}html.dk body #dialogBody .tnw-bh b{color:#e6edf7}
+/* v2.430.0: 👥 WhatsApp group chip (wa-grp.js — gate pass · transfer note · purchase) — ek chip, dabao = neeche list (bank account chip jaisa) */
+html body #dialogBody .wgp{display:grid;gap:6px;justify-items:start;margin:2px 0 6px}
+html body #dialogBody .wgp-chip{display:inline-flex!important;align-items:center;gap:8px;max-width:100%!important;width:auto!important;min-height:38px!important;height:auto!important;padding:3px 12px 3px 3px!important;border-radius:999px!important;border:1px solid #d6e2f8!important;background:linear-gradient(180deg,#fff,#eef3fc)!important;color:#172b52!important;box-shadow:0 2px 8px rgba(23,43,82,.08);text-align:left;white-space:nowrap}
+html body #dialogBody .wgp-chip.is-in{border-color:#25a35a!important;background:linear-gradient(180deg,#f3fdf6,#e2f6ea)!important;box-shadow:0 0 0 2px rgba(37,163,90,.16)!important}
+html body #dialogBody .wgp-i{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:linear-gradient(180deg,#25d366,#128c4a);color:#fff;font-size:15px;flex:none}
+html body #dialogBody .wgp-t{display:grid;min-width:0;line-height:1.15}
+html body #dialogBody .wgp-t b{font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;max-width:62vw}
+html body #dialogBody .wgp-t small{font-size:11.5px;color:#64748b;overflow:hidden;text-overflow:ellipsis}
+html body #dialogBody .wgp-chip em{font-style:normal;font-size:12px;color:#2e5194;flex:none}
+html body #dialogBody .wgp-drop{display:grid;gap:6px;width:min(340px,100%);padding:8px;border-radius:16px;background:#fff;border:1px solid #cfdaf3;box-shadow:0 10px 28px rgba(23,43,82,.18)}
+html body #dialogBody .wgp-r{display:flex!important;align-items:center;gap:8px;width:100%!important;min-height:36px!important;height:auto!important;padding:4px 12px!important;border-radius:999px!important;border:1px solid #dbe3f3!important;background:linear-gradient(180deg,#fff,#f3f6fc)!important;color:#172b52!important;font-size:13px!important;text-align:left;white-space:nowrap}
+html body #dialogBody .wgp-r b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:800}
+html body #dialogBody .wgp-r small{flex:none;font-size:11px;color:#64748b}
+html body #dialogBody .wgp-r i{font-style:normal;color:#15803d;font-weight:900;flex:none}
+html body #dialogBody .wgp-r.is-in{border-color:#2e5194!important;background:linear-gradient(180deg,#eef4ff,#dfe9fd)!important}
+html body #dialogBody .wgp-r.wgp-x b{color:#b42318}html body #dialogBody .wgp-r.wgp-ref b{color:#2e5194}
+html body #dialogBody .wgp-st{margin:2px 4px 0;font-size:11.5px;color:#64748b;white-space:normal}
+html.dk body #dialogBody .wgp-chip,html.dk body #dialogBody .wgp-r{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.16)!important;color:#e6edf7!important}
+html.dk body #dialogBody .wgp-drop{background:#1b2333;border-color:rgba(255,255,255,.14)}

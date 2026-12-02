@@ -1,4 +1,5 @@
 // ============================================================
+//  nt-parchi.js  v1.5 (2026-12-02: 🛒 purchase table ki qatar {p, pn, pb, pa, ps, pz} (urdu-names v2.0 prow) — Epson driver (th-drv) tasveer banata hai; is purane RAW raaste par saadi likhai (urdu-names prowPlain), item kabhi gayab nahi).
 //  nt-parchi.js  v1.4 (2026-12-02: 🧾 table ki qatar {t,u,e,q,q2} (urdu-names v1.9 row — transfer note) — Epson driver (th-drv) tasveer banata hai; is purane RAW raaste par qatar = Urdu tasveer + saadi likhai + '-' lakeer (rowsPlain), C# nahi badla) · v1.3 (2026-11-30: 🖨 server ka thermal Epson driver (Generic nahi) wala ho = th-drv.js se tasveer ban kar driver se; counter par th-drv nahi = pehle jaisa) · v1.2 (2026-10-27: 🧻 kaghaz kam — Urdu tasveer 20% chhoti, kaatne se pehle 1 khali line) · v1.1.1 (2026-10-06: ⚠ v1.1 ka C# compile NAHI hota tha (px naam do dafa) -> print ruk gaya; theek + NtPrint3.dll) · v1.1 (2026-10-06: ⚡ TEZ — PowerShell EK dafa khula (worker), har print seedha; Urdu tasveer LockBits se; parchiyon
 //                     ke beech 150 ms; worker atke to purana tareeqa khud) · v1.0 (2026-10-04) — SAANJHI parchi: ESC/POS segments + Urdu/bara text ka raster + Windows RAW print (har job alag cut)
 //  Istemal: nt-print.js (💻 PC) aur sale-post.js (counter: Abdurehman / Bilal / Mithu) — token parchi dono jagah ek jaisi.
@@ -169,7 +170,12 @@ function compactJobs(jobs) {
 // v1.4: 🧾 table ki qatar (t) — th-drv tasveer banata hai; yahan (RAW) Urdu naam tasveer + English / tadad saadi likhai + lakeer (item kabhi gayab nahi)
 const asc1 = x => String(x || '').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
 function rowsPlain(jobs) {
-  return (Array.isArray(jobs) ? jobs : []).map(j => (j && Array.isArray(j.s) && j.s.some(g => g && g.t)) ? { ...j, s: j.s.flatMap(g => {
+  return (Array.isArray(jobs) ? jobs : []).map(j => (j && Array.isArray(j.s) && j.s.some(g => g && (g.t || g.p))) ? { ...j, s: j.s.flatMap(g => {
+    if (g && g.p) {   // v1.5: 🛒 purchase ki qatar — saadi likhai
+      let L = null; try { L = require('./urdu-names.js').prowPlain({ k: g.p, n: g.pn, b: g.pb, a: g.pa, s: g.ps, z: g.pz }, W); } catch { L = null; }
+      if (!L) L = [asc1(g.pn) + '  ' + asc1(g.pa) + '  ' + asc1(g.ps), '  ' + asc1(g.pb) + '  ' + asc1(g.pz), '-'.repeat(W)];
+      return [{ r: Buffer.from(L.join('\r\n') + '\r\n', 'latin1').toString('base64') }];
+    }
     if (!g || !g.t) return [g];
     const B0 = ESC + '!' + '\x08', B1 = ESC + '!' + '\x00', q = asc1(g.q), q2 = asc1(g.q2), out = [];
     if (Number(g.t) === 1) return [{ r: Buffer.from('='.repeat(W) + '\r\n' + B0 + (asc1(g.e) || 'ITEM').padEnd(Math.max(1, W - q.length)) + q + B1 + '\r\n' + '='.repeat(W) + '\r\n', 'latin1').toString('base64') }];

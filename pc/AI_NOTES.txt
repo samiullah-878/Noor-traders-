@@ -6730,3 +6730,31 @@ Wajah: album par reply ka quotedMessage = albumMessage (sirf ginti), imageMessag
 Ab: albNote(m) (intake + print phone upsert, msgQ se PEHLE) album ki har tasveer memory mein 2 ghante (ALB: parent id -> {n, L}); replyOf R.alb; albDo: albList (8 s tak baqi tasveerein) -> har tasveer printOne (A4) -> auto ho to har tasveer trTrack (fx.ph = chat ka number; ek group -> gahak ko ek rc-, Mubeen ko nw- har tasveer, malik nk-). Na milein = waOut al-<reply id> (malik / Mubeen) + note.
 Malik ne saath kaha: gahak ko paigham + Mubeen 'start' dabaye to gahak ko 'saman start' — dono pehle se (trTrack rc- / trReply cs-), Business number jura hona zaroori.
 Test: Baileys 7.0.0-rc14 normalizeMessageContent ke saath harness (der se aayi tasveer, associatedChildMessage wrapper, tarteeb, na mili = paigham) PASS. Asal WhatsApp par nahi.
+
+=== v2.430.0 (2 Dec 2026) — 🛒 Purchase parchi = TABLE + purchase bill ki PDF WhatsApp group mein + 👥 gate pass / transfer note group + ＋ Purchase sab ko ===
+Malik: "purchase bill bhi group mein PDF ki shakal mein jaye · purchase wala button default on ho jis screen par bhi purchase on ho · gate pass par transfer note ke liye
+group chunne ka option — group chunein, us mein jaye · parchi ke fonts — poora bill hi change kar do: pehli line naam, aage rate, aage bechna ka rate, neeche nafa % ·
+stock na bhi aaye koi issue nahi" -> "Nahi table banao" -> "Nahi kaali lines jaise transfer notes ki hain" -> namoona tasveer (purchase-namoona.png) + plan par "Ok".
+THERMAL (PC):
+- purchase-parchi v1.4: items ka hissa = table. itemRows(bill, minNafa) = {n naam, b tadad (+ bonus) · godam, a khareed (ctn/pcs ka), s bechna, z nafa% / !! GHAATA / !! KAM / 'bechna ?'};
+  stock line, piece line, pichla rate, andaza HATA. Header (NOOR TRADERS, Urdu tareekh / sar-khi, Bill, Supplier, Daala) + neeche (Kul, NET, Dhyan, Maal gina / Check kiya) wahi.
+  onBill(bill, kind, n, info) / onGone(prev, cancel) hooks (transfer-sync deta hai). exports itemRows, analyse, money, nf, stampOf.
+- urdu-names v2.0: PRW nishan (\u0001PR\u0001) + prow(o) / prowOf / prowPlain (RAW printer = saadi likhai, 42 harf, naam lamba = do line); has() / strip / toJob ({p, pn, pb, pa, ps, pz}).
+- th-drv v1.3: C# NtDrvR.PRow (kaali sar-khi ITEM / KHAREED / BECHNA · har item ka dabba moti kaali lakeeron mein · naam bara + khareed + bechna ek line, neeche tadad · godam + nafa daayein;
+  lamba ho to font khud chhota) · PS dispatch $s.p · DLL NtDrv4.dll (C# badla = naya naam).
+- nt-parchi v1.5: rowsPlain mein g.p = prowPlain (driver na ho tab bhi parchi gayab nahi).
+WHATSAPP (PC):
+- pur-wa.js v1.0 (naya module, transfer-sync ke andar): onBill -> waOut pu-<PurchaseID>-<n> {grp, doc PDF (pdf-lines: #, Item, Tadad, Godam; rt = Khareed, Bechna, Nafa, Raqam + NET), fn, txt}
+  · onGone -> pux-<PurchaseID> (sirf jis bill ki PDF gayi). Setting blueAccess/purWa {on, g, gn, rt} — g na ho = kuch nahi; rt default BAND (group mein larke). Haal blueAccess/purWaSt.
+- transfer-sync v4.17: PUW = pur-wa (require try/catch) -> createWatcher onBill / onGone.
+- wa-out v1.47: gpWa.g / gn -> gate pass group mein (numbers par nahi) · gpReply group: usi paigham par reply 1 / 2 koi bhi member, jawab group mein '👤 naam — …'; doosri group baat-cheet parhi nahi jati
+  · TNW.reply ko grpFrom / grpName.
+- tn-wa v1.1: tnWa.g -> dono paigham (dene wala + lene wala) group mein (sendGrp), reply group mein bhi.
+- Restart ke liye chhui: a4-print, factory-post, label-print, pos-khata-sync, post-farq, sale-post, wa-parchi (shared th-drv / urdu-names / nt-parchi).
+APP:
+- wa-grp.js (naya): ek chip '👥 Group chunein' + neeche list (blueAccess/waOutGroups, 🔄 waOutGroupsReq) — gate-wa.js (pfx gw), tnwa.js (pfx tnw), purwa.js (pfx puw). CSS .wgp-*.
+- purwa.js (naya): Purchase ⋮ '📲 Purchase WhatsApp' (sirf malik) — group chip · ON / BAND · '💰 Rate + nafa' (default band) · haal.
+- cloud.js: setGpWa / setTnWa + g, gn · listenPurWa / listenPurWaSt / setPurWa. Rules nahi badle (blueAccess = malik).
+- app.js: '＋ Purchase' button (aur Daily ka 🛒 Purchase) ab har us mulazim ko jis ki Purchase screen ON hai — CAP fp.add HATA (Settings list se bhi).
+TEST: mono (mcs + libgdiplus) se PRow parchi tasveer · pdftoppm se PDF · naqli Firestore se pur-wa (naya / badla / mita / dohra nahi / g nahi) + tn-wa group PASS. wa-out gpReply group sirf parh kar.
+Asal Epson / WhatsApp group par azmaya NAHI. AI nahi.

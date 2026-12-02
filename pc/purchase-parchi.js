@@ -1,4 +1,8 @@
 // =========================================================
+//  purchase-parchi.js  v1.4 (2026-12-02, malik: "pura bill hi change kar do — pehli line mein naam, aage rate, aage bechna ka rate, neeche nafa % · stock na bhi aaye koi issue nahi · table · kaali lines jaise transfer note"):
+//     har item = table ki EK qatar (urdu-names prow -> th-drv PRow tasveer): naam (2 line tak) · khareed · bechna, neeche tadad · godam + nafa (!! GHAATA / !! KAM).
+//     Stock pehle -> ab, piece line, pichla rate, andaza HATA (data wahi parha jata hai — DHYAN / BADLA ki tabdeeli pehle jaisi). Purana printer = saadi likhai (prowPlain).
+//     createWatcher({ onBill, onGone }) = har naya / badla / mita bill (pur-wa.js -> WhatsApp group PDF) — print ho ya na ho (dohra waOut id se nahi).
 //  purchase-parchi.js  v1.3 (2026-10-20: Urdu sar-khi + bari Urdu tareekh) · v1.2 (2026-10-11: har item ke saath [godam] + Stock (godam)) · v1.1 (2026-10-11: fi piece khareed / bechna line; ek item ki kai lines jama) · v1 (2026-10-10) — 🖨 PURCHASE BILL KI TAFSEELI PARCHI (transfer-sync.js isay chalata hai)
 //  Malik: "jitne bhi purchase ke bill hain un ka print chahiye jaise hi larka add kare — pehle ka stock, abhi ka stock…"
 //  1) POS mein NAYA purchase bill (POS se ya app se — purchase-post) aate hi khud TM-T88IV par parchi:
@@ -56,6 +60,20 @@ function analyse(bill, minNafa) {
   }
   return warn;
 }
+// v1.4: 🛒 har item ki qatar — {n naam, b tadad · godam, a khareed (ctn / pcs ka), s bechna, z nafa} (thermal table + WhatsApp PDF dono yahi)
+function nafaTxt(l, minNafa) { if (l.nafa == null) return l.saleU > 0 ? '' : 'bechna ?'; return l.nafa < 0 ? `!! GHAATA ${l.nafa}%` : l.nafa < minNafa ? `nafa ${l.nafa}% !! KAM` : `nafa ${l.nafa}%`; }
+function itemRows(bill, minNafa = 3) {
+  return bill.lines.map(l => {
+    const q = qtyStr(l.qtyPcs, l.pack, l.cName, l.uName) + (l.bonus > 0 ? ' +' + qtyStr(l.bonus, l.pack, l.cName, l.uName) + ' bonus' : ''), gd = ascii(l.godam).slice(0, 18);
+    return { n: ascii(l.name), b: q + (gd ? ' \u00b7 ' + gd : ''), a: l.costU > 0 ? money(l.costU) : '-', s: l.saleU > 0 ? money(l.saleU) : '-', z: nafaTxt(l, minNafa) };
+  });
+}
+function plainRow(r) {   // urdu-names na mile (kabhi nahi hona chahiye) — 2 saadi lines
+  const B0 = ESC + '!' + '\x08', B1 = ESC + '!' + '\x00', rt = String(r.a).padStart(10) + String(r.s).padStart(9), nm = ascii(r.n);
+  const out = nm.length <= W - 19 ? [B0 + nm.padEnd(W - 19) + rt + B1] : [B0 + nm.slice(0, W) + B1, B0 + ' '.repeat(W - 19) + rt + B1];
+  const b = ascii(r.b), z = ascii(r.z); out.push(('  ' + b).slice(0, Math.max(2, W - z.length - 1)).padEnd(W - z.length) + z, '-'.repeat(W));
+  return out;
+}
 function parchiText(bill, o = {}) {
   const minNafa = Number(o.minNafa) >= 0 ? Number(o.minNafa) : 3;
   const warn = analyse(bill, minNafa);
@@ -75,28 +93,11 @@ function parchiText(bill, o = {}) {
     for (const c of o.changes.slice(0, 15)) for (const s of wrap(c, W - 2)) out.push('  ' + s);
     out.push('-'.repeat(W));
   }
-  let i = 0;
-  for (const l of bill.lines) {
-    i++;
-    const gd = !oneGodam && l.godam ? '[' + ascii(l.godam).slice(0, 16) + ']' : '';
-    const nm = `${i}) ${ascii(l.name)}`;
-    if (nm.length + gd.length + 1 > W) { for (const x of wrap(nm, W)) out.push(ESC + '!' + '\x08' + x + ESC + '!' + '\x00'); if (gd) out.push('   Godam: ' + gd.slice(1, -1)); }
-    else out.push(ESC + '!' + '\x08' + pad(nm, W - gd.length) + ESC + '!' + '\x00' + gd);
-    const q = qtyStr(l.qtyPcs, l.pack, l.cName, l.uName);
-    out.push(line(`   ${q} x ${money(l.costU)}`, '= ' + money(l.amount)));
-    if ((Number(l.pack) || 0) > 1 && l.ratePcs > 0) out.push((`   Piece: khareed ${money(l.ratePcs)}` + (l.salePiece > 0 ? ` - bechna ${money(l.salePiece)}` : l.salePcs > 0 ? ` - bechna ${money(l.salePcs)}` : '')).slice(0, W));   // v1.1
-    if (l.bonus > 0) out.push(`   Bonus: ${qtyStr(l.bonus, l.pack, l.cName, l.uName)}`);
-    if (l.after != null) {
-      const pe = l.before <= 0 ? (l.before < 0 ? qtyStr(l.before, l.pack, l.cName, l.uName) + ' (manfi)' : '0 (khatam)') : qtyStr(l.before, l.pack, l.cName, l.uName);
-      const gN = ascii(l.godam).slice(0, 14), a = `   Stock${gN ? ' (' + gN + ')' : ''}: pehle ${pe}`, b = `-> ab ${qtyStr(l.after, l.pack, l.cName, l.uName)}`;
-      if (a.length + 1 + b.length <= W) out.push(a + ' ' + b); else { out.push(a.slice(0, W)); out.push(('          ' + b).slice(0, W)); }
-    }
-    if (l.prevU > 0) out.push((`   Rate : pichla ${money(l.prevU)} -> naya ${money(l.costU)}` + (l.diff ? ` (${l.diff > 0 ? '+' : ''}${money(l.diff)})` : ' (wohi)')).slice(0, W));
-    else out.push('   Rate : pehli dafa khareeda');
-    if (l.saleU > 0) out.push((`   Bechna ${money(l.saleU)}/${l.unit}` + (l.nafa != null ? ` - nafa ${l.nafa}%` : '') + (l.nafa != null && l.nafa < 0 ? ' !! GHAATA' : l.nafa != null && l.nafa < minNafa ? ' !! KAM' : '')).slice(0, W));
-    if (l.days != null) out.push(`   Andaza: ~${l.days > 365 ? '365+' : l.days} din ka maal`);
-  }
-  out.push('-'.repeat(W));
+  const T = !!(UR && UR.prow);   // v1.4: 🛒 table (th-drv tasveer · purana printer = saadi likhai)
+  const rowsT = itemRows(bill, minNafa);
+  if (T) { out.push(UR.prow({ k: 1 })); for (const r of rowsT) out.push(UR.prow(r)); }
+  else for (const r of rowsT) out.push(...plainRow(r));
+  if (!T) out.push('-'.repeat(W));   // table ki apni moti lakeer
   let ctn = 0, loose = 0; for (const l of bill.lines) { const pk = Number(l.pack) || 0; if (pk > 1) { const c = Math.floor(l.qtyPcs / pk + 1e-9); ctn += c; loose += r3(l.qtyPcs - c * pk); } else loose += Number(l.qtyPcs) || 0; }
   out.push(`Kul: ${bill.lines.length} item - ${nf(ctn)} ctn${loose ? ' + ' + nf(loose) + ' pcs' : ''}`.slice(0, W));
   const gross = bill.lines.reduce((s, l) => s + (Number(l.amount) || 0), 0);
@@ -227,7 +228,7 @@ function stampRows(partyId, rows, disc, tax) {
 
 // ---------- watcher ----------
 function createWatcher(o) {
-  const { getPool, sql, log = () => {}, sendRaw, branchNames, cfgRef, stateFile, appWho } = o;
+  const { getPool, sql, log = () => {}, sendRaw, branchNames, cfgRef, stateFile, appWho, onBill, onGone } = o;   // v1.4: onBill / onGone = WhatsApp group (pur-wa.js)
   let cfg = { purchaseAuto: true, purchaseCopies: 1, minNafa: 3 }, state = null, pending = {}, goneSeen = {}, retryAt = {}, last = [], busy = false, stopCfg = null;
   const load = () => { try { return JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch { return null; } };
   const save = () => { try { fs.writeFileSync(stateFile, JSON.stringify(state)); } catch (e) { log('purchase-print.json nahi likha: ' + e.message); } };
@@ -250,6 +251,7 @@ function createWatcher(o) {
     if (!bill || !bill.lines.length) return null;
     const n = kind === 'badla' ? (prev?.n || 1) + 1 : 1;
     const text = parchiText(bill, { kind, n, changes: kind === 'badla' ? changesOf(prev?.lines, bill) : null, minNafa: cfg.minNafa });
+    if (onBill) { try { await onBill(bill, kind, n, { minNafa: cfg.minNafa, changes: kind === 'badla' ? changesOf(prev?.lines, bill) : null }); } catch (e) { log('⚠️ purchase WhatsApp: ' + e.message); } }   // v1.4: print se pehle (printer masla ho tab bhi) — waOut id se dohra nahi
     const err = await printText(text, 'Purchase ' + bill.no, cfg.purchaseCopies);
     if (err && retryAt[id]) { retryAt[id] = Date.now() + 120000; log(`Purchase print phir nahi hua (${bill.no}): ${err.message}`); return { bill, err }; }   // pehli ghalti hi app ko batao
     if (err) retryAt[id] = Date.now() + 120000; else delete retryAt[id];
@@ -321,6 +323,7 @@ function createWatcher(o) {
     finally { busy = false; }
   }
   async function goneSlip(id, prev, cancel) {
+    if (onGone) { try { await onGone({ ...prev, id }, cancel); } catch (e) { log('⚠️ purchase WhatsApp: ' + e.message); } }   // v1.4
     const err = await printText(goneText({ ...prev, cancel }, {}), 'Purchase gaya ' + (prev.no || id), 1);
     if (!err) { state.done[id] = { ...prev, gone: true, at: Date.now() }; save(); log(`🖨 Purchase ${cancel ? 'CANCEL' : 'MITA'}: ${prev.no || id}`); }
     await report({ no: prev.no || String(id), party: prev.party || '', net: prev.net || 0, items: prev.items || 0, kind: cancel ? 'cancel' : 'mita', at: Date.now(), ok: !err });
@@ -343,4 +346,4 @@ function createWatcher(o) {
   };
 }
 
-module.exports = { parchiText, goneText, changesOf, linesSnap, readBill, stampRows, createWatcher, qtyStr, W };
+module.exports = { parchiText, goneText, changesOf, linesSnap, readBill, stampRows, createWatcher, qtyStr, W, itemRows, analyse, money, nf, stampOf };

@@ -1,4 +1,7 @@
 // =========================================================
+//  tn-wa.js  v1.1 (2026-12-02, malik: 'transfer note ke liye group chunne ka option — group chunein, us mein jaye'): 👥 tnWa.g (group ka jid) ho to
+//    dono paigham (dene wala + lene wala) SIRF us group mein (numbers par nahi) — 'tn-<key>-g' / 'tnr-<key>-g'. Group mein usi paigham par reply 1 / 2 =
+//    group ka KOI BHI member (naam pushName se, wa-out grpFrom / grpName) — sirf jab paigham isi group mein gaya ho. Jawab bhi group mein ('👤 naam — …').
 //  tn-wa.js  v1.0 (2026-12-02) — 📦 TRANSFER NOTE WHATSAPP PAR (malik: "godam 1 / 2 / 3 ki setting mein WhatsApp number · transfer note
 //    bante hi paigham · 5 tak items likhai, 5 se zyada PDF · bacha hua stock sirf godam ka ('5 transfer · ab godam mein -10') · reply mein
 //    gate pass ki tarah 1 = dukan ke larke ko paigham · wo bhi 1 likhe = 'Aane wala maal' se hat jaye").
@@ -12,7 +15,7 @@
 //  'Sirf hisaab' note par paigham nahi. Gahak ko kabhi nahi (sirf setting ke number). Khareed rate / nafa kabhi nahi. AI nahi.
 // =========================================================
 const PL = require('./pdf-lines.js');
-const VER = '1.0';
+const VER = '1.1';
 const normPh = x => { let d = String(x || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 12 && d.startsWith('92')) d = '0' + d.slice(2); else if (d.length === 10 && d.startsWith('3')) d = '0' + d; return d; };
 const isMob = p => /^03\d{9}$/.test(String(p || ''));
 const tnNo = s => String(s || '').replace(/^0+/, '') || '?';
@@ -52,8 +55,9 @@ function capOf(tn, n, giver, by) {
 }
 module.exports = function make({ biz, log = () => {}, FieldValue }) {
   const BA = biz.collection('blueAccess'), Q = biz.collection('waOut'), TC = biz.collection('transferChecks'), TG = biz.collection('transferGive'), PT = biz.collection('posTransfers');
-  let cfg = { on: false, m: [] }, malikNo = '03450412515';
-  try { BA.doc('tnWa').onSnapshot(s => { const d = (s.exists && s.data()) || {}; cfg = { on: d.on === true, m: (Array.isArray(d.m) ? d.m : []).map(a => ({ b: Number(a && a.b) || 0, n: String((a && a.n) || '').slice(0, 30), p: normPh(a && a.p) })).filter(a => a.b && isMob(a.p)).slice(0, 40) }; }, e => log('⚠️ tnWa: ' + e.message)); } catch (e) { log('⚠️ tnWa: ' + e.message); }
+  let cfg = { on: false, m: [], g: '', gn: '' }, malikNo = '03450412515';
+  const grpOk = g => /^[0-9]{6,30}(-[0-9]{6,20})?@g\.us$/.test(String(g || ''));
+  try { BA.doc('tnWa').onSnapshot(s => { const d = (s.exists && s.data()) || {}; cfg = { on: d.on === true, m: (Array.isArray(d.m) ? d.m : []).map(a => ({ b: Number(a && a.b) || 0, n: String((a && a.n) || '').slice(0, 30), p: normPh(a && a.p) })).filter(a => a.b && isMob(a.p)).slice(0, 40), g: grpOk(d.g) ? String(d.g) : '', gn: String(d.gn || '').slice(0, 60) }; }, e => log('⚠️ tnWa: ' + e.message)); } catch (e) { log('⚠️ tnWa: ' + e.message); }
   try { BA.doc('waParchi').onSnapshot(s => { const d = (s.exists && s.data()) || {}; if (Array.isArray(d.prFrom) && isMob(normPh(d.prFrom[0]))) malikNo = normPh(d.prFrom[0]); }, () => {}); } catch {}
   const nums = b => cfg.m.filter(a => a.b === Number(b));
   const st = x => BA.doc('tnWaSt').set({ ...x, at: Date.now(), v: VER }, { merge: true }).catch(() => {});
@@ -69,6 +73,11 @@ module.exports = function make({ biz, log = () => {}, FieldValue }) {
     }
     return n;
   }
+  async function sendGrp(tn, rows, giver, by, pre) {   // v1.1: 👥 ek paigham group mein
+    const big = rows.length > LIM, id = `${pre}-${safe(tn.k)}-g`, x = { grp: cfg.g, nm: cfg.gn || 'Group', ts: giver ? 'g' : 'r', tn: { ...tn, ...(by ? { by } : {}) } };
+    if (big) { x.doc = pdfOf(tn, rows, giver, by); x.fn = `TN-${tnNo(tn.no)}.pdf`; x.txt = capOf(tn, rows.length, giver, by); } else x.txt = giver ? giverText(tn, rows) : recvText(tn, rows, by);
+    return (await put(id, x)) ? 1 : 0;
+  }
   // (1) transfer-sync: o = {key, id, no, f, t, fn, tnm, at, rows: [[e,u,q,pk,b]], gn, note}
   async function onNew(o) {
     try {
@@ -78,9 +87,10 @@ module.exports = function make({ biz, log = () => {}, FieldValue }) {
       const tn = { k: String(o.key), id: Number(o.id) || 0, no: String(o.no || ''), f: Number(o.f) || 0, t: Number(o.t) || 0, fn: String(o.fn || ('Godam ' + o.f)).slice(0, 40), tnm: String(o.tnm || ('Godam ' + o.t)).slice(0, 40), ia: Number(o.at) || Date.now(), n: rows.length, gn: String(o.gn || o.fn || 'Godam').slice(0, 40), rj: JSON.stringify(rows) };
       const G = nums(tn.f), R = nums(tn.t);
       let n = 0, to = '';
-      if (G.length) { n = await sendTo(G, tn, rows, true, '', 'tn'); to = 'g'; }
+      if (cfg.g) { n = await sendGrp(tn, rows, true, '', 'tn'); to = 'grp'; }   // v1.1: 👥 group chuna = sirf group
+      else if (G.length) { n = await sendTo(G, tn, rows, true, '', 'tn'); to = 'g'; }
       else if (R.length) { n = await sendTo(R, tn, rows, false, '', 'tnr'); to = 'r'; }
-      if (n) { log(`📦📲 TN #${tnNo(tn.no)} WhatsApp par — ${n} number (${to === 'g' ? tn.fn : tn.tnm})`); st({ k: tn.k, no: tn.no, sent: n, to, err: '' }); }
+      if (n) { log(`📦📲 TN #${tnNo(tn.no)} WhatsApp par — ${to === 'grp' ? '👥 ' + (cfg.gn || 'group') : n + ' number (' + (to === 'g' ? tn.fn : tn.tnm) + ')'}`); st({ k: tn.k, no: tn.no, sent: n, to, err: '' }); }
       return n;
     } catch (e) { log('⚠️ TN WhatsApp: ' + e.message); st({ err: String(e.message || e).slice(0, 120) }); return 0; }
   }
@@ -93,15 +103,18 @@ module.exports = function make({ biz, log = () => {}, FieldValue }) {
     let job = WID.get(sid) || null;
     if (!job) { try { const q = await Q.where('wid', '==', sid).limit(1).get(); if (!q.empty) job = q.docs[0].data() || null; } catch (e) { log('⚠️ TN jawab: ' + e.message); } }
     if (!job || job.kind !== 'tn' || !job.tn) return false;
-    const from = await x.fromNum(m, s); if (!from || from !== normPh(job.to)) return false;   // sirf jis ko woh paigham gaya tha
+    const gj = /@g\.us$/.test(String((m.key && m.key.remoteJid) || '')) ? String(m.key.remoteJid) : '';   // v1.1: 👥 group mein jawab
+    let from = '', nm = '';
+    if (gj) { if (String(job.grp || '') !== gj) return false; from = x.grpFrom ? await x.grpFrom(m, s) : ''; nm = x.grpName ? x.grpName(m, from) : (from || 'Group'); }   // sirf isi group mein gaya paigham · koi bhi member
+    else { from = await x.fromNum(m, s); if (!from || from !== normPh(job.to)) return false; nm = String(job.nm || from).slice(0, 30); }   // sirf jis ko woh paigham gaya tha
     const mid = String((m.key && m.key.id) || Date.now()).replace(/[^A-Za-z0-9]/g, '').slice(0, 40); if (seen.has(mid)) return true; seen.add(mid); if (seen.size > 300) seen.delete(seen.values().next().value);
-    const tn = job.tn, nm = String(job.nm || from).slice(0, 30), one = String(tx).trim() === '1', no = tnNo(tn.no);
-    const say = t => put('tnx-' + mid, { to: from, nm, txt: t });
+    const tn = job.tn, one = String(tx).trim() === '1', no = tnNo(tn.no);
+    const say = t => put('tnx-' + mid, gj ? { grp: gj, nm: cfg.gn || 'Group', txt: `👤 ${nm} — ` + t } : { to: from, nm, txt: t });
     const malik = t => (isMob(malikNo) && malikNo !== from) ? put('tnn-' + mid, { to: malikNo, nm: 'Malik', txt: t }) : Promise.resolve(false);
     let rows = []; try { rows = JSON.parse(String(tn.rj || '[]')) || []; } catch {}
     let ptd = null; try { const p = await PT.doc('T' + tn.id).get(); ptd = p.exists ? (p.data() || null) : null; } catch {}
     if (ptd && ptd.cancelled) { await say(`⛔ *Transfer note #${no}* CANCEL ho chuka hai — maal mat dein / mat lein. Malik se baat karein.`); return true; }
-    const base = { transferId: Number(tn.id) || 0, transferNo: String(tn.no || '').slice(0, 40), from: Number(tn.f) || 0, to: Number(tn.t) || 0, issuedAt: Number(tn.ia) || Date.now(), note: '', by: 'wa:' + from, byName: (nm + ' (WhatsApp)').slice(0, 60), device: 'WhatsApp', lines: Math.min(500, Number(tn.n) || rows.length || 0), ts: FieldValue.serverTimestamp() };
+    const base = { transferId: Number(tn.id) || 0, transferNo: String(tn.no || '').slice(0, 40), from: Number(tn.f) || 0, to: Number(tn.t) || 0, issuedAt: Number(tn.ia) || Date.now(), note: '', by: 'wa:' + (from || 'group'), byName: (nm + ' (WhatsApp)').slice(0, 60), device: 'WhatsApp', lines: Math.min(500, Number(tn.n) || rows.length || 0), ts: FieldValue.serverTimestamp() };
     if (job.ts === 'g') {
       if (!one) {
         await say(`✕ *Transfer note #${no}* — NAHI DIYA likh diya. Malik ko khabar chali gayi.\nBaad mein de dein to isi paigham par reply *1*.`);
@@ -110,8 +123,9 @@ module.exports = function make({ biz, log = () => {}, FieldValue }) {
       }
       let had = false; try { await TC.doc(String(tn.k) + 'G').create({ ...base, status: 'diya' }); } catch (e) { if (/already exists|ALREADY_EXISTS/i.test(String(e.message || e))) had = true; else { log('⚠️ TN de diya: ' + e.message); await say('✕ Abhi likh nahi saka (' + String(e.message || e).slice(0, 60) + ') — thori der baad dobara reply 1.'); return true; } }
       try { const n = Math.max(rows.length, Array.isArray(ptd && ptd.lines) ? ptd.lines.length : 0, 1), g = {}; for (let i = 0; i < Math.min(n, 200); i++) g[String(i)] = Date.now(); await TG.doc(String(tn.k)).set({ g, nm: nm.slice(0, 60), t: Number(tn.ia) || 0, from: base.from, to: base.to, at: FieldValue.serverTimestamp() }, { merge: true }); } catch (e) { log('⚠️ TN transferGive: ' + e.message); }
-      const R = nums(tn.t); let n2 = 0; if (R.length) n2 = await sendTo(R, { ...tn }, rows, false, nm, 'tnr');
-      await say(`✅ *Transfer note #${no}* — ${had ? 'pehle se DE DIYA likha tha' : 'DE DIYA likh diya'} (${rows.length} item).\n${R.length ? (n2 ? `📲 ${tn.tnm} ke larke ko paigham chala gaya.` : `📲 ${tn.tnm} ko paigham pehle hi ja chuka.`) : `⚠️ ${tn.tnm} ka number setting mein nahi — larka app se ✓ kare.`}`);
+      const useG = !!(gj || cfg.g), R = useG ? [] : nums(tn.t); let n2 = 0;
+      if (useG && cfg.g) n2 = await sendGrp({ ...tn }, rows, false, nm, 'tnr'); else if (R.length) n2 = await sendTo(R, { ...tn }, rows, false, nm, 'tnr');   // v1.1: 👥 group = lene wale ka paigham bhi group mein
+      await say(`✅ *Transfer note #${no}* — ${had ? 'pehle se DE DIYA likha tha' : 'DE DIYA likh diya'} (${rows.length} item).\n${useG ? (cfg.g ? (n2 ? `📲 Group mein ${tn.tnm} ke liye "maal aa raha hai" paigham — lene wala usi par reply 1.` : `📲 ${tn.tnm} ka paigham group mein pehle hi ja chuka.`) : `⚠️ Group setting se hat gaya — ${tn.tnm} wala app se ✓ kare.`) : R.length ? (n2 ? `📲 ${tn.tnm} ke larke ko paigham chala gaya.` : `📲 ${tn.tnm} ko paigham pehle hi ja chuka.`) : `⚠️ ${tn.tnm} ka number setting mein nahi — larka app se ✓ kare.`}`);
       log(`📦📲 TN #${no} de diya — ${nm}${n2 ? ' · lene wale ko ' + n2 : ''}`); st({ k: tn.k, no: tn.no, g: nm });
       return true;
     }
