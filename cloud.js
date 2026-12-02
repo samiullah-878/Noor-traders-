@@ -1,14 +1,14 @@
-import {cashLinkChanges} from './cash-links.js?v=2.430.0';
-import {transactTransfer,transferRestoreGroups,buildTransfer} from './account-transfer.js?v=2.430.0';
-import {snapshotRows} from './live-data.js?v=2.430.0';
+import {cashLinkChanges} from './cash-links.js?v=2.431.0';
+import {transactTransfer,transferRestoreGroups,buildTransfer} from './account-transfer.js?v=2.431.0';
+import {snapshotRows} from './live-data.js?v=2.431.0';
 let transferFail=null;   // v2.86: tez transfer ka server-se-inkaar hook
-import {validateExtraRecord,addCustodyMove,appendCashMove,cashLedger,stableRecord} from './finance-tools.js?v=2.430.0';
-import {planImport} from './import-plan.js?v=2.430.0';
+import {validateExtraRecord,addCustodyMove,appendCashMove,cashLedger,stableRecord} from './finance-tools.js?v=2.431.0';
+import {planImport} from './import-plan.js?v=2.431.0';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js';
 import * as authSDK from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js';
 import {initializeFirestore,persistentLocalCache,persistentSingleTabManager,memoryLocalCache,disableNetwork,enableNetwork,collection,query,where,doc,getDoc,getDocFromServer,getDocs,getDocsFromServer,getDocsFromCache,getDocFromCache,setDoc,deleteDoc,updateDoc,deleteField,onSnapshot,runTransaction,writeBatch,waitForPendingWrites,orderBy,limit,serverTimestamp,Bytes,FieldPath} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js';
-import {createAuthController,loginErrorMessage} from './auth-controller.js?v=2.430.0';
-import {firebaseConfig,BUSINESS_ID} from './config.js?v=2.430.0';
+import {createAuthController,loginErrorMessage} from './auth-controller.js?v=2.431.0';
+import {firebaseConfig,BUSINESS_ID} from './config.js?v=2.431.0';
 export {loginErrorMessage};
 export async function connect(callbacks){const MT=(()=>{try{return sessionStorage.getItem('sam-malik-tab')==='1'}catch{return false}})();   /* v2.105.8: 👑 MULAZIM KI TAB MEIN MALIK — alag Firebase app (naam 'blue-khata-malik'), login sirf is tab (sessionStorage), data memory mein (phone par save nahi). Mulazim ka login ('blue-khata', localStorage) bilkul nahi hilta. */
 const app=initializeApp(firebaseConfig,MT?'blue-khata-malik':'blue-khata');let auth;try{auth=authSDK.initializeAuth(app,{persistence:MT?authSDK.browserSessionPersistence:[authSDK.browserLocalPersistence,authSDK.indexedDBLocalPersistence]})}catch(e){console.warn('initializeAuth nahi chala — purana tareeqa',e);auth=authSDK.getAuth(app);try{await authSDK.setPersistence(auth,MT?authSDK.browserSessionPersistence:authSDK.browserLocalPersistence)}catch(e2){console.warn('Auth persistence nahi mili',e2)}}   /* v2.112.0: ⚡ TEZ KHULNA — getAuth() mobile par HAR dafa Google ka chhupa sign-in iframe (apis.google.com + firebaseapp.com) internet se laata tha, login ki jaanch us ke BAAD (sust net = 10+ sec, phir index.html ka 10 sec parda login page dikha deta — malik ke phone par 5-7 sec jhalak). Hum popup / redirect login nahi karte → initializeAuth bina popupRedirectResolver. Login phone ki yaad (localStorage; IndexedDB wala bhi utha leta hai). setPersistence ka await bhi nahi (wo auth ki poori tayyari ka intezar karta tha) */let db;try{db=MT?initializeFirestore(app,{localCache:memoryLocalCache()}):initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentSingleTabManager({forceOwnership:false})})})   /* v2.103.79: har tab apna live data — pehle multi-tab: ek tab hi server se leta tha, Chrome ne woh tab sula diya to PC ke SAB tab ruk jate (mobile theek). Doosra tab khud memory mode mein */}catch(e){console.warn('Offline storage nahi mili — memory mode',e);db=initializeFirestore(app,{localCache:memoryLocalCache()})}const col=collection(db,'businesses',BUSINESS_ID,'blueKhata'),ref=id=>doc(col,id),other=(name,id)=>doc(db,'businesses',BUSINESS_ID,name,id);
@@ -87,8 +87,8 @@ const staffAsk=async(k,v,scope='')=>{const u=auth.currentUser;if(!u||!u.isAnonym
  if(r.status==='ok'||r.status==='owner')return r;
  if(r.status==='time')throw Object.assign(Error(STAFF_PC_MSG),{code:'staff/time'});
  throw Object.assign(Error(r.msg||'Nahi hua'),{code:'staff/'+(r.status||'bad')})};
-const ownerAsk=async(u,code,{device='',ua=''}={},onStep,timeMsg)=>{const ref=other('ownerLogin',u.uid);
- await setDoc(ref,{code,at:Date.now(),device:String(device).slice(0,20),ua:String(ua).slice(0,80),status:'new'});onStep?.('wait');
+const ownerAsk=async(u,code,{device='',ua='',qr=''}={},onStep,timeMsg)=>{const ref=other('ownerLogin',u.uid);   /* v2.431.0: 📲 qr = malik ki app ka 2 min / 1 dafa wala QR (code ki jagah) */
+ await setDoc(ref,{...(qr?{qr}:{code}),at:Date.now(),device:String(device).slice(0,20),ua:String(ua).slice(0,80),status:'new'});onStep?.('wait');
  const r=await new Promise(res=>{let done=false,un=null;const end=v=>{if(done)return;done=true;try{un&&un()}catch{}clearTimeout(t);res(v)};const t=setTimeout(()=>end({status:'time'}),20000);un=onSnapshot(ref,s=>{const d=s.data();if(d&&d.status&&d.status!=='new')end(d)},()=>{})});
  try{await deleteDoc(ref)}catch{}
  if(r.status==='ok'&&r.token){onStep?.('ok');return r.token}
@@ -339,6 +339,13 @@ async deviceSeen(devId,info){if(info&&info.staffId)LBL_ME=String(info.staffId);i
 listenMalikDevs(cb){return onSnapshot(other('blueAccess','malikDevs'),{includeMetadataChanges:true},s=>cb(s.exists()?(s.data().d||{}):{},s.metadata.fromCache),()=>cb(null,true))},
 async malikDevBeat(id,info,clearX){if(!auth.currentUser||auth.currentUser.isAnonymous)return;const o={...info,at:Date.now()};if(clearX)o.x=deleteField();await setDoc(other('blueAccess','malikDevs'),{d:{[String(id)]:o}},{merge:true})},
 async malikDevSet(id,o){if(!auth.currentUser||auth.currentUser.isAnonymous)throw Error('Sirf malik');await setDoc(other('blueAccess','malikDevs'),{d:{[String(id)]:o}},{merge:true})},
+/* v2.431.0: 📲 QR SE MALIK LOGIN — malik ki app blueAccess/ownerQr {h: QR ke raaz ka sha256, uid, dev, at, ts, st 'new'} likhti hai (raaz sirf QR mein, kahin save nahi);
+   naya phone QR scan → ownerLogin/<uid> {qr} → shop PC (owner-login v2.2) 2.5 min ke andar + st new ho to EK dafa custom token (st 'used'). Band / waqt khatam = st 'x' / 'old'. */
+async ownerQrMake(h,dev,ua){if(!auth.currentUser||auth.currentUser.isAnonymous)throw Error('Sirf malik');if(!/^[0-9a-f]{64}$/.test(String(h)))throw Error('QR ghalat');await setDoc(other('blueAccess','ownerQr'),{h,uid:auth.currentUser.uid,dev:String(dev||'').slice(0,20),ua:String(ua||'').slice(0,80),at:Date.now(),ts:serverTimestamp(),st:'new'})},
+async ownerQrCancel(h,st='x'){if(!auth.currentUser||auth.currentUser.isAnonymous)return;const r=other('blueAccess','ownerQr');const d=await getDoc(r).catch(()=>null);const x=d?.exists()?d.data():null;if(x&&x.h===h&&x.st==='new')await setDoc(r,{st,xAt:Date.now()},{merge:true})},
+listenOwnerQr(cb){if(!auth.currentUser||auth.currentUser.isAnonymous){cb(null);return()=>{}}return onSnapshot(other('blueAccess','ownerQr'),s=>cb(s.exists()?s.data():{}),()=>cb(null))},
+async ownerQrLogin(tok,{device='',ua=''}={},onStep){tok=String(tok||'');if(!/^[A-Za-z0-9_-]{43}$/.test(tok))throw Error('QR ghalat hai');if(auth.currentUser&&!auth.currentUser.isAnonymous)throw Error('Malik pehle se login hai');
+ return controller.loginWithTokenFrom(u=>ownerAsk(u,'',{device,ua,qr:tok},onStep,'Shop PC se jawab nahi aaya — PC chalu hai? (QR shop PC jaanchta hai; PC band ho to malik ka code / password se login)'))},
 async deleteStaffDevice(id,uid){if(!auth.currentUser||auth.currentUser.isAnonymous)throw Error('Sirf malik');const b=writeBatch(db);b.delete(other('staffDevices',id));if(uid&&/^[A-Za-z0-9]{10,60}$/.test(String(uid)))b.delete(other('blueStaffSessions',String(uid)));await b.commit()},   /* v2.231.0: session bhi — wo phone foran logout */
 async getPosLines(id){const d=await getDoc(other('posLines',String(id)));return d.exists()?d.data():null},   /* v2.125.0: 🔍 farq ki entries */
 listenPosLedger(cb){return onSnapshot(other('blueAccess','posLedger'),d=>cb(d.exists()?d.data():null),e=>cb(null,e))},   /* v2.124.0: ⚖️ POS milan */

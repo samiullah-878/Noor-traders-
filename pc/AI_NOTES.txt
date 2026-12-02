@@ -6778,3 +6778,21 @@ Log (C:\khata-sync, Claude app mein jura folder): aakhri ✅ 1:56 PM · 2:40 PM 
 Ilaaj: malik ne printer USB taar se server PC mein lagaya (Windows 'HP LaserJet Professional P 1102w (Copy 1)', port USB002, test page chhapa) -> app A4 Print ⋮ 🔄 Dobara dhoondo ->
 Copy 1 chuna (log 6:04 'malik ne kaha … istemal: Copy 1') -> 6:05 + 6:07 ✅. Camera recording bhi isi waqt band thi (NVR dukan ke network par) — PC wapas dukan WiFi par aaye to chalegi.
 Baqi kami (malik ke OK par): retryTick IP na ho to 60 s baad 'printer jaag gaya' samajh kar 30 min tak dobara bhejta hai (jhoota 'jaag gaya').
+
+=== v2.431.0 (rules 2.120, PC owner-login v2.2, 2 Dec 2026) — 📲 QR SE MALIK LOGIN + 🔗 SITE KA QR ===
+Malik: 'apna site ka QR bana kar do — jaise hi QR scan karun kisi bhi mobile par to wo auto MERI ID ke saath khul jaye'. Plan diya (hamesha wala QR = jo bhi scan / photo kare
+  malik ban jaye — khatra), do raaste diye, malik ne kaha 'Dono'.
+① 🔑 Naya phone jodo (mehfooz QR): malik-qr.js (naya) — Settings → 👥 Mulazim aur hifazat → '📲 QR se login' (#mqBtn) ya 👑 Mere devices khirki ke tabs mein peela '📲 QR' chip
+  (malik-dev v1.1, ctx.qr) → apni <dialog id=mqDlg>. Har dafa NAYA raaz (32 byte = 43 harf base64url), sirf QR mein; Firestore blueAccess/ownerQr {h: sha256 hex, uid, dev, ua, at, ts, st 'new'}
+  (cloud.ownerQrMake — malik ka generic blueAccess rule). QR = SITE + '#mq=' + raaz. Ulti ginti 2:00 → '⌛ Waqt khatam' (st 'old'); khirki band = st 'x' (photo bhi bekaar);
+  🔄 Naya QR. listenOwnerQr: st 'used' = '✅ Phone jur gaya — <device>' + notice + audit. Shop PC chup (pcStatus 10 min purana / owner-login band) = peeli warning (PC band ho to code / password).
+  Naya phone: app.js top-level `mqTok` — #mq=<43> FORAN URL se hata (history mein nahi) → stopBooting mein joinPending ke baad `mqRun()`: pichhla login khul raha ho to 8 s intezar ·
+  malik pehle se = notice · mulazim login = confirm phir logout · warna cloud.ownerQrLogin → WAHI controller.loginWithTokenFrom + ownerAsk({qr}) → ownerLogin/<uid> {qr, at, device, ua, status new}.
+  PC owner-login v2.2 `qrLogin`: transaction mein ownerQr — hash mile (timingSafeEqual) + st new + login doc ka server waqt − QR ka server waqt <= 150 s → st 'used' {usedAt, usedDev, usedUa}
+  → getUser(uid) (anjaan uid = mana) → createCustomToken(uid, {ntOwner}) → {status ok, token}. Ghalat / purana / used / band = 'bad' + saaf wajah. Code wala lock / ginti QR par nahi (raaz 256 bit).
+  Raaz / token log mein KABHI nahi. Naya phone khud 👑 Mere devices mein (malikDevs beat).
+② 🔗 Site ka QR: saada SITE link (login nahi) + 📋 copy + 📄 PDF (A4 poster canvas: NOOR TRADERS · Blue Khata app · bara QR · 'Camera se scan karein' + Urdu · link) — WAHI openReportPreview (kholo + bhejo).
+Rules 2.120: ownerLogin create — keys mein 'qr', code (6 hindse) YA qr (^[A-Za-z0-9_-]{43}$). PC rules-publish khud lagata hai.
+Test: PC qrLogin naqli firebase-admin (13 haalat PASS: sahi = token + used · dobara = mana · ghalat raaz se asal QR nahi jalta · 150 s baad old · band · anjaan uid · log mein raaz nahi · code raasta wahi);
+  headless Chrome: QR zxing se parha (site#mq=raaz, hash = PC wala sha256), ✅ / ⌛ / band = x, site QR + poster PDF ka QR parha; poori app index.html#mq=… load = hash hata, koi ghalti nahi.
+  Asal phone / PC par azmaya nahi. AI NAHI.

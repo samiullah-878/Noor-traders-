@@ -9696,3 +9696,5 @@ html body #dialogBody .wgp-r.wgp-x b{color:#b42318}html body #dialogBody .wgp-r.
 html body #dialogBody .wgp-st{margin:2px 4px 0;font-size:11.5px;color:#64748b;white-space:normal}
 html.dk body #dialogBody .wgp-chip,html.dk body #dialogBody .wgp-r{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.16)!important;color:#e6edf7!important}
 html.dk body #dialogBody .wgp-drop{background:#1b2333;border-color:rgba(255,255,255,.14)}
+/* v2.431.0: 📲 QR chip — 👑 Mere devices tabs mein */
+html body dialog.mkd-dlg .mkd-tabs button.mkd-qrb{background:linear-gradient(135deg,#f7c948,#e0a412)!important;border-color:transparent!important;color:#3a2a00!important}

@@ -1,4 +1,4 @@
-// malik-dev.js v1.0 (app v2.344.0) — 👑 MALIK KE DEVICES + 👥 MULAZIM KE DEVICES (Mulazim screen ke do chips)
+// malik-dev.js v1.1 (app v2.431.0: tabs mein 📲 QR chip — naya phone QR se malik login) · v1.0 (app v2.344.0) — 👑 MALIK KE DEVICES + 👥 MULAZIM KE DEVICES (Mulazim screen ke do chips)
 // malik (21 Nov 2026): "malik ki bhi aik screen — konsi konsi device par hum login hain · total kitni devices chal rahi hain · un ko hataya ja sake · chips mulazim ka alehda, mera alehda"
 // Data: blueAccess/malikDevs {d:{<device id>:{nm, ua, at, tab, x}}} — har malik wala device khud apna naam likhta hai (har 10 min).
 //   ✕ Hatao = x (waqt) → wo device apni x dekh kar khud logout (net par ho to foran, warna agli dafa kholte hi). x wala device list mein nahi dikhta;
@@ -73,11 +73,12 @@ function paint(listOnly) {
    <div class="mkd-list" data-mkd-list>${rowsHTML()}</div>
    <p class="mkd-ft">${V === 'm' ? '✕ = us device par app logout (band ho to agli dafa kholte hi). Jis ke paas aap ka login code / password ho wo dobara login kar sakta hai — pakka ilaaj code badalna.' : '✕ = wo phone foran band — dobara chalane ke liye phir se jorna hoga.'}</p>`;
 }
-function tabsHTML() { const m = D ? mine().length : '…', s = staff().length; return `<button type="button" class="${V === 'm' ? 'is-in' : ''}" data-mkd-open="m">👑 Mere <i>${m}</i></button><button type="button" class="${V === 's' ? 'is-in' : ''}" data-mkd-open="s">👥 Mulazim <i>${s}</i></button><span>📱 Kul ${D ? mine().length + s : s}</span>`; }
+function tabsHTML() { const m = D ? mine().length : '…', s = staff().length; return `<button type="button" class="${V === 'm' ? 'is-in' : ''}" data-mkd-open="m">👑 Mere <i>${m}</i></button><button type="button" class="${V === 's' ? 'is-in' : ''}" data-mkd-open="s">👥 Mulazim <i>${s}</i></button>${C.qr ? '<button type="button" class="mkd-qrb" data-mkd-qr="k" title="Naya phone QR se malik login">📲 QR</button>' : ''}<span>📱 Kul ${D ? mine().length + s : s}</span>`; }
 async function onClick(e) {
-  const t = e.target.closest?.('[data-mkd-open],[data-mkd-close],[data-mkd-x],[data-mkd-nm],[data-mkd-sx]'); if (!t || !C) return;
+  const t = e.target.closest?.('[data-mkd-open],[data-mkd-close],[data-mkd-x],[data-mkd-nm],[data-mkd-sx],[data-mkd-qr]'); if (!t || !C) return;
   const d = t.dataset;
   if (d.mkdClose) { dlgEl()?.close(); return; }
+  if (d.mkdQr) { C.qr?.(d.mkdQr); return; }   // v1.1: 📲 QR se naya phone jodo (malik-qr.js)
   if (d.mkdOpen) { if (dlgEl()?.open) { V = d.mkdOpen === 's' ? 's' : 'm'; Q = ''; paint(); } else open(d.mkdOpen); return; }
   try {
     if (d.mkdNm) { const cur = D?.[d.mkdNm]; const nm = prompt('Is device ka naam (jaise: Mera OnePlus, Ghar ka laptop)', cur?.nm || ''); if (nm === null) return; await C.cloud.malikDevSet(d.mkdNm, { nm: String(nm).trim().slice(0, 30) }); C.notice('✅ Naam save'); return; }

@@ -1,5 +1,5 @@
 // =========================================================
-//  owner-login.js  v2.1 (2026-12-01 raat: zinda v1.2 — net badle / sunne wala hissa toote = khud dobara; pehle v2.0 2026-11-09; v1.0 2026-10-21) — 🔑 MALIK KA PAKKA CODE (malik: "pakka code bana do — jahan par bhi lagaye malik ka open ho jaye,
+//  owner-login.js  v2.2 (2026-12-02: 📲 QR se malik login — malik ki app ka 2 min / 1 dafa wala QR, qrLogin) · v2.1 (2026-12-01 raat: zinda v1.2 — net badle / sunne wala hissa toote = khud dobara; pehle v2.0 2026-11-09; v1.0 2026-10-21) — 🔑 MALIK KA PAKKA CODE (malik: "pakka code bana do — jahan par bhi lagaye malik ka open ho jaye,
 //  logout kar de to larka apna code likh kar login kar de")
 //
 //  App (login screen "📱 6 hindse ka code") pehle larke ka code (deviceJoins pc-…) dhoondti hai; na mile to anjaan (anonymous) device
@@ -50,6 +50,7 @@ async function handle(doc) {
     const t = doc.updateTime?.toMillis?.() || Number(r.at) || 0;   // server ka waqt (phone ki ghalat ghari se nahi)
     if (Date.now() - t > STALE) { await doc.ref.delete().catch(() => {}); return; }
     const dev = String(r.device || '').slice(0, 20) || '?';
+    if (r.qr) { await qrLogin(doc, r, dev, t); return; }   // v2.2: 📲 malik ki app ka QR (code / lock ki zaroorat nahi — raaz 256 bit)
     const [cs, ls] = await Promise.all([codeRef.get(), lockRef.get()]);
     const c = cs.exists ? cs.data() : null, L = ls.exists ? ls.data() : {};
     if (!c || !c.hash || !c.salt || !c.uid) { await doc.ref.update({ status: 'off', msg: 'Code ghalat ya khatam — malik se naya code lein' }); return; }   // malik ka code laga hi nahi = larke ka purana code
@@ -73,6 +74,34 @@ async function handle(doc) {
     log('masla: ' + (e.message || e));
     try { await doc.ref.update({ status: 'bad', msg: 'Shop PC par masla — dobara koshish karein' }); } catch {}
   } finally { setTimeout(() => busy.delete(id), 5000); }
+}
+
+// ---------- v2.2: 📲 QR SE MALIK LOGIN ----------
+// Malik ki app (👑 Mere devices / Settings → 📲 QR) blueAccess/ownerQr = { h: sha256(raaz), uid, dev, at, ts, st: 'new' } likhti hai — raaz SIRF QR mein.
+// Naya phone QR scan kar ke ownerLogin/<uid> = { qr: raaz } likhta hai. Yahan: hash mile + st 'new' + QR bane 2.5 min se kam (dono SERVER waqt) = EK dafa
+// custom token (transaction mein st 'used' — do phone ek saath scan karein to sirf ek). Ghalat / purana / istemal hua = 'bad' + saaf wajah. Raaz / token log mein KABHI nahi.
+const qrRef = biz.collection('blueAccess').doc('ownerQr'), QR_AGE = 150000;
+const sha = x => crypto.createHash('sha256').update(String(x)).digest('hex');
+async function qrLogin(doc, r, dev, t) {
+  const tok = String(r.qr || '');
+  if (!/^[A-Za-z0-9_-]{43}$/.test(tok)) { await doc.ref.update({ status: 'bad', msg: 'QR ghalat hai — malik ki app se naya QR banayein' }); return; }
+  const h = sha(tok); let uid = '', why = '';
+  await db.runTransaction(async tx => {
+    uid = ''; why = '';
+    const s = await tx.get(qrRef), q = s.exists ? s.data() : null, qt = s.updateTime?.toMillis?.() || 0;
+    if (!q || !q.h || !same(h, q.h)) { why = 'QR purana ya ghalat — malik ki app se naya QR banayein'; return; }
+    if (q.st !== 'new') { why = q.st === 'used' ? 'Yeh QR pehle hi istemal ho chuka — malik naya QR banaye' : q.st === 'old' ? 'QR ka waqt khatam (2 min) — malik naya QR banaye' : 'Malik ne yeh QR band kar diya — naya QR banayein'; return; }
+    if (t - qt > QR_AGE) { why = 'QR ka waqt khatam (2 min) — malik naya QR banaye'; tx.update(qrRef, { st: 'old', xAt: Date.now() }); return; }
+    uid = String(q.uid || ''); if (!uid) { why = 'QR mein malik ki pehchan nahi — naya QR banayein'; return; }
+    tx.update(qrRef, { st: 'used', usedAt: Date.now(), usedDev: dev, usedUa: String(r.ua || '').slice(0, 80) });
+  });
+  if (why) { await doc.ref.update({ status: 'bad', msg: why }); log(`❌ QR login nahi — ${why.split(' — ')[0]} · device ${dev}`); return; }
+  const u = await getAuth().getUser(uid).catch(() => null);
+  if (!u) { await doc.ref.update({ status: 'bad', msg: 'Malik ka account nahi mila — naya QR banayein' }); log('❌ QR login — uid ka account nahi mila'); return; }
+  const token = await getAuth().createCustomToken(uid, { ntOwner: true });
+  await doc.ref.update({ status: 'ok', token });
+  audit('owner-qr', `📲 Malik QR se login · device ${dev}`);
+  log(`✅ malik QR se login — device ${dev}`);
 }
 
 // ---------- v2.0: 👥 MULAZIM LOGIN (session sirf yahan banta hai) ----------
@@ -168,7 +197,7 @@ const safai = ZINDA.guard(async () => {
 const lock = require('net').createServer();
 lock.once('error', () => { console.log('owner-login pehle se chal raha hai.'); process.exit(3); });
 lock.listen(LOCK_PORT, '127.0.0.1', () => {
-  log(`owner-login v2.0 shuru — malik ka pakka code + 👥 mulazim login (lock ${LOCK_PORT})`);
+  log(`owner-login v2.2 shuru — malik ka pakka code + 📲 QR + 👥 mulazim login (lock ${LOCK_PORT})`);
   listen();
   listenStaff();
   setInterval(() => safai().catch(e => log('safai: ' + (e.message || e))), 10 * 60000);
