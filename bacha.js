@@ -364,9 +364,12 @@ async function saveAlim() {
 
 // ---------- ⚙️ qaide (sab BACHON ke phones par ek saath — Ami ka phone alag) ----------
 const setOf = s => new Set(String(s || '').split(',').filter(Boolean));
+// v2.436.0: Settings + MacroDroid HAMESHA 🔑 PIN se — chip tap se ✅ nahi hote (malik ne ghalti se dabaya to Settings bina PIN khulti thi)
+const PINF = new Set(['com.android.settings', 'com.miui.securitycenter', 'com.arlosoft.macrodroid']);
+const pinFix = d => { for (const p of PINF) { d.allow.delete(p); d.block.add(p); } return d; };
 function rulesDraft() {
   const f = kids()[0] || {};
-  return { lim: Number(f.lim) || DEF_LIM, wf: Number(f.wf) || 0, wt: Number(f.wt) || 0, allow: setOf(f.allow || ',' + DEF_ALLOW.join(',') + ','), block: setOf(f.block || ',' + DEF_BLOCK.join(',') + ',') };
+  return pinFix({ lim: Number(f.lim) || DEF_LIM, wf: Number(f.wf) || 0, wt: Number(f.wt) || 0, allow: setOf(f.allow || ',' + DEF_ALLOW.join(',') + ','), block: setOf(f.block || ',' + DEF_BLOCK.join(',') + ',') });
 }
 const stateOf = ps => ps.every(p => draft.allow.has(p)) ? 'a' : ps.some(p => draft.block.has(p)) ? 'b' : 't';
 function rulesHTML() {
@@ -374,7 +377,7 @@ function rulesHTML() {
   const known = new Set(KNOWN.flatMap(k => k[2]));
   const extra = [...draft.allow, ...draft.block].filter(p => !known.has(p) && !NAME[p]);
   const seen = new Set(); for (const ph of kids()) for (const p of Object.keys(U[ph.code]?.mins || {})) if (!known.has(p) && !NAME[p]) seen.add(p);
-  const chip = (lab, ps) => { const s = stateOf(ps); return `<button type="button" class="kd-q ${s}" data-kd-q="${esc(ps.join(' '))}"><b>${s === 'a' ? '✅' : s === 'b' ? '⛔' : '⏱'}</b> ${esc(lab)}</button>`; };
+  const chip = (lab, ps) => { if (ps.some(p => PINF.has(p))) return `<button type="button" class="kd-q b kd-pinf" disabled><b>🔑</b> ${esc(lab)} · PIN se</button>`; const s = stateOf(ps); return `<button type="button" class="kd-q ${s}" data-kd-q="${esc(ps.join(' '))}"><b>${s === 'a' ? '✅' : s === 'b' ? '⛔' : '⏱'}</b> ${esc(lab)}</button>`; };
   return `<div class="kd-set">
     <h4>⏱ Roz ka time (sirf ⏱ wali apps ginti mein)</h4>
     <div class="kd-row">${[30, 45, 60, 80, 90, 120, 150].map(m => `<button type="button" class="kd-c${draft.lim === m ? ' is-in' : ''}" data-kd-lim="${m}">${hm(m)}</button>`).join('')}<button type="button" class="kd-c" data-kd-lim="?">✏️ Khud</button></div>
@@ -385,17 +388,19 @@ function rulesHTML() {
     <div class="kd-qs">${KNOWN.map(([i, n, ps]) => chip(i + ' ' + n, ps)).join('')}</div>
     ${[...new Set([...extra, ...seen])].length ? `<h4>📦 Doosri apps (bachon ke phone par dekhi gayin)</h4><div class="kd-qs">${[...new Set([...extra, ...seen])].map(p => chip(appName(p).replace(/^📦 /, '') + ' · ' + p, [p])).join('')}</div>` : ''}
     <div class="kd-row"><button type="button" class="kd-c" data-kd="pkg">➕ Package naam se app</button><button type="button" class="kd-c" data-kd="defs">↺ Shuru wale qaide</button></div>
-    <p class="kd-note">YouTube Shorts hamesha band (YouTube khud ⏱). Uninstall / naya app = ⛔ Install / Uninstall. Settings / MacroDroid band rakhein warna bacha macro band kar sakta hai — dono 🔑 PIN se khulte hain (⋮ → 🔑 PIN).</p>
+    <p class="kd-note">YouTube Shorts hamesha band (YouTube khud ⏱). Uninstall / naya app = ⛔ Install / Uninstall. ⚙️ Settings / 🤖 MacroDroid hamesha 🔑 PIN se khulte hain — chip se nahi badalte (⋮ → 🔑 PIN).</p>
     <div class="kd-row c"><button type="button" class="kd-c pri big" data-kd="saveRules">💾 Sab phones par lagao</button></div>
   </div>`;
 }
 function cycle(ps) {
+  if (ps.some(p => PINF.has(p))) return;
   const s = stateOf(ps), nx = s === 'a' ? 't' : s === 't' ? 'b' : 'a';
   for (const p of ps) { draft.allow.delete(p); draft.block.delete(p); if (nx === 'a') draft.allow.add(p); if (nx === 'b') draft.block.add(p); }
 }
 async function saveRules() {
   const K = kids(); if (!K.length) { A.notice('Pehle ⋮ → ➕ Bache ka phone jorein'); return; }
   if (KNOWN.find(k => k[1] === 'Phone / Contacts')[2].some(p => draft.block.has(p))) { if (!confirm('Phone (call) band karna hai? Emergency call bhi nahi hogi.')) return; }
+  pinFix(draft);
   const patch = { lim: String(draft.lim), wf: String(draft.wf || 0), wt: String(draft.wt || 0), allow: ',' + [...draft.allow].join(',') + ',', block: ',' + [...draft.block].join(',') + ',' };
   busy = 'rules'; paint();
   try { await Promise.all(K.map(ph => A.cloud.bachaSet(ph.code, { ...patch, at2: Date.now() }))); K.forEach(ph => Object.assign(ph, patch)); A.notice('✅ Qaide ' + K.length + ' bachon ke phone par — 3 min mein lag jayenge'); mode = 'list'; draft = null; }
@@ -458,7 +463,7 @@ async function onClick(e) {
     if (k === 'updAll') return updAll();
     if (k === 'pin') return setPin();
     if (k === 'saveRules') return saveRules();
-    if (k === 'defs') { draft = { lim: DEF_LIM, allow: new Set(DEF_ALLOW), block: new Set(DEF_BLOCK) }; return paint(); }
+    if (k === 'defs') { draft = pinFix({ lim: DEF_LIM, wf: draft?.wf || 0, wt: draft?.wt || 0, allow: new Set(DEF_ALLOW), block: new Set(DEF_BLOCK) }); return paint(); }
     if (k === 'pkg') { const p = (prompt('App ka package naam (jaise com.example.game)') || '').trim().toLowerCase(); if (!/^[a-z0-9_]+(\.[a-z0-9_]+)+$/.test(p)) { if (p) A.notice('Package naam theek nahi'); return; } draft.block.add(p); return paint(); }
     if (k === 'copy') return copy(newCode, '📋 Code copy');
     const ph0 = P?.find(x => x.code === newCode), ami0 = ph0 ? isAmi(ph0) : skind === 'ami', url0 = ami0 ? AMI_URL : MACRO_URL;

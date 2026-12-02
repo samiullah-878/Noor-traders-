@@ -7684,6 +7684,7 @@ html body #kdDlg .kd-q{display:flex;align-items:center;gap:6px;height:36px;min-h
 html body #kdDlg .kd-q.a{border-color:#86efac!important;background:linear-gradient(135deg,#f0fdf4,#dcfce7)!important;color:#166534!important}
 html body #kdDlg .kd-q.b{border-color:#fda4af!important;background:linear-gradient(135deg,#fff1f2,#ffe4e6)!important;color:#9f1239!important}
 html body #kdDlg .kd-q.t{border-color:#c7d2fe!important;background:linear-gradient(135deg,#f5f7ff,#eef2ff)!important;color:#3730a3!important}
+html body #kdDlg .kd-q.kd-pinf{border-color:#fcd34d!important;background:linear-gradient(135deg,#fffbeb,#fef3c7)!important;color:#92400e!important;opacity:1!important;cursor:default}
 #kdDlg .kd-code{display:grid;justify-items:center;gap:6px;background:linear-gradient(135deg,#eef2ff,#fdf2f8);border:1px solid #c7d2fe;border-radius:16px;padding:14px;text-align:center}
 #kdDlg .kd-code small{font-size:12px;font-weight:800;color:#4338ca}
 #kdDlg .kd-code b{font-size:28px;letter-spacing:4px;font-family:ui-monospace,Menlo,Consolas,monospace;color:#1e1b4b;user-select:all}

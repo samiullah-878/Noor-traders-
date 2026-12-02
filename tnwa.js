@@ -4,7 +4,7 @@
 //   transfer note bante hi paigham · 5 tak items likhai, zyada PDF · reply mein 1 = dukan ke larke ko paigham · wo bhi 1 likhe = 'Aane wala maal' se hat jaye").
 //   App: sirf setting (blueAccess/tnWa {on, m:[{b: branch, n, p}]}) — sirf malik, ⇄ Transfer ⋮ 📲 TN WhatsApp. Bhejna + jawab: PC transfer-sync + wa-out (tn-wa.js),
 //   dukan ka Business number. Haal: blueAccess/tnWaSt. AI nahi. Naya rule nahi (blueAccess = malik).
-import { grpHTML, grpWatch, grpRefresh, grpName } from './wa-grp.js?v=2.435.0';
+import { grpHTML, grpWatch, grpRefresh, grpName } from './wa-grp.js?v=2.436.0';
 let C = null, cfg = null, stt = null, stops = [], addB = 0, wired = false, gOpen = false;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ph = p => String(p || '').replace(/^(\d{4})(\d+)$/, '$1-$2');

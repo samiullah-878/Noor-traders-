@@ -6868,3 +6868,14 @@ App bacha.js: ⚙️ Bachon ke qaide '🕐 Phone kab chale' chips (Poora din · 
   wala hi qaida, Python sim 1440 minute x 6 khirkiyan PASS); 'Aaj ki koshishein' mein W. MCP validator VALID (khirki + yaad).
 QAIDA: bachon ke phone ka waqt wala koi naya kaam isi wf / wt se (din ke minute, sab bachon par ek); bacha ghari isliye nahi badal sakta ke Settings
   band hain (PIN se hi khulti hain). Asal phone par azmaya nahi. AI NAHI.
+
+=== v2.436.0 (3 Dec 2026, raat 12) — 👶 BACHON KE PHONE: 🔑 Settings / MacroDroid HAMESHA PIN (VER 6) ===
+Malik: 'Setting fer on ho gyi ha Abdurehman wale mobile par · V5 laga hai · shayad jab time 10 am se 9 pm kiya us ke baad · pehle Settings par PIN maang raha tha'.
+Wajah (andaza — Firestore bachaCfg malik-only, main nahi dekh sakta): ⚙️ Bachon ke qaide mein chip ka chakkar ⛔ → ✅ → ⏱; Settings chip par EK tap = ✅ hamesha.
+Macro v5 ka pin_block sirf tab chalta tha jab pk block list mein ho (MacroDroid ke ilawa) — Settings allow mein gayi = na PIN, na window ki rok (allow = hamesha).
+Ilaaj:
+- bacha/build_macro.py pin_block: shart ab sirf has(pins, pk) — list (allow / block) se azad. KID_PIN = MacroDroid + com.android.settings + com.miui.securitycenter.
+  VER 6 (dono — Ami ka bhi, shared helper badla; Ami par asar wahi tha: sirf MacroDroid). Phone khud 3 min mein update.
+- bacha.js: PINF (settings, securitycenter, macrodroid) — ⚙️ chip '🔑 … · PIN se' (disabled, peela .kd-pinf), cycle() in par kuch nahi, pinFix() rulesDraft / saveRules / ↺ Shuru wale qaide par = allow se nikal kar block mein.
+- Malik ko dobara save karne ki zaroorat nahi — macro khud sahi.
+Qaida: PIN / guard jaisi hifazat kabhi kisi tap wali list (allow / block) par mat tikao — hardcode list.

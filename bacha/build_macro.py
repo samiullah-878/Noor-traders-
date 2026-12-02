@@ -15,7 +15,7 @@ import json, os, sys, hashlib
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..', 'md', 'tools'))
 from full import to_full
-VER = 5   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchanta hai
+VER = 6   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchanta hai
 PAGES = 'https://samiullah-878.github.io/Noor-traders-/bacha/'
 UDIR = '/storage/emulated/0/MacroDroid/NT'
 PROJ = 'note-traders-khata-7ccc1'
@@ -147,7 +147,8 @@ def pin_block(pins, danger, opens, sayB, sayW):   # pk pehle se set ho; aakhir m
     rel = []
     for i, (pk, nm) in enumerate(opens): rel += [(iff if i == 0 else elif_)(seq('pk', pk)), launch(pk, nm)]
     rel += [END]
-    return [iff(OR(trig(T_APP), trig(T_MIN)), SCR_ON, ilt('pm', 1), has(pins, ',{lv=pk},'), OR(seq('pk', MD_PK), has('{lv=block}', ',{lv=pk},'))),
+    # v2.436.0 (VER 6): pins wali apps HAMESHA PIN — ✅ / ⛔ list par nahi (malik ne ⚙️ qaide mein Settings ka chip daba diya to Settings ✅ ho kar bina PIN khulti thi)
+    return [iff(OR(trig(T_APP), trig(T_MIN)), SCR_ON, ilt('pm', 1), has(pins, ',{lv=pk},')),
               expr('pa', '{lv=pinA}-{system_time}'),
               iff(igt('pa', 0)),
                 iff(seq('pk', MD_PK)), CHK_MAIN, iff(HIT), HOME, logE('P', MD_PK), END,
@@ -343,7 +344,7 @@ A += [iff(trig(T_MIN), igt('n', 9)),
 # ⑥ Rok: kis app par (khulte hi = app ka naam, har minute = saamne wali app)
 A += [iff(trig(T_APP)), setS('pk', '{app_package}'), ELSE, setS('pk', '{fg_app_package}'), END]
 # ⑥a 🔑 MacroDroid / Settings = PIN (v2.434.0)
-KID_PIN = ',' + MD_PK + ',com.android.settings,'
+KID_PIN = ',' + MD_PK + ',com.android.settings,com.miui.securitycenter,'   # v2.436.0: ⚙️ chip ki dono (Settings + MIUI Security)
 KID_DANGER = ',' + ','.join([MD_PK, 'com.android.settings', 'com.miui.securitycenter', 'com.android.vending', 'com.sec.android.app.samsungapps', 'com.xiaomi.mipicks',
     'com.heytap.market', 'com.bbk.appstore', 'com.huawei.appmarket', 'com.google.android.packageinstaller', 'com.android.packageinstaller',
     'com.miui.packageinstaller', 'com.samsung.android.packageinstaller']) + ','
