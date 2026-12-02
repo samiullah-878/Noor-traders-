@@ -99,7 +99,7 @@ const { execFile, exec } = require('child_process');
 const { pathToFileURL } = require('url');
 const UR = require('./urdu-names.js');
 
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47820, VER = '2.48';   // v2.48 (1 Dec raat): kh-wa v1.18 — 'reports' 9 = Stock report.   // v2.47 (1 Dec raat): zinda v1.2 — toota sunne wala hissa / atka rabta = chalti parchi poori kar ke khud dobara ·   // v2.46 (1 Dec): WhatsApp ne 5:19 se purana version 405 se rok diya — version ab WhatsApp Web se seedha (pickVer) + 405 par dobara, malik + print phone dono. v2.45 (29 Nov, malik: 'gahak ki chat mein parchi par reply auto print likhein to auto ho jaye'): replyAuto — reply 'auto print' = A4 + Print auto list (gahak ka number chat se)
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47820, VER = '2.49';   // v2.49 (2 Dec, malik: gahak ki 2 tasveerein ek saath — album — par reply 'Auto print' se kuch nahi hua): album par reply print / auto print = har tasveer A4 + Print auto (albNote / albDo).   // v2.48 (1 Dec raat): kh-wa v1.18 — 'reports' 9 = Stock report.   // v2.47 (1 Dec raat): zinda v1.2 — toota sunne wala hissa / atka rabta = chalti parchi poori kar ke khud dobara ·   // v2.46 (1 Dec): WhatsApp ne 5:19 se purana version 405 se rok diya — version ab WhatsApp Web se seedha (pickVer) + 405 par dobara, malik + print phone dono. v2.45 (29 Nov, malik: 'gahak ki chat mein parchi par reply auto print likhein to auto ho jaye'): replyAuto — reply 'auto print' = A4 + Print auto list (gahak ka number chat se)
 //     // v2.41 (19 Nov): kh-wa v1.12 (📹 live) — sirf version (doctor dobara chalaye) ·   // v2.40 (19 Nov): 🎬 fac-voice.js — factory video ki Urdu awaaz (factory/vq_*, ttsMp3 mein voice) ·   // v2.39 (19 Nov): 🔢 malik ka apna link PIN se bhi (waCmd do 'code' + ph → requestPairingCode, waLink st 'code') — QR ke saath · v2.38 (18 Nov): kh-wa v1.11 (🎥 'video 138841' malik ki apni chat se bhi) — is file mein sirf version (doctor dobara chalaye)
 // v2.44 (20 Nov): sirf kh-wa v1.15 ke liye dobara shuru — is file ka kaam wahi.
 // v2.43 (20 Nov): sirf kh-wa v1.14 (waqt ka naya parser) ke liye dobara shuru — is file ka kaam wahi.
@@ -1596,7 +1596,7 @@ async function start(ZINDA) {
   }
   // ---------- 📨 paigham ----------
   let msgQ = Promise.resolve();
-  const intake = (m, s) => { msgQ = msgQ.then(() => handleMsg(m, s)).catch(e => log('⚠️ paigham: ' + (e && e.message))); };
+  const intake = (m, s) => { albNote(m); msgQ = msgQ.then(() => handleMsg(m, s)).catch(e => log('⚠️ paigham: ' + (e && e.message))); };   // v2.49: album ki tasveer FORAN yaad (qatar se pehle — reply ka intezar qatar na roke)
   const tsOf = m => { const t = m.messageTimestamp; const n = Number(t && typeof t === 'object' ? (t.toNumber ? t.toNumber() : t.low) : t); return n > 0 ? n * 1000 : 0; };
   async function senderPh(m, s) {
     const k = m.key || {};
@@ -2089,8 +2089,58 @@ async function start(ZINDA) {
   function replyOf(c) {   // REPLY "print" kisi tasveer par → { ctx, qim, rn }
     const ctx = (c.extendedTextMessage && c.extendedTextMessage.contextInfo) || null, txt = String((c.extendedTextMessage && c.extendedTextMessage.text) || c.conversation || '').trim();
     if (!ctx || !ctx.quotedMessage || !txt || txt.length > 25) return null;
-    const q = B.normalizeMessageContent(ctx.quotedMessage) || ctx.quotedMessage, qim = q && imgOf(q), rn = qim ? printReq(txt) : 0;
-    return rn ? { ctx, qim, rn } : null;
+    const q = B.normalizeMessageContent(ctx.quotedMessage) || ctx.quotedMessage, qim = q && imgOf(q);
+    const alb = !qim && q && q.albumMessage ? String(ctx.stanzaId || '') : '', rn = qim || alb ? printReq(txt) : 0;   // v2.49: poore album ('2 photos') par reply = quoted mein tasveer nahi, sirf albumMessage
+    return rn ? { ctx, qim, rn, alb } : null;
+  }
+  // v2.49 (2 Dec, malik: gahak ne 2 tasveerein ek saath bheji, reply 'Auto print' poore album par — PC chup raha): album = ek albumMessage (parent) + har tasveer
+  //   alag paigham (messageContextInfo.messageAssociation.parentMessageKey). Har aayi album tasveer SIRF memory mein 2 ghante (download nahi) → album par reply
+  //   print / auto print = har tasveer A4 + Print auto. Tasveerein na milein = jawab dene wale ko saaf paigham (chup nahi).
+  const ALB = new Map();
+  function albNote(m) {
+    try {
+      if (!m || !m.key || !m.message) return;
+      const c = B.normalizeMessageContent(m.message) || {}, now = Date.now(), id = String(m.key.id || '');
+      if (c.albumMessage && id) { const a = ALB.get(id) || { at: now, n: 0, L: [] }; a.n = Number(c.albumMessage.expectedImageCount || 0) + Number(c.albumMessage.expectedVideoCount || 0); a.at = now; ALB.set(id, a); }
+      const mc = c.messageContextInfo || m.message.messageContextInfo, as = mc && mc.messageAssociation, pid = as && as.parentMessageKey ? String(as.parentMessageKey.id || '') : '';
+      const isImg = c.imageMessage || (c.documentMessage && /^image\//i.test(String(c.documentMessage.mimetype || '')));
+      if (pid && isImg && id) {
+        const a = ALB.get(pid) || { at: now, n: 0, L: [] };
+        if (!a.L.some(x => x.m.key.id === id) && a.L.length < 30) a.L.push({ m, i: Number(as.messageIndex || 0), t: a.L.length });
+        a.at = now; ALB.set(pid, a);
+      }
+      if (ALB.size > 150) for (const [k, a] of [...ALB]) if (now - a.at > 2 * 3600000 || ALB.size > 200) ALB.delete(k);
+    } catch {}
+  }
+  async function albList(id) {   // tasveerein der se aayin to 8 s tak intezar (albNote qatar se pehle chalta hai — ruk-na yahan qatar nahi rokta)
+    for (let k = 0; k < 16; k++) { const a = ALB.get(id); if (a && a.L.length && (!a.n || a.L.length >= a.n)) break; await sleep(500); }
+    const a = ALB.get(id); if (!a) return [];
+    return a.L.slice().sort((x, y) => (x.i - y.i) || (x.t - y.t)).map(x => x.m);
+  }
+  async function albTell(to, nm, wid, txt) { if (to) await waOutPut('al-' + wid, { to, nm, kind: 'rem', eid: 'al-' + wid, txt }); }
+  async function albDo(m, R, jid, pn, s, note, by, auto) {   // album par reply print / auto print
+    const wid = m.key.id || '', AL = await albList(R.alb), who = by === 'Mubeen' ? S.prTo[0] || '' : S.prFrom[0] || normPh(L.me || '');
+    if (!AL.length) {
+      note('✕ album (kai tasveerein ek saath) ki tasveerein PC ke paas nahi — ek tasveer khol kar us par reply karein');
+      await albTell(who, by, wid, '🖨 Album par reply mila magar us ki tasveerein PC ke paas nahi (PC baad mein chala?). Ek tasveer khol kar us par reply "' + (auto ? 'auto print' : 'print') + '" likhein.');
+      return;
+    }
+    for (const x of AL) { const xc = B.normalizeMessageContent(x.message) || {}, im = imgOf(xc); if (im) await printOne(x, im, R.rn, pn, jid, im.caption || '', 'reply', s, note); }
+    if (!auto) return;
+    if (!pn) { note('ℹ️ album chhapa — Print auto ke liye gahak ka number nahi mila'); return; }
+    if (S.prFrom.includes(pn) || S.prTo.includes(pn)) return;
+    let n = 0;
+    for (const x of AL) {
+      try {
+        const xid = String(x.key.id || ''); if (!xid || TR.par[xid]) continue;
+        const xc = B.normalizeMessageContent(x.message) || {}; if (!imgOf(xc)) continue;
+        let buf = null; try { buf = await dlBuf(x, s, 'tasveer download'); } catch {}
+        const m2 = { key: { id: xid, remoteJid: jid }, messageTimestamp: x.messageTimestamp || m.messageTimestamp };
+        if (buf) m2._buf = buf;
+        await trTrack(m2, xc, S.prTo[0] || '', by, { ph: pn }); n++;
+      } catch (e) { log('⚠️ album auto: ' + ((e && e.message) || e)); }
+    }
+    note(n ? `✅ Print auto: gahak ${phPretty(pn)} — ${n} tasveer${n > 1 ? 'ein' : ''} Mubeen ko gayi` : 'ℹ️ yeh album pehle se Print auto list mein hai');
   }
   function quotedMsg(jid, ctx, s) {
     const part = String(ctx.participant || ''), qFromMe = !part || [bare(s.user && s.user.id), bare(s.user && s.user.lid)].includes(bare(part));
@@ -2139,6 +2189,7 @@ async function start(ZINDA) {
       const R = replyOf(c); if (!R) return false;   // aam apna paigham = purana selfPrint
       if (!(await ready(m, wid, prNote))) return true;
       const me = normPh(L.me || ''), p0 = await chatPh(m, s), pn = p0 && p0 !== me && !S.prTo.includes(p0) ? p0 : '';
+      if (R.alb) { await albDo(m, R, jid, pn, s, prNote, 'malik', autoReq(txtOf(c))); return true; }   // v2.49: album par reply
       await printOne(quotedMsg(jid, R.ctx, s), R.qim, R.rn, pn, jid, R.qim.caption || '', 'reply', s, prNote);
       if (pn && autoReq(txtOf(c))) await replyAuto(m, R, jid, pn, s, prNote, 'malik');
       return true;
@@ -2165,6 +2216,7 @@ async function start(ZINDA) {
     if (R && (fromMe || (isMalik && !mainOn))) {
       if (!(await ready(m, wid, CX2.note))) return;
       const me = me2Of(s), pn = (await chatPh(m, s)) || from, pnC = pn && pn !== me ? pn : '';
+      if (R.alb) { await albDo(m, R, jid, pnC, s, CX2.note, fromMe ? 'Mubeen' : 'malik', fromMe && autoReq(txtOf(c))); return; }   // v2.49: album par reply
       await printOne(quotedMsg(jid, R.ctx, s), R.qim, R.rn, pnC, jid, R.qim.caption || '', 'reply', s, CX2.note);
       if (fromMe && pnC && autoReq(txtOf(c))) await replyAuto(m, R, jid, pnC, s, CX2.note, 'Mubeen');
       return;
@@ -2307,7 +2359,7 @@ async function start(ZINDA) {
     sock2 = s;
     s.ev.on('creds.update', saveCreds);
     s.ev.on('connection.update', u => { if (my === gen2) onConn2(u, s, state).catch(e => log('⚠️ link2: ' + e.message)); });
-    s.ev.on('messages.upsert', ev => { if (my !== gen2) return; for (const m of (ev && ev.messages) || []) if (m && m.key && m.message) msgQ = msgQ.then(() => p2Msg(m, s)).catch(e => log('⚠️ print phone: ' + (e && e.message))); });   // v2.4: p2Msg = apni chat · malik · gahak (caption) · reply
+    s.ev.on('messages.upsert', ev => { if (my !== gen2) return; for (const m of (ev && ev.messages) || []) if (m && m.key && m.message) { albNote(m); msgQ = msgQ.then(() => p2Msg(m, s)).catch(e => log('⚠️ print phone: ' + (e && e.message))); } });   // v2.4: p2Msg = apni chat · malik · gahak (caption) · reply
   }
   async function onConn2(u, s, state) {
     if (u.qr && pair2) {   // 🔢 code se jorna — QR nahi dikhana

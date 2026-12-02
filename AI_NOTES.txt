@@ -10804,3 +10804,10 @@ PC:
 - Restart ke liye chhui: pos-khata-sync, sale-post, post-farq, factory-post, a4-print, wa-parchi, label-print (shared th-drv / urdu-names / nt-parchi).
 TEST: mono mcs + libgdiplus se NtDrvR (transfer note parchi tasveer — Urdu Noto Naskh se), naqli Firestore se tn-wa (send / dohra nahi / sirf hisaab / ghalat number / g 1 → G + give + tnr / r 1 → check / dobara 1 / 2 = malik), PDF pdftoppm se dekhi.
 Asal Epson printer / WhatsApp par azmaya NAHI. Epson ka device font nahi azmaya. AI nahi.
+
+=== PC wa-parchi v2.49 (2 Dec 2026) — 📷📷 album par reply print / auto print ===
+Malik ki screenshot: gahak (Tayyab Hussain) ne 2 tasveerein ek saath (album) + voice note bheje; malik ne apne WhatsApp (Android linked) se poore album par reply 'Auto print' — kuch nahi hua.
+Wajah: album par reply ka quotedMessage = albumMessage (sirf ginti), imageMessage nahi -> replyOf null -> mainExtra chup.
+Ab: albNote(m) (intake + print phone upsert, msgQ se PEHLE) album ki har tasveer memory mein 2 ghante (ALB: parent id -> {n, L}); replyOf R.alb; albDo: albList (8 s tak baqi tasveerein) -> har tasveer printOne (A4) -> auto ho to har tasveer trTrack (fx.ph = chat ka number; ek group -> gahak ko ek rc-, Mubeen ko nw- har tasveer, malik nk-). Na milein = waOut al-<reply id> (malik / Mubeen) + note.
+Malik ne saath kaha: gahak ko paigham + Mubeen 'start' dabaye to gahak ko 'saman start' — dono pehle se (trTrack rc- / trReply cs-), Business number jura hona zaroori.
+Test: Baileys 7.0.0-rc14 normalizeMessageContent ke saath harness (der se aayi tasveer, associatedChildMessage wrapper, tarteeb, na mili = paigham) PASS. Asal WhatsApp par nahi.
