@@ -1,6 +1,6 @@
 {
- "version": "2026-12-02.3",
- "note": "v2.430.0: 🛒 purchase parchi = table (kaali moti lakeerein, naam · khareed · bechna · tadad + godam · nafa %) — th-drv v1.3 PRow + urdu-names v2.0 + nt-parchi v1.5 + purchase-parchi v1.4; 📲 purchase bill ki PDF WhatsApp group mein (pur-wa v1.0, transfer-sync v4.17); 👥 gate pass + transfer note group mein (wa-out v1.47, tn-wa v1.1) — group mein reply 1 / 2 koi bhi member",
+ "version": "2026-12-02.4",
+ "note": "wa-out v1.48: Business phone par gahak ki chat mein parchi par apna reply 'print' / 'print auto' = A4 + Print auto (gahak ko receive, Mubeen ko parchi, malik ko jawab) — gahak ka number usi chat ka",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "f1d744fe9edc722b38e37e326dc2379beb9520ec85d450c84e65840c9d337538",
@@ -105,7 +105,7 @@
   "pos-jaanch.js": "fb67fcb4b1650b83ccdb2ab04a0ddb2d6e66842aa14618264647f5d3804f27e4",
   "rate-change.js": "d52a54abae46ab3d88e8e30765dfcb9146ff1d1c593357a01c1896174d51f4b6",
   "rate-change-auto.bat": "d7200a332dba717aaceb9126e0d03b70efddc262832bd4e6f1ae57070c0b40f9",
-  "wa-out.js": "bd912faaac296ccdefda0f2c120db50121098533610c2f06cb0f38077e7d2498",
+  "wa-out.js": "4708b89a780b2b1acd73c13b3ec732c61c405b187c17cbcd1b3da81e715ef80e",
   "wa-out-auto.bat": "0e360898f98b844136dbe917ab27295ac020c0e79d59a2ec40e39c5e5aefde66",
   "bill-clip.js": "cbcae55fd214eff83b71bec424960abe17d62e5ca542f8f98655b30a8a78fe91",
   "bill-clip-auto.bat": "c6fa1db0ce55a1617105ee4fb3bc63978dd6741cbbf79694b720d8bf6265e8ce",

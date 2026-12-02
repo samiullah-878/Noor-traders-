@@ -77,7 +77,7 @@ const path = require('path');
 // v1.2 (8 Nov): .alive heartbeat (zinda.js) — doctor latki hui wa-out ko dobara chalaye (pehle .alive nahi tha: atka node 'zinda' dikhta, naya bat lock (3) par band, app mein 'PC chup')
 const ZINDA = (() => { try { return require('./zinda.js')(__filename, { fsExit: true, snapExit: true }); } catch (e) { const f = path.join(__dirname, path.basename(__filename, '.js') + '.alive'); setInterval(() => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }, 30000); return { guard: fn => fn }; } })();
 const { pathToFileURL } = require('url');
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.47';   // v1.47 (2 Dec): 👥 gate pass / transfer note group mein + group mein reply 1 / 2 · 🛒 purchase PDF (pur-wa)   // v1.46 (2 Dec): 📦 TN WhatsApp (tn-wa.js) — godam ke number par transfer note, reply 1 / 2 (sirf jis ko paigham gaya) · pdf-lines (lines wali PDF)   // v1.45 (1 Dec raat): kh-wa v1.18 — 'reports' menu 9 = 📋 Stock report (ginti PDF), sirf malik + ginti report wale number
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.48';   // v1.48 (2 Dec): 🖨 Business phone par gahak ki chat mein parchi par apna reply 'print' / 'print auto' = A4 + Print auto (ownPrint, gahak = usi chat ka number)   // v1.47 (2 Dec): 👥 gate pass / transfer note group mein + group mein reply 1 / 2 · 🛒 purchase PDF (pur-wa)   // v1.46 (2 Dec): 📦 TN WhatsApp (tn-wa.js) — godam ke number par transfer note, reply 1 / 2 (sirf jis ko paigham gaya) · pdf-lines (lines wali PDF)   // v1.45 (1 Dec raat): kh-wa v1.18 — 'reports' menu 9 = 📋 Stock report (ginti PDF), sirf malik + ginti report wale number
 const NM = (() => { try { return require('./net-mode.js'); } catch (e) { return { hs: () => false, say: () => '', onChange: () => () => {} }; } })();   // v2.423.0: 📶 hotspot par camera ka kaam nahi
 const MODS = path.join(DIR, 'wa-mods'), AUTH_DIR = path.join(DIR, 'wa-auth-out'), PKG = '@whiskeysockets/baileys';
 const log = (...a) => console.log(`[${new Date().toLocaleTimeString()}]`, ...a);
@@ -462,6 +462,57 @@ async function main() {
     log('👤 Business phone se reply mein number — wa-parchi ko (malik ke naam se)');
     await inboxPut(m, c, null, tx, gpMalik, s);
   }
+  // ---------- 🖨 v1.48: Business phone par GAHAK KI CHAT mein us ki parchi (tasveer) par APNA reply "print" / "print auto" ----------
+  //   (malik 2 Dec: "Business number ka reply ma agr likhain print auto to bi print ho or customer KO SMS bi jaiya — same mera number wala system")
+  //   → waIn (wohi tasveer + caption "<reply> <gahak ka number>", malik ke naam se) → wa-parchi bizMsg / bizDo: A4 + (auto ho to) Print auto list —
+  //   Mubeen ko parchi (nw-), gahak ko "parchi mil gayi" (rc-), malik ko jawab. Gahak ka number = USI CHAT ka (likhna nahi).
+  //   Hifazat: sirf fromMe · sirf REPLY · reply "print" se shuru (60 harf) · sirf tasveer par · 1:1 chat (group / status nahi) · malik / Mubeen / jure number ki chat nahi
+  //   (wahan purane raaste) · hamari apni bheji tasveer (bill) nahi · ek parchi ek dafa · gahak ka koi paigham parha nahi jata — sirf woh tasveer jis par reply kiya.
+  const OP_RE = /^\s*(?:[1-5]\s*x?\s*)?(?:auto\s*print|print\s*auto|printauto|autoprint|print|پرنٹ)(?![a-z])/i, OP_AUTO = /auto\s*print|print\s*auto|printauto|autoprint/i, opSeen = new Map(), opMid = new Set();
+  const opKeep = (S, v) => { if (S.size > 300) S.delete(S.keys().next().value); return v; };
+  async function ownPrint(m, s) {   // true = yeh hamara kaam tha (ownNum nahi chalega)
+    const id = String((m.key && m.key.id) || ''); if (!id || /^3EB0/i.test(id) || ownSent.has(id)) return false;
+    const jid = String(m.key.remoteJid || ''); if (!jid || /@g\.us$|@broadcast$|@newsletter$/.test(jid)) return false;
+    let c = m.message; c = (c.ephemeralMessage && c.ephemeralMessage.message) || c;
+    const x = c.extendedTextMessage, tx = String((x && x.text) || '').trim(); if (!x || !tx || tx.length > 60 || !OP_RE.test(tx)) return false;
+    const ctx = x.contextInfo, qid = String((ctx && ctx.stanzaId) || ''); if (!qid || !ctx.quotedMessage) return false;
+    let qm = ctx.quotedMessage; qm = (qm.ephemeralMessage && qm.ephemeralMessage.message) || (qm.viewOnceMessage && qm.viewOnceMessage.message) || (qm.viewOnceMessageV2 && qm.viewOnceMessageV2.message) || qm;
+    const qi = qm.imageMessage || (qm.documentMessage && /^image\//i.test(String(qm.documentMessage.mimetype || '')) ? qm.documentMessage : null);
+    if (!qi && !qm.albumMessage) return false;   // tasveer par nahi = hamara kaam nahi
+    if (opMid.has(id)) return true; opKeep(opMid, opMid.add(id));
+    const t0 = m.messageTimestamp, ts = Number(t0 && typeof t0 === 'object' ? (t0.toNumber ? t0.toNumber() : t0.low) : t0) * 1000 || Date.now(); if (Date.now() - ts > 30 * 60000) return true;   // purana (history) = chup
+    if (!isMob(gpMalik)) return false;
+    const k = m.key, own = [s && s.user && s.user.id, s && s.user && s.user.lid].filter(Boolean).map(bareJ);
+    let ph = '';
+    for (const j of [k.remoteJidAlt, k.remoteJid]) if (!ph && j && /@s\.whatsapp\.net$/.test(j)) ph = normPh(j);
+    if (!ph) { const lid = [k.remoteJid, k.remoteJidAlt].find(j => j && /@lid$/.test(j)); if (lid) { try { const pn = await s.signalRepository.lidMapping.getPNForLID(lid); if (pn) ph = normPh(pn); } catch {} } }
+    if (ph && (ph === gpMalik || ph === WP.mk || ph === WP.mb || own.includes(bareJ(jidOf(ph))) || (KHW && KHW.who && KHW.who(ph)))) return false;   // apne log = purane raaste (ownNum / Mubeen wali parchi)
+    const auto = OP_AUTO.test(tx), tag = qid.replace(/[^A-Za-z0-9]/g, '').slice(0, 40) || Date.now().toString(36);
+    const tell = (k2, txt) => gpPut('opr-' + tag + '-' + k2, { to: gpMalik, nm: 'Malik', kind: 'rem', txt });
+    if (!qi) { await tell('al', '✕ Poore album par reply nahi chalta — har tasveer par alag reply mein "print auto" likhein.'); return true; }
+    const qp = bareJ(ctx.participant || ''); if ((qp && own.includes(qp)) || ownSent.has(qid)) { await tell('own', '✕ Yeh tasveer hamari apni bheji hui hai (bill) — gahak ki parchi par reply karein.'); return true; }
+    if (!okPh(ph)) { await tell('np', '✕ Is chat ka number nahi mila — parchi apne number par forward kar ke caption mein "Print auto 03xx-xxxxxxx" likhein.'); return true; }
+    let done = opSeen.has(qid);
+    if (!done && auto) { try { done = (await Q.doc('nw-' + qid).get()).exists; } catch {} }
+    if (done) { await tell('dup', `ℹ️ Yeh parchi pehle se ${auto ? 'Print auto list mein' : 'chhap chuki'} hai — gahak ${phPretty(ph)}.`); return true; }
+    opKeep(opSeen, opSeen.set(qid, Date.now()));
+    try {
+      if (Number(qi.fileLength) > 12 * 1024 * 1024) throw Error('tasveer 12 MB se bari');
+      const fake = { key: { remoteJid: jid, id: qid, fromMe: false, participant: ctx.participant || undefined }, message: qm };
+      const buf = await within(B.downloadMediaMessage(fake, 'buffer', {}, { logger, reuploadRequest: s && s.updateMediaMessage }), 60000, 'parchi ki tasveer download'), P = 800000, n = Math.ceil(buf.length / P);
+      const did = 'op' + tag;
+      for (let i = 0; i < n; i++) await IN.doc(did + '_p' + i).set({ b: buf.subarray(i * P, (i + 1) * P) });
+      const cap = (tx + ' ' + (isMob(ph) ? ph : '+' + ph)).slice(0, 300);
+      await IN.doc(did).create({ st: 'new', at: ts, from: gpMalik, rid: qid, nm: '', tx: cap, q: '', fw: false, im: 1, n, mt: String(qi.mimetype || 'image/jpeg'), sz: buf.length, op: 1 });
+      log(`🖨 Business phone: gahak ${phPretty(ph)} ki parchi par reply "${tx.slice(0, 20)}" — ${auto ? 'A4 + Print auto' : 'sirf A4'} (wa-parchi ko)`);
+    } catch (e) {
+      opSeen.delete(qid);
+      if (/already exists/i.test(String((e && e.message) || e))) { await tell('dup', `ℹ️ Yeh parchi pehle se bheji ja chuki hai — gahak ${phPretty(ph)}.`); return true; }
+      log('✕ Business phone reply print: ' + ((e && e.message) || e));
+      await tell('e' + Date.now().toString(36).slice(-4), '✕ Parchi ki tasveer WhatsApp se nahi mili (' + String((e && e.message) || e).slice(0, 60) + ') — gahak se dobara mangwa kar us par reply karein.');
+    }
+    return true;
+  }
   // v1.22: 🚶 larkon ki bahar jane ki request (hz-wa.js). true = yeh paigham usi ka tha
   let HZ = null; try { HZ = require('./hz-wa.js')({ biz, log, dir: DIR, norm: normPh, who: p => (KHW && KHW.who ? KHW.who(p) || '' : ''), put: (id, x) => qPut(id, x) }); } catch (e) { log('⚠️ hz-wa.js nahi chala: ' + e.message); }
   const hzSeen = new Set(), HZ_NEW = /^\s*(\d{1,3}|codes?|code\s*list|larko+n?\s*ke\s*code|ha[zj]i?r[iy]\s+(?:(?:\d{1,3}[\s,]+)*\d{1,3}|(?:nahi|nai|no|wapas|hatao)\s+\d{1,3}|list|codes?)|(?:bata(?:ya|ia|ea)|told|btaya)\s+(?:\d{1,3}[\s,]+)*\d{1,3}|ro+t[iy](?:\s*(?:\d{1,3}|band|khatam|khtm|cancel|stop|off))?(?:\s*(?:min(?:ute)?s?|m))?)\s*$/i, HZ_ANS = /^\s*(1|2|ha+n|han|ok|yes|ji|nahi|nai|no|\d{1,3}(?:[\s,]+\d{1,3})*)\s*$/i;   // v1.39: 🍽 roti 30 · roti ki list par codes
@@ -528,7 +579,7 @@ async function main() {
   async function onMsgs(ms, s, typ) {
     for (const m of ms || []) {
       try {
-        if (m && m.key && m.key.fromMe && m.message) { billTry(m, s).catch(e => log('⚠️ bill: ' + ((e && e.message) || e))); ownNum(m, s).catch(e => log('⚠️ apna reply: ' + ((e && e.message) || e))); giOwn(m, s).catch(e => log('⚠️ ginti jawab: ' + ((e && e.message) || e))); hzOwn(m, s).catch(e => log('⚠️ hazri jawab: ' + ((e && e.message) || e))); repOwn(m, s).catch(e => log('⚠️ report print: ' + ((e && e.message) || e))); continue; }   // v1.19: 🧾 apna reply "bill" · v1.20: 👤 apna reply mein number (intezar nahi — baqi paigham na rukein)
+        if (m && m.key && m.key.fromMe && m.message) { billTry(m, s).catch(e => log('⚠️ bill: ' + ((e && e.message) || e))); ownPrint(m, s).then(t => t ? null : ownNum(m, s)).catch(e => log('⚠️ apna reply: ' + ((e && e.message) || e))); giOwn(m, s).catch(e => log('⚠️ ginti jawab: ' + ((e && e.message) || e))); hzOwn(m, s).catch(e => log('⚠️ hazri jawab: ' + ((e && e.message) || e))); repOwn(m, s).catch(e => log('⚠️ report print: ' + ((e && e.message) || e))); continue; }   // v1.19: 🧾 apna reply "bill" · v1.20: 👤 apna reply mein number (intezar nahi — baqi paigham na rukein)
         if (typ && typ !== 'notify') continue;
         if (!m || !m.key || m.key.fromMe || !m.message) continue;
         let c = m.message; c = (c.ephemeralMessage && c.ephemeralMessage.message) || (c.viewOnceMessage && c.viewOnceMessage.message) || c;

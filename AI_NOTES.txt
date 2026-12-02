@@ -10839,3 +10839,15 @@ APP:
 - app.js: '＋ Purchase' button (aur Daily ka 🛒 Purchase) ab har us mulazim ko jis ki Purchase screen ON hai — CAP fp.add HATA (Settings list se bhi).
 TEST: mono (mcs + libgdiplus) se PRow parchi tasveer · pdftoppm se PDF · naqli Firestore se pur-wa (naya / badla / mita / dohra nahi / g nahi) + tn-wa group PASS. wa-out gpReply group sirf parh kar.
 Asal Epson / WhatsApp group par azmaya NAHI. AI nahi.
+
+=== PC wa-out v1.48 (2 Dec 2026) — 🖨 Business number par gahak ki chat mein reply 'print auto' ===
+Malik: 'Business number Ka reply ma agr likhain print auto to bi print ho or customer KO SMS bi jaiya — same Mera number wala system' (malik ke apne WhatsApp ka replyAuto v2.45 jaisa).
+Ab: wa-out `ownPrint` — Business phone se KHUD likha (fromMe) REPLY jo 'print' / 'print auto' se shuru ho (60 harf), gahak ki tasveer (image / image document) par, 1:1 chat ->
+  wohi tasveer download (inboxPut 'ai' wala tareeqa) -> waIn 'op<parchi id>' {from: malik, rid: parchi ka id, tx: '<reply> <gahak ka number>', q: '', im, n, op 1}
+  -> wa-parchi bizMsg -> bizDo (koi wa-parchi badlaav nahi): A4 (upar gahak ka number) + auto ho to trTrack: gahak ko rc- 'parchi receive', Mubeen ko nw- (tasveer, us par start / bill), malik ko nk- + '✅ Print auto chalu'.
+  Gahak ka number = usi chat ka (remoteJidAlt / remoteJid, LID ho to getPNForLID); bahar ka number caption mein '+' ke saath (parseCaption).
+Hifazat: group / status nahi · malik / Mubeen (waParchi) / jure number (KHW.who) / apni chat = return false (purane raaste ownNum / Mubeen wali parchi) ·
+  hamari bheji tasveer (quoted participant = apna, ya ownSent) = '✕ hamari apni bheji' · album par poora reply = '✕ har tasveer par alag' · number na mile = '✕ forward + caption' ·
+  ek parchi ek dafa (opSeen + auto par waOut nw-<id> maujood) = 'ℹ️ pehle se' · 30 min se purana reply chup · download fail = saaf paigham (malik ko, waOut opr-*).
+  ownPrint pehle chalta hai; us ka kaam ho to ownNum nahi (warna 'print auto 0300…' do dafa — bzHot ki baqi yaad).
+Gahak ka koi paigham parha nahi jata — sirf woh tasveer jis par khud reply kiya. Test: mock harness (14 haalat) + wa-parchi ke parseCaption / printReq / autoReq par caption PASS. Asal WhatsApp par azmaya NAHI. AI nahi.
