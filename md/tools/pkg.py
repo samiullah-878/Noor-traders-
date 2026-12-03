@@ -130,11 +130,11 @@ vars_, seen = [], set()
 def _gv(n, t, **kw):
     v = {"m_name": n, "m_type": t, "isLocalVar": False, "m_booleanValue": False, "m_intValue": 0, "m_stringValue": ""}; v.update(kw); return v
 vb = [_gv("bankOn", 0), _gv("bkSave", 2), _gv("bkRes", 2), _gv("bkBeat", 1), _gv("bkAge", 1)]
-for v in vp + vk + vt + vq + vf + vb + vcb + vsb + vbr + vrt + vrc + vjg + vnb + vsl + val + vwa + vws + vcn + vak + vcl + vrm + vra + vkw + vkw2 + vql + vsh + vcp + vcc + vpt + vdl:
+for v in vp + vk + vt + vq + vf + vb + va + vcb + vsb + vbr + vrt + vrc + vjg + vnb + vsl + val + vwa + vws + vcn + vak + vcl + vrm + vra + vkw + vkw2 + vql + vsh + vcp + vcc + vpt + vdl:
     if v['m_name'] not in seen: seen.add(v['m_name']); vars_.append(v)
 ver = sys.argv[1]
 pkg = {"v": ver,
-       "note": "💧 Paani ki yaad wapas CHALU — sirf dopahar 12 se raat 9 tak (raat 9 se dopahar 12 tak khud band). Unlock popup se ☕ / 🍎 / 🥜 ki lines aur 'Hatana: Blue Khata …' wali likhai HATI.",
+       "note": "🛠 Accessibility khud ON theek: 🏦 Bank mode phansa reh jaye to bhi MacroDroid ki accessibility khud wapas ON (pehle yeh macro ruk jata tha). Har dafa ki ginti + waqt report mein (accN / accT, accB / accW).",
        # v102 (29 Nov, malik: 'Koi bhi site aur Claude break band kiye the, agli update phir on kar deti hai — permanent band'): pkg mein hi m_enabled False
        "macros": [ma, mr, mt, mq, mf, ms, mb, mh, mbg, mcb, mhs, mrt, mrb, mgh, mhb, man, mrc, mjg, mnb, mal, mwa, mws, mcn, mak, mcl, mrm, mkw, mkw2, mql, msh, mcp, mcc, mpt, mdl, mra, mp] + ONCE.get(ver, []),   # v109: mp 💧 Paani wapas CHALU (malik: 'paani wala on kar do', dopahar 12 – raat 9)   # v107: mra 📝 Reminder · app se   # v93: mcp / mcc 📋 Clipboard   # v90: msh 📸 Screenshot diary   # v87: mql 🧠 Qoul laao   # v85: mkw / mkw2 WhatsApp khaas contacts   # v80: mrm 📝 Reminder   # v79: mcl 📞 Call diary   # v77: mcn 📇 Naya number save   # v76 (25 Nov): mwa 💬 WhatsApp bina save + mws 🌐 Koi bhi site (naye)   # v75 (25 Nov): mst (📱 Screen time) RUKA — malik ka OK (Paani band, har 1 min faltu)   # v71 (23 Nov raat): msl RUKA — malik: 'wo paani wala droid band kar do abhi'   # v69 (22 Nov raat): msl wapas CHALU (8 baje hisaab) — malik: 'us ko on kar do'   # v68 (22 Nov): msl RUKA — malik: 'wo off kar do paani coffee wala'   # v63 (21 Nov raat): msl wapas CHALU — malik: 'paani wala on kar do'   # v62 (21 Nov): msl (📸 Sehat lock) RUKA — malik: 'abhi pause kar do, shop par nahi hoon' (dobara chalu = msl wapas yahan + off se hatao)   # v56: msl = 📸 Sehat lock   # v36: mq (🧠 Falsafa) wapas — v35 mein ghalti se band hua tha
        "patch": [{"nm": "Falcon km", "cls": "TimeOfDayConstraint", "set": {"m_startHour": 21, "m_startMinute": 0}},

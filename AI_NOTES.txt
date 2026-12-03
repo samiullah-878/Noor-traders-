@@ -10979,3 +10979,6 @@ Malik ki screenshot (Xiaomi Settings → Accessibility → Downloaded apps): 'Ma
 Is liye Home / Back / CheckText / app-launch rok kuch nahi chal raha tha — sab apps khul rahi thin. v5 (waqt) ka code wajah NAHI tha; v2.437 ka alag droid nuqsan nahi, rehne diya.
 Ilaaj (malik phone par): dono OFF -> ON, ya phone restart; MacroDroid Autostart ON + Battery No restrictions + recents mein lock.
 Sabaq: 'macro kuch nahi rok raha' = pehle accessibility ka haal; Xiaomi import / restart ke baad aksar toot-ta hai — khud update kam bhejo.
+
+=== 3 Dec 2026 — 🛠 md pkg v110: Accessibility khud ON + phansa Bank mode ===
+Malik: OnePlus par MacroDroid accessibility ~1 baje band ho jati hai. acc.py ki shart bankOn==false thi — Bank mode phansa (loop ruka) = yeh macro kabhi na chalta. Ab: bank app saamne nahi; bankOn true + bkBeat 45 s purani = bank.py RESTORE + bankOn false (accB/accW); har khud-ON accN + accT. Report ke hindse se wajah pakki karo. Phone par azmaya nahi.
