@@ -1,4 +1,5 @@
 // =========================================================
+//  purchase-parchi.js  v1.5 (2026-12-04, malik: "agar pieces bhi hon to us ka rate bhi aaye"): carton wale item par ctn rate ke NEECHE 1 piece ka rate (khareed = ctn ÷ pack · bechna = POS khula 'Piece Rate', na ho to ctn ÷ pack) — itemRows r.p / r.q -> prow p / q (thermal) + PDF.
 //  purchase-parchi.js  v1.4 (2026-12-02, malik: "pura bill hi change kar do — pehli line mein naam, aage rate, aage bechna ka rate, neeche nafa % · stock na bhi aaye koi issue nahi · table · kaali lines jaise transfer note"):
 //     har item = table ki EK qatar (urdu-names prow -> th-drv PRow tasveer): naam (2 line tak) · khareed · bechna, neeche tadad · godam + nafa (!! GHAATA / !! KAM).
 //     Stock pehle -> ab, piece line, pichla rate, andaza HATA (data wahi parha jata hai — DHYAN / BADLA ki tabdeeli pehle jaisi). Purana printer = saadi likhai (prowPlain).
@@ -65,7 +66,10 @@ function nafaTxt(l, minNafa) { if (l.nafa == null) return l.saleU > 0 ? '' : 'be
 function itemRows(bill, minNafa = 3) {
   return bill.lines.map(l => {
     const q = qtyStr(l.qtyPcs, l.pack, l.cName, l.uName) + (l.bonus > 0 ? ' +' + qtyStr(l.bonus, l.pack, l.cName, l.uName) + ' bonus' : ''), gd = ascii(l.godam).slice(0, 18);
-    return { n: ascii(l.name), b: q + (gd ? ' \u00b7 ' + gd : ''), a: l.costU > 0 ? money(l.costU) : '-', s: l.saleU > 0 ? money(l.saleU) : '-', z: nafaTxt(l, minNafa) };
+    const r = { n: ascii(l.name), b: q + (gd ? ' \u00b7 ' + gd : ''), a: l.costU > 0 ? money(l.costU) : '-', s: l.saleU > 0 ? money(l.saleU) : '-', z: nafaTxt(l, minNafa) };
+    const pk = Number(l.pack) || 0;   // v1.5: carton wale item par 1 piece ka rate bhi (khareed = ctn ÷ pack · bechna = POS khula 'Piece Rate', warna ctn ÷ pack)
+    if (pk > 1) { const sp = Number(l.salePiece) > 0 ? Number(l.salePiece) : Number(l.salePcs) || 0; r.p = Number(l.ratePcs) > 0 ? money(r2(l.ratePcs)) : '-'; r.q = sp > 0 ? money(r2(sp)) : '-'; }
+    return r;
   });
 }
 function plainRow(r) {   // urdu-names na mile (kabhi nahi hona chahiye) — 2 saadi lines

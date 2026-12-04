@@ -1,3 +1,4 @@
+// 2026-12-04: purchase-parchi v1.5 + urdu-names v2.1 + th-drv v1.4 + pur-wa v1.1 — carton item par 1 piece ka rate (yeh file dobara shuru ke liye chhui).
 // =========================================================
 // v4.17 (2026-12-02, malik: "purchase bill bhi WhatsApp group mein PDF ki shakal mein · lazmi default · purchase parchi table · kaali lines"):
 //   purchase watcher (purchase-parchi v1.4 — parchi ab table) ko onBill / onGone = pur-wa.js v1.0 (blueAccess/purWa ka group, waOut pu-*); tn-wa v1.1 group bhi.

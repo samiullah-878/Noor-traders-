@@ -10982,3 +10982,6 @@ Sabaq: 'macro kuch nahi rok raha' = pehle accessibility ka haal; Xiaomi import /
 
 === 3 Dec 2026 — 🛠 md pkg v110: Accessibility khud ON + phansa Bank mode ===
 Malik: OnePlus par MacroDroid accessibility ~1 baje band ho jati hai. acc.py ki shart bankOn==false thi — Bank mode phansa (loop ruka) = yeh macro kabhi na chalta. Ab: bank app saamne nahi; bankOn true + bkBeat 45 s purani = bank.py RESTORE + bankOn false (accB/accW); har khud-ON accN + accT. Report ke hindse se wajah pakki karo. Phone par azmaya nahi.
+
+=== 4 Dec 2026 — 🧾 Purchase parchi: carton item par 1 piece ka rate (PC purchase-parchi v1.5 · urdu-names v2.1 · th-drv v1.4 NtDrv5 · pur-wa v1.1) ===
+Malik: 'agar pieces bhi hon to us ka rate bhi aaye' (parchi ki photo, OK). Carton item ki qatar: upar ctn rate ('ctn' label), neeche '1 pc' khareed (ratePcs) · bechna (POS khula Piece Rate, warna ctn ÷ pack). Sirf pcs wala item wahi. WhatsApp purchase PDF mein bhi 'pc …'. transfer-sync dobara shuru ke liye chhua. mono namoona theek; asal printer par azmaya nahi. AI nahi.

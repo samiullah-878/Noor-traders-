@@ -1,4 +1,5 @@
 // =========================================================
+//  pur-wa.js  v1.1 (2026-12-04): Khareed / Bechna khane mein carton item ka 1 piece ka rate bhi ('pc …', agli line).
 //  pur-wa.js  v1.0 (2026-12-02) — 🛒 PURCHASE BILL WHATSAPP GROUP MEIN (malik: "purchase bill bhi group mein PDF ki shakal mein jaye ·
 //    lazmi default · gate pass / transfer note ke liye group chunne ka option")
 //  transfer-sync ka purchase watcher (purchase-parchi.js createWatcher onBill / onGone) har naya / badla / mita bill yahan deta hai
@@ -23,7 +24,7 @@ function pdfOf(bill, kind, n, rows, rt, PP, changes) {
     : [{ h: '#', w: 3, r: 1 }, { h: 'Item', w: 34 }, { h: 'Tadad', w: 18 }, { h: 'Godam', w: 14 }];
   const body = rows.map((r, i) => {
     const l = bill.lines[i] || {}, q = String(r.b || '').split(' · '), a = [String(i + 1), r.n, q[0] || '', q.slice(1).join(' ') || ''];
-    if (rt) a.push(r.a, r.s, String(r.z || '').replace(/^nafa /, ''), PP.money(l.amount || 0));
+    if (rt) a.push(r.p ? r.a + ' pc ' + r.p : r.a, r.q ? r.s + ' pc ' + r.q : r.s, String(r.z || '').replace(/^nafa /, ''), PP.money(l.amount || 0));   // v1.1: carton item = ctn rate + neeche 'pc' rate (khana khud agli line)
     return a;
   });
   const bad = new Set(); rows.forEach((r, i) => { if (/GHAATA|KAM/.test(String(r.z || ''))) bad.add(i); });

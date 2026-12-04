@@ -1,4 +1,5 @@
 // =====================================================================================================
+//  urdu-names.js  v2.1 (2026-12-04: 🛒 purchase qatar mein 1 piece ka rate — prow p / q -> th-drv PRow pp / pq · prowPlain '1 pcs:' line).
 //  urdu-names.js  v2.0 (2026-12-02: 🛒 PURCHASE TABLE KI QATAR — malik: "pehli line mein naam, aage rate, aage bechna ka rate, neeche nafa % · kaali lines jaise transfer note": prow({k, n, b, a, s, z}) = ek nishan wali line (JSON) — th-drv PRow tasveer, purane RAW raaste par prowPlain saadi likhai).
 //  urdu-names.js  v1.9 (2026-12-02: 🧾 TABLE KI QATAR — malik: "transfer note ki parchi lines ke saath · oper Urdu neeche English · moti lakeer · aage tadad": row({u, e, q, q2, k}) = ek nishan wali line (JSON) → toJob = {t, u, e, q, q2} (th-drv tasveer ki qatar banata hai: Urdu upar, English neeche, beech mein moti khari lakeer, daayein bari tadad, neeche lakeer); strip() = tasveer na bane to wahi qatar saadi likhai (item kabhi gayab nahi); has() qatar ko bhi ginta hai) · v1.8 (2026-11-09: 🚚 DELIVERY PATTI — malik: "POS bill ke upar delivery charges + delivery har gaon ke liye": printConfig.dlv (default ON) + dlvChg (khali = gaon ke hisaab se) → dlv() = 2 English + 2 bari Urdu lines, nt-print / sale-post ki sale rasid ke upar · bina AI) · v1.7 (2026-11-06: 🔤 ITEM ke Urdu naam KHUD — malik: "capri jumbo 3in1 ka Urdu nahi bana, larke ne nahi diya": fillItems = PC (transfer-sync) har 10 min jin items ka Urdu naam nahi un ka AI (Gemini) se, sirf NAYE (malik ka likha kabhi nahi badalta; map parhe baghair kabhi nahi likhta) · item(id, name) = parchi par Urdu naam, na ho to roman2ur bina AI (line kabhi gayab nahi) · gemAny: model band (404) ho to Google ki LIST se agla, pakka naam nahi) · v1.6 (2026-10-21: 🔤 Tafseel / Note / Wajah HAR parchi par Urdu — AI 4 s mein na aaye to roman2ur (lughat + harf-ba-harf, bina AI); AI pas-e-parda 20 s mein behtar likh kar yaad kare · note(text, px, lab) — 'تفصیل:' / 'نوٹ:' / 'وجہ:' Urdu label bara) · v1.5 (2026-10-20: 📅 dateUr / dateLine — Urdu tareekh (آج / کل کا بل / N دن پرانا) · 📝 note() + fillNotes() — Tafseel / Note / Wajah AI se Urdu, 4 s hadd, yaad (urdu-notes.json); printConfig.urduNote) · v1.4 (2026-10-16: line(ur, px, a) — a=1 beech mein, voucher ka bara Urdu naam) · v1.3 (2026-10-15: partyAny + fillParties force — 💰 galla parchi) · v1.2 (2026-10-14: fillParties — Server PC khud AI (Gemini, blueAccess/aiConfig) se baqi parties ke Urdu naam, har 10 min) · v1.1 (2026-10-14: + PARTY ke Urdu naam blueAccess/urduParties — voucher parchi) · v1.0 (2026-10-14) — 🔤 PARCHI PAR URDU NAAM (transfer note + gate pass)
 //  Malik: "jitna bi gate pass or transfer notes print kar rahe hain un sb ko urdu bi sath ani chahie".
@@ -31,7 +32,7 @@ const rowOf = l => { try { return JSON.parse(String(l).slice(ROW.length)) || nul
 // v2.0: 🛒 purchase ki qatar — k 1 sar-khi (ITEM · KHAREED · BECHNA) | 2 item: n naam, b neeche (tadad · godam), a khareed, s bechna, z nafa
 const PRW = '\u0001PR\u0001';
 const pcl = (x, n) => String(x == null ? '' : x).replace(/[\u0001\r\n]+/g, ' ').slice(0, n);
-const prow = o => PRW + JSON.stringify({ k: Number(o && o.k) === 1 ? 1 : 2, n: pcl(o && o.n, 120), b: pcl(o && o.b, 60), a: pcl(o && o.a, 20), s: pcl(o && o.s, 20), z: pcl(o && o.z, 30) });
+const prow = o => PRW + JSON.stringify({ k: Number(o && o.k) === 1 ? 1 : 2, n: pcl(o && o.n, 120), b: pcl(o && o.b, 60), a: pcl(o && o.a, 20), s: pcl(o && o.s, 20), z: pcl(o && o.z, 30), p: pcl(o && o.p, 20), q: pcl(o && o.q, 20) });
 const prowOf = l => { try { return JSON.parse(String(l).slice(PRW.length)) || null; } catch { return null; } };
 // saadi likhai (tasveer na bane / purana printer): sar-khi '=' patti · item: naam (mota) + khareed + bechna ek line, neeche tadad · godam + nafa, '-' lakeer
 const prowPlain = (o, W = 42) => { if (!o) return []; const B0 = '\x1b!\x08', B1 = '\x1b!\x00', asc = x => String(x || '').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
@@ -39,6 +40,7 @@ const prowPlain = (o, W = 42) => { if (!o) return []; const B0 = '\x1b!\x08', B1
   if (Number(o.k) === 1) return ['='.repeat(W), B0 + (asc(o.n) || 'ITEM').padEnd(W - 19).slice(0, W - 19) + R(asc(o.a) || 'KHAREED', asc(o.s) || 'BECHNA') + B1, '='.repeat(W)];
   const nm = asc(o.n) || '?', r = R(asc(o.a) || '-', asc(o.s) || '-'), out = [];
   if (nm.length <= W - 19) out.push(B0 + nm.padEnd(W - 19) + r + B1); else { out.push(B0 + nm.slice(0, W) + B1); out.push(B0 + ' '.repeat(W - 19) + r + B1); }
+  if (asc(o.p) || asc(o.q)) out.push('  1 pcs:'.padEnd(W - 19) + R(asc(o.p) || '-', asc(o.q) || '-'));   // v2.1: piece ka rate
   const b = asc(o.b), z = asc(o.z); out.push(('  ' + b).slice(0, Math.max(2, W - z.length - 1)).padEnd(W - z.length) + z);
   out.push('-'.repeat(W)); return out; };
 const has = t => String(t || '').includes(MARK) || String(t || '').includes(ROW) || String(t || '').includes(PRW);
@@ -162,7 +164,7 @@ function toJob(text, { font = 'Jameel Noori Nastaleeq,Urdu Typesetting,Segoe UI,
   ls.forEach((l, i) => {
     if (l.startsWith(MARK)) { const [ur, px, al] = l.slice(MARK.length).split('\u0001'); flush(); s.push({ i: ur, f: font, px: Number(px) || 32, b: true, w: dots, a: al === '1' ? 1 : al === '0' ? 0 : 2 }); }
     else if (l.startsWith(ROW)) { const o = rowOf(l); flush(); if (o) s.push({ t: Number(o.k) === 1 ? 1 : 2, u: o.u || '', e: o.e || '', q: o.q || '', q2: o.q2 || '', f: font, w: dots }); }
-    else if (l.startsWith(PRW)) { const o = prowOf(l); flush(); if (o) s.push({ p: Number(o.k) === 1 ? 1 : 2, pn: o.n || '', pb: o.b || '', pa: o.a || '', ps: o.s || '', pz: o.z || '' }); }   // v2.0: 🛒 purchase ki qatar (th-drv PRow)   // v1.9: 🧾 table ki qatar (th-drv)
+    else if (l.startsWith(PRW)) { const o = prowOf(l); flush(); if (o) s.push({ p: Number(o.k) === 1 ? 1 : 2, pn: o.n || '', pb: o.b || '', pa: o.a || '', ps: o.s || '', pz: o.z || '', pp: o.p || '', pq: o.q || '' }); }   // v2.0: 🛒 purchase ki qatar (th-drv PRow)   // v1.9: 🧾 table ki qatar (th-drv)
     else if (l.startsWith(NOTE)) { /* v1.5: fillNotes na chala ho to nishan chhapo mat */ }
     else buf += l + (i < ls.length - 1 ? '\r\n' : '');
   });

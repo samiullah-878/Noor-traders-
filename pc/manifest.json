@@ -1,9 +1,9 @@
 {
- "version": "2026-12-02.5",
- "note": "owner-login v2.2: 📲 QR se malik login — malik ki app ka QR (2 min, 1 dafa, blueAccess/ownerQr sirf hash) PC tasdeeq kar ke malik ka token deta hai (qrLogin, transaction, server waqt; raaz / token log mein nahi)",
+ "version": "2026-12-04.2",
+ "note": "purchase-parchi v1.5 + urdu-names v2.1 + th-drv v1.4 (DLL NtDrv5) + pur-wa v1.1: carton wale item par ctn rate ke neeche 1 piece ka rate (thermal + WhatsApp PDF)",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
-  "th-drv.js": "f1d744fe9edc722b38e37e326dc2379beb9520ec85d450c84e65840c9d337538",
+  "th-drv.js": "feae47656132bdbdde5cb2364b931bc4ecc030ab33555d227fe67eb89de168b4",
   "KHATA-DOCTOR.bat": "e4f8b3041770b35b19b6a140a00c2b36bfa4b3c175f4d9eb20f7cd30ddc49f2c",
   "bills-auto.bat": "fc112e09019540b27ceefbc50a017ee68855b93d98c89c28099598a2cc11b8c1",
   "doctor.js": "7dc581e78abee3ec417833c03d5c632c980a63a62ba267627c6ffef4ed9d6a24",
@@ -33,7 +33,7 @@
   "transfer-auto.bat": "bc22e9e1dee01b646f4153fb971535dcf5c3fe8d4b84bb0bd55c451971ddb4f7",
   "transfer-dekho-auto.bat": "a7ea0955221df6e712737467a9d39e110c867f1f2526f8572fc76955625156ee",
   "transfer-dekho.js": "d30502e0190fa92f4ecd65000446718d84a3c52ed7daa90dc46279c28052a461",
-  "transfer-sync.js": "d8bdd839b23f1688aaba54c1389d9b238a587cdf997cd663590b41128284e794",
+  "transfer-sync.js": "21f585df30d22c8b3a49af8d589fd6422e1478e8a70833363e84a5997f94cc91",
   "item-report.js": "0cfb5cde88bcd75878b0e64b7e9dadf2c305ffb91cdcf5aa933018634a134c8c",
   "sales-stats.js": "89bf2b4c0035c0f099e7ec8d10a87073be93ee859e822c4e631770d3cc518052",
   "sales-stats-auto.bat": "d3c9c311652bbc1ecc79264c4ca6fee2b88698dd59003306717926c5cf59d111",
@@ -52,10 +52,10 @@
   "auto-backup.js": "fb1ee86d23ae73b57dc9f9d2b8094dc08e3932f8b372d9330ad52797c66f75cb",
   "auto-backup-auto.bat": "66868d07539895c23632ee8cebaa65bab5888098fe222b6a9cdd19528c12fe84",
   "nt-scan.js": "068a8aa131976aabbb52ef3adfea13628d8c59a65dff92f0726b92236cdab5c3",
-  "urdu-names.js": "d46b7eabdf29fa9e39ee2505f6435a2024c8c7e0a38945fab157e7212ebb1720",
+  "urdu-names.js": "c8936805c94939117142539741645c7e335ecaef535a9bd89cc28ae798db572e",
   "urdu-shape.js": "ebe13a89fa07b6cc827dcc8b30d527ffb4db214e8fd06bc7934e8535deaa7441",
   "nt-posui.js": "4f1a7356befb70f9aa55402e689b9fa4e7835081d9efb6784c6176421f328568",
-  "purchase-parchi.js": "de720113d1aa4ad639a12a7bf522e6913c478f6f676d30972a3326c314947704",
+  "purchase-parchi.js": "1419eaf3a9e156080c3cd65808534ef601ac4f9cf5e425818060a04c7bebd9aa",
   "raat-report.js": "1dee0346632891ef85228890e7bdbfc7810173b01b85e263c2e75e6b498c292f",
   "report-auto.bat": "867f58bc2fee20409d1682975ebaa305d5cf287a3dad6e1cd3e4f08708130af8",
   "kh-wa.js": "99e2306609242619da84a138fc4396ddabb7e635ecd89a1b747f5e4ba1a1abd0",
@@ -125,7 +125,7 @@
   "ginti-face-id.onnx": "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79",
   "pdf-lines.js": "7cdfa29a05077fac8c8c1d86b681eab1e2e47438a045441181e0d09478a8e0a5",
   "tn-wa.js": "588626bdcc64767b3f9efe692bb27e483516b93b3eb3d7e4505395ed14dd897f",
-  "pur-wa.js": "13ac9c8d521b1be29bc1834e58774e95afd0423a76ff789935a2196404493a94"
+  "pur-wa.js": "2dbf4da7a57a9369b0c719631452651c8938d479df872b81fbab16b53613bfc5"
  },
  "services": [
   {
