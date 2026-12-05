@@ -1,5 +1,5 @@
 // =========================================================
-//  owner-login.js  v2.2 (2026-12-02: 📲 QR se malik login — malik ki app ka 2 min / 1 dafa wala QR, qrLogin) · v2.1 (2026-12-01 raat: zinda v1.2 — net badle / sunne wala hissa toote = khud dobara; pehle v2.0 2026-11-09; v1.0 2026-10-21) — 🔑 MALIK KA PAKKA CODE (malik: "pakka code bana do — jahan par bhi lagaye malik ka open ho jaye,
+//  owner-login.js  v2.3 (2026-12-05: 📷 mulazim ka QR — deviceJoins/tk-… qr 1 = sirf 5 min + 1 dafa; app v2.438.0 st-join.js) · v2.2 (2026-12-02: 📲 QR se malik login — malik ki app ka 2 min / 1 dafa wala QR, qrLogin) · v2.1 (2026-12-01 raat: zinda v1.2 — net badle / sunne wala hissa toote = khud dobara; pehle v2.0 2026-11-09; v1.0 2026-10-21) — 🔑 MALIK KA PAKKA CODE (malik: "pakka code bana do — jahan par bhi lagaye malik ka open ho jaye,
 //  logout kar de to larka apna code likh kar login kar de")
 //
 //  App (login screen "📱 6 hindse ka code") pehle larke ka code (deviceJoins pc-…) dhoondti hai; na mile to anjaan (anonymous) device
@@ -105,7 +105,7 @@ async function qrLogin(doc, r, dev, t) {
 }
 
 // ---------- v2.0: 👥 MULAZIM LOGIN (session sirf yahan banta hai) ----------
-const CODE_AGE = 30 * 60000, LINK_AGE = 7 * 24 * 3600e3, PEND_MS = 2 * 60000;
+const CODE_AGE = 30 * 60000, LINK_AGE = 7 * 24 * 3600e3, PEND_MS = 2 * 60000, QR_TK_AGE = 330000;
 const STRONG_CID = /^st-[0-9a-f]{40}$/;
 const pend = new Map();   // cid → { ref (deviceJoins doc), at } — session bante hi code / link mita do
 const keyOk = k => !!k && k.active === true && k.loginEnabled !== false;
@@ -139,6 +139,12 @@ async function handleStaff(doc) {
       const js = jr ? await jr.get() : null, j = js && js.exists ? js.data() : null;
       if (j && j.credentialId) {
         const age = Date.now() - (Number(j.at) || 0);
+        if (k === 'tk' && j.qr && t - (js.updateTime?.toMillis?.() || Number(j.at) || 0) > QR_TK_AGE) {   // v2.3: 📷 mulazim ka QR = sirf 5 min (dono SERVER waqt)
+          await jr.delete().catch(() => {});
+          await doc.ref.update({ status: 'bad', msg: 'QR ka waqt khatam (5 min) — malik se naya QR banwayein' });
+          log(`❌ mulazim QR purana — ${String(j.name || '').slice(0, 20)} · device ${dev}`);
+          return;
+        }
         if (k === 'code' ? (!j.keep && age > CODE_AGE) : age > LINK_AGE) {
           await jr.delete().catch(() => {});
           await doc.ref.update({ status: 'bad', msg: k === 'code' ? 'Code 30 minute purana hai — malik se naya code lein' : 'Link 7 din purana hai — malik se naya link lein' });
@@ -146,7 +152,7 @@ async function handleStaff(doc) {
         }
         pend.set(String(j.credentialId), { ref: jr, at: Date.now() });
         await doc.ref.update({ status: 'ok', cid: String(j.credentialId), scope: String(j.scope || ''), perms: Array.isArray(j.perms) ? j.perms.slice(0, 10).map(String) : [], name: String(j.name || '').slice(0, 40), staffId: String(j.staffId || '').slice(0, 40) });
-        log(`✅ mulazim ${k === 'code' ? 'code' : 'link'} theek — ${String(j.name || '').slice(0, 20)} · device ${dev}`);
+        log(`✅ mulazim ${k === 'code' ? 'code' : j.qr ? 'QR' : 'link'} theek — ${String(j.name || '').slice(0, 20)} · device ${dev}`);
         return;
       }
       if (k === 'code' && okFmt) {   // larke ka code nahi — shayad malik ka pakka code (us ka faisla owner-login wala raasta karega, yahan ginti nahi)
@@ -197,7 +203,7 @@ const safai = ZINDA.guard(async () => {
 const lock = require('net').createServer();
 lock.once('error', () => { console.log('owner-login pehle se chal raha hai.'); process.exit(3); });
 lock.listen(LOCK_PORT, '127.0.0.1', () => {
-  log(`owner-login v2.2 shuru — malik ka pakka code + 📲 QR + 👥 mulazim login (lock ${LOCK_PORT})`);
+  log(`owner-login v2.3 shuru — malik ka pakka code + 📲 QR + 👥 mulazim login (lock ${LOCK_PORT})`);
   listen();
   listenStaff();
   setInterval(() => safai().catch(e => log('safai: ' + (e.message || e))), 10 * 60000);

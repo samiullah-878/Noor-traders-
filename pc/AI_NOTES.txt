@@ -6910,3 +6910,7 @@ Malik (parchi ki photo): 'lines ghari black · sabqa baqaya ka font bara, nazar 
 - ‑ ‑ ‑ ki jagah BAR = GS v 0 tasveer (512 dots x 5 kaali, upar neeche 3 khali). Patti agli SAADI line ke saath judti hai (alag line = khali feed, kaghaz zyada); Urdu nishan wali line (\u0001 se shuru) se kabhi nahi jodna, warna Urdu tasveer na pehchani jaye.
 - Sabqa baqaya / Ab baqaya = Font A do guna oonchi + moti (ESC ! 0x18), naam baayein raqam daayein, kinare par 1 khali; lamba ho to raqam agli line. Pehle Font B mein raqam upar wali line par chali jati thi.
 - Dohri patti hatai (label wale raaste mein). mono se th-drv tasveer jaanchi. Asal Epson par azmaya nahi.
+
+
+=== owner-login v2.3 (5 Dec 2026, manifest 2026-12-05.2) ===
+- App v2.438.0 ka mulazim QR: deviceJoins tk-… ticket par `qr: 1` ho aur ticket 5.5 min (QR_TK_AGE) se purana = ticket hata + staffLogin ka jawab bad 'QR ka waqt khatam (5 min)'. Bina qr wale purane ticket pehle jaise. Log mein 'QR'.

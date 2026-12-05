@@ -10991,3 +10991,14 @@ Malik (parchi ki photo): 'lines ghari black · sabqa baqaya ka font bara, nazar 
 - ‑ ‑ ‑ ki jagah BAR = GS v 0 tasveer (512 dots x 5 kaali, upar neeche 3 khali). Patti agli SAADI line ke saath judti hai (alag line = khali feed, kaghaz zyada); Urdu nishan wali line (\u0001 se shuru) se kabhi nahi jodna, warna Urdu tasveer na pehchani jaye.
 - Sabqa baqaya / Ab baqaya = Font A do guna oonchi + moti (ESC ! 0x18), naam baayein raqam daayein, kinare par 1 khali; lamba ho to raqam agli line. Pehle Font B mein raqam upar wali line par chali jati thi.
 - Dohri patti hatai (label wale raaste mein). mono se th-drv tasveer jaanchi. Asal Epson par azmaya nahi.
+
+
+=== v2.438.0 (5 Dec 2026) — 👥 Mulazim: pehle DEVICE, phir ijazat + QR · ‹ back = ek qadam (rules 2.122, PC owner-login v2.3) ===
+- Malik (Mulazim screen ki screenshot): 'screen sahi nahi bani · sab se pehle device add ho, us ke baad permission · QR bhi ban jaye, scan par direct khul jaye · PC ke saath attach ho' + 'back karne par poori setting back chali jati hai · user friendly · irritate karti hai'.
+- Nayi file st-join.js (apni <dialog id=sjDlg>): ➕ Naya mulazim = ① Naam -> ② Device (tabs 📷 QR scan / ⌨️ Device ID) -> ③ Ijazat (purana stForm khulta hai). Purane card ka '📱 Device jorein' bhi yehi khirki (sirf qadam ②).
+- QR = site + ?join=<ticket> — WAHI deviceJoins tk-… ticket + `qr: 1` (cloud.makeJoinTicket(st,{qr:true}); rules purane hon = bina qr). Phone scan -> purana staffAsk('tk') -> shop PC owner-login tasdeeq -> session. 1 dafa + 5 min (PC v2.3: qr ticket 5.5 min se purana = hata + 'QR ka waqt khatam'); khirki band / waqt khatam = app ticket mita deti hai. Jura = ticket gayab (cloud.joinAlive har 2.5 s) ya devices ki ginti barhi -> ✅.
+- QR ko shop PC chahiye (PC band = peeli line, Device ID wala tab PC ke baghair chalta hai — purana devWait / devJoin).
+- Mulazim screen ke upar wali lambi likhai (.st-intro) hati; '＋ Naya' chhota.
+- Back: #dialog par `cancel` + capture `close` — Android back / Esc ab EK qadam (andar ka [data-dlg-back] / dlgNav), poori Settings band nahi; 350 ms dohra rok (dlgBkAt). dlgBack / dlgBackPaint andar ka back dlgNav band ho tab bhi maante hain.
+- Bug (test mein pakra): dialog band kar ke foran dobara kholo to purana `close` event naye safar ko tor deta tha -> shut() mein `if (dlg().open) return`.
+- Test: Playwright (naya mulazim: naam -> QR -> ID tab -> jura -> ijazat; purana mulazim: QR -> ID -> jura). Asal phone / asal PC par azmaya nahi. AI nahi.

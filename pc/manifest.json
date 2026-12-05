@@ -1,6 +1,6 @@
 {
- "version": "2026-12-05.1",
- "note": "purchase-parchi v1.5 + urdu-names v2.1 + th-drv v1.4 (DLL NtDrv5) + pur-wa v1.1: carton wale item par ctn rate ke neeche 1 piece ka rate (thermal + WhatsApp PDF)",
+ "version": "2026-12-05.2",
+ "note": "owner-login v2.3: mulazim ka QR ticket (qr 1) sirf 5 min — purana = hata + saaf jawab",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "feae47656132bdbdde5cb2364b931bc4ecc030ab33555d227fe67eb89de168b4",
@@ -85,7 +85,7 @@
   "reorder.js": "21ded98a4bde7b66de6441bc700bd8cdec13e4e4d49f993b8a328165591e9cef",
   "reorder-auto.bat": "5464a06406b8991a2a3ac9a8a4e396a80eb2939f8d669cb28784695ac618727d",
   "proc-fill.js": "e47043ef0dec77aec80d0011ccfceea0d730b38f2f811fdeed728abe372942f8",
-  "owner-login.js": "feb726c92a0e77ca4e533e7b1c98775c55fa6c0bed5ae21e97d8efb1a098a4c3",
+  "owner-login.js": "094be9cf5b5ee5b443ed08e04ce504e742f7aec82bb43412b9fadf209fca7c38",
   "owner-login-auto.bat": "615017a146db4e684c5f5ee34db6a851012bca73a6abe24f823299839b834da7",
   "entry-photo.js": "1480c4db6a707ac801ded4351c371cd9974db79f3ab1af20e161d8daf0729fa6",
   "rules-publish.js": "3f3630caa099c1a4b2de91bdb66fa44c05c71233d73fa8ff8b71ccf780d0b71b",
