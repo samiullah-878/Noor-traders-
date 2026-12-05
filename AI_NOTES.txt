@@ -11031,3 +11031,12 @@ Malik: "mujhe stock ledger chahiye — Noor Traders aur Godam 1 ka bhi · ek ite
 - Test: node (naqli POS: opening / chalta bacha / PDF) + headless Chrome (phone + PC: search, ledger, ⋮, godam, WhatsApp haal, thermal, A4, PDF, back) PASS.
   ASAL POS / PC par azmaya NAHI — pehli dafa: Bacha POS ke stock se milao + Tafseel ki screenshot.
 - Dialog ke andar <header> / <footer> tag mat likho (app ka global footer CSS fixed kar deta hai) — div.
+
+=== v2.441.0 (5 Dec 2026) — 📒 Stock ledger: 🧮 GINTI ki line + Tafseel poori (PC stock-ledger v1.1 / rate-change v1.6) ===
+Malik (asal POS par ledger chal gaya — Sale #bill, Transfer aaya / gaya #TN sab aaye; thermal bhi chhapa): "jo Zeeshan ya Mithu ne gina hai wo bhi saath mein aaye" + OK.
+- PC build(pool, sql, q, X): X.counts(b, id) = stockCount/c-<godam>-<item>.history (aakhri 20 ginti; at, total, n) -> apne waqt par row
+  [at, 0, 0, us waqt ka ledger bacha, 'Ginti · naam · gina N · farq ±x | barabar', 'c'] — Bacha NAHI badalta; farq = gina − us waqt ka ledger bacha
+  (h.sys par bharosa nahi — app ka stock peeche ho sakta hai). PDF / thermal likhai / WhatsApp PDF mein bhi.
+- App: row[5] 'c' = peeli line (.sld-r.ct, 🧮, neeche waqt · system); Tafseel ab poori (khana chaura, tareekh us ke neeche chhoti — alag Tareekh khana hata); PDF / thermal / A4 mein bhi.
+- Asal POS ke khane theek pehchane gaye (v1.0 ka RX) — 🩺 line ki zaroorat nahi pari.
+- Test: node (ginti apni jagah, farq) + headless Chrome PASS. Asal ginti data par azmaya nahi.

@@ -1,5 +1,6 @@
 // =========================================================
-//  stock-ledger.js  v1.0 (2026-12-05) — 📒 STOCK LEDGER (malik: "mujhe stock ledger chahiye — Noor Traders aur Godam 1 ka bhi · ek item ka
+//  stock-ledger.js  v1.1 (2026-12-05: 🧮 GINTI ki line bhi — malik: 'jo Zeeshan ya Mithu ne gina hai wo bhi saath mein aaye': stockCount/c-<godam>-<item>.history
+//    (aakhri 20 ginti) apne waqt par ledger ke andar [at, 0, 0, us waqt ka system, 'Ginti · naam · gina N · farq ±x', 'c'] — Bacha NAHI badalta; farq = gina − us waqt ka ledger bacha) · v1.0 (2026-12-05) — 📒 STOCK LEDGER (malik: "mujhe stock ledger chahiye — Noor Traders aur Godam 1 ka bhi · ek item ka
 //    dono ka same time par · thermal + A4 · wahan se WhatsApp par one click par PDF")
 //
 //  SIRF PARHTI hai (POS mein kuch nahi likhti). Module — rate-change.js ke andar chalta hai (alag service nahi).
@@ -12,7 +13,7 @@
 //  WhatsApp: PDF (pdf-lines) dukan ke Business number se SIRF malik ke number par (blueAccess/waParchi.prFrom[0]) — waOut 'rp-sl-<id>' (reply 'print' = thermal).
 //  Khareed rate / nafa is mein KABHI nahi. AI nahi.
 // =========================================================
-const VER = '1.0', MAXR = 2500, WA_HOUR = 30;
+const VER = '1.1', MAXR = 2500, WA_HOUR = 30;
 const p2 = n => String(n).padStart(2, '0'), r3 = n => Math.round((Number(n) || 0) * 1000) / 1000;
 const dayOk = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
 const dOf = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
@@ -83,7 +84,7 @@ function tafseel(r, M, tn, pn) {
   return bits.join(' · ').replace(/\s+/g, ' ').slice(0, 90);
 }
 
-async function build(pool, sql, q) {
+async function build(pool, sql, q, X = {}) {
   const id = parseInt(q.i, 10); if (!(id > 0)) throw Error('Item nahi chuna');
   const today = dk(new Date());
   let f = dayOk(q.f) ? q.f : today, t = dayOk(q.t) ? q.t : today; if (f > t) [f, t] = [t, f];
@@ -115,13 +116,19 @@ async function build(pool, sql, q) {
     if (M.party && !pn && rs.some(r => r[M.party] != null)) {
       try { pn = new Map(); (await pool.request().query(`SELECT PartyID, PartyName FROM dbo.Party`)).recordset.forEach(x => pn.set(String(x.PartyID), String(x.PartyName || '').trim())); } catch { pn = null; }
     }
-    let bal = open; const rows = [];
+    // 🧮 v1.1: larkon ki ginti (stockCount history) — apne waqt par, bacha nahi badalta
+    let cnt = [];
+    if (X.counts) { try { cnt = (await X.counts(b, id) || []).map(h => ({ at: Number(h && h.at) || 0, t: Number(h && h.total), n: String((h && h.n) || '').trim().slice(0, 24) })).filter(h => h.at >= from.getTime() && h.at < toX.getTime() && Number.isFinite(h.t)).sort((a, c) => a.at - c.at); } catch { cnt = []; } }
+    let bal = open, ci = 0; const rows = [];
+    const putCnt = upTo => { while (ci < cnt.length && cnt[ci].at < upTo) { const h = cnt[ci++], f = r3(h.t - bal); rows.push([h.at, 0, 0, bal, `Ginti${h.n ? ' · ' + h.n : ''} · gina ${num(h.t)} · ${Math.abs(f) < 0.0005 ? 'barabar' : 'farq ' + (f > 0 ? '+' : '-') + num(Math.abs(f))}`, 'c']); } };
     for (const r of rs) {
       const i = Number(r.QtyIn) || 0, o = Number(r.QtyOut) || 0; if (Math.abs(i) < 0.0005 && Math.abs(o) < 0.0005) continue;
-      bal = r3(bal + i - o);
       const at = r.LedgerDate instanceof Date ? r.LedgerDate.getTime() : Date.parse(r.LedgerDate) || 0;
+      putCnt(at);
+      bal = r3(bal + i - o);
       rows.push([at, r3(i), r3(o), bal, tafseel(r, M, tn, pn)]);
     }
+    if (!cap) putCnt(Infinity);
     br.push({ id: b, name: bm[b], cur: r3(cur), open, in: qi, out: qo, close, n: Number(a.n) || 0, cap: cap ? 1 : 0, chk: r3(Number(a.allNet || 0) - cur), rows });
   }
   return { v: VER, at: Date.now(), f, t, item: { i: String(it.ItemID), n: String(it.ItemName || '').trim(), c: String(it.Code || ''), pk: Number(it.PackQty) || 0, u: String(it.QtyName || 'Pcs').trim() || 'Pcs', cu: String(it.PackQtyName || 'Ctn').trim() || 'Ctn' },
@@ -134,8 +141,8 @@ function pdfOf(D, PL) {
   const blocks = [];
   for (const b of D.br) {
     blocks.push({ h: `${b.name}   -   Opening ${num(b.open)}   Aaya ${num(b.in)}   Gaya ${num(b.out)}   Bacha ${num(b.close)} ${D.item.u}` });
-    const rows = [['', 'Opening (pehle ka bacha)', '', '', num(b.open)], ...b.rows.map(r => [tm(r[0]), r[4], r[1] ? num(r[1]) : '', r[2] ? num(r[2]) : '', num(r[3])]), ['', 'KUL / BACHA', num(b.in), num(b.out), num(b.close)]];
-    blocks.push({ cols: [{ h: 'Tareekh', w: 14 }, { h: 'Tafseel', w: 40 }, { h: 'Aaya', w: 9, r: 1 }, { h: 'Gaya', w: 9, r: 1 }, { h: 'Bacha', w: 10, r: 1 }], rows, bold: i => i === 0 || i === rows.length - 1 });
+    const rows = [['', 'Opening (pehle ka bacha)', '', '', num(b.open)], ...b.rows.map(r => r[5] === 'c' ? [tm(r[0]), r[4] + ' (system ' + num(r[3]) + ')', '', '', ''] : [tm(r[0]), r[4], r[1] ? num(r[1]) : '', r[2] ? num(r[2]) : '', num(r[3])]), ['', 'KUL / BACHA', num(b.in), num(b.out), num(b.close)]];
+    blocks.push({ cols: [{ h: 'Tareekh', w: 14 }, { h: 'Tafseel', w: 40 }, { h: 'Aaya', w: 9, r: 1 }, { h: 'Gaya', w: 9, r: 1 }, { h: 'Bacha', w: 10, r: 1 }], rows, bold: i => i === 0 || i === rows.length - 1 || (b.rows[i - 1] && b.rows[i - 1][5] === 'c') });
     if (b.cap) blocks.push({ t: `(sirf pehli ${MAXR} lines — tareekh kam karein)` });
   }
   return PL.make({ title: 'NOOR TRADERS - STOCK LEDGER', sub: [`Item: ${D.item.n}${D.item.c ? '  (' + D.item.c + ')' : ''}`, `Tareekh: ${dmy(D.f)} se ${dmy(D.t)}   -   bani: ${tm(D.at)}`], blocks, foot: ['Bacha = POS ka stock. Tadad ' + D.item.u + ' mein.'] });
@@ -145,7 +152,7 @@ function slipTxt(D) {
   const L = [`*STOCK LEDGER*`, D.item.n, `${dmy(D.f)} se ${dmy(D.t)}`];
   for (const b of D.br) {
     L.push('', `*${b.name}*`, `Opening: ${num(b.open)}`);
-    for (const r of b.rows.slice(-150)) L.push(`${tm(r[0])} ${String(r[4]).slice(0, 22)}`, `   ${r[1] ? '+' + num(r[1]) : '-' + num(r[2])}  = ${num(r[3])}`);
+    for (const r of b.rows.slice(-150)) { if (r[5] === 'c') { L.push(`${tm(r[0])} ${String(r[4]).slice(0, 44)}`); continue; } L.push(`${tm(r[0])} ${String(r[4]).slice(0, 22)}`, `   ${r[1] ? '+' + num(r[1]) : '-' + num(r[2])}  = ${num(r[3])}`); }
     L.push(`Aaya ${num(b.in)} · Gaya ${num(b.out)}`, `*Bacha: ${num(b.close)} ${D.item.u}*`);
   }
   return L.join('\n');
@@ -162,7 +169,7 @@ function start({ db, sql, SQL_CONFIG, log }) {
       if (Date.now() - (Number(q.at) || 0) > 10 * 60000) { await Q.doc(id).set({ st: 'err', err: 'Hukum purana ho gaya — dobara dabayein', doneAt: Date.now() }, { merge: true }); return; }
       const t0 = Date.now();
       pool = await new sql.ConnectionPool(SQL_CONFIG).connect();
-      const D = await build(pool, sql, q);
+      const D = await build(pool, sql, q, { counts: async (b, id2) => { const s = await base.collection('stockCount').doc(`c-${b}-${id2}`).get(); return s.exists && Array.isArray(s.data().history) ? s.data().history : []; } });
       const j = JSON.stringify(D); if (j.length > 850000) throw Error('Ledger bohat lamba hai — tareekh kam karein');
       const up = { st: 'ok', j, doneAt: Date.now(), err: '' };
       if (Number(q.wa) === 1) {

@@ -1,4 +1,4 @@
-// stock-ledger.js — v1.0 (app v2.440.0, 5 Dec 2026): 📒 STOCK LEDGER
+// stock-ledger.js — v1.1 (app v2.441.0: 🧮 larkon ki GINTI ki peeli line ledger ke andar (PC stock-ledger v1.1, row[5] 'c' — Bacha nahi badalta) + Tafseel POORI (tareekh us ke neeche chhoti, khana chaura)) · v1.0 (app v2.440.0, 5 Dec 2026): 📒 STOCK LEDGER
 // malik: "mujhe stock ledger chahiye — Noor Traders aur Godam 1 ka bhi · ek item ka dono ka same time par · thermal + A4 · wahan se WhatsApp par one click par PDF"
 // Data: PC stock-ledger.js (rate-change ke andar, SIRF POS parhta hai) — hukum stockLedReq/<id> {i, f, t, b, wa} -> jawab usi doc mein {st ok, j}.
 //   Bacha = POS ka stock (hamesha milta hai); har line: Tareekh · Tafseel · Aaya · Gaya · Bacha. Khareed rate / nafa NAHI.
@@ -92,12 +92,13 @@ function listHTML() {
 function paintList() { const b = dlg()?.querySelector('[data-sld-list]'); if (b) b.innerHTML = listHTML(); }
 function brHTML(b, it) {
   const rows = b.rows.slice().reverse();
-  const R = r => `<div class="sld-r${r[1] && !r[2] ? ' in' : ''}"><span class="d">${esc(tm(r[0]))}</span><span class="x">${esc(r[4])}</span><i class="a">${r[1] ? '+' + num(r[1]) : ''}</i><i class="g">${r[2] ? '−' + num(r[2]) : ''}</i><b>${num(r[3])}</b></div>`;
+  const R = r => r[5] === 'c' ? `<div class="sld-r ct"><span class="x">🧮 ${esc(r[4])}<small class="d">${esc(tm(r[0]))} · system ${num(r[3])}</small></span></div>`
+    : `<div class="sld-r${r[1] && !r[2] ? ' in' : ''}"><span class="x">${esc(r[4])}<small class="d">${esc(tm(r[0]))}</small></span><i class="a">${r[1] ? '+' + num(r[1]) : ''}</i><i class="g">${r[2] ? '−' + num(r[2]) : ''}</i><b>${num(r[3])}</b></div>`;
   return `<section class="sld-b"><div class="sld-bh"><b>${/godam/i.test(b.name) ? '🏬' : '🏪'} ${esc(b.name)}</b><em>Bacha ${num(b.close)} ${esc(it.u)}${ctn(b.close, it)}</em></div>
     <div class="sld-st"><span>Pehle<b>${num(b.open)}</b></span><span class="in">Aaya<b>+${num(b.in)}</b></span><span class="out">Gaya<b>−${num(b.out)}</b></span><span class="cl">Bacha<b>${num(b.close)}</b></span></div>
-    <div class="sld-th"><span>Tareekh</span><span>Tafseel</span><i>Aaya</i><i>Gaya</i><b>Bacha</b></div>
+    <div class="sld-th"><span>Tafseel · tareekh</span><i>Aaya</i><i>Gaya</i><b>Bacha</b></div>
     ${rows.length ? rows.slice(0, 600).map(R).join('') + (rows.length > 600 ? `<p class="sld-none">… ${rows.length - 600} purani lines PDF mein</p>` : '') : '<p class="sld-none">Is arsay mein koi harkat nahi</p>'}
-    <div class="sld-r op"><span class="d">${esc(dmy(S.D.f))}</span><span class="x">Opening (pehle ka bacha)</span><i></i><i></i><b>${num(b.open)}</b></div>
+    <div class="sld-r op"><span class="x">Opening (pehle ka bacha)<small class="d">${esc(dmy(S.D.f))}</small></span><i></i><i></i><b>${num(b.open)}</b></div>
     ${b.cap ? '<p class="sld-none">⚠️ Lines bohat zyada — sirf pehli 2500 (tareekh kam karein)</p>' : ''}${Math.abs(b.chk) > 0.001 ? `<p class="sld-note">ℹ️ POS ke ledger ka jor aur POS ke stock mein ${num(b.chk)} ka farq hai (purana opening / POS ka apna) — Bacha POS ke stock se liya gaya hai.</p>` : ''}</section>`;
 }
 function menuHTML() {
@@ -115,7 +116,7 @@ function html() {
   let body = '';
   if (S.load) body = `<p class="sld-wait">⏳ Shop PC se ledger aa raha hai…${S.slow ? '<br><small>PC dheera hai — thora intezar</small>' : ''}</p>` + (D ? `<div class="sld-grid old">${D.br.map(b => brHTML(b, it)).join('')}</div>` : '');
   else if (S.err && !D) body = `<div class="sld-err">✕ ${esc(S.err)}<br><button type="button" data-sld-ref="1">🔄 Dobara</button></div>`;
-  else if (D) { const noRef = D.br.some(b => b.rows.length) && D.br.every(b => b.rows.every(r => /^(Aaya|Gaya|Harkat)$/.test(r[4])));
+  else if (D) { const noRef = D.br.some(b => b.rows.some(r => r[5] !== 'c')) && D.br.every(b => b.rows.every(r => r[5] === 'c' || /^(Aaya|Gaya|Harkat)$/.test(r[4])));
     body = (S.err ? `<div class="sld-err">✕ ${esc(S.err)}</div>` : '') + `<div class="sld-grid${D.br.length > 1 ? ' two' : ''}">${D.br.map(b => brHTML(b, it)).join('')}</div>
       <p class="sld-ft">Bacha = POS ka stock · tadad ${esc(it.u)} mein · bana ${esc(tm(D.at))}${noRef ? `<br>🩺 POS ne bill ka hawala nahi diya — khane: ${esc((D.cols || []).join(', '))}` : ''}</p>`; }
   const waT = S.wa === 'w' ? '⏳ WhatsApp…' : S.wa === 'ok' ? '✅ Chali gayi' : S.wa === 'x' ? '✕ Nahi gayi' : '📲 WhatsApp';
@@ -128,20 +129,20 @@ function paint() { const d = dlg(); if (!d) return; const y = d.querySelector('.
 // ---- PDF / thermal / A4 ----
 function pdfHTML(D) {
   let o = `<h1>Stock ledger — ${esc(D.item.n)}</h1><p>${esc(dmy(D.f))} se ${esc(dmy(D.t))} · tadad ${esc(D.item.u)} mein · Bacha = POS ka stock</p>`;
-  for (const b of D.br) o += `<h2>${esc(b.name)} — Pehle ${num(b.open)} · Aaya ${num(b.in)} · Gaya ${num(b.out)} · Bacha ${num(b.close)}</h2><table><thead><tr><th>Tareekh</th><th>Tafseel</th><th style="text-align:right">Aaya</th><th style="text-align:right">Gaya</th><th style="text-align:right">Bacha</th></tr></thead><tbody><tr><td></td><td><b>Opening (pehle ka bacha)</b></td><td></td><td></td><td style="text-align:right"><b>${num(b.open)}</b></td></tr>${b.rows.map(r => `<tr><td>${esc(tmA(r[0]))}</td><td>${esc(r[4])}</td><td style="text-align:right">${r[1] ? num(r[1]) : ''}</td><td style="text-align:right">${r[2] ? num(r[2]) : ''}</td><td style="text-align:right">${num(r[3])}</td></tr>`).join('')}<tr><td></td><td><b>Kul / Bacha</b></td><td style="text-align:right"><b>${num(b.in)}</b></td><td style="text-align:right"><b>${num(b.out)}</b></td><td style="text-align:right"><b>${num(b.close)}</b></td></tr></tbody></table>`;
+  for (const b of D.br) o += `<h2>${esc(b.name)} — Pehle ${num(b.open)} · Aaya ${num(b.in)} · Gaya ${num(b.out)} · Bacha ${num(b.close)}</h2><table><thead><tr><th>Tareekh</th><th>Tafseel</th><th style="text-align:right">Aaya</th><th style="text-align:right">Gaya</th><th style="text-align:right">Bacha</th></tr></thead><tbody><tr><td></td><td><b>Opening (pehle ka bacha)</b></td><td></td><td></td><td style="text-align:right"><b>${num(b.open)}</b></td></tr>${b.rows.map(r => r[5] === 'c' ? `<tr><td>${esc(tmA(r[0]))}</td><td><b>${esc(r[4])}</b> (system ${num(r[3])})</td><td></td><td></td><td></td></tr>` : `<tr><td>${esc(tmA(r[0]))}</td><td>${esc(r[4])}</td><td style="text-align:right">${r[1] ? num(r[1]) : ''}</td><td style="text-align:right">${r[2] ? num(r[2]) : ''}</td><td style="text-align:right">${num(r[3])}</td></tr>`).join('')}<tr><td></td><td><b>Kul / Bacha</b></td><td style="text-align:right"><b>${num(b.in)}</b></td><td style="text-align:right"><b>${num(b.out)}</b></td><td style="text-align:right"><b>${num(b.close)}</b></td></tr></tbody></table>`;
   return o;
 }
 function slipText(D) {
   const L = ['*STOCK LEDGER*', D.item.n, `${dmy(D.f)} se ${dmy(D.t)}`];
   for (const b of D.br) { L.push('', `*${b.name}*`, `Opening: ${num(b.open)}`);
-    for (const r of b.rows.slice(-150)) L.push(`${tmA(r[0])} ${String(r[4]).slice(0, 22)}`, `   ${r[1] ? '+' + num(r[1]) : '-' + num(r[2])}  = ${num(r[3])}`);
+    for (const r of b.rows.slice(-150)) { if (r[5] === 'c') { L.push(`${tmA(r[0])} ${String(r[4]).slice(0, 44)}`); continue; } L.push(`${tmA(r[0])} ${String(r[4]).slice(0, 22)}`, `   ${r[1] ? '+' + num(r[1]) : '-' + num(r[2])}  = ${num(r[3])}`); }
     L.push(`Aaya ${num(b.in)} · Gaya ${num(b.out)}`, `*Bacha: ${num(b.close)} ${D.item.u}*`); }
   return L.join('\n');
 }
 function a4Pages(D) {   // A4 khara 150 dpi: 1240 x 1754 — saada table (kaali lakeerein)
   const W = 1240, H = 1754, M = 60, RH = 34, X = [M, M + 210, M + 730, M + 860, M + 990, W - M], lines = [];
   for (const b of D.br) { lines.push({ k: 'h', t: `${b.name}   ·   Pehle ${num(b.open)}   Aaya ${num(b.in)}   Gaya ${num(b.out)}   Bacha ${num(b.close)} ${D.item.u}` }, { k: 'th' }, { k: 'r', c: ['', 'Opening (pehle ka bacha)', '', '', num(b.open)], b: 1 });
-    for (const r of b.rows) lines.push({ k: 'r', c: [tmA(r[0]), r[4], r[1] ? num(r[1]) : '', r[2] ? num(r[2]) : '', num(r[3])] });
+    for (const r of b.rows) lines.push(r[5] === 'c' ? { k: 'r', c: [tmA(r[0]), r[4] + ' (system ' + num(r[3]) + ')', '', '', ''], b: 1 } : { k: 'r', c: [tmA(r[0]), r[4], r[1] ? num(r[1]) : '', r[2] ? num(r[2]) : '', num(r[3])] });
     lines.push({ k: 'r', c: ['', 'Kul / Bacha', num(b.in), num(b.out), num(b.close)], b: 1 }, { k: 'gap' }); }
   const out = []; let g = null, y = 0, cv = null;
   const page = () => { cv = document.createElement('canvas'); cv.width = W; cv.height = H; g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#000'; g.textBaseline = 'middle';

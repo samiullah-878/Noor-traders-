@@ -1,4 +1,5 @@
 // =========================================================
+//  v1.6 (2026-12-05): stock-ledger v1.1 (ginti ki line) — sirf dobara shuru ke liye.
 //  v1.5 (2026-12-05): 📒 stock-ledger.js (module, sirf parhna) isi service ke andar — app ka hukum stockLedReq (item ka ledger, dukan + Godam 1).
 //  v1.2 (2026-11-17, malik: 'rate change wali screen ghalat rate bata rahi hai' + 'jaise rate badla item us list mein seedha'):
 //    (1) W / R ab dbo.ItemBranchRate (DUKAN — NOOR TRADERS, naam se) se — wahi jahan se item screen / sync-stock parhti hai. dbo.Items ke
@@ -28,7 +29,7 @@ SQL_CONFIG.options = { ...(SQL_CONFIG.options || {}), useUTC: false };
 if (!getApps().length) initializeApp({ credential: cert(require(path.join(__dirname, 'firebase-key.json'))) });
 const db = getFirestore(), col = db.collection('businesses').doc('noor-traders').collection('posStats');
 const log = (...a) => console.log(`[${new Date().toLocaleTimeString()}]`, ...a);
-const VER = '1.5', DAYS = 60, HIST = 400, EVERY = 5 * 60000, POLL = 10000, EPS = 0.005, MAX = 800, DV = 2;
+const VER = '1.6', DAYS = 60, HIST = 400, EVERY = 5 * 60000, POLL = 10000, EPS = 0.005, MAX = 800, DV = 2;
 const p2 = n => String(n).padStart(2, '0'), dk = d => d ? `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}` : '';
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
 
