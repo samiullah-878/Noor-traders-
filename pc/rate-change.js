@@ -1,4 +1,5 @@
 // =========================================================
+//  v1.5 (2026-12-05): 📒 stock-ledger.js (module, sirf parhna) isi service ke andar — app ka hukum stockLedReq (item ka ledger, dukan + Godam 1).
 //  v1.2 (2026-11-17, malik: 'rate change wali screen ghalat rate bata rahi hai' + 'jaise rate badla item us list mein seedha'):
 //    (1) W / R ab dbo.ItemBranchRate (DUKAN — NOOR TRADERS, naam se) se — wahi jahan se item screen / sync-stock parhti hai. dbo.Items ke
 //        SaleRate* purane reh jate hain jab POS screen se rate badlo (akhroot gree: Items W 1751 / R 2100, asal W 1850 / R 2250).
@@ -27,7 +28,7 @@ SQL_CONFIG.options = { ...(SQL_CONFIG.options || {}), useUTC: false };
 if (!getApps().length) initializeApp({ credential: cert(require(path.join(__dirname, 'firebase-key.json'))) });
 const db = getFirestore(), col = db.collection('businesses').doc('noor-traders').collection('posStats');
 const log = (...a) => console.log(`[${new Date().toLocaleTimeString()}]`, ...a);
-const VER = '1.4', DAYS = 60, HIST = 400, EVERY = 5 * 60000, POLL = 10000, EPS = 0.005, MAX = 800, DV = 2;
+const VER = '1.5', DAYS = 60, HIST = 400, EVERY = 5 * 60000, POLL = 10000, EPS = 0.005, MAX = 800, DV = 2;
 const p2 = n => String(n).padStart(2, '0'), dk = d => d ? `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}` : '';
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
 
@@ -125,6 +126,6 @@ function jaanchOnce() { setTimeout(async () => { let p; try { p = await new sql.
 if (require.main === module) {
   const lock = require('net').createServer();
   lock.once('error', () => { console.log('rate-change pehle se chal raha hai.'); process.exit(3); });
-  lock.listen(47841, '127.0.0.1', () => { log(`rate-change v${VER} shuru — khareed rate badla to app mein (har ${POLL / 1000} s dekh)`); jaanchOnce(); tick().catch(e => log('tick: ' + (e.message || e))); setInterval(() => tick().catch(e => log('tick: ' + (e.message || e))), POLL); });
+  lock.listen(47841, '127.0.0.1', () => { log(`rate-change v${VER} shuru — khareed rate badla to app mein (har ${POLL / 1000} s dekh)`); jaanchOnce(); try { require('./stock-ledger.js').start({ db, sql, SQL_CONFIG, log }); } catch (e) { log('stock-ledger: ' + (e.message || e)); } tick().catch(e => log('tick: ' + (e.message || e))); setInterval(() => tick().catch(e => log('tick: ' + (e.message || e))), POLL); });
 }
 module.exports._t = { build, stamp, shopBranch };   // v1.2: sirf test ke liye

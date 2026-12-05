@@ -11009,3 +11009,25 @@ Malik (parchi ki photo): 'lines ghari black · sabqa baqaya ka font bara, nazar 
 - pos-milan.js lnFixHTML se `bankP(p)` ki rok hati — bank / HBL / loan / card khate ke upar bhi farq par '⚖️ POS = App' (sirf malik) -> WAHI milanJobs ['@balance'] (POS mein EK JV khata <-> Equity, app mein kuch nahi banta) -> ✅ + ↩.
 - PC (pos-khata-sync milanBalance) mein bank ki koi rok nahi thi — PC ki file nahi badli. Opening farq wala tool (ofixHTML / ofixGo / ofixAll) bank par ab bhi BAND.
 - Asal POS par bank khate par azmaya nahi. AI nahi.
+
+=== v2.440.0 (5 Dec 2026) — 📒 STOCK LEDGER (rules 2.123, PC rate-change v1.5 + stock-ledger.js v1.0) ===
+Malik: "mujhe stock ledger chahiye — Noor Traders aur Godam 1 ka bhi · ek item ka dono ka same time par ledger · thermal + A4 ·
+  wahan se WhatsApp par auto one click par PDF" + "mulazim ke liye on rakho".
+- PC pc/stock-ledger.js (MODULE — rate-change.js ke andar start(); alag service nahi; SIRF POS parhta hai): hukum stockLedReq/<sl…>
+  {st new, at, by, i ItemID, f, t, b ('' = dukan + Godam 1 NAAM se, ya '1,2'), wa, nm} -> usi doc mein {st ok, j JSON text} / {st err, err}.
+  Hisaab dbo.StockLedger (ItemID, BranchID, LedgerDate, QtyIn, QtyOut): Bacha = ItemBranchRate.CurrStock − 'tak' ke baad ki harkat
+  (hamesha POS ke stock se milta), Opening = Bacha − arsay ki harkat, har line ka chalta bacha. chk = poore ledger ka jor − CurrStock (≠ 0 = app note).
+  Tafseel: StockLedger ke hawale wale khanon ke NAAM maloom NAHI the (PC ka rabta band tha) — khud dhoondta hai (RX: type / typeId -> naam ki table /
+  no / desc / PartyID) + kindOf (Sale / Purchase / Transfer aaya-gaya / Wapsi / Stock farq; na mile = Aaya / Gaya). Jawab mein `cols` + `map` —
+  hawala na mile to app 🩺 line mein khanon ke naam dikhati hai: malik ki screenshot se RX theek karo.
+  wa 1 = pdf-lines PDF -> waOut 'rp-sl-<id>' {txt, pt, doc, fn} SIRF malik (waParchi.prFrom[0]); nateeja ws q -> sent / err (+ we); ghante mein 30.
+  Queue = onSnapshot + 30 s poll; 36 ghante purane hukum khud mit-te. MAXR 2500 lines fi godam.
+- App stock-ledger.js (apni <dialog id=sldDlg>, ntSldClose; app.js sldLoad, [data-sld-open]): Stock ⋮ '📒 Stock ledger' (tile bina data-mn-keep) +
+  har item ke tools mein '📒 Ledger'. Item search = ntItemFind + pichhle items (sam-sld-rec). Saamne dono godam ke ledger (naya upar; chauri khirki = saath saath,
+  container query), tareekh (Aaj · Kal · 7 din · 30 din · Is mahine · apni) + godam (4 tak) + taza ⋮ mein. Neeche 4 chips: 📄 PDF (C.pdf — h2 + table seedhe bache) ·
+  🖨 Thermal (khataPrints k 'txt') · 🖨 A4 (canvas 1240x1754 -> cloud.a4Queue k 'sled') · 📲 WhatsApp (naya hukum wa 1; ⏳ -> ✅ / ✕ + wajah).
+  CAP stock.ledger (default ON — malik ka hukum) + seeStock (window.ntSeeStock: andhi ginti / roz mein NAHI). Khareed rate / nafa nahi. AI nahi.
+- cloud.js stockLedAsk / stockLedWatch. Rules 2.123: stockLedReq — create malik / realStaff (sirf naya, apna by, hasOnly), read malik / Full / apna, delete malik.
+- Test: node (naqli POS: opening / chalta bacha / PDF) + headless Chrome (phone + PC: search, ledger, ⋮, godam, WhatsApp haal, thermal, A4, PDF, back) PASS.
+  ASAL POS / PC par azmaya NAHI — pehli dafa: Bacha POS ke stock se milao + Tafseel ki screenshot.
+- Dialog ke andar <header> / <footer> tag mat likho (app ka global footer CSS fixed kar deta hai) — div.
