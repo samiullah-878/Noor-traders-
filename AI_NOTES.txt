@@ -11066,3 +11066,9 @@ Malik: 'yahan par click kar ke hum hazri laga sakein — waqt ke saath, kab aaya
 - PC hz-card v1.5: larke ki duty khatam (hzDay row.e) ke baad kaam ka link nahi (malik ko ek 🌙 paigham) aur 45 min wala ⏳ WhatsApp nahi (app mein ⏰).
 - rules 2.125: hzCmd a 'att' (sirf malik — purana create rule). wa-out.js chhui (doctor dobara).
 - Asal PC / hazri server par azmaya nahi. AI nahi.
+
+=== v2.444.0 (5 Dec 2026) — Calendar hazri: '⏰ Time par' chip + am / pm ===
+Malik: 'ek chip bana do time par — us din ki hazri aane jane ke time par lag jaye' (screenshot: Aaya 21:30 / Gaya 19:59, ghalti).
+- hz-cal.js: dutyOf(day) (row.own > cfg, Juma fs / fe), edTime() (st in, Aaya = duty shuru, Gaya = duty khatam; aaj duty khatam na hui = Gaya khali), chip data-hzc-tp -> edTime + edSave (wahi hzCmd 'att'). ap() = '9:30 am' likhai khanon ke saath (.hzc-ap).
+- style.css: .hzc-tp (sunehri chip), .hzc-ap.
+- PC / hazri functions / rules nahi badle. Node test PASS. AI nahi.
