@@ -1034,3 +1034,4 @@ if (require.main === module) {
     manual().then(() => process.exit(0)).catch(e => { console.error('Nahi hua:', e.message); process.exit(1); });
   }
 }
+// th-drv v1.5 (2026-12-05): thermal ki aam likhai moti (Bold) — is service ko sirf dobara shuru karne ke liye chhua.

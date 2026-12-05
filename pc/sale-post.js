@@ -721,3 +721,4 @@ if (process.argv.includes('--print')) {
     } catch (e) { log('Shuru nahi hua: ' + e.message); process.exit(1); }
   });
 }
+// th-drv v1.5 (2026-12-05): thermal ki aam likhai moti (Bold) — is service ko sirf dobara shuru karne ke liye chhua.

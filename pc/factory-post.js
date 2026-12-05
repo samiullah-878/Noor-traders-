@@ -314,3 +314,4 @@ lock.on('listening', async () => {
     e => { log('Firestore masla: ' + e.message); process.exit(1); });
   setInterval(() => { for (const id of [...waiting]) later(() => handle(id)); }, 60000).unref?.();   // v1.1: ⏳ naye item ka intezar
 });
+// th-drv v1.5 (2026-12-05): thermal ki aam likhai moti (Bold) — is service ko sirf dobara shuru karne ke liye chhua.

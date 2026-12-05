@@ -2222,3 +2222,4 @@ async function once() {
   setInterval(ZINDA.guard(tick, 10 * 60000, 'khata tick'), LOOP_SECONDS * 1000);   // 2026-10-11: chowkidar
   if (!DRY) setInterval(ledgerWatch, 1000);   // 2026-11-02 (l): ⏱ POS baqaya har second
 })().catch(e => { console.error('Nahi hua:', e.message); process.exit(1); });
+// th-drv v1.5 (2026-12-05): thermal ki aam likhai moti (Bold) — is service ko sirf dobara shuru karne ke liye chhua.

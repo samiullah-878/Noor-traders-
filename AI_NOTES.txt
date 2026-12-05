@@ -11040,3 +11040,12 @@ Malik (asal POS par ledger chal gaya — Sale #bill, Transfer aaya / gaya #TN sa
 - App: row[5] 'c' = peeli line (.sld-r.ct, 🧮, neeche waqt · system); Tafseel ab poori (khana chaura, tareekh us ke neeche chhoti — alag Tareekh khana hata); PDF / thermal / A4 mein bhi.
 - Asal POS ke khane theek pehchane gaye (v1.0 ka RX) — 🩺 line ki zaroorat nahi pari.
 - Test: node (ginti apni jagah, farq) + headless Chrome PASS. Asal ginti data par azmaya nahi.
+
+=== PC th-drv v1.5 (5 Dec 2026 shaam) — 🖨 thermal ki aam likhai MOTI (naap wahi) ===
+Malik (stock ledger ki thermal parchi ki photo): "jitne bhi print hain un ke fonts sahi se kar do — nazar hi nahi sahi aata, sirf purchase wala sahi nazar aata hai".
+Plan mein 'likhai thori oonchi' likha tha — malik: "likhai na oonchi karo, bas lafz sahi se nazar aayein, size bhi theek hi hai".
+- Wajah: th-drv ki aam likhai (Font A / B) Regular font + do dafa thi (patli); purchase / transfer table Bold 23px (saaf).
+- Ab Flush: har harf HAMESHA Bold font + do dafa; mota (ESC E, Font A) = teesri dafa 1 dot neeche (farq rahe). Khana 12x24 / 9x17, line ki oonchai, 42 / 56 harf — sab WAHI (kaghaz utna hi).
+- 10+ '-' / '=' ki line = seedhi 3 dot ki kaali lakeer. DLL NtDrv6. 7 services ki main file chhui (dobara shuru).
+- Sandbox: mono se pehle / baad ka namoona (malik ko bheja). Asal Epson par azmaya nahi — Consolas Bold par 'm' / '0' bhar na jayein, malik ki agli parchi se.
+- Counter (NT-PRINT) ki parchi RAW hai (th-drv nahi) — wahan printer ka apna font, nahi badla.

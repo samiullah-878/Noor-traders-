@@ -808,3 +808,4 @@ function main() {
     setInterval(() => cleanup().catch(() => {}), 6 * 3600000); setTimeout(() => cleanup().catch(() => {}), 60000);
   });
 }
+// th-drv v1.5 (2026-12-05): thermal ki aam likhai moti (Bold) — is service ko sirf dobara shuru karne ke liye chhua.

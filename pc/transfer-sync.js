@@ -610,3 +610,4 @@ lock.listen(LOCK_PORT, '127.0.0.1', async () => {
     BP.createBankWatcher({ biz, log, head, sendRaw: sendQ2, stateFile: path.join(DIR, 'bank-print.json'), cfgRef: biz.collection('blueAccess').doc('printConfig') }).start(fail('HBL parchi'));
   } catch (e) { log('HBL parchi shuru nahi hui: ' + e.message); }
 });
+// th-drv v1.5 (2026-12-05): thermal ki aam likhai moti (Bold) — is service ko sirf dobara shuru karne ke liye chhua.

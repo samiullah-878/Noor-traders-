@@ -1,5 +1,8 @@
 // ============================================================
-//  th-drv.js  v1.4 (2026-12-04, malik: "pieces bhi hon to us ka rate bhi"): PRow(…, pa2, pb2) — carton item ki rate wali patti ke neeche doosri patti '1 pc' (khareed · bechna, lamba ho to khud chhota), upar wale khane par chhota 'ctn' · jobs {pp, pq} · DLL NtDrv5.
+//  th-drv.js  v1.5 (2026-12-05, malik ki stock ledger parchi: 'jitne bhi print hain un ke fonts sahi kar do — nazar hi nahi aata, sirf purchase wala sahi · likhai oonchi na karo, size theek hai, bas lafz sahi nazar aayein'):
+//    aam likhai (Font A / B) ab HAMESHA Bold font + do dafa (pehle Regular + do dafa = patli); mota (ESC E) = Bold + teesri dafa 1 dot neeche (farq rahe) · naap / khane / line ki oonchai WAHI (kaghaz utna hi) ·
+//    10+ '-' / '=' ki line = seedhi 3 dot ki kaali lakeer · DLL NtDrv6.
+//  th-drv.js  v1.4 (2026-12-04, malik: "pieces bhi hon to us ka rate bhi"): PRow(…, pa2, pb2) — carton item ki rate wali patti ke neeche doosri patti '1 pc' (khareed · bechna, lamba ho to khud chhota), upar wale khane par chhota 'ctn' · jobs {pp, pq} · DLL NtDrv6.
 //  th-drv.js  v1.3 (2026-12-02, malik: "purchase parchi ka poora bill table — pehli line naam, aage khareed rate, aage bechna, neeche nafa % · kaali lines jaise transfer note"): naya hissa
 //    PRow(kind, naam, neeche, khareed, bechna, nafa) = purchase table ki qatar ki tasveer (sar-khi kaali patti ITEM · KHAREED · BECHNA · item: naam 2 line tak moti,
 //    neeche tadad · godam, daayein do khane rate (lamba ho to khud chhota), un ke neeche nafa, moti kaali lakeerein) · jobs mein {p, pn, pb, pa, ps, pz} (urdu-names v2.0 prow) · DLL NtDrv4.
@@ -22,10 +25,10 @@
 //  Aakhri parchi ka haal th-drv-last.json (doctor app ke 🖨 dabbe mein dikhata hai). AI nahi. POS / printer ki setting nahi chhoota.
 // ============================================================
 const fs = require('fs'), path = require('path'), { spawn, execFile } = require('child_process');
-const DIR = __dirname, VER = '1.2';
+const DIR = __dirname, VER = '1.5';
 const SRV = path.join(DIR, 'th-drv-srv.ps1'), ONE = path.join(DIR, 'th-drv-one.ps1'), LAST = path.join(DIR, 'th-drv-last.json');
 
-// ---------- C# — ESC/POS parhne wala + tasveer + driver print (DLL ka naam badlo jab C# badlo: NtDrv5) ----------
+// ---------- C# — ESC/POS parhne wala + tasveer + driver print (DLL ka naam badlo jab C# badlo: NtDrv6) ----------
 const CS = String.raw`using System;using System.Collections.Generic;using System.Drawing;using System.Drawing.Drawing2D;using System.Drawing.Imaging;using System.Drawing.Printing;using System.Drawing.Text;using System.Runtime.InteropServices;using System.Text;
 public class NtDrvR{
  public const int DW=512;
@@ -58,9 +61,11 @@ public class NtDrvR{
    g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
    int x=al==1?(DW-w)/2:(al==2?DW-w:0);if(x<0)x=0;
    var sf=new StringFormat(StringFormatFlags.NoWrap|StringFormatFlags.NoClip);sf.Alignment=StringAlignment.Center;sf.LineAlignment=StringAlignment.Center;
-   foreach(var c in L){int cw0=c.fb?9:12,ch0=c.fb?17:24,cw=cw0*c.wm,chh=ch0*c.hm,y=h-chh;
+   bool dash=L.Count>=10;foreach(var c in L){if(c.c!='-'&&c.c!='='){dash=false;break;}}
+   if(dash){sp=false;g.FillRectangle(Brushes.Black,x,h/2-1,Math.Min(w,DW-x),3);}
+   else foreach(var c in L){int cw0=c.fb?9:12,ch0=c.fb?17:24,cw=cw0*c.wm,chh=ch0*c.hm,y=h-chh;
     if(c.rv){g.FillRectangle(Brushes.Black,x,y,cw,chh);sp=false;}
-    if(c.c!=' '){sp=false;var st=g.Save();g.TranslateTransform(x,y);g.ScaleTransform(c.wm,c.hm);var fn=Fnt(c.fb,c.b);var br=c.rv?Brushes.White:Brushes.Black;string s1=c.c.ToString();g.DrawString(s1,fn,br,new RectangleF(0,0,cw0,ch0),sf);g.DrawString(s1,fn,br,new RectangleF(1,0,cw0,ch0),sf);g.Restore(st);}
+    if(c.c!=' '){sp=false;var st=g.Save();g.TranslateTransform(x,y);g.ScaleTransform(c.wm,c.hm);var fn=Fnt(c.fb,true);var br=c.rv?Brushes.White:Brushes.Black;string s1=c.c.ToString();g.DrawString(s1,fn,br,new RectangleF(0,0,cw0,ch0),sf);g.DrawString(s1,fn,br,new RectangleF(1,0,cw0,ch0),sf);if(c.b&&!c.fb)g.DrawString(s1,fn,br,new RectangleF(0,1,cw0,ch0),sf);g.Restore(st);}
     if(c.u){sp=false;g.FillRectangle(Brushes.Black,x,y+chh-2*c.hm,cw,c.hm*2);}
     x+=cw;}
   }
@@ -291,7 +296,7 @@ public class NtDrvR{
 `;
 
 // ---------- PowerShell (worker + ek dafa wala) ----------
-const DLL_PART = String.raw`$dll=Join-Path $PSScriptRoot 'NtDrv5.dll'
+const DLL_PART = String.raw`$dll=Join-Path $PSScriptRoot 'NtDrv6.dll'
 if(!(Test-Path $dll)){ Add-Type -ReferencedAssemblies System.Drawing -OutputAssembly $dll -TypeDefinition @"
 ` + CS + String.raw`
 "@ }
