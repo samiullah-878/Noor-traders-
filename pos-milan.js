@@ -5,7 +5,7 @@
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => 'Rs ' + (Math.abs(Number(n) || 0) / 100).toLocaleString('en-PK', { maximumFractionDigits: 2 });
-import { skipsBalance, cashPaysBill } from './model.js?v=2.438.0';
+import { skipsBalance, cashPaysBill } from './model.js?v=2.439.0';
 const TOL = 100, PRE_FROM = '2026-09-15';   // v2.0: PC LINES_FROM / START_DATE jaisa
 const OPEN_RX = /opening|shuru ka baqaya|sabqa baqaya/i;   // v1.7 = PC autoMilan OPEN_RX   // paisa — Rs 1 tak farq = theek (POS 2 decimal rounding)
 let C = null, st = { f: 'farq', q: '' };
@@ -444,7 +444,7 @@ function lnJob(pid) {
   return L[0] || null;
 }
 function lnFixHTML(p, r) {
-  if (!C || !C.owner() || !C.addJob || bankP(p)) return '';
+  if (!C || !C.owner() || !C.addJob) return '';   // v2.439.0: bank khate par bhi (malik: 'in khaton ko bhi — jitne bhi bank ke account hain')
   const s0 = lnSent.get(p.id); if (r.state === 'farq' || s0) cardWatch(p.id); else if (!cardJobs.has(p.id)) return '';
   const j = lnJob(p.id), age = j ? Date.now() - (Number(j.doneAt || j.at) || 0) : 1e12, und = j && j.ids && j.ids[0] === '@undo-balance';
   if (j && j.status !== 'done' && age < 15 * 60000) return `<span class="pm-lfx wait">⏳ ${und ? 'Wapas ho raha…' : 'POS barabar ho raha…'}</span>`;

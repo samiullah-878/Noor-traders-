@@ -11002,3 +11002,10 @@ Malik (parchi ki photo): 'lines ghari black · sabqa baqaya ka font bara, nazar 
 - Back: #dialog par `cancel` + capture `close` — Android back / Esc ab EK qadam (andar ka [data-dlg-back] / dlgNav), poori Settings band nahi; 350 ms dohra rok (dlgBkAt). dlgBack / dlgBackPaint andar ka back dlgNav band ho tab bhi maante hain.
 - Bug (test mein pakra): dialog band kar ke foran dobara kholo to purana `close` event naye safar ko tor deta tha -> shut() mein `if (dlg().open) return`.
 - Test: Playwright (naya mulazim: naam -> QR -> ID tab -> jura -> ijazat; purana mulazim: QR -> ID -> jura). Asal phone / asal PC par azmaya nahi. AI nahi.
+
+
+=== v2.439.0 (5 Dec 2026) — ⚖️ 'POS = App' chip bank khaton par bhi ===
+- Malik (HBL Noor khate ki screenshot: POS ⚠️ Rs 382,810, chip nahi): 'in khaton ko bhi apps jaisa option aana chahie — jitne bhi bank ke account hain' + OK.
+- pos-milan.js lnFixHTML se `bankP(p)` ki rok hati — bank / HBL / loan / card khate ke upar bhi farq par '⚖️ POS = App' (sirf malik) -> WAHI milanJobs ['@balance'] (POS mein EK JV khata <-> Equity, app mein kuch nahi banta) -> ✅ + ↩.
+- PC (pos-khata-sync milanBalance) mein bank ki koi rok nahi thi — PC ki file nahi badli. Opening farq wala tool (ofixHTML / ofixGo / ofixAll) bank par ab bhi BAND.
+- Asal POS par bank khate par azmaya nahi. AI nahi.
