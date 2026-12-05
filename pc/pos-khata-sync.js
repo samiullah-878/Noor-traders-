@@ -1,5 +1,6 @@
 // 2026-12-02: th-drv v1.2 (transfer note ki table qatar) + urdu-names v1.9 + nt-parchi v1.4 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // 2026-12-02 (v2.430.0): th-drv v1.3 (purchase parchi ki table qatar PRow) + urdu-names v2.0 + nt-parchi v1.5 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
+// 2026-12-05 (y2): voucher parchi (receiptBig) — lakeerein moti kaali patti + Sabqa / Ab baqaya bare (malik).
 // ============================================================
 // 2026-12-01 raat (x2): khata / Daily print, dobara-print, galla parchi, POS taza ka sunne wala hissa NET ki ghalti se toote = main listener jaisa script dobara
 //   (chalta voucher / print poora hone ke baad, 90 s tak) — pehle sirf log likh kar chup ho jata tha (net badalne ke baad print nahi). Permission / index ki ghalti par nahi.
@@ -506,7 +507,9 @@ function receiptBig({ title, code, date, lines, note, copy, pay }) {
   const bold = t => ESC + 'E\x01' + t + ESC + 'E\x00';
   const big2 = t => ESC + '!\x38' + t + ESC + '!\x00';              // 2 guna + mota (naam)
   const huge = t => GS + '!' + (t.length <= 14 ? '\x22' : '\x11') + ESC + 'E\x01' + t + ESC + 'E\x00' + GS + '!\x00';   // 3 guna raqam (lambi ho to 2 guna)
-  const hr = '-'.repeat(W), hrB = sm('-'.repeat(WB));
+  // 2026-12-05 (y2): malik — "lines ghari black": ‑ ‑ ‑ ki jagah moti kaali patti (GS v 0 tasveer, 512 dots × 5, upar neeche 3 khali). Patti agli line ke SAATH judti hai (alag line = khali feed, kaghaz zyada).
+  const BAR = GS + 'v0\x00' + String.fromCharCode(64, 0, 11, 0) + '\x00'.repeat(64 * 3) + '\xff'.repeat(64 * 5) + '\x00'.repeat(64 * 3);
+  const hr = BAR, hrB = BAR;
   const bar = c => { c = ascii(c); return c ? GS + 'h\x40' + GS + 'w\x02' + GS + 'H\x00' + GS + 'k\x49' + String.fromCharCode(c.length + 2) + '{B' + c : ''; };
   const d = /^\d{4}-\d{2}-\d{2}$/.test(String(date)) ? new Date(date + 'T00:00:00') : new Date(date);
   const dt = isNaN(d) ? String(date) : `${String(d.getDate()).padStart(2, '0')}-${MON[d.getMonth()]}-${d.getFullYear()}`;
@@ -535,7 +538,7 @@ function receiptBig({ title, code, date, lines, note, copy, pay }) {
   if (!many && lines[0]) {   // 2026-11-02: malik — "raqam wasool hui / raqam di gayi — full size"
     const lb = String(lines[0].label || ''), LB = { 'Wasool kiye': ['RAQAM WASOOL HUI', 'رقم وصول ہوئی'], 'Diye': ['RAQAM DI GAYI', 'رقم دی گئی'] }[lb];
     if (LB) { out.push(C + big2(LB[0])); if (UR.isOn()) out.push(UR.line(LB[1], 56, 1)); }
-    else out.push(L + hr, C + smb(lb.toUpperCase()));
+    else out.push(C + smb(lb.toUpperCase()));   // 2026-12-05: upar pehle se patti hai (dohri nahi)
   }
   out.push(C + huge('Rs.' + n(total)), '');
   if (pay === 'copy') out.push(C + smb('*** COPY - IS PAR PAISE NA DEIN ***'), '');
@@ -546,13 +549,17 @@ function receiptBig({ title, code, date, lines, note, copy, pay }) {
     if (l.before == null && l.after == null) continue;
     const who = many ? (ascii(l.name) || 'Party').slice(0, 20) + ': ' : '';
     const side = v => (v > 0 ? 'Lene ' : v < 0 ? 'Dene ' : '') + 'Rs.' + n(Math.abs(v));
-    if (l.before != null) out.push(sm(rowW(WB, who + 'Sabqa baqaya:', side(Number(l.before) || 0))));
-    if (l.after != null) { const a = Number(l.after) || 0; out.push(smb(rowW(WB, who + 'Ab baqaya - ' + (a > 0 ? 'LENE' : a < 0 ? 'DENE' : 'BARABAR') + ':', 'Rs.' + n(Math.abs(a))))); }
+    // 2026-12-05 (y2): malik — "sabqa baqaya ka font bara, nazar aaye": Font A do guna oonchi + moti; lamba ho to naam ek line, raqam daayein agli line (pehle chhoti likhai mein raqam upar wali line par chali jati thi)
+    const tall = t => ESC + '!\x18' + t + ESC + '!\x00';
+    const pair = (lb, rv) => { lb = ' ' + lb; rv = rv + ' '; return (lb.length + rv.length + 1 <= W) ? [L + tall(rowW(W, lb, rv))] : [L + tall(lb.slice(0, W)), L + tall(rowW(W, '', rv))]; };   // kinare par ek khali (do guna harf kat-ta tha)
+    if (l.before != null) out.push(...pair(who + 'Sabqa baqaya:', side(Number(l.before) || 0)));
+    if (l.after != null) { const a = Number(l.after) || 0; out.push(...pair(who + 'Ab baqaya ' + (a > 0 ? 'LENE' : a < 0 ? 'DENE' : 'BARABAR') + ':', 'Rs.' + n(Math.abs(a)))); }
   }
   const nl = wrap(note, WB);
   if (nl.length) out.push(hrB, ...(UR.note ? [UR.note(note, 52, 'تفصیل')].filter(Boolean) : []), sm('Tafseel:'), ...nl.map(sm));   // 2026-10-20: 📝 Tafseel Urdu (AI, print se pehle fillNotes)
   out.push(hrB, L + sm('Dastakhat: ______________________'), '');   // 2026-10-27: malik — neeche tareekh NAHI, 'Blue Khata app' + khali lines nahi (kaghaz kam; GS V 66 khud kaatne tak le jata hai)
   out.push(GS + 'V\x42\x00');                                    // kaghaz kaato
+  for (let i = out.length - 2; i >= 0; i--) if (String(out[i]).endsWith(BAR) && !String(out[i + 1]).startsWith('\u0001')) { out[i + 1] = out[i] + out[i + 1]; out.splice(i, 1); }   // patti agli SAADI line se jodo (Urdu nishan wali line \u0001 se shuru — us se nahi, warna Urdu na pehchani jaye)
   return out.join('\r\n');
 }
 // 2026-11-07 (s): 📲 gahak ko WhatsApp parchi — sirf text (wa-out.js bhejta hai). Khata par p.wa (malik ka tick) + mobile zaroori.

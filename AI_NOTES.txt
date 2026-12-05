@@ -10985,3 +10985,9 @@ Malik: OnePlus par MacroDroid accessibility ~1 baje band ho jati hai. acc.py ki 
 
 === 4 Dec 2026 — 🧾 Purchase parchi: carton item par 1 piece ka rate (PC purchase-parchi v1.5 · urdu-names v2.1 · th-drv v1.4 NtDrv5 · pur-wa v1.1) ===
 Malik: 'agar pieces bhi hon to us ka rate bhi aaye' (parchi ki photo, OK). Carton item ki qatar: upar ctn rate ('ctn' label), neeche '1 pc' khareed (ratePcs) · bechna (POS khula Piece Rate, warna ctn ÷ pack). Sirf pcs wala item wahi. WhatsApp purchase PDF mein bhi 'pc …'. transfer-sync dobara shuru ke liye chhua. mono namoona theek; asal printer par azmaya nahi. AI nahi.
+
+=== 2026-12-05 — PC pos-khata-sync y2: VOUCHER PARCHI lakeerein moti + baqaya bara ===
+Malik (parchi ki photo): 'lines ghari black · sabqa baqaya ka font bara, nazar aaye' -> OK. Sirf voucher parchi (receiptBig) — baqi parchiyan nahi badli.
+- ‑ ‑ ‑ ki jagah BAR = GS v 0 tasveer (512 dots x 5 kaali, upar neeche 3 khali). Patti agli SAADI line ke saath judti hai (alag line = khali feed, kaghaz zyada); Urdu nishan wali line (\u0001 se shuru) se kabhi nahi jodna, warna Urdu tasveer na pehchani jaye.
+- Sabqa baqaya / Ab baqaya = Font A do guna oonchi + moti (ESC ! 0x18), naam baayein raqam daayein, kinare par 1 khali; lamba ho to raqam agli line. Pehle Font B mein raqam upar wali line par chali jati thi.
+- Dohri patti hatai (label wale raaste mein). mono se th-drv tasveer jaanchi. Asal Epson par azmaya nahi.
