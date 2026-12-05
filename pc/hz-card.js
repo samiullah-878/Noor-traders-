@@ -13,7 +13,7 @@
 //   · aaj ki list (kiosk + app) hzDay/<din> — sirf code, naam, kaam, waqt (number nahi)
 // AI: sirf kaam ki tasveer jaanchne mein (Gemini, blueAccess/aiConfig — key kabhi log mein nahi). Hazri / warning / faisla = qaide, AI nahi.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const VER = '1.4';   // v1.4 (5 Dec 2026, malik: 'tasveerein zyada bhi lag sakein · kaam ki pic malik ko bhejo'): kaam ki tasveerein 5 -> 10 (MAXP)
+const VER = '1.5';   // v1.5 (5 Dec 2026): hzCmd 'att' (calendar se hazri) · kaam ka link / ⏳ duty khatam ke baad nahi   // v1.4 (5 Dec 2026, malik: 'tasveerein zyada bhi lag sakein · kaam ki pic malik ko bhejo'): kaam ki tasveerein 5 -> 10 (MAXP)
 const MAXP = 10;
 // v1.3 (1 Dec 2026, malik: 'kaam wale reminder ki tasveer mein multiple pics lagayi ja sakein · sab larkon ki selfie bhi saath mein aaye · card print par bhi'):
 //   · kaam: link se 5 tak tasveerein (hzUp/<token> {im, n} + hzUp/<token>/p/<1..4>) -> Gemini sab ek saath -> hzKaamLog {im, pn} + hzKaamLog/<id>/p/<i>
@@ -403,6 +403,12 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
           const st = await staffOf(code); if (!st) continue;
           const row = rowOf(st.phone), l = S.loc[st.phone] || {};
           if (!pick(l, row || {}, 'i')) { S.kaam[kk] = { s: Date.now(), skip: 'nahi aaya' }; stSave(); continue; }
+          const dEnd = minOf(row && row.e);   // v1.5: duty khatam ke baad kaam ka link nahi (malik: raat 9:40 ko paigham aaya)
+          if (dEnd != null && t >= dEnd) {
+            S.kaam[kk] = { s: Date.now(), skip: 'duty khatam' }; stSave();
+            await tell(`hzk-n-${k.id}-${d}`.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 90), `🌙 Kaam "${k.t}" ka waqt (${t12(at)}) larkon ki duty khatam hone ke baad hai — link nahi bheja.\nWaqt badlein: Blue Khata → Hazri ⋮ → 📋 Kaam → ✏️`);
+            continue;
+          }
           const link = await linkMake(st, 't', { kid: k.id, t: String(k.t || '').slice(0, 80) });
           S.kaam[kk] = { s: Date.now(), link }; stSave();
           await KL.doc(`${k.id}_${code}_${d}`).set({ kid: k.id, c: Number(code), n: st.name, t: String(k.t || ''), d, st: 'sent', sent: Date.now() }, { merge: true });
@@ -410,6 +416,8 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
         } else if (rec.link && !rec.g && !rec.rm && Date.now() - rec.s > 45 * 60000) {
           rec.rm = Date.now(); stSave();
           const st = await staffOf(code); if (!st) continue;
+          const rEnd = minOf((rowOf(st.phone) || {}).e);
+          if (rEnd != null && t >= rEnd) { await KL.doc(`${k.id}_${code}_${d}`).set({ st: 'late', rm: Date.now() }, { merge: true }); continue; }   // v1.5: duty ke baad WhatsApp nahi — sirf app mein ⏰
           await put(`hzk-r-${k.id}-${code}-${d}`.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 90), { to: st.phone, kind: 'hz', txt: `⏰ *${st.name}* — "${k.t}" ki tasveer abhi nahi aayi. Kaam kar ke tasveer lagayein:\n${rec.link}` });
           await tell(`hzk-m-${k.id}-${code}-${d}`.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 90), `⏳ ${st.code} ${st.name} ne "${k.t}" ki tasveer 45 min mein nahi lagayi.`);
           await KL.doc(`${k.id}_${code}_${d}`).set({ st: 'late', rm: Date.now() }, { merge: true });
@@ -478,6 +486,7 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
   const cmdBusy = new Set();
   const cmdRes = (ref, o) => ref.set({ ...o, done: Date.now() }, { merge: true }).catch(e => log('⚠️ hzCmd jawab: ' + e.message));
   const schedErr = e => e === 'time' ? 'Waqt sahi likhein (jaise 09:15)' : e === 'same' ? 'Shuru aur khatam ka waqt ek jaisa hai' : e === 'staff' ? 'Yeh larka hazri app mein nahi' : e === 'a' ? 'Hazri app purani hai (update ka intezar)' : e === 'name' ? 'Naam likhein' : errTxt(e);
+  const attErr = e => e === 'date' ? 'Tareekh sahi nahi (aane wala din nahi lagta)' : e === 'time' ? 'Waqt sahi likhein' : e === 'order' ? 'Jane ka waqt aane se pehle hai ya 16 ghante se zyada — AM / PM dekhein' : e === 'lv' ? 'Is din kai din wali chhutti lagi hai — hazri app se badlein' : e === 'a' ? 'Hazri app ka server abhi purana hai — 2-3 min baad dobara Save' : schedErr(e);
   async function cmdOne(doc) {
     const id = doc.id, d = doc.data() || {};
     if (d.st !== 'new' || cmdBusy.has(id) || did.has('cmd|' + id)) return; cmdBusy.add(id); didOnce('cmd|' + id);
@@ -494,6 +503,17 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
         await cmdRes(doc.ref, { st: 'ok', r: x.all ? '✅ Sab ki duty badal gayi' : x.reset ? `✅ ${r.name || ''} — ab sab wali duty` : `✅ ${r.name || ''} ki apni duty lag gayi` });
         monAt = 0; setTimeout(() => monTick().catch(() => {}), 1500);
         return;
+      }
+      if (d.a === 'att') {   // v1.5: 📅 larke ke khate ke calendar se hazri (sirf malik — rules)
+        const st = await staffOf(Number(x.c)); if (!st) return cmdRes(doc.ref, { st: 'x', r: '✕ Larka nahi mila (code ' + (Number(x.c) || '?') + ')' });
+        const day = String(x.d || '').slice(0, 10), kind = String(x.st || '');
+        const r = await call({ a: 'att', by, phone: st.phone, date: day, st: kind, i: String(x.i || '').slice(0, 5), o: String(x.o || '').slice(0, 5) });
+        if (!r || !r.ok) return cmdRes(doc.ref, { st: 'x', r: '⚠️ ' + attErr(r && r.err) });
+        try { await monPull(day.slice(0, 7)); } catch (e) { log('⚠️ hzMon att: ' + e.message); }
+        if (day === today()) pubSoon();
+        const what = kind === 'in' ? `hazir (aaya ${t12(minOf(r.i))}${r.o ? ', gaya ' + t12(minOf(r.o)) : ''})` : kind === 'half' ? `aadha din (aaya ${t12(minOf(r.i))}${r.o ? ', gaya ' + t12(minOf(r.o)) : ''})` : kind === 'leave' ? 'chhutti' : 'nahi aaya';
+        log(`📅 ${st.code} ${st.name} ${day} = ${what} (${by})`);
+        return cmdRes(doc.ref, { st: 'ok', r: `✅ ${r.name || st.name} — ${day.slice(8)} tareekh: ${what}` });
       }
       if (d.a === 'staff') {   // v1.2: ✏️ / 🗑 Cards se
         const op = x.op === 'del' ? 'del' : x.op === 'ed' ? 'ed' : '';

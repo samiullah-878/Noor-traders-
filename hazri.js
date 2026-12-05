@@ -16,7 +16,7 @@
 // v2.426.0 (1 Dec raat, malik: 'kaam wale reminder ki tasveer mein multiple pics · sab larkon ki selfie bhi saath mein aaye · card print par bhi' +
 //   'Larkon ke khate mein naam sahi se nahi aa raha'): 🙂 hzPic/<code> (hazri app ki profile tasveer, PC hz-card v1.3) -> list / scan / cards / khate mein gol
 //   tasveer + card (PDF / print) par baayein tasveer · 📋 kaam: 5 tak tasveerein (hzKaamLog.pn + /p, kholne par) · khate: mashware neeche apni line mein. AI nahi.
-import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.442.0';
+import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.443.0';
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -633,9 +633,9 @@ function kaamHTML() {
         const s = !x ? (today ? '⏳' : '') : x.st === 'got' ? (x.ok === true ? '✅' : x.ok === false ? '❓' : '📷') : x.st === 'late' ? '⏰' : '📲';
         return `<button type="button" class="gn-k hz-kc${x && x.st === 'got' ? ' got' : ''}" data-hz-klog="${esc(x ? x.id : '')}">${s} ${nm}</button>`; }).join('');
       const open = kOpen && lg.find(x => x.id === kOpen);
-      return `<div class="gn-r hz-r${k.on === false ? ' st-x' : ' st-wait'}"><div class="gn-l1"><b>${esc(k.t || '')}</b><span class="gn-p">⏰ ${esc(t12(k.at))} · ${k.r === 'roz' ? 'roz' : esc(k.d || '')}</span>
-        <button type="button" class="gn-chip hz-sm" data-hz-kon="${esc(k.id)}">${k.on === false ? '○ band' : '✓ chalu'}</button><button type="button" class="gn-chip hz-sm gn-no" data-hz-kdel="${esc(k.id)}">🗑</button></div>
-        <div class="hz-kcs">${chips}</div>${open ? `<div class="gn-x2">${kPicsHTML(open)}<div class="gn-xr">${open.ok === true ? '🤖 ✅ kaam hua lagta hai' : open.ok === false ? '🤖 ❓ shak' : '🤖'} — ${esc(open.why || '')}</div></div>` : ''}</div>`; }).join('')}</div>` : '<div class="gn-empty">Abhi koi kaam nahi.</div>'}`;
+      return `<div class="gn-r hz-r${k.on === false ? ' st-x' : ' st-wait'}"><div class="gn-l1"><b>${esc(k.t || '')}</b>
+        <button type="button" class="gn-chip hz-sm" data-hz-kon="${esc(k.id)}">${k.on === false ? '○ band' : '✓ chalu'}</button><button type="button" class="gn-chip hz-sm" data-hz-ked="${esc(k.id)}" title="Badlein">✏️</button><button type="button" class="gn-chip hz-sm gn-no" data-hz-kdel="${esc(k.id)}">🗑</button></div>
+        <div class="hz-kcs"><span class="gn-k hz-kt">⏰ ${esc(t12(k.at))} · ${k.r === 'roz' ? 'roz' : esc(k.d || '')}</span>${chips}</div>${open ? `<div class="gn-x2">${kPicsHTML(open)}<div class="gn-xr">${open.ok === true ? '🤖 ✅ kaam hua lagta hai' : open.ok === false ? '🤖 ❓ shak' : '🤖'} — ${esc(open.why || '')}</div></div>` : ''}</div>`; }).join('')}</div>` : '<div class="gn-empty">Abhi koi kaam nahi.</div>'}`;
 }
 // v2.426.0: kaam ki kai tasveerein — pehli hzKaamLog.im, baqi hzKaamLog/<id>/p (sirf kholne par, ek dafa) · tap = bari
 function kPicsHTML(x) {
@@ -653,9 +653,9 @@ async function kPicsLoad(id) {
 }
 function kFormHTML() {
   const f = kForm, R = (day?.rows || []).filter(r => !kForm.q || String(r.n).toLowerCase().includes(kForm.q.toLowerCase()) || String(r.c) === kForm.q);
-  return `<div class="gn-row"><span class="gn-lb">📋 Kaam</span><input class="gn-in hz-w" data-hz-kf="t" value="${esc(f.t)}" placeholder="jaise: Rack 3 saaf karo"></div>
+  return `${f.id ? '<div class="gn-mut">✏️ Kaam badal rahe hain — Save par yehi kaam badlega (naya nahi banega). Aaj link ja chuka ho to naya waqt kal se.</div>' : ''}<div class="gn-row"><span class="gn-lb">📋 Kaam</span><input class="gn-in hz-w" data-hz-kf="t" value="${esc(f.t)}" placeholder="jaise: Rack 3 saaf karo"></div>
     <div class="gn-row"><span class="gn-lb">🤖 Tasveer mein kya ho</span><input class="gn-in hz-w" data-hz-kf="ai" value="${esc(f.ai)}" placeholder="(khali chhor sakte) jaise: rack saaf, maal tarteeb se"></div>
-    <div class="gn-row"><span class="gn-lb">⏰ Waqt</span><input type="time" class="gn-in" data-hz-kf="at" value="${esc(f.at)}">
+    <div class="gn-row"><span class="gn-lb">⏰ Waqt</span><input type="time" class="gn-in" data-hz-kf="at" value="${esc(f.at)}"><b class="hz-kat" id="hzKat">${minOf(f.at) == null ? '' : esc(t12(f.at))}</b>
       <button type="button" class="gn-tg${f.r === 'roz' ? ' is-in' : ''}" data-hz-kr="roz">🔁 Roz</button><button type="button" class="gn-tg${f.r !== 'roz' ? ' is-in' : ''}" data-hz-kr="ek">1️⃣ Sirf aaj</button></div>
     <div class="gn-row"><span class="gn-lb">👥 Kis ko (${f.cs.size})</span><input type="search" class="gn-in" data-hz-kf="q" value="${esc(f.q || '')}" placeholder="🔍 naam"></div>
     <div class="hz-pick">${R.map(r => `<label class="hz-pk${f.cs.has(Number(r.c)) ? ' is-in' : ''}"><input type="checkbox" data-hz-kc="${r.c}" ${f.cs.has(Number(r.c)) ? 'checked' : ''}> ${esc(r.c)} ${esc(r.n)}</label>`).join('') || '<span class="gn-mut">Aaj ki list abhi nahi aayi.</span>'}</div>
@@ -664,8 +664,11 @@ function kFormHTML() {
 async function kSave() {
   const f = kForm, t = String(f.t || '').trim();
   if (!t) { notice('Kaam likhein'); return; } if (minOf(f.at) == null) { notice('Waqt chunein'); return; } if (!f.cs.size) { notice('Kam az kam ek larka chunein'); return; }
-  const id = 'k' + Date.now().toString(36);
-  try { await cloud.saveHzKaam(id, { t: t.slice(0, 120), ai: String(f.ai || '').trim().slice(0, 200), at: f.at, r: f.r === 'roz' ? 'roz' : 'ek', d: dayOf(Date.now()), cs: [...f.cs].slice(0, 40), on: true, by: String(whoF() || '').slice(0, 30), mk: Date.now() }); kForm = null; notice('✅ Kaam lag gaya'); }
+  // v2.443.0: ✏️ wohi kaam badlo (id wahi) · wohi naam + wohi waqt pehle se ho = rok (dohra kaam = dohre paigham)
+  const dup = kaams.find(k => k.id !== f.id && String(k.t || '').trim().toLowerCase() === t.toLowerCase() && minOf(k.at) === minOf(f.at));
+  if (dup) { notice(`Yeh kaam pehle se hai (${t12(dup.at)}) — usi ko ✏️ se badlein`); return; }
+  const id = f.id || 'k' + Date.now().toString(36), td = dayOf(Date.now());
+  try { await cloud.saveHzKaam(id, { t: t.slice(0, 120), ai: String(f.ai || '').trim().slice(0, 200), at: f.at, r: f.r === 'roz' ? 'roz' : 'ek', d: f.r === 'roz' ? (f.d || td) : td, cs: [...f.cs].slice(0, 40), on: f.on !== false, by: String(whoF() || '').slice(0, 30), mk: f.mk || Date.now() }); kForm = null; notice(f.id ? '✅ Kaam badal gaya' : '✅ Kaam lag gaya'); }
   catch (e) { notice('Save nahi hua: ' + (/permission/i.test(String(e.message || e)) ? 'ijazat nahi' : (e?.message || e))); }
   paintBody();
 }
@@ -741,6 +744,7 @@ function onClick(e) {
   if (g('[data-hz-rpdf]')) { repPdf(); return; }
   if ((b = g('[data-hz-ro]'))) { const c = Number(b.dataset.hzRo); repOpen = repOpen === c ? 0 : c; paintBody(); return; }
   if ((b = g('[data-hz-wclr]'))) { warnClear(b.dataset.hzWclr); return; }
+  if ((b = g('[data-hz-ked]'))) { const k = kaams.find(x => x.id === b.dataset.hzKed); if (k) { kForm = { id: k.id, t: String(k.t || ''), ai: String(k.ai || ''), at: String(k.at || ''), r: k.r === 'roz' ? 'roz' : 'ek', cs: new Set((k.cs || []).map(Number)), q: '', d: k.d || '', mk: k.mk || 0, on: k.on }; paintBody(); } return; }
   if (g('[data-hz-knew]')) { kForm = { t: '', ai: '', at: '', r: 'roz', cs: new Set(), q: '' }; paintBody(); return; }
   if ((b = g('[data-hz-kr]'))) { kForm.r = b.dataset.hzKr; paintBody(); return; }
   if (g('[data-hz-ksave]')) { kSave(); return; }
@@ -763,7 +767,7 @@ function onChange(e) {
   const t = e.target;
   if (t.dataset.hzCk) { if (t.checked) cardSel.add(t.dataset.hzCk); else cardSel.delete(t.dataset.hzCk); paintBody(); return; }
   if (t.dataset.hzKc && kForm) { const c = Number(t.dataset.hzKc); if (t.checked) kForm.cs.add(c); else kForm.cs.delete(c); paintBody(); return; }
-  if (t.dataset.hzKf && kForm) kForm[t.dataset.hzKf] = t.value;
+  if (t.dataset.hzKf && kForm) { kForm[t.dataset.hzKf] = t.value; if (t.dataset.hzKf === 'at') { const n = $('hzKat'); if (n) n.textContent = minOf(t.value) == null ? '' : t12(t.value); } }
   if (t.dataset.hzDu) du = { ...(du || {}), [t.dataset.hzDu]: t.value };
   if (t.dataset.hzDof) duOwn = { ...(duOwn || {}), [t.dataset.hzDof]: t.value };
   if (t.dataset.hzTo) toSave(Number(t.dataset.hzTo), Number(t.value) || 0);

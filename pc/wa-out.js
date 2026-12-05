@@ -784,3 +784,4 @@ async function main() {
   if (has()) await connect('shuru'); else setLink({ st: 'off', qr: '', err: '' });
 }
 // 5 Dec 2026: hz-card v1.4 (kaam ki tasveerein 10 tak) — main file chhui taake doctor dobara chalaye
+// 5 Dec 2026: hz-card v1.5 (calendar se hazri · kaam duty ke baad nahi) — main file chhui

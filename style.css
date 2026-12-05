@@ -9584,6 +9584,20 @@ html body .hzc .hzc-d.late::after{content:"";position:absolute;top:3px;right:3px
 html body .hzc .hzc-d.wait{outline:2px dashed #7c3aed;outline-offset:-3px}
 html body .hzc .hzc-d.is-in{box-shadow:0 0 0 2px #4c1d95!important}
 html body .hzc-det{margin-top:6px;padding:6px 10px;border-radius:10px;background:#f3ecff;font-size:12.5px}
+/* v2.443.0: calendar se hazri lagana (sirf malik) + kaam ka poora waqt */
+html body .hzc-ed{margin-top:6px;padding:8px 10px;border-radius:12px;background:#fff;border:1px solid #d9cdfa;display:grid;gap:7px;min-width:0}
+html body .hzc-sts{display:flex;flex-wrap:wrap;gap:5px}
+html body .hzc .hzc-st{height:32px!important;min-height:32px!important;padding:0 11px!important;border-radius:999px!important;border:1px solid #cfc6ea!important;background:linear-gradient(#fff,#f4f0ff)!important;color:#2a2350!important;font-size:13px!important;font-weight:700;white-space:nowrap}
+html body .hzc .hzc-st.is-in{background:linear-gradient(#6d4cf0,#5536d6)!important;color:#fff!important;border-color:#5536d6!important}
+html body .hzc-tm{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+html body .hzc-tm label{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:#3a3160}
+html body .hzc-tm input[type=time]{height:36px;min-height:36px;padding:0 8px;border-radius:10px;border:1px solid #cfc6ea;background:#fff;color:#1c1640;font-size:15px;font-weight:700;width:auto}
+html body .hzc .hzc-sv{height:36px!important;min-height:36px!important;padding:0 14px!important;border-radius:999px!important;border:0!important;background:linear-gradient(#1f9d55,#178044)!important;color:#fff!important;font-size:14px!important;font-weight:800;margin-left:auto;white-space:nowrap}
+html body .hzc-em{font-size:12.5px;color:#5a5380}
+html body .hzc-cs{font-size:13px;font-weight:700;padding:5px 9px;border-radius:9px;background:#f3ecff;color:#3a3160}
+html body .hzc-cs.ok{background:#e4f6ea;color:#14663a}html body .hzc-cs.al{background:#fde8e8;color:#9b1c1c}
+html.dk body .hzc-ed{background:#ffffff0d;border-color:#3b2f63}html.dk body .hzc-tm label,html.dk body .hzc-em{color:#d9d2ff}html.dk body .hzc-tm input[type=time]{background:#1c1630;color:#fff;border-color:#4a3d7a}
+#hzDlg .hz-kt{font-weight:800;white-space:nowrap}#hzDlg .hz-kat{font-size:14px;font-weight:800;color:#1f5fd0;white-space:nowrap}
 html body .hzc-n{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
 html body .hzc-k{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;border-radius:999px;border:1px solid #ddd5f3;background:#fff;font-size:12px;white-space:nowrap}
 html body .hzc-k.k-g{border-color:#9fdcb8;background:#ecfaf2}html body .hzc-k.k-y{border-color:#f0d27a;background:#fff8e2}html body .hzc-k.k-r{border-color:#f3a6a6;background:#fff0f0;color:#a11d1d}html body .hzc-k.k-b{border-color:#a9c3f5;background:#eef4ff}

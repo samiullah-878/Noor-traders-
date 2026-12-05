@@ -6961,3 +6961,13 @@ Malik: 'Tasveerein zyada bhi lag sakein · kaam ki pic malik ko bhejo'.
 - pc/hz-card.js v1.4: MAXP 10 (parhna, hzKaamLog/p, Gemini ko sab ek sawal mein). wa-out.js chhui (doctor dobara).
 - Malik ko har tasveer WhatsApp par pehle se jati hai (waOut, pehli par AI ki line) — ab 10 tak.
 - Asal phone / WhatsApp par azmaya nahi. AI: sirf purana kaam ki tasveer wala Gemini.
+
+=== v2.443.0 (5 Dec 2026) — 📅 Calendar se hazri + 📋 Kaam ✏️ (rules 2.125, PC hz-card v1.5; hazri functions v260) ===
+Malik: 'yahan par click kar ke hum hazri laga sakein — waqt ke saath, kab aaya kab gaya' + 'yahan edit ka option hona chahiye' (kaam) + raat 10:26 ko dohre ⏳ paigham.
+- hz-cal.js: din par tap = neeche patti (sirf malik, ctx.own): Hazir / Aadha din / Chhutti / Nahi aaya + Aaya / Gaya -> hzCmd 'att' {c, d, st, i, o}
+  -> PC hz-card cmdOne -> hazri bluein 'att' (asal hazri app: staffAttendance / staffRequests + staffAudit) -> monPull(us mahine) -> ⏳ / ✅ / ✕ (60 s chup = saaf paigham).
+  Aane wala din nahi. Jane ka waqt khali = purana Check-Out wahi. Kai din wali chhutti 'nahi aaya' se nahi toot-ti (hazri app se).
+- hazri.js Kaam: card par ✏️ (wohi form, id wahi) · waqt poora chip mein (⏰ 9:40 pm · roz) + form mein am / pm saath · wohi naam + wohi waqt = rok.
+- PC hz-card v1.5: larke ki duty khatam (hzDay row.e) ke baad kaam ka link nahi (malik ko ek 🌙 paigham) aur 45 min wala ⏳ WhatsApp nahi (app mein ⏰).
+- rules 2.125: hzCmd a 'att' (sirf malik — purana create rule). wa-out.js chhui (doctor dobara).
+- Asal PC / hazri server par azmaya nahi. AI nahi.

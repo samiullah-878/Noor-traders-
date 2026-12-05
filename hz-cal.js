@@ -3,6 +3,8 @@
 //   chhuttiyan peeli, na aane wala din laal, aadha din neela · khate ki PDF ke andar bhi calendar · neeche calendar ke days count · malik + Full mulazim dekh sakein".
 // Data: hzMon/<ym> (PC pc/hz-card.js hazri app ke bluein 'month' se likhta hai — code + naam + har din ka harf, phone number NAHI) · rt = roti se late ke din.
 // Khata: party.hzc = larke ka code. Purana mahina nahi aaya = hzCmd 'mon' (PC laata hai). AI nahi.
+// v2.443.0 (5 Dec 2026, malik: 'yahan par click kar ke hum hazri laga sakein — waqt ke saath, kab aaya kab gaya'): din par tap = neeche patti (sirf malik, ctx.own):
+//   Hazir · Aadha din · Chhutti · Nahi aaya + Aaya / Gaya ka waqt -> hzCmd 'att' {c, d, st, i, o} -> PC hz-card -> hazri bluein att (asal hazri app mein) -> ⏳ / ✅ / ✕.
 
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad2 = n => String(n).padStart(2, '0');
@@ -34,7 +36,7 @@ const cntChips = (c, roti) => [['🟢', 'aaya', c.aaya, 'g'], ['⏰', 'late', c.
   .concat(roti ? [['🍽', 'roti late', roti, roti > ROTI_MAX ? 'r' : 'y']] : []);
 
 // ---------- khate ke andar (screen) ----------
-const S = { ym: ymNow(), code: 0, cache: {}, subs: {}, asked: {}, sel: 0, ctx: null, min: (() => { try { return localStorage.getItem('sam-hzcal-min') === '1'; } catch { return false; } })() };
+const S = { ym: ymNow(), code: 0, cache: {}, subs: {}, asked: {}, sel: 0, ed: null, cmd: null, ctx: null, min: (() => { try { return localStorage.getItem('sam-hzcal-min') === '1'; } catch { return false; } })() };
 function sub(ym) {
   if (S.subs[ym] || !S.ctx?.cloud?.listenHzMon) return;
   S.subs[ym] = S.ctx.cloud.listenHzMon(ym, (d, e) => {
@@ -52,7 +54,7 @@ async function ask(ym, force) {
 function repaint() { const el = document.querySelector('[data-hz-cal]'); if (el) paint(el); }
 export function mount(el, ctx) {
   if (!el) return; S.ctx = ctx || S.ctx;
-  const code = Number(el.dataset.hzCal) || 0; if (code !== S.code) { S.code = code; S.sel = 0; }
+  const code = Number(el.dataset.hzCal) || 0; if (code !== S.code) { S.code = code; S.sel = 0; S.ed = null; S.cmd = null; }
   sub(S.ym); paint(el);
 }
 export function paint(el) {
@@ -75,21 +77,52 @@ export function paint(el) {
     let det = '';
     if (S.sel) {
       const ch = row.d[S.sel - 1] || '-', x = T.get(S.sel), [y, m] = S.ym.split('-').map(Number), wd = WD[(new Date(Date.UTC(y, m - 1, S.sel)).getUTCDay() + 6) % 7];
-      det = `<div class="hzc-det"><b>${S.sel} ${esc(MON[m - 1].slice(0, 3))} (${wd})</b> · ${esc((MARK[ch] || MARK['-'])[0] || '—')}${x ? ` · aaya ${esc(t12(x[1]))}${x[2] ? ' · gaya ' + esc(t12(x[2])) : ' · gaya nahi likha'}${Number(x[3]) ? ' · ' + ghante(x[3]) + ' kaam' : ''}${Number(x[4]) ? ' · ' + x[4] + ' min late' : ''}` : ''}${M.rt[String(code)]?.includes(pad2(S.sel)) ? ' · 🍽 roti se late' : ''}</div>`;
+      det = `<div class="hzc-det"><b>${S.sel} ${esc(MON[m - 1].slice(0, 3))} (${wd})</b> · ${esc((MARK[ch] || MARK['-'])[0] || '—')}${x ? ` · aaya ${esc(t12(x[1]))}${x[2] ? ' · gaya ' + esc(t12(x[2])) : ' · gaya nahi likha'}${Number(x[3]) ? ' · ' + ghante(x[3]) + ' kaam' : ''}${Number(x[4]) ? ' · ' + x[4] + ' min late' : ''}` : ''}${M.rt[String(code)]?.includes(pad2(S.sel)) ? ' · 🍽 roti se late' : ''}</div>${edHTML(ch, x)}`;
     }
     body = `${warn}${S.min ? '' : `<div class="hzc-g">${g}</div>${det}`}<div class="hzc-n">${cntChips(c, roti).map(([i, t, n, col]) => `<span class="hzc-k k-${col}">${i} ${t} <b>${n}</b></span>`).join('')}<span class="hzc-k">⏱ <b>${esc(ghante(c.mins))}</b> kaam</span>${c.late ? `<span class="hzc-k">⏰ ${esc(ghante(c.late))} late kul</span>` : ''}${own}</div>`;
   }
   el.innerHTML = `<div class="hzc">${head}${body}</div>`;
   el.onclick = onClick;
+  el.oninput = el.onchange = e => { const t = e.target; if (t && t.dataset && t.dataset.hzcT && S.ed) S.ed[t.dataset.hzcT] = String(t.value || '').slice(0, 5); };
+}
+// ---------- v2.443.0: din ki hazri lagana (sirf malik) ----------
+const todayS = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+const dateOf = i => `${S.ym}-${pad2(i)}`;
+const ST = [['in', '🟢 Hazir'], ['half', '🔵 Aadha din'], ['leave', '🟡 Chhutti'], ['abs', '🔴 Nahi aaya']];
+function edInit(ch, x) { S.ed = { day: S.sel, st: ch === 'H' ? 'half' : ch === 'C' ? 'leave' : ch === 'A' ? 'abs' : 'in', i: x && x[1] ? String(x[1]).slice(0, 5) : '', o: x && x[2] ? String(x[2]).slice(0, 5) : '' }; }
+function edHTML(ch, x) {
+  if (!S.ctx?.own || !S.sel || !S.ctx.cloud?.hzCmdAdd) return '';
+  if (dateOf(S.sel) > todayS()) return '<div class="hzc-ed"><span class="hzc-em">Aane wale din ki hazri nahi lagti.</span></div>';
+  if (!S.ed || S.ed.day !== S.sel) edInit(ch, x);
+  const f = S.ed, tm = f.st === 'in' || f.st === 'half', c = S.cmd && S.cmd.day === S.sel ? S.cmd : null, busy = c && c.st === 'new';
+  return `<div class="hzc-ed"><div class="hzc-sts">${ST.map(([k, t]) => `<button type="button" class="hzc-st${f.st === k ? ' is-in' : ''}" data-hzc-st="${k}">${t}</button>`).join('')}</div>
+    <div class="hzc-tm">${tm ? `<label>Aaya <input type="time" data-hzc-t="i" value="${esc(f.i)}"></label><label>Gaya <input type="time" data-hzc-t="o" value="${esc(f.o)}"></label>` : `<span class="hzc-em">${f.st === 'leave' ? 'Poore din ki chhutti lagegi (lagi hazri hat jayegi).' : 'Us din ki hazri / chhutti hat jayegi.'}</span>`}
+      <button type="button" class="hzc-sv" data-hzc-save="1" ${busy ? 'disabled' : ''}>${busy ? '⏳' : '💾 Save'}</button></div>
+    ${c ? `<div class="hzc-cs ${c.st === 'ok' ? 'ok' : c.st === 'x' ? 'al' : ''}">${c.st === 'new' ? '⏳ PC hazri app mein laga raha hai…' : esc(c.r || (c.st === 'ok' ? '✅ Lag gayi' : '✕ Nahi hua'))}</div>` : ''}</div>`;
+}
+async function edSave() {
+  const f = S.ed, C = S.ctx; if (!f || !C?.own) return;
+  const tm = f.st === 'in' || f.st === 'half';
+  if (tm && !/^\d\d:\d\d$/.test(f.i)) { S.cmd = { day: f.day, st: 'x', r: '✕ Aane ka waqt likhein' }; repaint(); return; }
+  if (tm && f.o && f.o <= f.i) { S.cmd = { day: f.day, st: 'x', r: '✕ Jane ka waqt aane se pehle hai — AM / PM dekhein' }; repaint(); return; }
+  const me = S.cmd = { day: f.day, st: 'new', r: '' }; repaint();
+  let id = '';
+  try { id = await C.cloud.hzCmdAdd('att', { c: S.code, d: dateOf(f.day), st: f.st, i: tm ? f.i : '', o: tm ? f.o : '' }, C.by || 'Malik'); }
+  catch (e) { me.st = 'x'; me.r = '✕ ' + (/permission/i.test(String(e?.message || e)) ? 'Ijazat nahi (rules abhi lag rahi hain — 5 min baad dobara)' : (e?.message || e)); repaint(); return; }
+  let un = null; const stop = () => { try { un && un(); } catch {} un = null; clearTimeout(tmr); };
+  const tmr = setTimeout(() => { if (me.st === 'new') { me.st = 'x'; me.r = '⚠️ PC ne 60 s mein jawab nahi diya — server PC on hai? Phir dobara Save.'; stop(); repaint(); } }, 60000);
+  un = C.cloud.listenHzCmd(id, d => { if (!d || d.st === 'new' || me.st !== 'new') return; me.st = d.st === 'ok' ? 'ok' : 'x'; me.r = String(d.r || ''); stop(); repaint(); });
 }
 const agoT = t => { const s = Math.max(0, Math.round((Date.now() - Number(t)) / 1000)); return s < 90 ? 'abhi' : s < 5400 ? Math.round(s / 60) + ' min' : s < 172800 ? Math.round(s / 3600) + ' gh' : Math.round(s / 86400) + ' din'; };
 function onClick(e) {
   const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
   const el = e.currentTarget;
-  if (b.dataset.hzcNav) { const n = ymAdd(S.ym, Number(b.dataset.hzcNav)); if (n > ymNow()) return; S.ym = n; S.sel = 0; sub(n); paint(el); return; }
+  if (b.dataset.hzcNav) { const n = ymAdd(S.ym, Number(b.dataset.hzcNav)); if (n > ymNow()) return; S.ym = n; S.sel = 0; S.ed = null; S.cmd = null; sub(n); paint(el); return; }
+  if (b.dataset.hzcSt && S.ed) { S.ed.st = b.dataset.hzcSt; paint(el); return; }
+  if (b.dataset.hzcSave) { edSave(); return; }
   if (b.dataset.hzcRef) { ask(S.ym, true); b.textContent = '⏳'; return; }
   if (b.dataset.hzcMin) { S.min = !S.min; try { localStorage.setItem('sam-hzcal-min', S.min ? '1' : '0'); } catch {} paint(el); return; }
-  if (b.dataset.hzcD) { const i = Number(b.dataset.hzcD); S.sel = S.sel === i ? 0 : i; paint(el); }
+  if (b.dataset.hzcD) { const i = Number(b.dataset.hzcD); S.sel = S.sel === i ? 0 : i; S.ed = null; if (S.cmd && S.cmd.st !== 'new') S.cmd = null; paint(el); }
 }
 
 // ---------- khate ki PDF ke liye (jo mahina screen par khula hai) ----------
@@ -103,4 +136,4 @@ export function pdfHTML(code) {
   for (let i = 1; i <= M.days; i++) { const col = HEX[(MARK[row.d[i - 1]] || MARK['-'])[1]]; g += `<div style="background:${col};color:${col === '#ffffff' || col === '#c3c9d4' ? '#223' : '#fff'};border:1px solid #dde;border-radius:4px;text-align:center;font-size:11px;font-weight:700;padding:3px 0">${i}</div>`; }
   return `<div class="pdf-cal" data-cal="${esc(JSON.stringify(data))}" style="margin:6px 0 10px"><div style="font-weight:800;margin-bottom:4px">📅 ${esc(title)}</div>${data.warn ? `<div style="color:#b42332;font-weight:800">⚠️ ${esc(data.warn)}</div>` : ''}<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;max-width:420px">${g}</div><div style="font-size:11px;margin-top:4px">${cnt.map(([t, n, h]) => `<span style="color:${h};font-weight:700;margin-right:10px">${esc(t)}: ${esc(n)}</span>`).join('')}</div></div>`;
 }
-export const _t = { counts, parse, ymAdd, firstWd, rotiOf, S };
+export const _t = { counts, parse, ymAdd, firstWd, rotiOf, S, edHTML, edSave, dateOf };

@@ -1,5 +1,5 @@
 {
- "version": "2026-12-05.6",
+ "version": "2026-12-05.7",
  "note": "th-drv v1.5: thermal parchi ki aam likhai moti (Bold), naap wahi; lambi dash line = seedhi kaali lakeer",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
@@ -60,7 +60,7 @@
   "report-auto.bat": "867f58bc2fee20409d1682975ebaa305d5cf287a3dad6e1cd3e4f08708130af8",
   "kh-wa.js": "99e2306609242619da84a138fc4396ddabb7e635ecd89a1b747f5e4ba1a1abd0",
   "hz-wa.js": "d3b8b1ba5d54c033a68f457b50ed1835e0ec4ecdd653218c69e296d6cf3db6d6",
-  "hz-card.js": "57b412de25306711224a99ab6c5d619514129bb72e1524983b993bc4205f2488",
+  "hz-card.js": "f339d649dac792b0a42c406852803d667b4575e0a4b01485d008876c73e6d088",
   "net-mode.js": "c5d8742b7ac90bec457bd6ab91fbf9ba392c754fe5394d41387547dd5c912ce8",
   "zinda.js": "1dcba0e483f4de6399913bb619938cdd98c933c0aa1f7bd1669aa88a212f2baa",
   "bank-parchi.js": "b79e74836c832a48846460e1938346ff561da401bb591cf3d9946af3adb5e80f",
@@ -105,7 +105,7 @@
   "pos-jaanch.js": "fb67fcb4b1650b83ccdb2ab04a0ddb2d6e66842aa14618264647f5d3804f27e4",
   "rate-change.js": "50a0cb51ef7b5974aa14437d1514ef618f627cd53d8610c5b4885cc2c97f4a41",
   "rate-change-auto.bat": "d7200a332dba717aaceb9126e0d03b70efddc262832bd4e6f1ae57070c0b40f9",
-  "wa-out.js": "82f59b2633f5c1bd71a3a6d50ced2dc3a3e9b88b4c2eb7b55fb3f1899c2f2cfe",
+  "wa-out.js": "11e4b73cc35b02869c2f61cd32d14995bb613bafca0defb344e782243664baf9",
   "wa-out-auto.bat": "0e360898f98b844136dbe917ab27295ac020c0e79d59a2ec40e39c5e5aefde66",
   "bill-clip.js": "cbcae55fd214eff83b71bec424960abe17d62e5ca542f8f98655b30a8a78fe91",
   "bill-clip-auto.bat": "c6fa1db0ce55a1617105ee4fb3bc63978dd6741cbbf79694b720d8bf6265e8ce",
