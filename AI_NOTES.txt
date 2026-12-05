@@ -11049,3 +11049,10 @@ Plan mein 'likhai thori oonchi' likha tha — malik: "likhai na oonchi karo, bas
 - 10+ '-' / '=' ki line = seedhi 3 dot ki kaali lakeer. DLL NtDrv6. 7 services ki main file chhui (dobara shuru).
 - Sandbox: mono se pehle / baad ka namoona (malik ko bheja). Asal Epson par azmaya nahi — Consolas Bold par 'm' / '0' bhar na jayein, malik ki agli parchi se.
 - Counter (NT-PRINT) ki parchi RAW hai (th-drv nahi) — wahan printer ka apna font, nahi badla.
+
+=== v2.442.0 (5 Dec 2026) — 🤳 Kaam ki tasveerein 10 tak (rules 2.124, PC hz-card v1.4) ===
+Malik: 'Tasveerein zyada bhi lag sakein · kaam ki pic malik ko bhejo'.
+- h.html MAXP 5 -> 10 (sirf live camera, wahi). rules: hzUp.n <= 10, hzUp/<token>/p/<1..9>.
+- pc/hz-card.js v1.4: MAXP 10 (parhna, hzKaamLog/p, Gemini ko sab ek sawal mein). wa-out.js chhui (doctor dobara).
+- Malik ko har tasveer WhatsApp par pehle se jati hai (waOut, pehli par AI ki line) — ab 10 tak.
+- Asal phone / WhatsApp par azmaya nahi. AI: sirf purana kaam ki tasveer wala Gemini.

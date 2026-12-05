@@ -13,7 +13,8 @@
 //   · aaj ki list (kiosk + app) hzDay/<din> — sirf code, naam, kaam, waqt (number nahi)
 // AI: sirf kaam ki tasveer jaanchne mein (Gemini, blueAccess/aiConfig — key kabhi log mein nahi). Hazri / warning / faisla = qaide, AI nahi.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const VER = '1.3';
+const VER = '1.4';   // v1.4 (5 Dec 2026, malik: 'tasveerein zyada bhi lag sakein · kaam ki pic malik ko bhejo'): kaam ki tasveerein 5 -> 10 (MAXP)
+const MAXP = 10;
 // v1.3 (1 Dec 2026, malik: 'kaam wale reminder ki tasveer mein multiple pics lagayi ja sakein · sab larkon ki selfie bhi saath mein aaye · card print par bhi'):
 //   · kaam: link se 5 tak tasveerein (hzUp/<token> {im, n} + hzUp/<token>/p/<1..4>) -> Gemini sab ek saath -> hzKaamLog {im, pn} + hzKaamLog/<id>/p/<i>
 //     -> malik ko WhatsApp par har tasveer (pehli par AI ki line). Selfie pehle jaisi EK.
@@ -261,7 +262,7 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
         } else { await lref.set({ st: 'err', err: String(r.err || '') }, { merge: true }); log('⚠️ hz selfie: ' + r.err); await toLarka(`hzc-sx-${tok.slice(0, 12)}`, t.p, `⚠️ *${t.n}* — selfie nahi lagi (${errTxt(r.err)}). Malik / Mubeen ko batayein.`); }
       } else if (t.w === 't') {
         // v1.3: kai tasveerein — pehli hzUp/<token> {im, n}, baqi hzUp/<token>/p/<1..4> (link ne PEHLE likhi thin)
-        const n = Math.max(1, Math.min(5, Number(x.n) || 1)), ims = [im];
+        const n = Math.max(1, Math.min(MAXP, Number(x.n) || 1)), ims = [im];
         if (n > 1) { try { const ps = await doc.ref.collection('p').get(), m = new Map(ps.docs.map(d => [d.id, String((d.data() || {}).im || '')])); subs = ps.docs;
           for (let i = 1; i < n; i++) { const s = m.get(String(i)); if (s && /^data:image\//.test(s)) ims.push(s); } } catch (e) { log('⚠️ hz tasveerein: ' + e.message); } }
         await lref.set({ st: 'done', got: Date.now() }, { merge: true });
@@ -269,7 +270,7 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
         let ai = null; try { ai = await aiCheck(ims, k); } catch (e) { ai = { ok: null, why: 'AI nahi chala: ' + String(e.message || e).slice(0, 60) }; }
         const lid = `${t.kid}_${t.c}_${t.d}`;
         await KL.doc(lid).set({ kid: String(t.kid || ''), c: t.c, n: t.n, t: String(k.t || t.t || ''), d: t.d, st: 'got', got: Date.now(), ok: ai ? ai.ok : null, why: ai ? String(ai.why || '').slice(0, 200) : '', im: im.length <= 400000 ? im : '', pn: ims.length }, { merge: true });
-        for (let i = 1; i < 5; i++) { const pr = KL.doc(lid).collection('p').doc(String(i)); if (i < ims.length && ims[i].length <= 400000) await pr.set({ im: ims[i], at: Date.now() }); else await pr.delete().catch(() => {}); }
+        for (let i = 1; i < MAXP; i++) { const pr = KL.doc(lid).collection('p').doc(String(i)); if (i < ims.length && ims[i].length <= 400000) await pr.set({ im: ims[i], at: Date.now() }); else await pr.delete().catch(() => {}); }
         const S = st0(), kk = `${t.kid}|${t.c}`; if (S.kaam[kk]) { S.kaam[kk].g = Date.now(); stSave(); }
         const ap = await approvers(), mk = ap[0];
         const line = ai && ai.ok === true ? `🤖 AI: ✅ kaam hua lagta hai — ${ai.why}` : ai && ai.ok === false ? `🤖 AI: ❓ shak — ${ai.why}` : `🤖 ${ai ? ai.why : 'AI nahi chala'}`;
@@ -306,7 +307,7 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
   }
   async function aiCheck(ims, k) {   // v1.3: ek ya kai tasveerein (sab EK sawal mein)
     if (!AI.key) return { ok: null, why: 'AI key nahi (Settings → AI)' };
-    const parts = (Array.isArray(ims) ? ims : [ims]).map(s => String(s).match(/^data:(image\/[a-z]+);base64,(.+)$/)).filter(Boolean).slice(0, 5).map(m => ({ inline_data: { mime_type: m[1], data: m[2] } }));
+    const parts = (Array.isArray(ims) ? ims : [ims]).map(s => String(s).match(/^data:(image\/[a-z]+);base64,(.+)$/)).filter(Boolean).slice(0, MAXP).map(m => ({ inline_data: { mime_type: m[1], data: m[2] } }));
     if (!parts.length) return { ok: null, why: 'tasveer nahi' };
     const many = parts.length > 1;
     const q = `Yeh ${many ? parts.length + ' tasveerein' : 'tasveer'} ek dukan (Noor Traders) ke mulazim ne bheji ${many ? 'hain (ek hi kaam ke alag hisse / alag rukh)' : 'hai'}. Us ko diya gaya kaam: "${String(k.t || '').slice(0, 120)}".` + (k.ai ? ` Tasveer mein yeh nazar aana chahiye: "${String(k.ai).slice(0, 200)}".` : '') +
