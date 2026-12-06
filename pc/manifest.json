@@ -1,6 +1,6 @@
 {
- "version": "2026-12-06.6",
- "note": "wa-out v1.49: 23-100 (code-wajah) aur codes bhejo ab hz-wa tak pohanchte hain",
+ "version": "2026-12-06.7",
+ "note": "hz-wa v1.7 + wa-out v1.50: bahar jane ka code tez (request pehle, ijazat nama pehle, sab ek saath)",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "320384b7df414b86e4594f69c6555ba92263397f1b472883324e2cf84f6482d3",
@@ -59,7 +59,7 @@
   "raat-report.js": "5facbd5ba8d018d2b865f2ca07b27414476be47846497497165e04bf2f5a012d",
   "report-auto.bat": "867f58bc2fee20409d1682975ebaa305d5cf287a3dad6e1cd3e4f08708130af8",
   "kh-wa.js": "99e2306609242619da84a138fc4396ddabb7e635ecd89a1b747f5e4ba1a1abd0",
-  "hz-wa.js": "ea4808f269bc679d35ec2876626acb5c1929b74b776fcbf60b85b2c8934806fb",
+  "hz-wa.js": "bff68ccdee7454717f7a1140379aca27fc1f9ed94a176f0beeb35dcedc40ffbc",
   "hz-card.js": "e3522b33e3d83a1c7e55332b4a1ee1d5b82210bc5d02a78e2ac3a1bfa6295f24",
   "net-mode.js": "c5d8742b7ac90bec457bd6ab91fbf9ba392c754fe5394d41387547dd5c912ce8",
   "zinda.js": "1dcba0e483f4de6399913bb619938cdd98c933c0aa1f7bd1669aa88a212f2baa",
@@ -105,7 +105,7 @@
   "pos-jaanch.js": "fb67fcb4b1650b83ccdb2ab04a0ddb2d6e66842aa14618264647f5d3804f27e4",
   "rate-change.js": "50a0cb51ef7b5974aa14437d1514ef618f627cd53d8610c5b4885cc2c97f4a41",
   "rate-change-auto.bat": "d7200a332dba717aaceb9126e0d03b70efddc262832bd4e6f1ae57070c0b40f9",
-  "wa-out.js": "f1623bb6f1dc2582b21c6ca5f83e89a6a9da40d7121b60b25ff683e3e6af35ef",
+  "wa-out.js": "8a31c2958dfb5814b4849bbe6dc5be36c7d55d137ce5076d35382bf51053ddd3",
   "wa-out-auto.bat": "0e360898f98b844136dbe917ab27295ac020c0e79d59a2ec40e39c5e5aefde66",
   "bill-clip.js": "cbcae55fd214eff83b71bec424960abe17d62e5ca542f8f98655b30a8a78fe91",
   "bill-clip-auto.bat": "c6fa1db0ce55a1617105ee4fb3bc63978dd6741cbbf79694b720d8bf6265e8ce",

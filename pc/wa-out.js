@@ -77,7 +77,7 @@ const path = require('path');
 // v1.2 (8 Nov): .alive heartbeat (zinda.js) — doctor latki hui wa-out ko dobara chalaye (pehle .alive nahi tha: atka node 'zinda' dikhta, naya bat lock (3) par band, app mein 'PC chup')
 const ZINDA = (() => { try { return require('./zinda.js')(__filename, { fsExit: true, snapExit: true }); } catch (e) { const f = path.join(__dirname, path.basename(__filename, '.js') + '.alive'); setInterval(() => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }, 30000); return { guard: fn => fn }; } })();
 const { pathToFileURL } = require('url');
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.48';   // v1.48 (2 Dec): 🖨 Business phone par gahak ki chat mein parchi par apna reply 'print' / 'print auto' = A4 + Print auto (ownPrint, gahak = usi chat ka number)   // v1.47 (2 Dec): 👥 gate pass / transfer note group mein + group mein reply 1 / 2 · 🛒 purchase PDF (pur-wa)   // v1.46 (2 Dec): 📦 TN WhatsApp (tn-wa.js) — godam ke number par transfer note, reply 1 / 2 (sirf jis ko paigham gaya) · pdf-lines (lines wali PDF)   // v1.45 (1 Dec raat): kh-wa v1.18 — 'reports' menu 9 = 📋 Stock report (ginti PDF), sirf malik + ginti report wale number
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.50';   // v1.50 (6 Dec): hazri ke paigham (larka / ijazat dene wala) 0.3 s faasla (pehle 0.6) + hz-wa v1.7 (request pehle, ijazat nama pehle, sab ek saath)   // v1.48 (2 Dec): 🖨 Business phone par gahak ki chat mein parchi par apna reply 'print' / 'print auto' = A4 + Print auto (ownPrint, gahak = usi chat ka number)   // v1.47 (2 Dec): 👥 gate pass / transfer note group mein + group mein reply 1 / 2 · 🛒 purchase PDF (pur-wa)   // v1.46 (2 Dec): 📦 TN WhatsApp (tn-wa.js) — godam ke number par transfer note, reply 1 / 2 (sirf jis ko paigham gaya) · pdf-lines (lines wali PDF)   // v1.45 (1 Dec raat): kh-wa v1.18 — 'reports' menu 9 = 📋 Stock report (ginti PDF), sirf malik + ginti report wale number
 const NM = (() => { try { return require('./net-mode.js'); } catch (e) { return { hs: () => false, say: () => '', onChange: () => () => {} }; } })();   // v2.423.0: 📶 hotspot par camera ka kaam nahi
 const MODS = path.join(DIR, 'wa-mods'), AUTH_DIR = path.join(DIR, 'wa-auth-out'), PKG = '@whiskeysockets/baileys';
 const log = (...a) => console.log(`[${new Date().toLocaleTimeString()}]`, ...a);
@@ -709,7 +709,7 @@ async function main() {
     if (d.grp && !grp) { await done('err', 'group ka jid ghalat'); return; }
     if ((!grp && !okPh(to)) || (!txt && !d.au && !d.loc && !d.doc && !d.vf)) { await done('err', !grp && !okPh(to) ? 'mobile number ghalat' : 'paigham khali'); return; }
     if (!sock || L.st !== 'open') return 'stop';   // jur jaye to kick()
-    if (fast) { const g2 = 600 - (Date.now() - lastFast); if (g2 > 0) await sleep(g2); }
+    if (fast) { const g2 = (d.kind === 'hz' || d.hq ? 300 : 600) - (Date.now() - lastFast); if (g2 > 0) await sleep(g2); }   // v1.50: hazri (apne larke / ijazat) 0.3 s
     else if (grp) { const g3 = 2500 - (Date.now() - lastGrp); if (g3 > 0) await sleep(g3); }   // v1.28: group ki apni line (bill-clip khud 20 s faasla rakhta)
     else { while (cfg.gap * 1000 - (Date.now() - lastSent) > 0) { await sleep(300); ln.at = Date.now(); if ([...pend.entries()].some(([i, x]) => i !== id && !inF.has(i) && !((nxAt.get(i) || 0) > Date.now()) && !tLane(x) && (isFast(x) || grpOf(x)))) return 'again'; } }
     if (!sock || L.st !== 'open') return 'stop';
@@ -788,3 +788,4 @@ async function main() {
 // hz-wa v1.5 (2026-12-06): bahar jane ke code (1-100) + manager + ijazat nama — module badla, yeh file sirf dobara chalne ke liye chhui
 // 6 Dec 2026: hz-wa v1.6 + hz-card v1.6 (kai ijazat dene wale · app ke chips Codes bhejo / Scan link · bharose wala scanner) — yeh file sirf dobara shuru ke liye chhui.
 // 6 Dec 2026 (v1.49, GHALTI): HZ_NEW mein '<code>-<wajah>' (23-100) aur 'codes bhejo' the hi nahi — paigham hz-wa tak pohanchta hi nahi tha (larke ko koi jawab nahi).
+// 6 Dec 2026 (v1.50): malik 'bahar jane ka code sab se tez' — hazri wale paigham (kind hz / request hq) ka faasla 0.3 s; gahak ka faasla (cfg.gap) WAHI.
