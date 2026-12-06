@@ -515,7 +515,7 @@ async function main() {
   }
   // v1.22: 🚶 larkon ki bahar jane ki request (hz-wa.js). true = yeh paigham usi ka tha
   let HZ = null; try { HZ = require('./hz-wa.js')({ biz, log, dir: DIR, norm: normPh, who: p => (KHW && KHW.who ? KHW.who(p) || '' : ''), put: (id, x) => qPut(id, x) }); } catch (e) { log('⚠️ hz-wa.js nahi chala: ' + e.message); }
-  const hzSeen = new Set(), HZ_NEW = /^\s*(\d{1,3}|codes?|code\s*list|larko+n?\s*ke\s*code|ha[zj]i?r[iy]\s+(?:(?:\d{1,3}[\s,]+)*\d{1,3}|(?:nahi|nai|no|wapas|hatao)\s+\d{1,3}|list|codes?)|(?:bata(?:ya|ia|ea)|told|btaya)\s+(?:\d{1,3}[\s,]+)*\d{1,3}|ro+t[iy](?:\s*(?:\d{1,3}|band|khatam|khtm|cancel|stop|off))?(?:\s*(?:min(?:ute)?s?|m))?)\s*$/i, HZ_ANS = /^\s*(1|2|ha+n|han|ok|yes|ji|nahi|nai|no|\d{1,3}(?:[\s,]+\d{1,3})*)\s*$/i;   // v1.39: 🍽 roti 30 · roti ki list par codes
+  const hzSeen = new Set(), HZ_NEW = /^\s*(\d{1,3}|\d{1,3}\s*[-–_.\/ ]\s*\d{3}|codes?\s*(?:bhejo|bhej\s*do|send)|codes?|code\s*list|larko+n?\s*ke\s*code|ha[zj]i?r[iy]\s+(?:(?:\d{1,3}[\s,]+)*\d{1,3}|(?:nahi|nai|no|wapas|hatao)\s+\d{1,3}|list|codes?)|(?:bata(?:ya|ia|ea)|told|btaya)\s+(?:\d{1,3}[\s,]+)*\d{1,3}|ro+t[iy](?:\s*(?:\d{1,3}|band|khatam|khtm|cancel|stop|off))?(?:\s*(?:min(?:ute)?s?|m))?)\s*$/i, HZ_ANS = /^\s*(1|2|ha+n|han|ok|yes|ji|nahi|nai|no|\d{1,3}(?:[\s,]+\d{1,3})*)\s*$/i;   // v1.39: 🍽 roti 30 · roti ki list par codes
   async function hzIn(m, c, tx, s, fromMe) {
     if (!HZ) return false;
     const jid = String((m.key && m.key.remoteJid) || ''); if (!jid || /@g\.us$|@broadcast$|@newsletter$/.test(jid)) return false;
@@ -787,3 +787,4 @@ async function main() {
 // 5 Dec 2026: hz-card v1.5 (calendar se hazri · kaam duty ke baad nahi) — main file chhui
 // hz-wa v1.5 (2026-12-06): bahar jane ke code (1-100) + manager + ijazat nama — module badla, yeh file sirf dobara chalne ke liye chhui
 // 6 Dec 2026: hz-wa v1.6 + hz-card v1.6 (kai ijazat dene wale · app ke chips Codes bhejo / Scan link · bharose wala scanner) — yeh file sirf dobara shuru ke liye chhui.
+// 6 Dec 2026 (v1.49, GHALTI): HZ_NEW mein '<code>-<wajah>' (23-100) aur 'codes bhejo' the hi nahi — paigham hz-wa tak pohanchta hi nahi tha (larke ko koi jawab nahi).
