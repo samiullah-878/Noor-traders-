@@ -7,6 +7,12 @@
 #   Number SIRF phone mein (clipboard + cpL; chJ list ke baad khali). md/ PUBLIC — yahan koi number nahi. Hindse report ke liye: chN (kitni dafa) ·
 #     chR (1 copy · 2 list · 3 chats ki list · 0 nahi mila · 9 ghalti) · chV (screen ki kitni likhai mili).
 #   AI nahi. Phone par azmaya nahi (accessibility ki likhai ki tarteeb / JsonOutput ki shakal) — malik ki pehli dafa ke nateeje + chR / chV se theek karo.
+# v112 (7 Dec 2026, malik: 'ek dafa copy kar la to agli dafa nayi chat mein wohi number baar baar le aata hai'): wajah pakki nahi (andaza):
+#   (a) ReadScreenContents purani (cache) screen deta tha — forceScreenRefresh nahi tha; (b) parhna nakaam ho to local dictionary `sc` mein
+#   PICHHLI chat ki likhai reh jati thi (local variable dafa dafa yaad rehta hai) -> wohi purana number. Ab: har dafa pehle `sc` khali (JsonParse '{}'),
+#   forceScreenRefresh, khali mile = 1 s ruk kar dobara (chE), phir bhi khali = saaf paigham (kabhi purana number nahi). Pichhla copy kiya number
+#   (global chL) agar screen par seedha number ban kar aaye (keyboard / clipboard ki patti) to pehle us ke ilawa title dhoondo; aur kuch na mile tab wohi.
+#   Toast mein '(pichhli dafa bhi yehi)' — ghalat ho to malik foran pakar le.
 import json, os, re
 from cb import iff, END, ELSE, expr, lvar, var, NOW, strne
 from wasite import streq, toast, sv, java
@@ -36,25 +42,32 @@ HELP = CPX + '\n' + '\n'.join([
  '  return d;',
  '}',
  'void si(String k, int v) { try { variableSetter.setInt(k, v); } catch (Throwable e) { } }',
+ 'void ss(String k, String v) { try { variableSetter.setString(k, v, 2); } catch (Throwable e) { } }',
+ 'String gs(String k) { try { String x = magicText.evaluateString("{" + "v=" + k + "}"); return x == null ? "" : x.trim(); } catch (Throwable e) { return ""; } }',
  'int gi(String k) { try { return Integer.parseInt(magicText.evaluateString("{" + "v=" + k + "}").trim()); } catch (Throwable e) { return 0; } }'])
 
 CHJ = HELP + '\n' + '\n'.join([
  'try {',
- '  si("chN", gi("chN") + 1);',
+ '  String ps = magicText.evaluateString("{" + "lv=ps}"); boolean p2 = ps != null && ps.trim().equals("2");',
+ '  if (!p2) { si("chN", gi("chN") + 1); si("chE", 0); } else si("chE", 1);',
+ '  String last = gs("chL").replaceAll("[^0-9]", "");',
  '  variableSetter.setString("chJ", "", 2);',
  '  String ds = magicText.evaluateString("{" + "lv=ds}"); if (ds == null) ds = "";',
  r'''  java.util.regex.Matcher m = java.util.regex.Pattern.compile("(['\"])((?:(?!\\1).)*)\\1\\s*:\\s*(['\"])((?:(?!\\3).)*)\\3").matcher(ds);''',
  '  java.util.ArrayList V = new java.util.ArrayList();',
  '  while (m.find() && V.size() < 400) { String v = saaf(m.group(4)); if (v.length() > 0) V.add(v); }',
  '  si("chV", V.size());',
+ '  if (V.size() == 0) { if (!p2) return "e"; si("chR", 8); return "x"; }',
  '  boolean tc = false, tu = false;',
  '  for (int i = 0; i < V.size(); i++) { String v = (String) V.get(i); if (v.equals("Chats")) tc = true; if (v.equals("Updates") || v.equals("Calls") || v.equals("Communities")) tu = true; }',
  '  if (tc && tu) { si("chR", 3); return "h"; }',
- '  java.util.ArrayList NM = new java.util.ArrayList(); java.util.ArrayList DG = new java.util.ArrayList();',
+ '  java.util.ArrayList NM = new java.util.ArrayList(); java.util.ArrayList DG = new java.util.ArrayList(); String skip = "";',
  '  for (int i = 0; i < V.size() && i < 12 && DG.size() == 0; i++) {',
  '    String v = (String) V.get(i);',
  '    if (v.matches("[+]?[0-9][0-9 ()-]+")) {',
- '      String d = norm(v); if (d.length() > 0) { NM.add(""); DG.add(d); }',
+ '      String d = norm(v);',
+ '      if (d.length() > 0 && last.length() > 0 && d.equals(last)) { if (skip.length() == 0) skip = d; continue; }',
+ '      if (d.length() > 0) { NM.add(""); DG.add(d); }',
  '      continue;',
  '    }',
  '    if (v.length() < 2 || v.length() > 40) continue;',
@@ -75,12 +88,13 @@ CHJ = HELP + '\n' + '\n'.join([
  '      }',
  '    } catch (Throwable e1) { }',
  '  }',
+ '  if (DG.size() == 0 && skip.length() > 0) { NM.add(""); DG.add(skip); }',
  '  if (DG.size() == 0) { si("chR", 0); return ""; }',
  '  if (DG.size() == 1) {',
- '    String t = cpLoc((String) DG.get(0)); cpCopy(t); cpAdd(t);',
+ '    String d0 = (String) DG.get(0); String t = cpLoc(d0); cpCopy(t); cpAdd(t); ss("chL", d0);',
  '    si("chR", 1);',
  '    String nm = (String) NM.get(0);',
- '    return "✅ " + (nm.length() > 0 ? nm + ": " : "") + t + " — copy ho gaya";',
+ '    return "✅ " + (nm.length() > 0 ? nm + ": " : "") + t + " — copy ho gaya" + (d0.equals(last) ? " (pichhli dafa bhi yehi)" : "");',
  '  }',
  '  String LB = String.valueOf((char) 123), RB = String.valueOf((char) 125), Q = String.valueOf((char) 34);',
  '  StringBuilder sb = new StringBuilder(LB);',
@@ -100,7 +114,7 @@ CHP = HELP + '\n' + '\n'.join([
  '  variableSetter.setString("chJ", "", 2);',
  '  String k = magicText.evaluateString("{" + "lv=rk}"); if (k == null) k = ""; k = k.trim();',
  '  if (!k.matches("m[0-9][0-9]+")) return "c";',
- '  String t = cpLoc(k.substring(2)); cpCopy(t); cpAdd(t);',
+ '  String t = cpLoc(k.substring(2)); cpCopy(t); cpAdd(t); ss("chL", k.substring(2));',
  '  si("chR", 1);',
  '  return "✅ " + t + " — copy ho gaya";',
  '} catch (Throwable e) { return "c"; }'])
@@ -109,14 +123,25 @@ for _j in (CHJ, CHP):
     _bad = [m.start() for m in re.finditer(r'\{(?![\s"])', _j)]
     assert not _bad, ('magic text jaisa {', [_j[i:i + 24] for i in _bad])
 
+CLR = 'return String.valueOf((char) 123) + String.valueOf((char) 125);'
+def readAll():   # v112: sc khali -> taza parho (force) -> JSON -> CHJ
+    return [sv("ds", ""), java(CLR, "rj"),
+            {"m_classType": "JsonParseAction", "m_SIGUID": 0, "stringVarName": "rj", "dictionaryVarName": "sc", "parseColors": False},
+            {"m_classType": "ReadScreenContentsAction", "m_SIGUID": 0, "variableName": "sc", "isLocalVar": True, "dictionaryKeys": {"keys": []},
+             "includeOverlays": False, "includeWithoutText": False, "forceScreenRefresh": True},
+            {"m_classType": "JsonOutputAction", "m_SIGUID": 0, "dictionaryKeys": {"keys": []}, "dictionaryVarName": "sc", "stringVarName": "ds"},
+            java(CHJ, "rr")]
+
 DIC = lambda n: {"m_name": n, "m_type": 4, "isLocalVar": True, "m_stringValue": ""}
 acts = [
-    sv("rr", ""), sv("rk", ""), sv("ds", ""),
+    sv("rr", ""), sv("rk", ""), sv("ps", "1"),
     {"m_classType": "PauseAction", "m_SIGUID": 0, "m_delayInSeconds": 1, "m_useAlarm": False},
-    {"m_classType": "ReadScreenContentsAction", "m_SIGUID": 0, "variableName": "sc", "isLocalVar": True, "dictionaryKeys": {"keys": []},
-     "includeOverlays": False, "includeWithoutText": False},
-    {"m_classType": "JsonOutputAction", "m_SIGUID": 0, "dictionaryKeys": {"keys": []}, "dictionaryVarName": "sc", "stringVarName": "ds"},
-    java(CHJ, "rr"),
+    *readAll(),
+    iff([streq("rr", "e", True)]),   # v112: kuch nahi parha = 1 s ruk kar dobara (purana number kabhi nahi)
+      {"m_classType": "PauseAction", "m_SIGUID": 0, "m_delayInSeconds": 1, "m_useAlarm": False},
+      sv("ps", "2"),
+      *readAll(),
+    END,
     iff([streq("rr", "m", True)]),
       expr("oA", "{v=sbAsk}", True), expr("oS", "{v=shAsk}", True),
       expr("sbAsk", NOW + "+60"), expr("shAsk", NOW + "+60"),
@@ -128,6 +153,9 @@ acts = [
       java(CHP, "rr"),
       expr("sbAsk", "{lv=oA}"), expr("shAsk", "{lv=oS}"),
     END,
+    iff([streq("rr", "x", True)]),
+      toast("❌ Screen nahi parh saka — chat khuli rakh kar 1 second baad dobara dabayein"),
+    ELSE,
     iff([streq("rr", "", True)]),
       toast("❌ Number nahi mila — WhatsApp mein us ki chat khol kar dobara dabayein"),
     ELSE,
@@ -137,15 +165,16 @@ acts = [
         iff([strne("rr", "c", True), strne("rr", "m", True)]), toast("{lv=rr}"), END,
       END,
     END,
+    END,
 ]
 CH = {"macroExportVersion": 1, "macro": {
     "m_name": "📋 Chat ka number",
     "m_description": "👆 Kinare ki patti ki list se (ya home shortcut): WhatsApp mein jo chat khuli hai us ka number copy + 📋 Clipboard list mein. Unsaved = seedha number; saved = contacts se us naam ka number; kai hon to chhoti list. Number sirf phone mein. AI nahi.",
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
-    "localVariables": [lvar("oA"), lvar("oS"), lvar("rr", 2), lvar("rk", 2), lvar("ds", 2), lvar("rj", 2), DIC("sc"), DIC("ra")],
+    "localVariables": [lvar("oA"), lvar("oS"), lvar("rr", 2), lvar("rk", 2), lvar("ds", 2), lvar("rj", 2), lvar("ps", 2), DIC("sc"), DIC("ra")],
     "m_triggerList": [{"m_classType": "ShortcutTrigger", "m_SIGUID": T1}],
     "m_actionList": acts},
-    "globalVariables": [var("cpL", 2), var("chJ", 2), var("chN"), var("chR"), var("chV"), var("sbAsk"), var("shAsk")], "userIcons": None}
+    "globalVariables": [var("cpL", 2), var("chJ", 2), var("chL", 2), var("chN"), var("chR"), var("chV"), var("chE"), var("sbAsk"), var("shAsk")], "userIcons": None}
 
 if __name__ == '__main__':
     json.dump(CH, open(os.path.join(D, 'chatnum.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
