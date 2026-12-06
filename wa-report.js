@@ -10,6 +10,10 @@
 // 📦 WHOLESALE BILL FORAN (v2.388.0, malik 26 Nov: 'wholesale ke all bills mere number par WhatsApp mein — jaise hi bill bane, tadad · rate · total'): PC pos-sales-dekho v2.18 + ws-wa.js
 //   har naye wholesale bill (party 'whole sale') ke items malik ke number par; badla / cancel / hata bhi. Setting waWs (na ho = ON), haal blueAccess/wsWa. AI nahi.
 // 🧾 UDHAAR (v2.284.0, malik 15 Nov: 'un ka paigham hamein WhatsApp par rozana subah · 1 month se koi wasooli nahi aati'): PC raat-report v2.0 `udSend` — waU · udDays · udNow, haal reportWa.uAt / uN. Sirf malik ko. AI nahi.
+// 📸 HAR GHANTE DAILY SALE KI TASVEER (v2.445.0, malik 6 Dec: 'daily sale wale hisaab ki pic har ek ghanta baad — mere number par PC bheje'): PC raat-report v2.8 `hrSend`
+//   hrOn (na ho = ON) · hrFrom / hrTo · hrNow (waOnly 'q'); haal reportWa.hAt / hSame / hImg / hErr. Sirf malik ko. AI nahi.
+let hrAsk = 0, tmr4 = null;
+const HR_FROM = ['09:00', '10:00', '11:00'], HR_TO = ['19:00', '20:00', '21:00', '22:00'];
 let C = null, cfg = null, wa = null, ws = null, hz = null, hk = '', stops = [], askAt = 0, hzAsk = 0, udAsk = 0, tmr = null, tmr2 = null, tmr3 = null;
 const UD_DAYS = [15, 30, 45, 60, 90];
 const HZ_URL = 'https://samiullah-878.github.io/nt-traders-/', HZ_TIMES = ['09:30', '10:00', '10:30', '11:00'];
@@ -34,6 +38,9 @@ function html() {
   const udSt = udAsk ? (uAt > udAsk ? `<p class="rw-st ok">✅ Udhaar report bhej di — ${Number(wa.uN) || 0} khate</p>` : Date.now() - udAsk > 90000 ? '<p class="rw-st bad">✕ Shop PC ka jawab nahi aaya — PC band hai ya internet nahi.</p>' : '<p class="rw-st wait">⏳ Shop PC udhaar ki list bana raha hai… (1 min tak)</p>') : uAt ? `<p class="rw-st ok">✅ Aakhri dafa: ${Number(wa.uN) || 0} khate — ${esc(ago(uAt))}</p>` : '';
   const wsOn = c.waWs !== false, w = ws || {}, wErrAt = Number(w.errAt) || 0, wsAt = Number(w.at) || 0;
   const wsSt = ws === null || !wsOn ? '' : wErrAt > wsAt ? `<p class="rw-st bad">✕ ${esc(String(w.err || '').slice(0, 180))}</p>` : w.day === today() && Number(w.n) ? `<p class="rw-st ok">✅ Aaj ${Number(w.n)} wholesale bill bheje · aakhri #${esc(w.no || '')} — ${esc(ago(wsAt))}</p>` : '<p class="rw-st wait">Aaj abhi koi wholesale bill nahi bheja (naya bill bante hi jayega)</p>';
+  const hrOn = c.hrOn !== false, hrF = c.hrFrom || '10:00', hrT = c.hrTo || '21:00', hAt = Number(wa && wa.hAt) || 0, hErr = String((wa && wa.hErr) || '');
+  const hrSt = hrAsk && !(hAt > hrAsk) ? (Date.now() - hrAsk > 90000 ? '<p class="rw-st bad">✕ Shop PC ka jawab nahi aaya — PC band hai ya internet nahi.</p>' : '<p class="rw-st wait">⏳ Shop PC tasveer bana raha hai… (1 min tak)</p>')
+    : !hAt ? '' : hErr ? `<p class="rw-st bad">✕ Tasveer nahi gayi: ${esc(hErr.slice(0, 160))}</p>` : wa.hSame ? `<p class="rw-st wait">Aakhri ghante mein kuch nahi badla — tasveer nahi bheji (${esc(ago(hAt))})</p>` : `<p class="rw-st ok">✅ Aakhri ${wa.hImg ? 'tasveer' : 'report (tasveer nahi bani — PDF gayi)'}: ${esc(ago(hAt))}</p>`;
   let st = '';
   const wAt = Number(wa && wa.at) || 0, wRun = Number(wa && wa.run) || 0, wErr = Number(wa && wa.errAt) || 0;
   if (askAt && !(wAt > askAt)) {
@@ -50,6 +57,11 @@ function html() {
     <div class="rw-tm">${TIMES.map(t => `<button type="button" data-rw-tm="${t}" class="${t === tm ? 'is-in' : ''}">${t12(t)}</button>`).join('')}<input type="time" id="rwTime" value="${esc(tm)}" aria-label="Apna waqt"></div>
     <small class="rw-note">Report us waqt TAK ka hisaab hoti hai. Poore din ka chahiye to raat ko "Abhi bhejo" dabayein ya waqt 8:45 pm rakhein (PC 9 baje band hota hai).</small>
     <button type="button" class="rw-go" data-rw-go="1">📤 Abhi bhejo</button>${st}
+    <p class="rw-h">📸 Daily Sale ki tasveer — har ghante</p>
+    <button type="button" class="rw-tg${hrOn ? ' is-in' : ''}" data-rw-tg="hrOn"><b>${hrOn ? '☑' : '☐'} 📸 Har ghante tasveer</b><small>Sale · Wasooli · Akhrajat · Galle mein hona + list — ${esc(t12(hrF))} se ${esc(t12(hrT))}</small></button>
+    <div class="rw-tm"><span class="rw-lb">Se</span>${HR_FROM.map(t => `<button type="button" data-rw-hrf="${t}" class="${t === hrF ? 'is-in' : ''}">${t12(t)}</button>`).join('')}</div>
+    <div class="rw-tm"><span class="rw-lb">Tak</span>${HR_TO.map(t => `<button type="button" data-rw-hrt="${t}" class="${t === hrT ? 'is-in' : ''}">${t12(t)}</button>`).join('')}<button type="button" class="is-in" data-rw-hr="1">📸 Abhi bhejo</button></div>${hrSt}
+    <small class="rw-note">Har ghante ke shuru mein, sirf aap ke number par. Pichhle ghante mein kuch na badla ho to nahi aati. PC band / hotspot par internet na ho = us ghante ki nahi.</small>
     <p class="rw-h">📦 Wholesale bill — foran</p>
     ${tg('waWs', '📦', 'Har wholesale bill WhatsApp par', 'bill bante hi: items · tadad × rate · total · badla / cancel / hata bhi')}${wsSt}
     <small class="rw-note">Sirf aap ke number par (dukan ke Business number se), roz ka koi waqt nahi — bill bante hi 5-10 sec mein. Us paigham par reply mein "print" = thermal parchi.</small>
@@ -73,6 +85,9 @@ export function rwSetup(c) {
     if (t.dataset.rwTg) { save({ [t.dataset.rwTg]: (cfg || {})[t.dataset.rwTg] === false }); return; }
     if (t.dataset.rwOn) { const on = (cfg || {}).reportOn !== false && (cfg || {}).waOn !== false; save({ reportOn: !on, waOn: true }); return; }
     if (t.dataset.rwTm) { save({ reportTime: t.dataset.rwTm }); return; }
+    if (t.dataset.rwHrf) { save({ hrFrom: t.dataset.rwHrf }); return; }
+    if (t.dataset.rwHrt) { save({ hrTo: t.dataset.rwHrt }); return; }
+    if (t.dataset.rwHr) { hrAsk = Date.now(); paint(); clearTimeout(tmr4); tmr4 = setTimeout(paint, 92000); C.cloud.setReportConfig({ hrNow: 1, waOn: true }).catch(er => { hrAsk = 0; paint(); C.notice('Nahi gaya: ' + (er?.message || er)); }); return; }
     if (t.dataset.rwUdd) { save({ udDays: Number(t.dataset.rwUdd) }); return; }
     if (t.dataset.rwUd) { udAsk = Date.now(); paint(); clearTimeout(tmr3); tmr3 = setTimeout(paint, 92000); C.cloud.setReportConfig({ udNow: 1, waOn: true }).catch(er => { udAsk = 0; paint(); C.notice('Nahi gaya: ' + (er?.message || er)); }); return; }
     if (t.dataset.rwHzt) { save({ hzTime: t.dataset.rwHzt }); return; }
@@ -90,7 +105,7 @@ export function rwSetup(c) {
 }
 export function rwOpen() {
   if (!C?.owner()) { C?.notice('Sirf malik'); return; }
-  unlisten(); cfg = null; wa = null; ws = null; hz = null; hk = ''; askAt = 0; hzAsk = 0; udAsk = 0;
+  unlisten(); cfg = null; wa = null; ws = null; hz = null; hk = ''; askAt = 0; hzAsk = 0; udAsk = 0; hrAsk = 0;
   C.modal('📊 Reports mere number par', `<div class="rw" data-rw-root="1">${html()}</div>`, true);
   const cl = C.cloud;
   try { stops.push(cl.listenReportConfig(d => { if (!root()) return; cfg = d || {}; paint(); })); } catch {}

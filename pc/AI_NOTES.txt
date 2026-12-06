@@ -6977,3 +6977,10 @@ Malik: 'ek chip bana do time par — us din ki hazri aane jane ke time par lag j
 - hz-cal.js: dutyOf(day) (row.own > cfg, Juma fs / fe), edTime() (st in, Aaya = duty shuru, Gaya = duty khatam; aaj duty khatam na hui = Gaya khali), chip data-hzc-tp -> edTime + edSave (wahi hzCmd 'att'). ap() = '9:30 am' likhai khanon ke saath (.hzc-ap).
 - style.css: .hzc-tp (sunehri chip), .hzc-ap.
 - PC / hazri functions / rules nahi badle. Node test PASS. AI nahi.
+
+=== v2.445.0 (6 Dec 2026) — 📸 Har ghante Daily Sale ki tasveer malik ke WhatsApp par (PC raat-report v2.8) ===
+Malik: 'Mja daily sale wala hisb ki pic chahie har aik ghanta baad · mera number pr pc bjhain' + OK.
+- pc/raat-report.js v2.8: hrData / hrParts / hrImg / hrSend / hrDue. Har ghante ke pehle 12 min (hrFrom–hrTo, default 10:00–21:00; hrOn na ho = ON), st.hrKey = din-ghanta, st.hrSig = kuch na badla to nahi. waOut rp-<din>-q-* {im (JPEG Bytes), txt caption, pt poori likhai} sirf malik (waTo). Tasveer na bane = PDF (rpFields), phir likhai. waOnly 'q' = abhi (zabardasti). Haal reportWa {hAt, hSame, hImg, hWhy, hErr} (merge).
+- pc/wa-a4.ps1: naya -Mode daily (spec {W, q, fonts, title, sub, tiles [{k, v, hi}], secs [{h, tot, rows [{n, a}]}], foot}) -> <Out>-1.jpg. CRLF. 45 se zyada entries = pehli line 'Is se pehle ki N entries' (jor) + aakhri 44.
+- cloud.js setReportConfig: hrOn / hrFrom / hrTo / hrNow. wa-report.js: naya hissa (chips), style.css .rw-lb.
+- Test: /tmp node test (naqli Firestore) PASS. PowerShell tasveer asal PC par azmayi NAHI — na bane to PDF jati hai aur app mein 'tasveer nahi bani — PDF gayi' dikhta hai; raat-report log mein '📸 tasveer nahi bani: …' wajah. AI nahi.

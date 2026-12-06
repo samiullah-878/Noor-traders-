@@ -23,7 +23,7 @@ const os = require('os');
 const net = require('net');
 const path = require('path');
 
-const VER = '2.7';   // 2026-12-02 (v2.7): 📄 WhatsApp ki har report PDF mein (pdf-lines — lines wali table) + chhota caption; reply 'print' = poori likhai thermal (pt) · (v2.6): 🧹 Chhoot / Discount khata (app v2.425.0 Khata zero) udhaar report mein NAHI
+const VER = '2.8';   // 2026-12-06 (v2.8): 📸 har ghante Daily Sale ke hisaab ki TASVEER malik ke WhatsApp par (hrSend — wa-a4.ps1 -Mode daily; tasveer na bane = PDF; kuch na badla = nahi) · reportConfig hrOn / hrFrom / hrTo, waOnly 'q' = abhi · 2026-12-02 (v2.7): 📄 WhatsApp ki har report PDF mein (pdf-lines — lines wali table) + chhota caption; reply 'print' = poori likhai thermal (pt) · (v2.6): 🧹 Chhoot / Discount khata (app v2.425.0 Khata zero) udhaar report mein NAHI
 // (pehle) 2026-11-17 (v2.5): closing cash / farq HATA (malik: 'closing cash ki ab zaroorat nahi') -> Aaj ka change + Galle mein hona
 // v1.9 (14 Nov, malik ki screenshot: '✕ Report nahi bani: Invalid column name COGS'): POS ke dbo.Sale mein COGS ka khana HAI HI NAHI — har report isi par girti thi.
 //   Ab colOf() pehle sys.columns dekhta hai (asal naam, bari / chhoti likhai); na ho = NULL -> nafa line ke khareed rate se (pehle se bana hisaab).
@@ -45,7 +45,7 @@ const LINK = 'https://samiullah-878.github.io/Noor-traders-/';
 const KEEP_DAYS = 62;
 const PC_DEFAULT = {};   // 2026-11-17 (pc-names v1.1): naam = PC ka apna (NT-PRINT se) — insaanon wale naam hata (malik: 'Abdurehman ki bajaye PC ka naam')
 const SKIP_RX = /noor\s*trader|our\s*factory|stock\s*['"]?\s*f[ae]?r?a?q/i;   // andar ka lena-dena (bikri / khareed nahi)
-const DEF = { waOn: true, waD: true, waL: true, waP: true, waH: true, waU: true, udTime: '10:00', udDays: 30, hzTime: '10:00', reportOn: true, reportTime: '18:00', alertOn: true, alertTime: '09:00', alertRed: 3, alertYellow: 7, wsNames: ['whole sale'], wsSmall: 3 };
+const DEF = { hrOn: true, hrFrom: '10:00', hrTo: '21:00', waOn: true, waD: true, waL: true, waP: true, waH: true, waU: true, udTime: '10:00', udDays: 30, hzTime: '10:00', reportOn: true, reportTime: '18:00', alertOn: true, alertTime: '09:00', alertRed: 3, alertYellow: 7, wsNames: ['whole sale'], wsSmall: 3 };
 
 const r2 = v => Math.round((Number(v) || 0) * 100) / 100;
 const r3 = v => Math.round((Number(v) || 0) * 1000) / 1000;
@@ -459,6 +459,69 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
     log(`👥 hazri WhatsApp par (${why})`);
     return 1;
   }
+  // ---------- 📸 v2.8 (6 Dec, malik: "mujhe daily sale wale hisaab ki pic chahiye har ek ghanta baad — mere number par PC bheje"):
+  //   har ghante ke shuru mein (hrFrom–hrTo) aaj ke Daily Sale ka hisaab (app ke Daily jaisa: Sale · Wasooli · Akhrajat · Galle mein hona + Wasooli / Akhrajat ki list)
+  //   EK tasveer (wa-a4.ps1 -Mode daily) -> waOut {im} SIRF malik ko. Pichhle ghante se kuch na badla = nahi bheji. Tasveer na bane = PDF, wo bhi na bane = likhai. AI nahi.
+  const HR_ROWS = 45;
+  async function hrData(day) {
+    const ks = await biz.collection('blueKhata').where('date', 'in', [day, prevDay(day)]).get(), rows = ks.docs.map(x => ({ ...x.data(), id: x.id }));
+    const d = dailyOf(day, rows), ent = rows.filter(r => r.type === 'entry' && !r.deleted && r.date === day).sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+    const ids = [...new Set(ent.map(e => String(e.partyId || '')).filter(Boolean))], nm = {};
+    for (let i = 0; i < ids.length; i += 100) { try { const sn = await biz.firestore.getAll(...ids.slice(i, i + 100).map(id => biz.collection('blueKhata').doc(id))); sn.forEach(x => { if (x.exists) nm[x.id] = String((x.data() || {}).name || ''); }); } catch (e) { log('hr naam: ' + e.message); } }
+    const name = e => String(nm[e.partyId] || e.account || e.note || '-').replace(/\s+/g, ' ').trim().slice(0, 40) || '-';
+    const inD = e => !(['collection', 'payment', 'expense'].includes(e.kind) && e.dailyIncluded === false);
+    const W = ent.filter(e => e.kind === 'collection' && inD(e)).map(e => ({ n: name(e), a: Number(e.amount) || 0 }));
+    const A = ent.filter(e => (e.kind === 'expense' || e.kind === 'payment' || e.kind === 'purchaseCash') && inD(e)).map(e => ({ n: name(e), a: Number(e.amount) || 0 }));
+    const galla = (Number(d.sale) || 0) + (Number(d.collection) || 0) + (Number(d.opening) || 0) - (Number(d.expense) || 0) - (Number(d.payment) || 0) - (Number(d.change) || 0);
+    const sig = [d.sale, d.collection, d.expense, d.payment, d.opening, d.change, W.length, A.length].join('|');
+    return { d, W, A, galla, sig };
+  }
+  function hrParts(day, x, t) {
+    const P = v => rs((Number(v) || 0) / 100), d = x.d, akh = (Number(d.expense) || 0) + (Number(d.payment) || 0), h = t.getHours(), tm = `${((h + 11) % 12) + 1}:${pad2(t.getMinutes())} ${h < 12 ? 'am' : 'pm'}`;
+    const dt = new Date(day + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    const cut = L => { if (L.length <= HR_ROWS) return L.map(r => ({ n: r.n, a: P(r.a) })); const top = L.slice(-(HR_ROWS - 1)), rest = L.slice(0, L.length - top.length); return [{ n: `Is se pehle ki ${rest.length} entries`, a: P(rest.reduce((s, r) => s + r.a, 0)) }, ...top.map(r => ({ n: r.n, a: P(r.a) }))]; };
+    const none = [{ n: 'Abhi koi entry nahi', a: '' }];
+    const tiles = [{ k: 'Sale', v: P(d.sale) }, { k: 'Wasooli', v: P(d.collection) }, { k: 'Akhrajat', v: P(akh) }, { k: 'Kal ka change', v: P(d.opening) }, { k: 'Aaj ka change', v: P(d.change) }, { k: 'GALLE MEIN HONA', v: P(x.galla), hi: '1' }];
+    const secs = [{ h: `Wasooli (${x.W.length})`, tot: P(d.collection), rows: x.W.length ? cut(x.W) : none }, { h: `Akhrajat (${x.A.length})`, tot: P(akh), rows: x.A.length ? cut(x.A) : none }];
+    const spec = { W: 900, fonts: { la: 'Segoe UI,Arial,Tahoma' }, title: 'NOOR TRADERS - DAILY SALE', sub: `${dLong(day)}   |   ${tm} tak`, tiles, secs, foot: 'Blue Khata  -  har ghante ka hisaab' };
+    const cap = `📒 *Daily Sale — ${dt}* (${tm} tak)\nSale: ${P(d.sale)} · Wasooli: ${P(d.collection)} · Akhrajat: ${P(akh)}\n*Galle mein hona: ${P(x.galla)}*`;
+    const full = [`📒 *Daily Sale — ${dt}* (${tm} tak)`, `Sale: ${P(d.sale)}`, `Wasooli: ${P(d.collection)}`, `Akhrajat: ${P(akh)}`, `Kal ka change: ${P(d.opening)}`, `Aaj ka change: ${P(d.change)}`, `Galle mein hona: ${P(x.galla)}`, '', `Wasooli (${x.W.length}):`, ...x.W.map(r => `${r.n} — ${P(r.a)}`), '', `Akhrajat (${x.A.length}):`, ...x.A.map(r => `${r.n} — ${P(r.a)}`)].join('\n');
+    const KVc = [{ h: '', w: 26 }, { h: '', w: 16, r: 1 }];
+    const pdf = { title: 'NOOR TRADERS - DAILY SALE', sub: [`${dLong(day)}   -   ${tm} tak`], blocks: [{ cols: KVc, rows: tiles.map(z => [z.k, z.v]), bold: i => i === 5 },
+      { h: secs[0].h + '   ' + secs[0].tot }, { cols: KVc, rows: secs[0].rows.map(r => [r.n, r.a]) }, { h: secs[1].h + '   ' + secs[1].tot }, { cols: KVc, rows: secs[1].rows.map(r => [r.n, r.a]) }] };
+    return { spec, cap, full, pdf, fn: `Daily-Sale-${day}-${pad2(h)}${pad2(t.getMinutes())}.pdf` };
+  }
+  async function hrImg(spec) {   // JPEG Buffer | null (Windows ke baghair / PowerShell na chale = null -> PDF)
+    const PS1 = path.join(DIR, 'wa-a4.ps1'), TMP = path.join(DIR, 'wa-tmp');
+    if (process.platform !== 'win32' || !fs.existsSync(PS1)) return null;
+    try { fs.mkdirSync(TMP, { recursive: true }); } catch {}
+    const base = path.join(TMP, 'daily-' + Date.now()), specF = base + '.json', outF = base + '-1.jpg';
+    const ps = () => new Promise(res => require('child_process').execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', PS1, '-Mode', 'daily', '-Spec', specF, '-Out', base], { timeout: 60000, windowsHide: true, maxBuffer: 1 << 20 }, (e, so, se) => res({ out: String(so || ''), err: String(se || (e && e.message) || '') })));
+    try {
+      for (const q of [84, 68, 52]) {
+        fs.writeFileSync(specF, JSON.stringify({ ...spec, q }), 'utf8');
+        const r = await ps();
+        if (!r.out.includes('OK ') || !fs.existsSync(outF)) { log('📸 tasveer nahi bani: ' + (r.out + ' ' + r.err).replace(/\s+/g, ' ').slice(0, 200)); return null; }
+        const b = fs.readFileSync(outF); if (b.length <= 850000) return b;
+      }
+      log('📸 tasveer bohat bari — PDF jayegi'); return null;
+    } catch (e) { log('📸 tasveer: ' + e.message); return null; }
+    finally { for (const f of [specF, outF]) { try { fs.unlinkSync(f); } catch {} } }
+  }
+  async function hrSend(why, force) {
+    const t = now(), day = dayOf(t), st = readSt();
+    const x = await hrData(day);
+    if (!force && st.hrSig === day + '#' + x.sig) { log('📸 ghante ki tasveer: kuch nahi badla — nahi bheji'); try { await access.doc('reportWa').set({ hAt: Date.now(), hSame: 1, hWhy: String(why || '') }, { merge: true }); } catch {} return 0; }
+    const p = hrParts(day, x, t), img = await hrImg(p.spec), id = `rp-${day}-q-${Date.now().toString(36)}`;
+    const f = img ? { txt: p.cap, pt: p.full, im: img } : rpFields(p.full, { cap: rpCap(p.cap), spec: p.pdf, fn: p.fn });
+    await biz.collection('waOut').doc(id).create({ st: 'new', at: Date.now(), to: await waTo(), nm: 'Malik', kind: 'rem', eid: id, ...f });
+    st.hrSig = day + '#' + x.sig; saveSt(st);
+    try { await access.doc('reportWa').set({ hAt: Date.now(), hSame: 0, hImg: img ? 1 : 0, hWhy: String(why || ''), hErr: '' }, { merge: true }); } catch {}
+    log(`📸 Daily Sale ${img ? 'tasveer' : 'PDF / likhai (tasveer nahi bani)'} WhatsApp par (${why})`);
+    return 1;
+  }
+  const hrDue = (cfg, t, st) => { if (cfg.hrOn === false || cfg.waOn === false) return ''; const mm = t.getHours() * 60 + t.getMinutes(), m = v => { const [h, mi] = String(v || '').split(':').map(Number); return Number.isFinite(h) ? h * 60 + (mi || 0) : -1; }, a = m(cfg.hrFrom || '10:00'), b = m(cfg.hrTo || '21:00');
+    if (a < 0 || b < 0 || mm < a || mm > b + 12 || t.getMinutes() > 12) return ''; const key = dayOf(t) + '-' + pad2(t.getHours()); return st.hrKey === key ? '' : key; };
   // v1.5: 📲 malik ke WhatsApp par (waOut → wa-out, dukan ka Business number). Raqam khata = paisa (÷100), POS = rupay.
   function waTexts(r, cfg) {
     const dt = new Date(r.day + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), t = new Date(r.at), tm = `${pad2(t.getHours())}:${pad2(t.getMinutes())}`, P = v => rs((Number(v) || 0) / 100), out = [];
@@ -516,16 +579,17 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
       // v1.3: ⏰ subah ki khatam-maal khabar (runAlert) BAND — malik ne kaha zaroorat nahi
       try { await hzPull(); } catch (e) { log('hazri: ' + e.message); }
       if (st.run && st.run.at) { const r0 = st.run; delete st.run; saveSt(st); try { await access.doc('reportWa').set({ err: 'Report atak gayi (PC dheera / POS ka sawal lamba) — dobara dabayein', errAt: Date.now() }, { merge: true }); } catch {} await waErr(`⚠️ Report (${r0.why || ''}) poori nahi hui — shop PC par ${Math.round((Date.now() - Number(r0.at)) / 60000)} min pehle shuru hui thi aur atak gayi (PC dheera / POS ka sawal lamba). Dobara "reports" likh kar dekhein; phir bhi na aaye to Settings → 🖥️ PC scripts ki screenshot bhejein.`); }
-      if (Number(cfg.reportNow) > (st.reportNow || 0)) { st.reportNow = Number(cfg.reportNow); saveSt(st); { const o = String(cfg.waOnly || ''), c2 = ['d', 'l', 'p'].includes(o) ? { ...cfg, waOn: true, waD: o === 'd', waL: o === 'l', waP: o === 'p', waH: false } : o === 'all' ? { ...cfg, waOn: true, waD: true, waL: true, waP: true, waH: false } : cfg; WA_FOR = o && cfg.waFor ? String(cfg.waFor).replace(/\D/g, '') : ''; if (WA_FOR) c2.waP = false; if (o || cfg.waFor) { try { await access.doc('reportConfig').set({ waOnly: '', waFor: '' }, { merge: true }); } catch {} } if (o === 'h') await hzSend('maanga', true); else if (o === 'u') await udSend('maanga'); else if (o === 'k') await khSend('maanga'); else { st.run = { at: Date.now(), why: o ? 'WhatsApp se' : 'app se' }; saveSt(st); const rd = /^\d{4}-\d{2}-\d{2}$/.test(String(cfg.reportDay || '')) && Number(cfg.rdAt) === Number(cfg.reportNow) ? String(cfg.reportDay) : day; try { await access.doc('reportWa').set({ run: Date.now(), runDay: rd }, { merge: true }); } catch {} try { await runReport(rd, c2, o ? 'WhatsApp se' : 'app se abhi'); } catch (e) { log('report masla: ' + e.message); try { await access.doc('reportWa').set({ err: String((e && e.message) || e).slice(0, 300), errAt: Date.now() }, { merge: true }); } catch {} await waErr('✕ Report nahi bani: ' + String((e && e.message) || e).slice(0, 300)); } delete st.run; saveSt(st); } WA_FOR = ''; } }
+      if (Number(cfg.reportNow) > (st.reportNow || 0)) { st.reportNow = Number(cfg.reportNow); saveSt(st); { const o = String(cfg.waOnly || ''), c2 = ['d', 'l', 'p'].includes(o) ? { ...cfg, waOn: true, waD: o === 'd', waL: o === 'l', waP: o === 'p', waH: false } : o === 'all' ? { ...cfg, waOn: true, waD: true, waL: true, waP: true, waH: false } : cfg; WA_FOR = o && cfg.waFor ? String(cfg.waFor).replace(/\D/g, '') : ''; if (WA_FOR) c2.waP = false; if (o || cfg.waFor) { try { await access.doc('reportConfig').set({ waOnly: '', waFor: '' }, { merge: true }); } catch {} } if (o === 'h') await hzSend('maanga', true); else if (o === 'u') await udSend('maanga'); else if (o === 'k') await khSend('maanga'); else if (o === 'q') { try { await hrSend('maanga', true); } catch (e) { log('📸 ' + e.message); try { await access.doc('reportWa').set({ hErr: String((e && e.message) || e).slice(0, 200), hAt: Date.now() }, { merge: true }); } catch {} } } else { st.run = { at: Date.now(), why: o ? 'WhatsApp se' : 'app se' }; saveSt(st); const rd = /^\d{4}-\d{2}-\d{2}$/.test(String(cfg.reportDay || '')) && Number(cfg.rdAt) === Number(cfg.reportNow) ? String(cfg.reportDay) : day; try { await access.doc('reportWa').set({ run: Date.now(), runDay: rd }, { merge: true }); } catch {} try { await runReport(rd, c2, o ? 'WhatsApp se' : 'app se abhi'); } catch (e) { log('report masla: ' + e.message); try { await access.doc('reportWa').set({ err: String((e && e.message) || e).slice(0, 300), errAt: Date.now() }, { merge: true }); } catch {} await waErr('✕ Report nahi bani: ' + String((e && e.message) || e).slice(0, 300)); } delete st.run; saveSt(st); } WA_FOR = ''; } }
       else if (cfg.reportOn !== false && due(cfg.reportTime, 'reportDay', 24)) { st.reportDay = day; st.run = { at: Date.now(), why: 'roz wali' }; saveSt(st); try { await runReport(day, cfg, 'raat'); } catch (e) { log('report masla: ' + e.message); await waErr('✕ Roz wali report nahi bani: ' + String((e && e.message) || e).slice(0, 300)); } delete st.run; saveSt(st); }
       if (cfg.reportOn !== false && cfg.waOn !== false && cfg.waH !== false && hzRead() && due(cfg.hzTime || '10:00', 'hzDay', 3)) { st.hzDay = day; saveSt(st); await hzSend('subah', false); }
       if (cfg.reportOn !== false && cfg.waOn !== false && cfg.waU !== false && due(cfg.udTime || '10:00', 'udDay', 10)) { st.udDay = day; saveSt(st); await udSend('subah'); }
+      { const hk = hrDue(cfg, t, readSt()); if (hk) { const s2 = readSt(); s2.hrKey = hk; saveSt(s2); try { await hrSend('har ghante', false); } catch (e) { log('📸 ghante ki tasveer: ' + e.message); try { await access.doc('reportWa').set({ hErr: String((e && e.message) || e).slice(0, 200), hAt: Date.now() }, { merge: true }); } catch {} } } }
       if (Date.now() - lastAlive > 5 * 60000) { lastAlive = Date.now(); try { await access.doc('reportConfig').set({ alive: Date.now(), ver: VER }, { merge: true }); } catch {} }   // app: "PC zinda"
       onBeat?.();   // v1.1: dhadkan SIRF tab jab chakkar poora hua
     } catch (e) { log('masla: ' + e.message); if (e?.code === 16 || /UNAUTHENTICATED/.test(String(e?.message))) process.exit(1); }
     finally { clearTimeout(dog); busy = false; }
   }
-  return { buildAlert, buildReport, runAlert, runReport, tick, cfgGet, hzText, hzPull, hzSend, udCalc, udText, udSend };
+  return { buildAlert, buildReport, runAlert, runReport, tick, cfgGet, hzText, hzPull, hzSend, udCalc, udText, udSend, hrData, hrParts, hrSend, hrDue };
 }
 
 module.exports = { makeReporter, dailyOf, perPiece, pieceCost, isWs, phone92, DEF };

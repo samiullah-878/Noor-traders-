@@ -1,5 +1,6 @@
 # =========================================================
 #  wa-a4.ps1  v1.3 (2026-11-09) - wa-parchi.js ka A4 PACKING page (System.Drawing) + chhoti tasveer (thumb)
+#    v1.4: -Mode daily -Spec <json> -Out <prefix> -> Daily Sale ka hisaab <prefix>-1.jpg (tiles + Wasooli / Akhrajat list) - raat-report v2.8
 #    v1.3: -Mode bill -Spec <json> -Out <prefix> -> gahak ka BILL (POS ki asal list) <prefix>-1.jpg ... (har safha ek line "OK <path>")
 #          900 chaura, navy patti, # | Item | Tadad | Rate | Raqam, aakhri safhe par Kul. Spec: {W,q,fonts.la,title,sub,cnt,tot,farq,thanks,pages:[{rows:[{no,n,q,r,a}]}]}
 #    v1.1: -Mode thlist -Spec <json> -Out <bin>  -> thermal (512 dots) 'parchi jaisi likhi': har line ke SHURU mein khaali dabba (tick ke liye),
@@ -163,6 +164,82 @@ try {
       Save-Jpeg $bmp $f $quality; $bmp.Dispose()
       Write-Output ('OK ' + $f)
     }
+    exit 0
+  }
+
+  # ---------------- Daily Sale ka hisaab (har ghante, malik ke WhatsApp par) ----------------
+  if ($Mode -eq 'daily') {
+    $o = Get-Content -Raw -Encoding UTF8 -LiteralPath $Spec | ConvertFrom-Json
+    $W = [int]$o.W; if ($W -lt 600) { $W = 900 }
+    $quality = [int]$o.q; if ($quality -lt 30 -or $quality -gt 95) { $quality = 82 }
+    $la = Pick-Font ([string]$o.fonts.la) 'Arial'
+    $PX = [System.Drawing.GraphicsUnit]::Pixel; $BO = [System.Drawing.FontStyle]::Bold; $RG = [System.Drawing.FontStyle]::Regular
+    $fT = New-Object System.Drawing.Font($la, [float]40, $BO, $PX); $fS = New-Object System.Drawing.Font($la, [float]24, $RG, $PX)
+    $fL = New-Object System.Drawing.Font($la, [float]24, $BO, $PX); $fV = New-Object System.Drawing.Font($la, [float]40, $BO, $PX)
+    $fH = New-Object System.Drawing.Font($la, [float]27, $BO, $PX); $fR = New-Object System.Drawing.Font($la, [float]27, $RG, $PX)
+    $fRB = New-Object System.Drawing.Font($la, [float]27, $BO, $PX); $fN = New-Object System.Drawing.Font($la, [float]21, $RG, $PX)
+    $navy = [System.Drawing.Color]::FromArgb(34, 59, 109)
+    $bNavy = New-Object System.Drawing.SolidBrush($navy); $bBlack = [System.Drawing.Brushes]::Black; $bWhite = [System.Drawing.Brushes]::White
+    $bSub = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(206, 218, 240))
+    $bGrey = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(90, 96, 108))
+    $bZebra = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(243, 246, 251))
+    $bHd = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(222, 231, 247))
+    $bGold = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 226, 120))
+    $sfL = New-Object System.Drawing.StringFormat; $sfL.LineAlignment = [System.Drawing.StringAlignment]::Center
+    $sfL.Trimming = [System.Drawing.StringTrimming]::EllipsisCharacter; $sfL.FormatFlags = [System.Drawing.StringFormatFlags]::NoWrap
+    $sfR = New-Object System.Drawing.StringFormat; $sfR.Alignment = [System.Drawing.StringAlignment]::Far; $sfR.LineAlignment = [System.Drawing.StringAlignment]::Center
+    $sfR.FormatFlags = [System.Drawing.StringFormatFlags]::NoWrap
+    $sfC = New-Object System.Drawing.StringFormat; $sfC.Alignment = [System.Drawing.StringAlignment]::Center; $sfC.LineAlignment = [System.Drawing.StringAlignment]::Center
+    function Rd([double]$x, [double]$y, [double]$w, [double]$h) { return (New-Object System.Drawing.RectangleF([float]$x, [float]$y, [float]$w, [float]$h)) }
+    $tiles = @($o.tiles); $secs = @($o.secs)
+    $M = 28; $HB = 108; $TLH = 96; $GAP = 12; $SH = 50; $RH = 42; $NB = 46
+    $nt = $tiles.Count; $tr = [int][Math]::Ceiling($nt / 2.0)
+    $H = $HB + 16 + $tr * ($TLH + $GAP) + 6
+    foreach ($s in $secs) { $H += $SH + (@($s.rows).Count) * $RH + 14 }
+    $H += $NB
+    $bmp = New-Object System.Drawing.Bitmap($W, $H, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.Clear([System.Drawing.Color]::White)
+    $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+    $g.FillRectangle($bNavy, (Rd 0 0 $W $HB))
+    $g.DrawString([string]$o.title, $fT, $bWhite, [float]$M, [float]12)
+    $g.DrawString([string]$o.sub, $fS, $bSub, [float]($M + 2), [float]66)
+    $y = $HB + 16
+    $tw = ($W - 2 * $M - $GAP) / 2.0
+    for ($i = 0; $i -lt $nt; $i++) {
+      $t = $tiles[$i]
+      $cx = $M + ($i % 2) * ($tw + $GAP); $cy = $y + [Math]::Floor($i / 2) * ($TLH + $GAP)
+      $hi = ([string]$t.hi -eq '1')
+      if ($hi) {
+        $g.FillRectangle($bNavy, (Rd $cx $cy $tw $TLH))
+        $g.DrawString([string]$t.k, $fL, $bSub, (Rd ($cx + 14) ($cy + 6) ($tw - 28) 34), $sfL)
+        $g.DrawString([string]$t.v, $fV, $bGold, (Rd ($cx + 14) ($cy + 40) ($tw - 28) 52), $sfL)
+      } else {
+        $g.FillRectangle($bHd, (Rd $cx $cy $tw $TLH))
+        $g.DrawString([string]$t.k, $fL, $bGrey, (Rd ($cx + 14) ($cy + 6) ($tw - 28) 34), $sfL)
+        $g.DrawString([string]$t.v, $fV, $bBlack, (Rd ($cx + 14) ($cy + 40) ($tw - 28) 52), $sfL)
+      }
+    }
+    $y += $tr * ($TLH + $GAP) + 6
+    foreach ($s in $secs) {
+      $g.FillRectangle($bNavy, (Rd $M $y ($W - 2 * $M) $SH))
+      $g.DrawString([string]$s.h, $fH, $bWhite, (Rd ($M + 14) $y 420 $SH), $sfL)
+      $g.DrawString([string]$s.tot, $fH, $bGold, (Rd $M $y ($W - 2 * $M - 14) $SH), $sfR)
+      $y += $SH
+      $i = 0
+      foreach ($l in @($s.rows)) {
+        if ($i % 2 -eq 1) { $g.FillRectangle($bZebra, (Rd $M $y ($W - 2 * $M) $RH)) }
+        $g.DrawString([string]$l.n, $fR, $bBlack, (Rd ($M + 14) $y ($W - 2 * $M - 250) $RH), $sfL)
+        $g.DrawString([string]$l.a, $fRB, $bBlack, (Rd $M $y ($W - 2 * $M - 14) $RH), $sfR)
+        $y += $RH; $i++
+      }
+      $y += 14
+    }
+    $g.DrawString([string]$o.foot, $fN, $bGrey, (Rd 0 $y $W $NB), $sfC)
+    $g.Dispose()
+    $f = $Out + '-1.jpg'
+    Save-Jpeg $bmp $f $quality; $bmp.Dispose()
+    Write-Output ('OK ' + $f)
     exit 0
   }
 
