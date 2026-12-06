@@ -11094,3 +11094,5 @@ Malik (Rack bharo ki screenshot): "yahan par pieces ki bhi entry chahiye" -> pla
 - Lines (rkGoAll + rkGo): { ctn: floor(v / pk), pcs: v % pk } — stockAgentTransfer / label pehle se ctn + pcs samajhte hain. rkCount: v > 0. Label ginti = poori tadad.
 - Enter = agla khana (ctn -> pcs -> agla item). 0 Sab zero / Wapas wahi (rk.sel). PC nahi badla. AI nahi.
 - Browser mein azmaya nahi (node --check) — malik ki screenshot se.
+
+- **✏️ POS mein edit hua purchase bill (PC sync v4, 6 Dec 2026)** (malik: bill 2964 POS mein 24,050, khate mein 14,430 — 'bill edit hua, app mein nahi aaya' · 'purani entries mat chhero, aaj se aage jo edit hon wo theek rahein'): sync.js `updatedBy !== pos-sync` wali entry (app mein tasveer / reminder / Edit se chhui) ko hamesha chhor deta tha. Ab aisi entry par bhi raqam / tareekh / posStatus POS jaisa (`ref.update` — baqi fields, khata, jor wahi; app se delete hui = nahi). Purane bill dobara NAHI milaye (malik ka faisla) — sirf jo bill ab POS mein edit ho (UpdatedOn > pichhla sync). 'Bill ki raqam app mein purani' = pehle sync-log mein '✏️ Bill' / 'Aap ki edit ki hui' dekho. Asal PC par azmaya nahi. AI nahi.

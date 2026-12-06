@@ -1,6 +1,6 @@
 {
- "version": "2026-12-06.2",
- "note": "th-drv v1.6: thermal parchi par zero saada gol (beech ki lakeer nahi) — 8 jaisa nahi lagta",
+ "version": "2026-12-06.3",
+ "note": "sync v4: POS mein edit hua purchase bill — app mein chhui entry par bhi raqam / tareekh POS jaisi (sirf aaj ke baad ke edit)",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "320384b7df414b86e4594f69c6555ba92263397f1b472883324e2cf84f6482d3",
@@ -29,7 +29,7 @@
   "subcode-sync.js": "7b8ebb8ca0f04228243b4b0463e8e8e631bf5798f81bdb756f96f58a978da41b",
   "sync-bills.js": "aa5df1d80de2df1ed0952617dd77cf9fcb62bb189921a641d80d73b74dd2ea49",
   "sync-stock.js": "27bdde02e2d339a8430e19d48e297ee23f6abff073e21b8f0db3281fc53eb7d8",
-  "sync.js": "3d6eaa938d5f81cd6732486225ad266b78b054119b5f97f441cba7e17424e54a",
+  "sync.js": "b0b506307d8ef21a6a60a7b8637d00784caa5160d4ce1405a986221c06a9882d",
   "transfer-auto.bat": "bc22e9e1dee01b646f4153fb971535dcf5c3fe8d4b84bb0bd55c451971ddb4f7",
   "transfer-dekho-auto.bat": "a7ea0955221df6e712737467a9d39e110c867f1f2526f8572fc76955625156ee",
   "transfer-dekho.js": "d30502e0190fa92f4ecd65000446718d84a3c52ed7daa90dc46279c28052a461",

@@ -1,5 +1,7 @@
 // ============================================================
-//  Noor Traders - POS se Blue Khata sync  (version 3)
+//  Noor Traders - POS se Blue Khata sync  (version 4)
+//  v4 (2026-12-06): ✏️ POS mein EDIT hua bill — khate ki entry app mein chhui ho (tasveer / reminder / Edit) tab bhi raqam / tareekh / post ka haal POS jaisa
+//     (pehle 'aap ki edit ki hui' keh kar hamesha chhor deta: bill 00002964 POS 24,050, khata 14,430). Sirf AAJ ke baad edit hue bill (malik: purani entries mat chhero). AI nahi.
 //  v3 (2026-10-26): ⛔ POS mein CANCEL hua purchase bill = khate ki entry bhi 🗑 (deleted, posStatus 3, note "⛔ POS mein CANCEL").
 //     Pehle cancel bill bas chhor diya jata tha — purani entry khate mein pari rehti (malik: bill 00002710 Rs 298,500 cancel ke baad bhi dena dikha).
 //     Har chakkar pichhle 60 din ke cancel bills bhi dekhta hai (cancel-done.json yaad — Firestore ki faltu reads nahi). AI nahi.
@@ -151,7 +153,7 @@ async function main() {
   for (const r of purchases) parties.set(r.PartyID, { name: r.PartyName, phone: r.Phone1 });
   for (const r of openings)  if (!parties.has(r.PartyID)) parties.set(r.PartyID, { name: r.PartyName, phone: r.Phone1 });
 
-  let madeParty = 0, madeOpening = 0, wrote = 0, skipped = 0, untouched = 0;
+  let madeParty = 0, madeOpening = 0, wrote = 0, skipped = 0, untouched = 0, fixed = 0;
 
   // ---- 1. party records (sirf ek dafa bantay hain) ----
   for (const [pid, info] of parties) {
@@ -200,7 +202,16 @@ async function main() {
     const snap = await ref.get();
 
     // agar aap ne app mein khud edit kiya hai to usay chhera nahi jayega
-    if (snap.exists && snap.data().updatedBy !== WRITER) { untouched++; continue; }
+    // v4: app mein chhui hui entry (tasveer / reminder / Edit) — POS mein bill EDIT hua to raqam / tareekh / post ka haal POS jaisa; baqi sab (tasveer, note, khata, jor) wahi
+    if (snap.exists && snap.data().updatedBy !== WRITER) {
+      const c = snap.data() || {};
+      const amt = paisa(r.NetAmount), dt = dateStr(r.PurchaseDate), ps = Number(r.DocStatusID) || 1;
+      if (c.deleted || !(amt > 0) || (Number(c.amount) === amt && c.date === dt && (Number(c.posStatus) || 1) === ps)) { untouched++; continue; }
+      await ref.update({ amount: amt, date: dt, posStatus: ps, posFixAt: Date.now(), updatedAt: Date.now(), rev: (Number(c.rev) || 1) + 1 });
+      fixed++;
+      console.log('✏️ Bill ' + r.PurchaseNo + ' POS mein badla -> khata ' + ((Number(c.amount) || 0) / 100).toLocaleString('en-PK') + ' -> ' + (amt / 100).toLocaleString('en-PK'));
+      continue;
+    }
 
     const base = {
       id, type: 'entry', kind: 'borrow', purchase: true,
@@ -230,6 +241,7 @@ async function main() {
   console.log('Purchase entries likhi :', wrote);
   console.log('Chhori (cancelled)     :', skipped);
   console.log('Aap ki edit ki hui     :', untouched);
+  console.log('POS edit se theek hui  :', fixed);
   console.log('Naya sync waqt         :', newest.toISOString());
 }
 
