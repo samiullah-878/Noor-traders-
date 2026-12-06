@@ -14,14 +14,16 @@
 #   Report ka naya hindsa: cnWo (WhatsApp se kitne naye number pakre). Phone par azmaya nahi.
 # v89 (27 Nov raat, malik ne chuna: 'Isi 💬 tile ke popup mein'): list ab unlock popup mein NAHI — 💬 WhatsApp tile (wasite.py CNL / CNP) mein:
 #   har number ki '📇 Save karo' + '💬 WhatsApp' line, aakhir mein '✍️ Koi aur number likhein'.
+# v111 (6 Dec, malik: 'WhatsApp ke number automatic copy' -> 1 + 3): naya unsaved number khud 📋 Clipboard tile ki list (cpL) mein bhi (cpx.cpAdd, 03… shakal).
 import json, os
 from cb import iff, END, ELSE, lvar, var, trig
+from cpx import CPX
 D = os.path.dirname(os.path.abspath(__file__))
 T1, T2, T3 = 112233445567701, 112233445567702, 112233445567703
 KEEP = 5          # popup mein zyada se zyada itne naye number (purane aage se girte hain)
 
 # Java: number pakka karo -> dekha / saved / cnList mein jor (popup ke liye). Regex aur array mein { } nahi (scriptText magic text hai).
-CNJ = '\n'.join([
+CNJ = CPX + '\n' + '\n'.join([
  'int gi(String k, int d) {',
  '  try { String s = magicText.evaluateString("{" + "v=" + k + "}"); return Integer.parseInt(s.trim()); } catch (Throwable e) { return d; }',
  '}',
@@ -74,6 +76,7 @@ CNJ = '\n'.join([
  '  StringBuilder lb = new StringBuilder();',
  '  for (int i = 0; i < keep.size(); i++) { if (i > 0) lb.append("\\n"); lb.append((String) keep.get(i)); }',
  '  variableSetter.setString("cnList", lb.toString(), 2);',
+ '  cpAdd(cpLoc(d));',   # v111: naya number khud 📋 Clipboard list mein
  '  if (wa) cnt("cnWo");',
  '  if (seen.length() == 0) seen = ",";',
  '  String s2 = seen + d + ",";',
@@ -106,7 +109,7 @@ CN = {"macroExportVersion": 1, "macro": {
         {"m_classType": "CallEndedTrigger", "m_SIGUID": T2, "m_option": 3},
         {"m_classType": "CallMissedTrigger", "m_SIGUID": T3, "m_option": 3}],
     "m_actionList": acts},
-    "globalVariables": [var("cnSeen", 2), var("cnList", 2), var("cnW"), var("cnC"), var("cnOk"), var("cnR"), var("cnV"), var("cnWo")],
+    "globalVariables": [var("cnSeen", 2), var("cnList", 2), var("cnW"), var("cnC"), var("cnOk"), var("cnR"), var("cnV"), var("cnWo"), var("cpL", 2)],
     "userIcons": None}
 
 if __name__ == '__main__':

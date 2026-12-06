@@ -11,8 +11,10 @@
 #     aakhri 5) mein naye number hon to PEHLE ek list: har number ki do lines '📇 Save karo · 0319 …' (tap = phone ki 'Naya contact' screen number bhar kar
 #     + list se hata) aur '💬 WhatsApp · 0319 …' (tap = usi number ki WhatsApp chat), aakhir mein '✍️ Koi aur number likhein' (purana khana). List khali =
 #     seedha purana khana. Save ho gaya (PhoneLookup) / 3 din purana = list se khud hat. Keys n<i><a|b><hindse> (alfabet = tarteeb), number key mein hi.
+#   v111 (6 Dec): naye number ki har line ke saath '📋 Copy · 0319 …' (key n<i>c<hindse>) = number copy + 📋 Clipboard list mein.
 import json, os
 from cb import iff, END, ELSE, expr, lvar, var, NOW, strne
+from cpx import CPX
 D = os.path.dirname(os.path.abspath(__file__))
 def streq(n, v, local=False): return {"m_classType": "MacroDroidVariableConstraint", "m_SIGUID": 0, "m_variable": {"m_name": n, "m_type": 2, "isLocalVar": local}, "m_stringValue": v, "m_stringComparisonType": 0, "m_stringEqual": True}
 def toast(t): return {"m_classType": "ToastAction", "m_SIGUID": 0, "m_messageText": t, "m_duration": 2, "m_position": 1, "m_backgroundColor": -14606047, "m_textColor": -1, "useTextOnly": True, "cancelPrevious": True}
@@ -77,19 +79,21 @@ CNL = '\n'.join([
  '    n++;',
  '    sb.append(Q + "n" + n + "a" + dg + Q + ":" + Q + "📇 Save karo · " + sh + "  (" + src + ")" + Q + ",");',
  '    sb.append(Q + "n" + n + "b" + dg + Q + ":" + Q + "💬 WhatsApp · " + sh + Q + ",");',
+ '    sb.append(Q + "n" + n + "c" + dg + Q + ":" + Q + "📋 Copy · " + sh + Q + ",");',   # v111
  '  }',
  '  if (n == 0) return "";',
  '  sb.append(Q + "z" + Q + ":" + Q + "✍️ Koi aur number likhein" + Q).append(RB);',
  '  return sb.toString();',
  '} catch (Throwable e) { return ""; }'])
 # v89 Java: chuni line. "c" = kuch nahi / back · "z" = khana kholo · "s" = Naya contact screen khuli · hindse = WhatsApp usi number par.
-CNP = '\n'.join([
+CNP = CPX + '\n' + '\n'.join([
  'try {',
  '  String k = magicText.evaluateString("{" + "lv=rk}"); if (k == null) k = ""; k = k.trim();',
  '  if (k.length() == 0) return "c";',
  '  if (k.equals("z")) return "z";',
- '  if (!k.matches("n[0-9][ab][0-9]+")) return "c";',
+ '  if (!k.matches("n[0-9][abc][0-9]+")) return "c";',
  '  String dg = k.substring(3);',
+ '  if (k.substring(2, 3).equals("c")) { String t = cpLoc(dg); cpCopy(t); cpAdd(t); return "k"; }',   # v111: 📋 Copy
  '  if (k.substring(2, 3).equals("b")) return dg;',
  '  String plus = "+" + dg;',
  '  android.content.Intent it = new android.content.Intent("android.intent.action.INSERT");',
@@ -140,7 +144,8 @@ wa_acts = [
        "m_userPromptShowCancel": True, "m_userPromptStopAfterCancel": False, "m_userPromptEmptyAtStart": True},
       java(WAJ, "wn"),
     ELSE,
-      iff([strne("pk", "c", True), strne("pk", "s", True)]), sv("wn", "{lv=pk}"), END,
+      iff([strne("pk", "c", True), strne("pk", "s", True), strne("pk", "k", True)]), sv("wn", "{lv=pk}"), END,
+      iff([streq("pk", "k", True)]), toast("✅ Number copy ho gaya — ab paste karein"), END,
     END,
     iff([streq("wn", "x", True)]),
       toast("❌ Number samajh nahi aaya — dobara 💬 dabayein"),
@@ -165,7 +170,7 @@ WA = {"macroExportVersion": 1, "macro": {
     "localVariables": [lvar("num", 2), lvar("wn", 2), lvar("oA"), lvar("oS"), lvar("rj", 2), lvar("rk", 2), lvar("pk", 2), {"m_name": "ra", "m_type": 4, "isLocalVar": True, "m_stringValue": ""}],
     "m_triggerList": [tile(T1, 0, "💬 WhatsApp", "Bina save"), {"m_classType": "ShortcutTrigger", "m_SIGUID": T2}],
     "m_actionList": wa_acts},
-    "globalVariables": [var("sbAsk"), var("shAsk"), var("cnList", 2), var("cnTp")], "userIcons": None}
+    "globalVariables": [var("sbAsk"), var("shAsk"), var("cnList", 2), var("cnTp"), var("cpL", 2)], "userIcons": None}
 
 site_acts = [
     iff([inst("org.mozilla.focus")]),

@@ -16,7 +16,8 @@ MNAME = "👆 Kinare ki patti"
 # (key, list ki line, macro ka naam, button ka nishan, x %, y %)
 #   v104 (malik 29 Nov: 'screen ke beech hai, ek side par laga do'): gol daira nahi — daayein kinare par seedhi qatar (◉ ke upar 2, neeche 2), x = MX.
 NAMES = [("a0", "📞 Call (list + number likh kar)", "📞 Call", "📞", 86, 42), ("a1", "📋 Clipboard", "📋 Clipboard", "📋", 86, 50),
-         ("a2", "📝 Reminder", "📝 Reminder", "📝", 86, 66), ("a3", "💬 WhatsApp bina save", "💬 WhatsApp bina save", "💬", 86, 74)]
+         ("a2", "📝 Reminder", "📝 Reminder", "📝", 86, 66), ("a3", "💬 WhatsApp bina save", "💬 WhatsApp bina save", "💬", 86, 74),
+         ("a4", "📋 Is chat ka number copy", "📋 Chat ka number", "🔢", 86, 82)]   # v111 (chatnum.py)
 MX, MY = 86, 58
 #   v105 (malik 29 Nov: 'is ko khatam kar do'): tairta button (◉ + 4 chhote) BAND — sirf swipe wali list. Wapas = FLOAT_ON True.
 FLOAT_ON = False
@@ -64,7 +65,7 @@ for n in NAMES:
 acts += [END]
 PT = {"macroExportVersion": 1, "macro": {
     "m_name": MNAME,
-    "m_description": "Upar baayein kinare se swipe = chhoti list Call · Clipboard · Reminder · WhatsApp. Tairta button band (malik). AI nahi.",
+    "m_description": "Upar baayein kinare se swipe = chhoti list Call · Clipboard · Reminder · WhatsApp · Chat ka number. Tairta button band (malik). AI nahi.",
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
     "localVariables": [lvar("oA"), lvar("oS"), lvar("rk", 2), lvar("rj", 2), DIC],
     "m_triggerList": [{"m_classType": "SwipeTrigger", "m_SIGUID": TSW, "m_swipeStartArea": 0, "m_swipeMotion": 0}] + ([] if not FLOAT_ON else [
