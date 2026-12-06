@@ -785,3 +785,4 @@ async function main() {
 }
 // 5 Dec 2026: hz-card v1.4 (kaam ki tasveerein 10 tak) — main file chhui taake doctor dobara chalaye
 // 5 Dec 2026: hz-card v1.5 (calendar se hazri · kaam duty ke baad nahi) — main file chhui
+// hz-wa v1.5 (2026-12-06): bahar jane ke code (1-100) + manager + ijazat nama — module badla, yeh file sirf dobara chalne ke liye chhui

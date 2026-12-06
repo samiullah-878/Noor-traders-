@@ -16,7 +16,7 @@
 // v2.426.0 (1 Dec raat, malik: 'kaam wale reminder ki tasveer mein multiple pics · sab larkon ki selfie bhi saath mein aaye · card print par bhi' +
 //   'Larkon ke khate mein naam sahi se nahi aa raha'): 🙂 hzPic/<code> (hazri app ki profile tasveer, PC hz-card v1.3) -> list / scan / cards / khate mein gol
 //   tasveer + card (PDF / print) par baayein tasveer · 📋 kaam: 5 tak tasveerein (hzKaamLog.pn + /p, kholne par) · khate: mashware neeche apni line mein. AI nahi.
-import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.446.0';
+import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.447.0';
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -487,6 +487,9 @@ function setHTML() {
     <h4 class="hz-h">👤 Har larke ki apni duty</h4><div class="gn-list">${ownRows || '<div class="gn-empty">Larkon ki list abhi nahi aayi.</div>'}</div>
     <h4 class="hz-h">📲 Jis larke ke paas mobile nahi</h4><p class="gn-mut">Us ke saare paigham (selfie / kaam / warning / roti) chune hue larke ke phone par jayenge — upar "👤 Naam ke liye" likha hoga. Ek phone par do larke bhi theek.</p>
     <div class="gn-list">${toRows}</div>
+    <h4 class="hz-h">👔 Bahar jane ki ijazat kaun de</h4>
+    <div class="gn-row"><select class="gn-in hz-sel" data-hz-mg="1"><option value="0">👑 Malik + Mubeen</option>${L.map(y => `<option value="${y.c}"${Number(set.mg) === y.c ? ' selected' : ''}>👔 ${y.c} ${esc(y.n)} (Manager)</option>`).join('')}</select></div>
+    <p class="gn-mut">Larka Business number par <b>code-wajah</b> likhe (jaise <b>1-100</b> = bathroom 5 min) → request chune hue ke WhatsApp par → reply <b>1</b> = ijazat di (larke ko 📝 Ijazat nama) · <b>2</b> = nahi di. Har request par ijazat zaroori. Sab ko codes dobara bhejne hon to Business number par likhein: <b>codes bhejo</b></p>
     <h4 class="hz-h">⚙️ Qaide</h4>
     <div class="gn-row"><span class="gn-lb">⚠️ Duty ke baad WhatsApp</span>${chips('lm', [30, 45, 60, 90, 120], v => v + ' min')}</div>
     <div class="gn-row"><span class="gn-lb">⚠️ Phir warning (na bataya)</span>${chips('wh', [2, 3, 4, 6], v => v + ' ghante')}</div>
@@ -499,6 +502,11 @@ async function setSave() {
   const co = document.querySelector('#hzDlg [data-hz-co]')?.value || set.co;
   try { await cloud.setHzBA('hzSet', { co, lm: Number(set.lm) || 60, wh: Number(set.wh) || 3, sm: Number(set.sm) || 30, sf: set.sf !== false, wa: set.wa !== false, wn: set.wn !== false, kh: set.kh !== false }); set.co = co; notice('✅ Save ho gaya'); }
   catch (e) { notice('Save nahi hua: ' + (e?.message || e)); }
+}
+async function mgSave(c) {
+  try { await cloud.setHzBA('hzSet', { mg: c }); set.mg = c; notice(c ? `👔 Code ${c} ab manager — request us ke WhatsApp par` : '👑 Request ab Malik + Mubeen ko'); }
+  catch (e) { notice('Save nahi hua: ' + (e?.message || e)); }
+  paintBody();
 }
 async function toSave(c, to) {
   const L = set.toL.filter(x => Number(x.split(':')[0]) !== c); if (to) L.push(`${c}:${to}`);
@@ -771,6 +779,7 @@ function onChange(e) {
   if (t.dataset.hzDu) du = { ...(du || {}), [t.dataset.hzDu]: t.value };
   if (t.dataset.hzDof) duOwn = { ...(duOwn || {}), [t.dataset.hzDof]: t.value };
   if (t.dataset.hzTo) toSave(Number(t.dataset.hzTo), Number(t.value) || 0);
+  if (t.dataset.hzMg) mgSave(Number(t.value) || 0);
 }
 function onKey(e) {
   const t = e.target;
