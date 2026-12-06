@@ -1,6 +1,6 @@
 {
- "version": "2026-12-06.7",
- "note": "hz-wa v1.7 + wa-out v1.50: bahar jane ka code tez (request pehle, ijazat nama pehle, sab ek saath)",
+ "version": "2026-12-06.8",
+ "note": "sm-wa v1.1: larke ke WhatsApp ka haal PC shuru hote hi app ko",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "320384b7df414b86e4594f69c6555ba92263397f1b472883324e2cf84f6482d3",
@@ -40,10 +40,10 @@
   "BARCODE-DOCTOR.bat": "b127ae24f3219d77288bb6a6ad17758d85376fe2ef1f50aeb6293a2ebfe7ccb4",
   "LABEL-GEHRA.bat": "2fd4a77c5241b38433ba280babd4659011672fcb08b928a968e9e7e3931d4d88",
   "ws-wa.js": "03c84d44a6ac834bddad9634eedcae8a256cefae8d597c446bf24474155e4c13",
-  "sm-wa.js": "e01fbecf758c92e0b5ffdd99a0e8aab5f6535df8d2ba67f71e5d5223a2e49832",
+  "sm-wa.js": "4bcc0a81470e391334905cff40ea8d479407c4dd257304203ecb1e8f256c6b08",
   "oc-naam.js": "77093ab381d6475daabd4f99c19e923ca3c39efff760a041082d6555f9f7e90e",
   "post-pc.js": "6b492ed43414c8e1f90a9825a8d6a7b565f14a69780020ae2a2bd63c116cab99",
-  "pos-sales-dekho.js": "56f60203f9ab780b551db4f2a816bbe6361368d406ee43d8c9b8c61e5867d8ca",
+  "pos-sales-dekho.js": "0e470b2240d87ed6da4795a63923c6fac6090d9bea5ff187be085984fa948794",
   "pos-sales-auto.bat": "aef4a274bb9cdcde344028e9ad2de8fe7a3572580a0b20f3e3f7b1e806d33e11",
   "nt-print.js": "35ba43c66cb21ee04e7cd13029fe562cd5bd3ff3e3c41f85da94c72eb8faf420",
   "nt-print-auto.bat": "6d2d36d3e6db49986502bdf20df2dd3fe8d2bcce6aca4b807d7b8ed9294dccce",

@@ -690,3 +690,4 @@ lock.on('listening', async () => {
   const beat = () => col.doc('_sync').set({ at: Date.now() }).catch(() => {});   // v1.2: app mein "PC sync X sec pehle"
   beat(); setInterval(beat, 30000);
 });
+// 6 Dec 2026: sm-wa v1.1 (larke ke WhatsApp ka haal shuru hote hi app ko) — is file ka code nahi badla, sirf dobara chalne ke liye.

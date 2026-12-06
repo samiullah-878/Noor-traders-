@@ -14,7 +14,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const VER = '1.0';
+const VER = '1.1';   // v1.1 (6 Dec): shuru hote hi + har 10 min haal (up) — app 'PC ka jawab nahi aaya' jhoota na dikhaye
 const WAIT = 3000;             // post hone ke baad itni der wahi rahe
 const EDIT_MAX = 3;            // ek bill ke "badla" paigham
 const KEEP = 3 * 86400000;     // state mein itne din
@@ -121,6 +121,7 @@ function start(opts) {
   BA().doc('supplyMen').onSnapshot(s => { const d = s.exists ? s.data() || {} : {}, o = {}; for (const x of Array.isArray(d.men) ? d.men : []) if (x && x.id != null) o[String(x.id)] = String(x.n || '').trim(); MEN = o; }, () => {});
   const g = typeof O.guard === 'function' ? O.guard(tick, 5 * 60000, 'larka WhatsApp') : tick;
   setInterval(g, 1000);
+  status({ up: Date.now() }); setInterval(() => { status({ up: Date.now() }); }, 10 * 60000);
   O.log(`👦 sm-wa v${VER}: larke ka post hua bill → larke ka WhatsApp (setting blueAccess/larkaWa)`);
 }
 module.exports = { start, feed, _t: { plan, totOf, txtNew, txtEdit, txtCancel, numsOf, normPh, prune, VER } };
