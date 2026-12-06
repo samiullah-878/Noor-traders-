@@ -5888,6 +5888,11 @@ html body #dialogBody .rk2-r.is-in .rk2-q input{border-color:#22a06b;background:
 html body #dialogBody .rk2-q input:focus{border-color:#4f46e5;outline:0;box-shadow:0 0 0 3px rgba(79,70,229,.18);background:#fff}
 html body #dialogBody .rk2-q input:disabled{opacity:.45}
 html body #dialogBody .rk2-q small{font:700 10.5px/1 system-ui,sans-serif;color:#6b7280}
+/* v2.446.0: carton wale item par ctn + pcs dono khane (patli line wahi) */
+html body #dialogBody .rk2-q.rk2-q2{gap:3px}
+html body #dialogBody .rk2-q.rk2-q2 input{width:46px}
+html body #dialogBody .rk2-q.rk2-q2 input.rk2-qpc{width:40px;font-size:15px;border-style:dashed}
+html body #dialogBody .rk2-q.rk2-q2 input.rk2-qpc::placeholder{color:#b6bcd6}
 html body #dialogBody .rk2-ps{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;min-width:0}
 html body #dialogBody .rk2-ps .rk2-q{flex-direction:column;align-items:center;gap:2px}
 html body #dialogBody .rk2-ps .rk2-q small{max-width:92px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

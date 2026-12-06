@@ -6991,3 +6991,11 @@ Malik (voucher parchi ki photo, Rs.200,000): "zero 8 ka jaise lag raha hai".
 - Ab angrezi likhai mein hindsa 0 ki jagah gol 'O' ki shakal chhapti hai: Flush (har harf) + Z() Row / PRow / barcode ke neeche ka number. Size / motai / khane wahi. Barcode ki lakeerein, Urdu tasveer nahi chheri. DLL NtDrv7.
 - 7 services ki main file chhui (dobara shuru). Sandbox: mono + DejaVu Sans Mono (us ka zero bhi lakeer wala) se pehle / baad namoona malik ko bheja; asal Epson / Consolas par azmaya nahi.
 - Counter NT-PRINT ki RAW parchi (printer ka apna font) nahi badli.
+
+=== v2.446.0 (6 Dec 2026) — 🧺 Rack bharo: carton wale item par PCS ka khana bhi ===
+Malik (Rack bharo ki screenshot): "yahan par pieces ki bhi entry chahiye" -> plan -> OK.
+- rkRowN: carton wale (c.pk) item par ctn ke saath chhota pcs khana (.rk2-q2 / input.rk2-qpc, data-rk-qpc). Sirf-pcs / packet wale pehle jaise.
+- rkQtySet: dono khane parh kar rk.sel = ctn * pk + pcs (pcs mein), hadd = godam ka poora stock (pehle sirf poore carton). change par khane theek (24 pcs = 1 ctn; godam se zyada = paigham).
+- Lines (rkGoAll + rkGo): { ctn: floor(v / pk), pcs: v % pk } — stockAgentTransfer / label pehle se ctn + pcs samajhte hain. rkCount: v > 0. Label ginti = poori tadad.
+- Enter = agla khana (ctn -> pcs -> agla item). 0 Sab zero / Wapas wahi (rk.sel). PC nahi badla. AI nahi.
+- Browser mein azmaya nahi (node --check) — malik ki screenshot se.
