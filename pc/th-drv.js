@@ -1,8 +1,10 @@
 // ============================================================
+//  th-drv.js  v1.6 (2026-12-06, malik ki voucher parchi: 'zero 8 jaisa lag raha hai'): Consolas ka zero beech ki tirchi lakeer wala hai — moti likhai (v1.5) mein lakeer bhar kar 8 lagta tha.
+//    Ab har angrezi likhai mein hindsa 0 ki jagah gol 'O' ki shakal chhapti hai (Z / Flush) — size, motai, khane wahi; barcode ki lakeerein + Urdu nahi chhere · DLL NtDrv7.
 //  th-drv.js  v1.5 (2026-12-05, malik ki stock ledger parchi: 'jitne bhi print hain un ke fonts sahi kar do — nazar hi nahi aata, sirf purchase wala sahi · likhai oonchi na karo, size theek hai, bas lafz sahi nazar aayein'):
 //    aam likhai (Font A / B) ab HAMESHA Bold font + do dafa (pehle Regular + do dafa = patli); mota (ESC E) = Bold + teesri dafa 1 dot neeche (farq rahe) · naap / khane / line ki oonchai WAHI (kaghaz utna hi) ·
-//    10+ '-' / '=' ki line = seedhi 3 dot ki kaali lakeer · DLL NtDrv6.
-//  th-drv.js  v1.4 (2026-12-04, malik: "pieces bhi hon to us ka rate bhi"): PRow(…, pa2, pb2) — carton item ki rate wali patti ke neeche doosri patti '1 pc' (khareed · bechna, lamba ho to khud chhota), upar wale khane par chhota 'ctn' · jobs {pp, pq} · DLL NtDrv6.
+//    10+ '-' / '=' ki line = seedhi 3 dot ki kaali lakeer · DLL NtDrv7.
+//  th-drv.js  v1.4 (2026-12-04, malik: "pieces bhi hon to us ka rate bhi"): PRow(…, pa2, pb2) — carton item ki rate wali patti ke neeche doosri patti '1 pc' (khareed · bechna, lamba ho to khud chhota), upar wale khane par chhota 'ctn' · jobs {pp, pq} · DLL NtDrv7.
 //  th-drv.js  v1.3 (2026-12-02, malik: "purchase parchi ka poora bill table — pehli line naam, aage khareed rate, aage bechna, neeche nafa % · kaali lines jaise transfer note"): naya hissa
 //    PRow(kind, naam, neeche, khareed, bechna, nafa) = purchase table ki qatar ki tasveer (sar-khi kaali patti ITEM · KHAREED · BECHNA · item: naam 2 line tak moti,
 //    neeche tadad · godam, daayein do khane rate (lamba ho to khud chhota), un ke neeche nafa, moti kaali lakeerein) · jobs mein {p, pn, pb, pa, ps, pz} (urdu-names v2.0 prow) · DLL NtDrv4.
@@ -25,10 +27,10 @@
 //  Aakhri parchi ka haal th-drv-last.json (doctor app ke 🖨 dabbe mein dikhata hai). AI nahi. POS / printer ki setting nahi chhoota.
 // ============================================================
 const fs = require('fs'), path = require('path'), { spawn, execFile } = require('child_process');
-const DIR = __dirname, VER = '1.5';
+const DIR = __dirname, VER = '1.6';
 const SRV = path.join(DIR, 'th-drv-srv.ps1'), ONE = path.join(DIR, 'th-drv-one.ps1'), LAST = path.join(DIR, 'th-drv-last.json');
 
-// ---------- C# — ESC/POS parhne wala + tasveer + driver print (DLL ka naam badlo jab C# badlo: NtDrv6) ----------
+// ---------- C# — ESC/POS parhne wala + tasveer + driver print (DLL ka naam badlo jab C# badlo: NtDrv7) ----------
 const CS = String.raw`using System;using System.Collections.Generic;using System.Drawing;using System.Drawing.Drawing2D;using System.Drawing.Imaging;using System.Drawing.Printing;using System.Drawing.Text;using System.Runtime.InteropServices;using System.Text;
 public class NtDrvR{
  public const int DW=512;
@@ -44,6 +46,7 @@ public class NtDrvR{
  static string FAM;
  static readonly string[] C128={"212222","222122","222221","121223","121322","131222","122213","122312","132212","221213","221312","231212","112232","122132","122231","113222","123122","123221","223211","221132","221231","213212","223112","312131","311222","321122","321221","312212","322112","322211","212123","212321","232121","111323","131123","131321","112313","132113","132311","211313","231113","231311","112133","112331","132131","113123","113321","133121","313121","211331","231131","213113","213311","213131","311123","311321","331121","312113","312311","332111","314111","221411","431111","111224","111422","121124","121421","141122","141221","112214","112412","122114","122411","142112","142211","241211","221114","413111","241112","134111","111242","121142","121241","114212","124112","124211","411212","421112","421211","212141","214121","412121","111143","111341","131141","114113","114311","411113","411311","113141","114131","311141","411131","211412","211214","211232","2331112"};
  public NtDrvR(){Reset();}
+ static string Z(string s){return s==null?"":s.Replace('0','O');}
  void Reset(){al=0;ls=30;wm=1;hm=1;fb=false;em=false;ds=false;ul=false;rv=false;}
  static string Fam(){if(FAM!=null)return FAM;FAM="Courier New";try{var inst=new InstalledFontCollection();foreach(var f in inst.Families){if(f.Name=="Consolas"){FAM="Consolas";break;}}}catch{}return FAM;}
  static Font Fnt(bool fontB,bool bold){string k=(fontB?"B":"A")+(bold?"1":"0");Font f;if(FC.TryGetValue(k,out f))return f;f=new Font(Fam(),fontB?14.5f:20.5f,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);FC[k]=f;return f;}
@@ -65,7 +68,7 @@ public class NtDrvR{
    if(dash){sp=false;g.FillRectangle(Brushes.Black,x,h/2-1,Math.Min(w,DW-x),3);}
    else foreach(var c in L){int cw0=c.fb?9:12,ch0=c.fb?17:24,cw=cw0*c.wm,chh=ch0*c.hm,y=h-chh;
     if(c.rv){g.FillRectangle(Brushes.Black,x,y,cw,chh);sp=false;}
-    if(c.c!=' '){sp=false;var st=g.Save();g.TranslateTransform(x,y);g.ScaleTransform(c.wm,c.hm);var fn=Fnt(c.fb,true);var br=c.rv?Brushes.White:Brushes.Black;string s1=c.c.ToString();g.DrawString(s1,fn,br,new RectangleF(0,0,cw0,ch0),sf);g.DrawString(s1,fn,br,new RectangleF(1,0,cw0,ch0),sf);if(c.b&&!c.fb)g.DrawString(s1,fn,br,new RectangleF(0,1,cw0,ch0),sf);g.Restore(st);}
+    if(c.c!=' '){sp=false;var st=g.Save();g.TranslateTransform(x,y);g.ScaleTransform(c.wm,c.hm);var fn=Fnt(c.fb,true);var br=c.rv?Brushes.White:Brushes.Black;string s1=c.c=='0'?"O":c.c.ToString();g.DrawString(s1,fn,br,new RectangleF(0,0,cw0,ch0),sf);g.DrawString(s1,fn,br,new RectangleF(1,0,cw0,ch0),sf);if(c.b&&!c.fb)g.DrawString(s1,fn,br,new RectangleF(0,1,cw0,ch0),sf);g.Restore(st);}
     if(c.u){sp=false;g.FillRectangle(Brushes.Black,x,y+chh-2*c.hm,cw,c.hm*2);}
     x+=cw;}
   }
@@ -95,8 +98,8 @@ public class NtDrvR{
    int x=al==1?(DW-W)/2:(al==2?DW-W:0);if(x<0)x=0;
    if(codes!=null){bool bar=true;foreach(int c in codes)foreach(char z in C128[c]){int n=(z-'0')*mw;if(bar)g.FillRectangle(Brushes.Black,x,top,n,hb);x+=n;bar=!bar;}}
    g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;var sf=new StringFormat();sf.Alignment=StringAlignment.Center;
-   if(top>0)g.DrawString(t,Fnt(false,false),Brushes.Black,new RectangleF(0,2,DW,26),sf);
-   if(bot>0||codes==null)g.DrawString(t,Fnt(false,false),Brushes.Black,new RectangleF(0,top+hb+2,DW,26),sf);
+   if(top>0)g.DrawString(Z(t),Fnt(false,false),Brushes.Black,new RectangleF(0,2,DW,26),sf);
+   if(bot>0||codes==null)g.DrawString(Z(t),Fnt(false,false),Brushes.Black,new RectangleF(0,top+hb+2,DW,26),sf);
   }
   P.Add(new Pc{bm=bm,blank=false});
  }
@@ -152,7 +155,7 @@ public class NtDrvR{
  int urN=0;string urF="";
  public void Row(int kind,string ur,string en,string q,string q2,string fonts){
   if(L.Count>0)Flush(false,0);
-  int X0=1,X1=DW-2,XV=344;
+  int X0=1,X1=DW-2,XV=344;en=Z(en);q=Z(q);q2=Z(q2);
   if(kind==1){
    var hb=NB(DW,36);
    using(var g=Graphics.FromImage(hb))using(var f=new Font(Fam(),21f,FontStyle.Bold,GraphicsUnit.Pixel)){
@@ -189,7 +192,7 @@ public class NtDrvR{
  }
  public void PRow(int kind,string nm,string sub,string ka,string kb,string nf,string pa2,string pb2){
   if(L.Count>0)Flush(false,0);
-  int X0=1,X1=DW-2,XA=286,XB=398;nm=nm??"";sub=sub??"";ka=ka??"";kb=kb??"";nf=nf??"";pa2=pa2??"";pb2=pb2??"";bool P2=pa2.Length>0||pb2.Length>0;
+  int X0=1,X1=DW-2,XA=286,XB=398;nm=nm??"";sub=sub??"";ka=ka??"";kb=kb??"";nf=nf??"";pa2=pa2??"";pb2=pb2??"";nm=Z(nm);sub=Z(sub);ka=Z(ka);kb=Z(kb);nf=Z(nf);pa2=Z(pa2);pb2=Z(pb2);bool P2=pa2.Length>0||pb2.Length>0;
   if(kind==1){
    var hb=NB(DW,38);
    using(var g=Graphics.FromImage(hb))using(var f=new Font(Fam(),20f,FontStyle.Bold,GraphicsUnit.Pixel)){
@@ -296,7 +299,7 @@ public class NtDrvR{
 `;
 
 // ---------- PowerShell (worker + ek dafa wala) ----------
-const DLL_PART = String.raw`$dll=Join-Path $PSScriptRoot 'NtDrv6.dll'
+const DLL_PART = String.raw`$dll=Join-Path $PSScriptRoot 'NtDrv7.dll'
 if(!(Test-Path $dll)){ Add-Type -ReferencedAssemblies System.Drawing -OutputAssembly $dll -TypeDefinition @"
 ` + CS + String.raw`
 "@ }

@@ -6984,3 +6984,10 @@ Malik: 'Mja daily sale wala hisb ki pic chahie har aik ghanta baad · mera numbe
 - pc/wa-a4.ps1: naya -Mode daily (spec {W, q, fonts, title, sub, tiles [{k, v, hi}], secs [{h, tot, rows [{n, a}]}], foot}) -> <Out>-1.jpg. CRLF. 45 se zyada entries = pehli line 'Is se pehle ki N entries' (jor) + aakhri 44.
 - cloud.js setReportConfig: hrOn / hrFrom / hrTo / hrNow. wa-report.js: naya hissa (chips), style.css .rw-lb.
 - Test: /tmp node test (naqli Firestore) PASS. PowerShell tasveer asal PC par azmayi NAHI — na bane to PDF jati hai aur app mein 'tasveer nahi bani — PDF gayi' dikhta hai; raat-report log mein '📸 tasveer nahi bani: …' wajah. AI nahi.
+
+=== PC th-drv v1.6 (6 Dec 2026) — 🖨 thermal par ZERO saada gol ===
+Malik (voucher parchi ki photo, Rs.200,000): "zero 8 ka jaise lag raha hai".
+- Wajah: Consolas ka zero beech ki tirchi lakeer wala; v1.5 ki moti likhai (Bold + do dafa) mein lakeer bhar gayi = 8 jaisa.
+- Ab angrezi likhai mein hindsa 0 ki jagah gol 'O' ki shakal chhapti hai: Flush (har harf) + Z() Row / PRow / barcode ke neeche ka number. Size / motai / khane wahi. Barcode ki lakeerein, Urdu tasveer nahi chheri. DLL NtDrv7.
+- 7 services ki main file chhui (dobara shuru). Sandbox: mono + DejaVu Sans Mono (us ka zero bhi lakeer wala) se pehle / baad namoona malik ko bheja; asal Epson / Consolas par azmaya nahi.
+- Counter NT-PRINT ki RAW parchi (printer ka apna font) nahi badli.

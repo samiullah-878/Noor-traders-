@@ -611,3 +611,4 @@ lock.listen(LOCK_PORT, '127.0.0.1', async () => {
   } catch (e) { log('HBL parchi shuru nahi hui: ' + e.message); }
 });
 // th-drv v1.5 (2026-12-05): thermal ki aam likhai moti (Bold) — is service ko sirf dobara shuru karne ke liye chhua.
+// th-drv v1.6 (2026-12-06): thermal par zero saada gol (8 jaisa na lage) — is service ko sirf dobara shuru karne ke liye chhua.

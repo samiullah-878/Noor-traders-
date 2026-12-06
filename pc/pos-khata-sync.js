@@ -2223,3 +2223,4 @@ async function once() {
   if (!DRY) setInterval(ledgerWatch, 1000);   // 2026-11-02 (l): ⏱ POS baqaya har second
 })().catch(e => { console.error('Nahi hua:', e.message); process.exit(1); });
 // th-drv v1.5 (2026-12-05): thermal ki aam likhai moti (Bold) — is service ko sirf dobara shuru karne ke liye chhua.
+// th-drv v1.6 (2026-12-06): thermal par zero saada gol (8 jaisa na lage) — is service ko sirf dobara shuru karne ke liye chhua.
