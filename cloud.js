@@ -1,14 +1,14 @@
-import {cashLinkChanges} from './cash-links.js?v=2.447.0';
-import {transactTransfer,transferRestoreGroups,buildTransfer} from './account-transfer.js?v=2.447.0';
-import {snapshotRows} from './live-data.js?v=2.447.0';
+import {cashLinkChanges} from './cash-links.js?v=2.448.0';
+import {transactTransfer,transferRestoreGroups,buildTransfer} from './account-transfer.js?v=2.448.0';
+import {snapshotRows} from './live-data.js?v=2.448.0';
 let transferFail=null;   // v2.86: tez transfer ka server-se-inkaar hook
-import {validateExtraRecord,addCustodyMove,appendCashMove,cashLedger,stableRecord} from './finance-tools.js?v=2.447.0';
-import {planImport} from './import-plan.js?v=2.447.0';
+import {validateExtraRecord,addCustodyMove,appendCashMove,cashLedger,stableRecord} from './finance-tools.js?v=2.448.0';
+import {planImport} from './import-plan.js?v=2.448.0';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js';
 import * as authSDK from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js';
 import {initializeFirestore,persistentLocalCache,persistentSingleTabManager,memoryLocalCache,disableNetwork,enableNetwork,collection,query,where,doc,getDoc,getDocFromServer,getDocs,getDocsFromServer,getDocsFromCache,getDocFromCache,setDoc,deleteDoc,updateDoc,deleteField,onSnapshot,runTransaction,writeBatch,waitForPendingWrites,orderBy,limit,serverTimestamp,Bytes,FieldPath} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js';
-import {createAuthController,loginErrorMessage} from './auth-controller.js?v=2.447.0';
-import {firebaseConfig,BUSINESS_ID} from './config.js?v=2.447.0';
+import {createAuthController,loginErrorMessage} from './auth-controller.js?v=2.448.0';
+import {firebaseConfig,BUSINESS_ID} from './config.js?v=2.448.0';
 export {loginErrorMessage};
 export async function connect(callbacks){const MT=(()=>{try{return sessionStorage.getItem('sam-malik-tab')==='1'}catch{return false}})();   /* v2.105.8: 👑 MULAZIM KI TAB MEIN MALIK — alag Firebase app (naam 'blue-khata-malik'), login sirf is tab (sessionStorage), data memory mein (phone par save nahi). Mulazim ka login ('blue-khata', localStorage) bilkul nahi hilta. */
 const app=initializeApp(firebaseConfig,MT?'blue-khata-malik':'blue-khata');let auth;try{auth=authSDK.initializeAuth(app,{persistence:MT?authSDK.browserSessionPersistence:[authSDK.browserLocalPersistence,authSDK.indexedDBLocalPersistence]})}catch(e){console.warn('initializeAuth nahi chala — purana tareeqa',e);auth=authSDK.getAuth(app);try{await authSDK.setPersistence(auth,MT?authSDK.browserSessionPersistence:authSDK.browserLocalPersistence)}catch(e2){console.warn('Auth persistence nahi mili',e2)}}   /* v2.112.0: ⚡ TEZ KHULNA — getAuth() mobile par HAR dafa Google ka chhupa sign-in iframe (apis.google.com + firebaseapp.com) internet se laata tha, login ki jaanch us ke BAAD (sust net = 10+ sec, phir index.html ka 10 sec parda login page dikha deta — malik ke phone par 5-7 sec jhalak). Hum popup / redirect login nahi karte → initializeAuth bina popupRedirectResolver. Login phone ki yaad (localStorage; IndexedDB wala bhi utha leta hai). setPersistence ka await bhi nahi (wo auth ki poori tayyari ka intezar karta tha) */let db;try{db=MT?initializeFirestore(app,{localCache:memoryLocalCache()}):initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentSingleTabManager({forceOwnership:false})})})   /* v2.103.79: har tab apna live data — pehle multi-tab: ek tab hi server se leta tha, Chrome ne woh tab sula diya to PC ke SAB tab ruk jate (mobile theek). Doosra tab khud memory mode mein */}catch(e){console.warn('Offline storage nahi mili — memory mode',e);db=initializeFirestore(app,{localCache:memoryLocalCache()})}const col=collection(db,'businesses',BUSINESS_ID,'blueKhata'),ref=id=>doc(col,id),other=(name,id)=>doc(db,'businesses',BUSINESS_ID,name,id);
@@ -232,6 +232,7 @@ hzScanAdd:(id,d)=>setDoc(other('hzScan',String(id)),{q:String(d.q||'').slice(0,8
 listenHzScan:(id,cb)=>onSnapshot(other('hzScan',String(id)),s=>cb(s.exists()?(s.data()||{}):null),e=>cb(null,e)),
 hzScanPick:(id,w)=>updateDoc(other('hzScan',String(id)),{w:String(w).slice(0,12),st:'go'}),
 async getHzBA(k){const s=await getDoc(other('blueAccess',String(k)));return s.exists()?(s.data()||{}):{}},
+listenHzBA:(k,cb)=>onSnapshot(other('blueAccess',String(k)),s=>cb(s.exists()?(s.data()||{}):null),()=>cb(null)),
 setHzBA:(k,d,merge=true)=>setDoc(other('blueAccess',String(k)),{...d,at:Date.now()},{merge}),
 listenHzKaam:cb=>onSnapshot(collection(db,'businesses',BUSINESS_ID,'hzKaam'),s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>cb(null,e)),
 saveHzKaam:(id,d)=>setDoc(other('hzKaam',String(id)),d),

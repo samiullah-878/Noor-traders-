@@ -9,7 +9,7 @@
 //   · jawab: usi chat mein seedha (socket) · malik + Mubeen ko waOut se (to: number). Manzoori = us paigham par reply 1 (haan) / 2 (nahi) — waOut doc `hq`.
 // wa-out.js sirf bulata hai (handle / own / tick). AI nahi.
 const fs = require('fs'), path = require('path');
-const VER = '1.5';
+const VER = '1.6';
 // v1.5 (6 Dec 2026, malik: 'code mein bahar jane ka code — 1-100 bathroom 5 minute · pehli do dafa wala khatam · manager ke number par jaye, number hazri mein chunein ·
 //   reply par ijazat ka form larke ke number par · 2 = ijazat nahi di · sab larkon ko codes bhej do'): '<code>-<wajah code>' (OUTC) = seedhi request (wajah ka sawal nahi) ·
 //   FREE 0 = har request par ijazat · blueAccess/hzSet.mg (larke ka code) = manager: bahar jane ki request / khabar SIRF us ke number par (na ho = malik + Mubeen) ·
@@ -42,6 +42,7 @@ const BATAYA = /^\s*(?:bata(?:ya|ia|ea)|told|btaya)\s+((?:\d{1,3}[\s,]+)*\d{1,3}
 const ROTI = /^\s*ro+t[iy]\s*(?:(\d{1,3})|(band|khatam|khtm|cancel|stop|off))?\s*(?:min(?:ute)?s?|m)?\s*$/i, NUMS = /^\s*\d{1,3}(?:[\s,]+\d{1,3})*\s*$/;
 const YES = /^\s*(1|ha+n|han|ok|yes|ji)\s*$/i, NO = /^\s*(2|nahi|nai|no)\s*$/i, CODE = /^\s*(\d{1,3})\s*$/, LIST = /^\s*(codes?|code\s*list|larko+n?\s*ke\s*code)\s*$/i;
 
+const SCAN_URL = 'https://samiullah-878.github.io/Noor-traders-/#hazri=scan';   // v1.6: Blue Khata seedha card scan par (login zaroori)
 function makeHz({ biz, log, put, dir, who, norm, now }) {
   const BA = biz.collection('blueAccess'), Q = biz.collection('waOut');
   const file = path.join(dir, 'hazri-day.json'), seenFile = path.join(dir, 'hz-seen.json');
@@ -93,10 +94,20 @@ function makeHz({ biz, log, put, dir, who, norm, now }) {
   const errText = e => e === 'nokey' ? 'Hazri app abhi juri nahi (Blue Khata → Reports → "Hazri app jorein").' : e === 'key' ? 'Hazri app ki chaabi nahi mili — Blue Khata → Reports → "Hazri app dobara jorein".' : e === 'staff' ? 'Yeh larka hazri app mein chalu nahi.' : 'Hazri app se rabta nahi hua (' + e + '). Thori der baad dobara likhein.';
   const putL = async (id, o) => put(id, CARD && CARD.route ? await CARD.route(o) : o);   // v1.3: larke wala paigham (bina mobile = doosre larke ka phone)
   // v1.5: 👔 manager (hzSet.mg = larke ka code) — bahar jane ki request / khabar sirf us ko; na ho = malik + Mubeen
-  let mgC = 0, mgAt = 0;
+  let mgC = 0, mgAt = 0, apL = null; const okBy = new Map();
   async function outAp() {
-    if (Date.now() - mgAt > 60000) { mgAt = Date.now(); try { const sn = await BA.doc('hzSet').get(); mgC = Number((sn.exists && (sn.data() || {}).mg) || 0) || 0; } catch (e) { log('hz manager: ' + e.message); } }
-    if (mgC) { const st = byCode(await codesGet(), mgC); if (st) return [{ p: st.phone, n: String(st.name).split(' ')[0] + ' (Manager)', mg: 1 }]; }
+    if (Date.now() - mgAt > 60000) { mgAt = Date.now(); try { const sn = await BA.doc('hzSet').get(), d = (sn.exists && sn.data()) || {}; mgC = Number(d.mg || 0) || 0; apL = Array.isArray(d.ap) ? d.ap.map(String).slice(0, 12) : null; } catch (e) { log('hz manager: ' + e.message); } }
+    const want = apL && apL.length ? apL : (mgC ? [String(mgC)] : []);
+    if (want.length) {   // v1.6: malik ke chune hue (kai) log — 'mk' Malik · 'mb' Mubeen · larke ka code
+      const ap = await approvers(), c = await codesGet(), out = [];
+      for (const k of want) {
+        let x = null;
+        if (k === 'mk') x = ap[0]; else if (k === 'mb') x = ap.find(a => a.n === 'Mubeen') || null;
+        else { const st = byCode(c, Number(k)); if (st) x = { p: st.phone, n: String(st.name).split(' ')[0] + ' (Manager)', mg: 1 }; }
+        if (x && x.p && !out.some(o => o.p === x.p)) out.push(x);
+      }
+      if (out.length) return out;
+    }
     return approvers();
   }
   const tellOut = async (id, txt, extra, skip) => { for (const a of await outAp()) if (a.p !== skip) await put(`${id}-${a.p.slice(-4)}`, { to: a.p, nm: a.n, kind: a.mg ? 'hz' : 'rem', txt, ...(extra || {}) }); };
@@ -168,7 +179,9 @@ function makeHz({ biz, log, put, dir, who, norm, now }) {
     outNow.delete(st.phone);
     if (!r.ok) { if (r.err === 'notout') return null; log('hz back: ' + r.err); await ctx.reply('⚠️ ' + errText(r.err)); return true; }
     await ctx.reply(`✅ ${tag} wapas — ${dur(Number(r.mins) || 0)} bahar raha${r.reason ? ' (' + r.reason + ')' : ''}.`);
-    await tellOut(`hzb-${wid}`, `↩️ ${tag} wapas aa gaya — ${dur(Number(r.mins) || 0)} bahar raha${r.reason ? ' (' + r.reason + ')' : ''} · ${t12(clock())}`, null, ctx.from);
+    { const txt = `↩️ ${tag} wapas aa gaya — ${dur(Number(r.mins) || 0)} bahar raha${r.reason ? ' (' + r.reason + ')' : ''} · ${t12(clock())}`, g = okBy.get(st.phone); okBy.delete(st.phone);
+      if (g && g.p) { if (g.p !== ctx.from) await put(`hzb-${wid}-${g.p.slice(-4)}`, { to: g.p, nm: g.n, kind: g.mg ? 'hz' : 'rem', txt }); }   // v1.6: sirf jis ne ijazat di
+      else await tellOut(`hzb-${wid}`, txt, null, ctx.from); }
     return true;
   }
   // malik / Mubeen ka jawab (request wale paigham par reply 1 / 2). true = yeh hamara tha
@@ -198,7 +211,7 @@ function makeHz({ biz, log, put, dir, who, norm, now }) {
       ? `📝 *IJAZAT NAMA*\n\nNaam: *${tag}*\nWajah: ${job.hr || '-'}\n` + (hm ? `Waqt: ${hm} min · ${t12(t0)} se ${t12(new Date(t0.getTime() + hm * 60000))} tak\n` : `Gaya: ${t12(t0)}\n`) + `Ijazat: ${me.n}\n\nWapas aa kar *${job.hc}* likhein${job.hp ? ' (ya card scan karein)' : ''}.`
       : `🚫 *${tag}* — ${me.n} ne bahar jane ki ijazat NAHI di${job.hr ? ' (' + job.hr + ')' : ''}.` });
     else if (job.hj && ctx.sendJid) { try { await ctx.sendJid(String(job.hj), okd ? `✅ ${tag}: ${me.n} ne ijazat de di — ja sakte ho.\nWapas aa kar ${job.hc} likhein.` : `🚫 ${tag}: ${me.n} ne ijazat nahi di.`); } catch (e) { log('hz larke ko jawab: ' + e.message); } }
-    if (okd) { const c = await codesGet(), st = byCode(c, Number(job.hc)); if (st) outNow.add(st.phone); }
+    if (okd) { const c = await codesGet(), st = byCode(c, Number(job.hc)); if (st) { outNow.add(st.phone); okBy.set(st.phone, { p: me.p, n: me.n, mg: me.mg ? 1 : 0 }); if (okBy.size > 80) okBy.delete(okBy.keys().next().value); } }
     if (job.hp) {   // v1.2: card se aayi request — kiosk ka doc (larke ko form upar ja chuka)
       if (!lp) await putL(`hzc-d-${wid}`, { to: String(job.hp), kind: 'hz', txt: okd ? `✅ *${job.hn || ''}* — ${me.n} ne ijazat de di${job.hr ? ' (' + job.hr + ')' : ''}. Ja sakte ho, wapas aa kar card scan karein.` : `🚫 *${job.hn || ''}* — ${me.n} ne bahar jane ki ijazat nahi di.` });
       if (CARD) await CARD.outDecided(job, okd, me).catch(e => log('hz card jawab: ' + e.message));
@@ -289,8 +302,9 @@ function makeHz({ biz, log, put, dir, who, norm, now }) {
     if (await codesSync()) await tell(`hzc-${(await codesGet()).next}`, listText(await codesGet()));
     { const c0 = await codesGet();   // v1.5: har larke ko us ka code ek dafa + manager ko poori list (manager badle = dobara)
       if (Object.keys(c0.m).length && Number(c0.cs) !== CS_VER) { c0.cs = CS_VER; try { await BA.doc('hzCodes').set({ cs: CS_VER }, { merge: true }); const n = await sendCodes(); log('📲 hz: ' + n + ' larkon ko code bheje'); } catch (e) { log('hz code flag: ' + e.message); } }
-      const L0 = await outAp(), mg = L0.length && L0[0].mg ? L0[0] : null;
-      if (mg && String(c0.cmg || '') !== mg.p) { c0.cmg = mg.p; try { await BA.doc('hzCodes').set({ cmg: mg.p }, { merge: true }); await put(`hzcm-${Date.now().toString(36)}`, { to: mg.p, nm: mg.n, kind: 'hz', txt: '👔 Aap MANAGER hain — larkon ki bahar jane ki request aap ke paas aayegi (reply 1 = ijazat di · 2 = nahi di).\n\n' + listText(c0) + '\n\nWajah ke code:\n' + Object.keys(OUTC).map(k => `${k}  ${OUTC[k][0]} (${OUTC[k][1]} min)`).join('\n') }); } catch (e) { log('hz manager list: ' + e.message); } } }
+      const L0 = (await outAp()).filter(a => a.mg), was = String(c0.cmg || '').split(','), nowS = L0.map(a => a.p).sort().join(',');
+      if (L0.length && String(c0.cmg || '') !== nowS) { c0.cmg = nowS; try { await BA.doc('hzCodes').set({ cmg: nowS }, { merge: true });
+        for (const mg of L0) if (!was.includes(mg.p)) await put(`hzcm-${Date.now().toString(36)}-${mg.p.slice(-4)}`, { to: mg.p, nm: mg.n, kind: 'hz', txt: '👔 Aap ko larkon ki bahar jane ki IJAZAT dene ka haq mila hai — request aap ke paas aayegi (reply 1 = ijazat di · 2 = nahi di).\n\n' + listText(c0) + '\n\nWajah ke code:\n' + Object.keys(OUTC).map(k => `${k}  ${OUTC[k][0]} (${OUTC[k][1]} min)`).join('\n') }); } catch (e) { log('hz manager list: ' + e.message); } } }
     if (!seen) { try { seen = JSON.parse(fs.readFileSync(seenFile, 'utf8')); } catch { seen = null; } }
     if (!seen || seen.d !== h.d) seen = { d: h.d, ids: [] };
     const c = await codesGet(); let ch = false;
@@ -311,6 +325,22 @@ function makeHz({ biz, log, put, dir, who, norm, now }) {
   try { CARD = require('./hz-card.js')({ biz, log, put, dir, hz, call, approvers, codesGet, tell, goOut, goBack, reasons: REASONS, now }); log('🪪 hz-card v' + CARD.ver + ' chalu'); }
   catch (e) { log('⚠️ hz-card.js nahi chala: ' + e.message); }
   codesGet().catch(() => {});
+  // v1.6: app ke chips '📲 Codes bhejo' / '🔗 Scan link Mubeen ko' (sirf malik likh sakta hai — blueAccess)
+  let sendDone = '';
+  async function sendCmd(d) {
+    if (!d || d.st !== 'new' || !d.id || d.id === sendDone || Date.now() - Number(d.at || 0) > 10 * 60000) return;
+    sendDone = String(d.id); let r = '', st = 'ok';
+    try {
+      if (d.a === 'codes') { const n = await sendCodes(); r = n ? `${n} larkon ko code bhej diye` : 'Koi larka nahi mila (hazri app juri hai?)'; if (!n) st = 'x'; }
+      else if (d.a === 'scan') {
+        const ap = await approvers(), mb = ap.find(a => a.n === 'Mubeen');
+        if (!mb) { st = 'x'; r = 'Mubeen ka number nahi mila (WhatsApp Parchi ki setting mein lagayein)'; }
+        else { await put(`hzsl-${String(d.id).replace(/[^a-zA-Z0-9]/g, '').slice(0, 20)}`, { to: mb.p, nm: mb.n, kind: 'rem', txt: '📷 *Card scan (hazri)*\n\nIs link par dabayein — Blue Khata seedha card scan (camera) par khulega:\n' + SCAN_URL + '\n\nAap ke phone se scan = hazri seedhi pakki (larke ko selfie nahi lagani).\nLink save kar lein — roz yehi chalega.' }); r = 'Link Mubeen ko bhej diya'; }
+      } else { st = 'x'; r = 'Hukum samajh nahi aaya'; }
+    } catch (e) { st = 'x'; r = String(e.message || e).slice(0, 80); log('hz send: ' + e.message); }
+    try { await BA.doc('hzSend').set({ st, r, done: Date.now() }, { merge: true }); } catch (e) { log('hz send jawab: ' + e.message); }
+  }
+  try { BA.doc('hzSend').onSnapshot(sn => { sendCmd(sn.exists ? sn.data() : null).catch(e => log('hz send: ' + e.message)); }, e => log('⚠️ hzSend: ' + e.message)); } catch {}
   return { handle, tick, isStaff, ver: VER, card: CARD, _: { codesSync, listText, codesGet } };
 }
 module.exports = makeHz; module.exports.REASONS = REASONS; module.exports.CODE = CODE; module.exports.OUTC = OUTC;

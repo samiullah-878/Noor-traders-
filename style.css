@@ -9771,3 +9771,11 @@ html body dialog.sld-dlg .sld-acts button{min-height:36px!important;padding:3px 
 html body dialog.sld-dlg .sld-acts button.wa{background:linear-gradient(135deg,#1faa59,#128c4a)!important;color:#fff!important;border-color:#128c4a!important}
 html body dialog.sld-dlg .sld-acts button:disabled{opacity:.6}
 .sld-pj{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:5px}.sld-pj span{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:#eef3fc;color:#243f77}.sld-pj .ok{background:#e4f7ea;color:#0c6b3a}.sld-pj .al{background:#fdecec;color:#a11c1c}
+
+/* v2.448.0: 👔 Hazri — ijazat dene wale / bharose wala scanner (chips ki list, search) */
+#hzDlg .hz-pick{margin:4px 0 8px;padding:8px;border:1px solid #d6deee;border-radius:12px;background:rgba(240,244,252,.6)}
+#hzDlg .hz-pick .gn-in{width:100%;margin-bottom:6px}
+#hzDlg .hz-pl{display:flex;flex-wrap:wrap;gap:6px;max-height:38vh;overflow:auto}
+#hzDlg .hz-pl .gn-tg{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hzDlg .hz-pat{margin:2px 0 6px}
+html.dk #hzDlg .hz-pick{background:rgba(27,36,56,.6);border-color:#3b4a6b}

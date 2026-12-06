@@ -13,7 +13,7 @@
 //   · aaj ki list (kiosk + app) hzDay/<din> — sirf code, naam, kaam, waqt (number nahi)
 // AI: sirf kaam ki tasveer jaanchne mein (Gemini, blueAccess/aiConfig — key kabhi log mein nahi). Hazri / warning / faisla = qaide, AI nahi.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const VER = '1.5';   // v1.5 (5 Dec 2026): hzCmd 'att' (calendar se hazri) · kaam ka link / ⏳ duty khatam ke baad nahi   // v1.4 (5 Dec 2026, malik: 'tasveerein zyada bhi lag sakein · kaam ki pic malik ko bhejo'): kaam ki tasveerein 5 -> 10 (MAXP)
+const VER = '1.6';   // v1.6 (6 Dec 2026): bharose wala scanner (hzSet.ts) = selfie link nahi   // v1.5 (5 Dec 2026): hzCmd 'att' (calendar se hazri) · kaam ka link / ⏳ duty khatam ke baad nahi   // v1.4 (5 Dec 2026, malik: 'tasveerein zyada bhi lag sakein · kaam ki pic malik ko bhejo'): kaam ki tasveerein 5 -> 10 (MAXP)
 const MAXP = 10;
 // v1.3 (1 Dec 2026, malik: 'kaam wale reminder ki tasveer mein multiple pics lagayi ja sakein · sab larkon ki selfie bhi saath mein aaye · card print par bhi'):
 //   · kaam: link se 5 tak tasveerein (hzUp/<token> {im, n} + hzUp/<token>/p/<1..4>) -> Gemini sab ek saath -> hzKaamLog {im, pn} + hzKaamLog/<id>/p/<i>
@@ -42,7 +42,7 @@ const dur = m => m >= 60 ? `${Math.floor(m / 60)} gh ${m % 60} min` : `${m} min`
 const first = n => String(n || '').trim().split(/\s+/)[0].slice(0, 20);
 const toOf = o => { const r = {}; if (o && typeof o === 'object') for (const k of Object.keys(o).slice(0, 80)) { const a = Number(k), b = Number(o[k]); if (a > 0 && b > 0 && a !== b && a < 1000 && b < 1000) r[a] = b; } return r; };
 const cfgOf = d => { d = d || {}; return { co: minOf(d.co) != null ? String(d.co) : '19:00', lm: Math.min(240, Math.max(15, Number(d.lm) || 60)), wh: Math.min(10, Math.max(1, Number(d.wh) || 3)),
-  sf: d.sf !== false, wa: d.wa !== false, wn: d.wn !== false, sm: Math.min(120, Math.max(10, Number(d.sm) || 30)), to: toOf(d.to), kh: d.kh !== false }; };
+  sf: d.sf !== false, wa: d.wa !== false, wn: d.wn !== false, sm: Math.min(120, Math.max(10, Number(d.sm) || 30)), to: toOf(d.to), kh: d.kh !== false, ts: Array.isArray(d.ts) ? d.ts.map(x => String(x).toLowerCase().trim()).filter(Boolean).slice(0, 12) : null }; };
 const ROTI_MAX = 6;   // malik: '6 dafa se zyada late = khate par ghair zimmedar'
 // 📒 khata (app / kh-wa jaisa hisaab, raqam PAISA): + = hum ne lene hain (larke ke zimme), − = dene hain
 const KH_FROM = '2026-09-20', khBill = e => (Array.isArray(e.posBillIds) && e.posBillIds.length > 0) || !!e.posBill;
@@ -159,7 +159,10 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
     } catch (e) { log('⚠️ hz scan: ' + e.message); res(doc.ref, { st: 'x', k: 'err', r: '⚠️ ' + String(e.message || e).slice(0, 80) }); }
     finally { busy.delete(id); }
   }
+  // v1.6: ✅ bharose wala scanner (hzSet.ts = app login ke naam; na likha ho = Mubeen) — us ke scan par selfie link nahi, hazri seedhi pakki
+  const trusted = by => { const b = String(by || '').toLowerCase().trim(); return !!b && (cfg.ts ? cfg.ts.includes(b) : /mubeen/.test(b)); };
   async function act(ref, st, d, depth) {
+    const tr = trusted(d.by);
     const S = st0(), l = S.loc[st.phone] || (S.loc[st.phone] = {}), by = String(d.by || 'Card').slice(0, 30), base = { c: st.code, n: st.name };
     const row0 = rowOf(st.phone), what = decide(row0, l, nowMin(), coOf(row0));
     if (depth > 3) return res(ref, { ...base, st: 'x', k: 'err', r: '⚠️ Samajh nahi aaya — dobara scan karein' });
@@ -169,10 +172,10 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
       const x = (r.res || [])[0] || {};
       if (x.st === 'had') { l.i = String(x.t || 'had'); stSave(); return act(ref, st, d, depth + 1); }
       if (x.st !== 'ok') return res(ref, { ...base, st: 'x', k: 'err', r: '✕ Hazri app mein yeh larka chalu nahi' });
-      l.i = String(x.t); stSave(); pubSoon();
+      l.i = String(x.t); if (tr) l.sf = 1; stSave(); pubSoon();
       const late = Number(x.late) || 0;
-      await res(ref, { ...base, st: 'ok', k: 'in', r: `✅ Hazri lagi — ${t12(x.t)}`, s: late > 0 ? `${dur(late)} late` : 'waqt par' });
-      const link = cfg.sf ? await linkMake(st, 'i') : '';
+      await res(ref, { ...base, st: 'ok', k: 'in', r: `✅ Hazri lagi — ${t12(x.t)}`, s: (late > 0 ? `${dur(late)} late` : 'waqt par') + (tr ? ' · pakki' : '') });
+      const link = cfg.sf && !tr ? await linkMake(st, 'i') : '';
       await toLarka(`hzc-i-${today()}-${st.phone.slice(-6)}`, st.phone, `✅ *${st.name}* — hazri lagi ${t12(x.t)}${late > 0 ? ' (' + dur(late) + ' late)' : ''}.` + (link ? `\n\n🤳 Hazri PAKKI karne ke liye ${cfg.sm} min mein selfie lagayein (camera khulega):\n${link}` : ''));
       return;
     }
@@ -190,9 +193,9 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
       if (!r.ok && r.err === 'had') { l.o = String(r.t || 'had'); stSave(); return res(ref, { ...base, st: 'x', k: 'had', r: `🏠 Aaj ki chhutti pehle ho chuki — ${t12(r.t)}` }); }
       if (!r.ok && r.err === 'noin') { l.i = null; stSave(); return act(ref, st, d, depth + 1); }
       if (!r.ok) return res(ref, { ...base, st: 'x', k: 'err', r: '⚠️ ' + errTxt(r.err) });
-      l.o = String(r.t); stSave(); pubSoon();
+      l.o = String(r.t); if (tr) l.of = 1; stSave(); pubSoon();
       await res(ref, { ...base, st: 'ok', k: 'co', r: `🏠 Chhutti — ${t12(r.t)}`, s: r.in ? `aaye the ${t12(r.in)}` : '' });
-      const link = cfg.sf ? await linkMake(st, 'o') : '';
+      const link = cfg.sf && !tr ? await linkMake(st, 'o') : '';
       await toLarka(`hzc-o-${today()}-${st.phone.slice(-6)}`, st.phone, `🏠 *${st.name}* — chhutti ${t12(r.t)}. Khuda hafiz.` + (link ? `\n\n🤳 Chhutti ki selfie (${cfg.sm} min mein):\n${link}` : ''));
       return;
     }

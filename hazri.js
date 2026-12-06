@@ -16,7 +16,7 @@
 // v2.426.0 (1 Dec raat, malik: 'kaam wale reminder ki tasveer mein multiple pics · sab larkon ki selfie bhi saath mein aaye · card print par bhi' +
 //   'Larkon ke khate mein naam sahi se nahi aa raha'): 🙂 hzPic/<code> (hazri app ki profile tasveer, PC hz-card v1.3) -> list / scan / cards / khate mein gol
 //   tasveer + card (PDF / print) par baayein tasveer · 📋 kaam: 5 tak tasveerein (hzKaamLog.pn + /p, kholne par) · khate: mashware neeche apni line mein. AI nahi.
-import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.447.0';
+import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.448.0';
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -29,6 +29,7 @@ const dur = m => m >= 60 ? `${Math.floor(m / 60)} gh ${m % 60} min` : `${m} min`
 const isPc = () => !!window.ntPcm || (window.innerWidth >= 900 && !('ontouchstart' in window));
 const DEV = (() => { try { let d = localStorage.getItem('sam-hz-dev'); if (!d) { d = 'k' + Math.random().toString(36).slice(2, 8); localStorage.setItem('sam-hz-dev', d); } return d; } catch { return 'k' + Date.now().toString(36).slice(-6); } })();
 
+let apOpen = false, tsOpen = false, stNames = null, sendSt = null, sendId = '', sendUn = null;
 let cloud = null, notice = () => {}, own = false, canKaam = false, whoF = () => '', pdfF = null;
 let view = 'list', menu = false, help = false, day = null, dayErr = '', unsubs = [], q = '';
 let kaams = [], klog = [], kForm = null, kOpen = '', set = null, setErr = '', warn = null, codes = null, cardSel = new Set(), cardBusy = '';
@@ -446,8 +447,12 @@ const dutyTxt = o => o ? `${t12(o.s)}–${t12(o.e)}${o.fs || o.fe ? ` · Juma ${
 // ---------- ⏰ duty + qaide (sirf malik) ----------
 async function setLoad() {
   setErr = '';
-  try { const d = await cloud.getHzBA('hzSet'); set = { co: '19:00', lm: 60, wh: 3, sm: 30, sf: true, wa: true, wn: true, kh: true, ...d }; set.toL = Array.isArray(d.to) ? d.to.filter(x => /^\d{1,3}:\d{1,3}$/.test(String(x))) : []; }
+  try { const d = await cloud.getHzBA('hzSet'); set = { co: '19:00', lm: 60, wh: 3, sm: 30, sf: true, wa: true, wn: true, kh: true, ...d }; set.toL = Array.isArray(d.to) ? d.to.filter(x => /^\d{1,3}:\d{1,3}$/.test(String(x))) : [];
+    set.apL = Array.isArray(d.ap) ? d.ap.map(String).filter(x => /^(mk|mb|\d{1,3})$/.test(x)) : (Number(d.mg) > 0 ? [String(Number(d.mg))] : []);
+    set.tsL = Array.isArray(d.ts) ? d.ts.map(x => String(x).toLowerCase().slice(0, 40)).filter(Boolean) : null; }
   catch (e) { setErr = String(e.message || e); set = null; }
+  if (own && !stNames) { try { cloud.listenStaffList && unsubs.push(cloud.listenStaffList(L => { if (!L) return; stNames = [...new Set(L.filter(x => x && x.name && x.active !== false).map(x => String(x.name).trim().slice(0, 40)).filter(Boolean))].sort((a, b) => a.localeCompare(b)); if (view === 'set' && tsOpen) paintBody(); })); } catch {} }
+  if (own && !sendUn) { try { sendUn = cloud.listenHzBA('hzSend', d => { sendSt = d; const n = $('hzSend'); if (n) n.outerHTML = sendHTML(); }); unsubs.push(() => { try { sendUn && sendUn(); } catch {} sendUn = null; }); } catch {} }
   if (own && (!codes || !codes.m)) { try { const c = await cloud.getHzCodes(); codes = { ...(codes || {}), m: c.m || {}, nm: c.nm || {}, sec: codes?.sec || {} }; } catch {} }
   paintBody();
 }
@@ -488,8 +493,15 @@ function setHTML() {
     <h4 class="hz-h">📲 Jis larke ke paas mobile nahi</h4><p class="gn-mut">Us ke saare paigham (selfie / kaam / warning / roti) chune hue larke ke phone par jayenge — upar "👤 Naam ke liye" likha hoga. Ek phone par do larke bhi theek.</p>
     <div class="gn-list">${toRows}</div>
     <h4 class="hz-h">👔 Bahar jane ki ijazat kaun de</h4>
-    <div class="gn-row"><select class="gn-in hz-sel" data-hz-mg="1"><option value="0">👑 Malik + Mubeen</option>${L.map(y => `<option value="${y.c}"${Number(set.mg) === y.c ? ' selected' : ''}>👔 ${y.c} ${esc(y.n)} (Manager)</option>`).join('')}</select></div>
-    <p class="gn-mut">Larka Business number par <b>code-wajah</b> likhe (jaise <b>1-100</b> = bathroom 5 min) → request chune hue ke WhatsApp par → reply <b>1</b> = ijazat di (larke ko 📝 Ijazat nama) · <b>2</b> = nahi di. Har request par ijazat zaroori. Sab ko codes dobara bhejne hon to Business number par likhein: <b>codes bhejo</b></p>
+    <div class="gn-row"><button type="button" class="gn-chip" data-hz-apo="1">👔 Ijazat dene wale (<b id="hzApN">${set.apL.length || 'Malik + Mubeen'}</b>) ${apOpen ? '▴' : '▾'}</button>
+      <button type="button" class="gn-chip" data-hz-send="codes">📲 Codes bhejo</button><button type="button" class="gn-chip" data-hz-send="scan">🔗 Scan link Mubeen ko</button>${sendHTML()}</div>
+    ${apOpen ? `<div class="hz-pick"><input type="search" class="gn-in" placeholder="🔍 naam / code" data-hz-apq="1"><div class="hz-pl" id="hzApL">${apOpts(L).map(x => `<button type="button" class="gn-tg${set.apL.includes(x[0]) ? ' is-in' : ''}" data-hz-ap="${x[0]}" data-q="${esc((x[0] + ' ' + x[1]).toLowerCase())}">${esc(x[1])}</button>`).join('')}</div></div>`
+      : `<p class="gn-mut hz-pat">${set.apL.length ? '👔 ' + esc(apOpts(L).filter(x => set.apL.includes(x[0])).map(x => x[1]).join(' · ')) : '👑 Koi nahi chuna = Malik + Mubeen'}</p>`}
+    <p class="gn-mut">Larka Business number par <b>code-wajah</b> likhe (jaise <b>1-100</b> = bathroom 5 min) → request <b>sab chune hue</b> logon ke WhatsApp par → jo pehle reply kare: <b>1</b> = ijazat di (larke ko 📝 Ijazat nama) · <b>2</b> = nahi di. Wapsi ki khabar sirf ijazat dene wale ko.</p>
+    <h4 class="hz-h">✅ Bharose wala scanner</h4>
+    <div class="gn-row"><button type="button" class="gn-chip" data-hz-tso="1">✅ Scanner (<b id="hzTsN">${set.tsL ? set.tsL.length : 'Mubeen'}</b>) ${tsOpen ? '▴' : '▾'}</button></div>
+    ${tsOpen ? `<div class="hz-pick"><div class="hz-pl">${tsOpts().map(n => `<button type="button" class="gn-tg${tsHas(n) ? ' is-in' : ''}" data-hz-ts="${esc(n)}">${esc(n)}</button>`).join('') || '<span class="gn-mut">⏳ mulazim ki list aa rahi hai…</span>'}</div></div>` : ''}
+    <p class="gn-mut">In ke app login se card scan ho to hazri / chhutti <b>seedhi pakki</b> — larke ko selfie ka link nahi jata. Baqi phone / PC se scan = pehle jaisa (selfie link).</p>
     <h4 class="hz-h">⚙️ Qaide</h4>
     <div class="gn-row"><span class="gn-lb">⚠️ Duty ke baad WhatsApp</span>${chips('lm', [30, 45, 60, 90, 120], v => v + ' min')}</div>
     <div class="gn-row"><span class="gn-lb">⚠️ Phir warning (na bataya)</span>${chips('wh', [2, 3, 4, 6], v => v + ' ghante')}</div>
@@ -503,10 +515,32 @@ async function setSave() {
   try { await cloud.setHzBA('hzSet', { co, lm: Number(set.lm) || 60, wh: Number(set.wh) || 3, sm: Number(set.sm) || 30, sf: set.sf !== false, wa: set.wa !== false, wn: set.wn !== false, kh: set.kh !== false }); set.co = co; notice('✅ Save ho gaya'); }
   catch (e) { notice('Save nahi hua: ' + (e?.message || e)); }
 }
-async function mgSave(c) {
-  try { await cloud.setHzBA('hzSet', { mg: c }); set.mg = c; notice(c ? `👔 Code ${c} ab manager — request us ke WhatsApp par` : '👑 Request ab Malik + Mubeen ko'); }
-  catch (e) { notice('Save nahi hua: ' + (e?.message || e)); }
-  paintBody();
+const apOpts = L => [['mk', '👑 Malik'], ['mb', '👤 Mubeen']].concat(L.map(y => [String(y.c), `${y.c} ${y.n}`]));
+const tsOpts = () => [...new Set(['Malik'].concat(stNames || []).concat((set?.tsL || []).map(x => (stNames || []).find(n => n.toLowerCase() === x) || x)))];
+const tsHas = n => set.tsL ? set.tsL.includes(String(n).toLowerCase()) : /mubeen/i.test(String(n));
+async function apTap(k, btn) {   // tick = foran save (list dobara nahi banti — search wahi rahe)
+  const L = set.apL.includes(k) ? set.apL.filter(x => x !== k) : set.apL.concat(k).slice(0, 12);
+  const old = set.apL; set.apL = L; btn.classList.toggle('is-in', L.includes(k)); const n = $('hzApN'); if (n) n.textContent = L.length || 'Malik + Mubeen';
+  try { await cloud.setHzBA('hzSet', { ap: L, mg: 0 }); set.mg = 0; }
+  catch (e) { set.apL = old; btn.classList.toggle('is-in', old.includes(k)); if (n) n.textContent = old.length || 'Malik + Mubeen'; notice('Save nahi hua: ' + (e?.message || e)); }
+}
+async function tsTap(nm, btn) {
+  const k = String(nm).toLowerCase(), cur = set.tsL || tsOpts().filter(x => /mubeen/i.test(x)).map(x => x.toLowerCase());
+  const L = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat(k).slice(0, 12), old = set.tsL;
+  set.tsL = L; btn.classList.toggle('is-in', L.includes(k)); const n = $('hzTsN'); if (n) n.textContent = L.length;
+  try { await cloud.setHzBA('hzSet', { ts: L }); }
+  catch (e) { set.tsL = old; paintBody(); notice('Save nahi hua: ' + (e?.message || e)); }
+}
+// 📲 Codes bhejo / 🔗 Scan link — blueAccess/hzSend {id, a, at, st new} -> PC hz-wa jawab usi doc mein {st ok|x, r}
+const sendHTML = () => { const d = sendSt, mine = d && sendId && d.id === sendId; if (!mine) return '<span id="hzSend"></span>';
+  const late = d.st === 'new' && Date.now() - Number(d.at || 0) > 60000;
+  return `<span class="gn-k hz-cmd ${d.st === 'ok' ? 'ok' : d.st === 'x' || late ? 'al' : ''}" id="hzSend">${d.st === 'ok' ? '✅' : d.st === 'x' ? '✕' : late ? '⚠️' : '⏳'} ${esc(d.st === 'new' ? (late ? 'PC ne jawab nahi diya — PC on hai?' : 'PC ko bheja…') : String(d.r || ''))}</span>`; };
+async function sendGo(a) {
+  if (a === 'codes' && !confirm('Har larke ke WhatsApp par us ka code + bahar jane ke code bhej dein?')) return;
+  sendId = 's' + Date.now().toString(36); sendSt = { id: sendId, a, at: Date.now(), st: 'new' };
+  const n = $('hzSend'); if (n) n.outerHTML = sendHTML();
+  try { await cloud.setHzBA('hzSend', { id: sendId, a, st: 'new', r: '' }, false); setTimeout(() => { const x = $('hzSend'); if (x && sendSt && sendSt.id === sendId && sendSt.st === 'new') x.outerHTML = sendHTML(); }, 62000); }
+  catch (e) { sendSt = { id: sendId, st: 'x', r: 'Nahi gaya: ' + (e?.message || e) }; const x = $('hzSend'); if (x) x.outerHTML = sendHTML(); }
 }
 async function toSave(c, to) {
   const L = set.toL.filter(x => Number(x.split(':')[0]) !== c); if (to) L.push(`${c}:${to}`);
@@ -732,6 +766,11 @@ function onClick(e) {
   if ((b = g('[data-hz-edsave]'))) { cardEdSave(b.dataset.hzEdsave); return; }
   if (g('[data-hz-edx]')) { cardEd = ''; paintBody(); return; }
   if ((b = g('[data-hz-cdel]'))) { cardDel(b.dataset.hzCdel); return; }
+  if (g('[data-hz-apo]')) { apOpen = !apOpen; paintBody(); return; }
+  if (g('[data-hz-tso]')) { tsOpen = !tsOpen; paintBody(); return; }
+  if ((b = g('[data-hz-ap]'))) { apTap(b.dataset.hzAp, b); return; }
+  if ((b = g('[data-hz-ts]'))) { tsTap(b.dataset.hzTs, b); return; }
+  if ((b = g('[data-hz-send]'))) { sendGo(b.dataset.hzSend); return; }
   if ((b = g('[data-hz-set]'))) { const [k, v] = b.dataset.hzSet.split('|'); set[k] = Number(v); paintBody(); return; }
   if ((b = g('[data-hz-tg]'))) { const k = b.dataset.hzTg; set[k] = set[k] === false; paintBody(); return; }
   if (g('[data-hz-save]')) { setSave(); return; }
@@ -765,6 +804,7 @@ function onClick(e) {
 }
 function onInput(e) {
   const t = e.target;
+  if (t.dataset.hzApq) { const v = t.value.trim().toLowerCase(); document.querySelectorAll('#hzApL [data-hz-ap]').forEach(x => { x.style.display = !v || x.dataset.q.includes(v) ? '' : 'none'; }); return; }
   if (t.dataset.hzQ) { q = t.value; paintBody(); return; }
   if (t.dataset.hzKhq) { khQ = t.value; paintBody(); return; }
   if (t.dataset.hzDu) { du = { ...(du || {}), [t.dataset.hzDu]: t.value }; return; }
@@ -779,7 +819,6 @@ function onChange(e) {
   if (t.dataset.hzDu) du = { ...(du || {}), [t.dataset.hzDu]: t.value };
   if (t.dataset.hzDof) duOwn = { ...(duOwn || {}), [t.dataset.hzDof]: t.value };
   if (t.dataset.hzTo) toSave(Number(t.dataset.hzTo), Number(t.value) || 0);
-  if (t.dataset.hzMg) mgSave(Number(t.value) || 0);
 }
 function onKey(e) {
   const t = e.target;
