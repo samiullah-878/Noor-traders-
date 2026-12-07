@@ -9,11 +9,15 @@
 #       Pin ka link (/pin/...) = saaf paigham 'poore board ka link'. Akela profile link = us ke saare pins (feed.rss).
 #   (2) '🖼 Wallpaper · har dafa nayi' — screen BAND hote hi folder ki agli tasveer (naam ki tarteeb, pichhli wpI ke baad wali; aakhir = phir shuru)
 #       lock screen + home screen dono par (WallpaperManager FLAG_SYSTEM|FLAG_LOCK, screen ke naap par beech se kaat kar). Screen band par is liye ke
-#       unlock ke waqt phone dheema na ho — malik har dafa kholega to nayi tasveer. 15 s mein dobara nahi. Folder mein malik ki apni tasveerein bhi chalti hain.
+#       unlock ke waqt phone dheema na ho — malik har dafa kholega to nayi tasveer. 3 s mein dohra trigger nahi gina jata (v119). Folder mein malik ki apni tasveerein bhi chalti hain.
 #   Link / tasveerein SIRF phone mein (md/ PUBLIC). Koi popup nahi (sirf board jorte waqt). AI nahi.
 #   v117: har 3rd dafa (EVERY, global wpK ginti) — malik: 'har teen lock kholne ke baad'.
 #   v118: har 2nd dafa (EVERY 2) — malik: 'har dosra unlock par'.
-#   Report hindse: wpN kul aayin · wpR feed mein kitni (minus = jawab ka code) · wpE ghalti ka qadam (0 = nahi) · wpC folder mein · wpS kitni dafa lagi · wpX lagane ki ghalti.
+#   v119 (GHALTI theek, malik: 'Nahi ho rha change'): v117 mein ginti (wpK) 15 s ki rok se PEHLE 0 hoti thi — jaldi jaldi lock / unlock
+#     karo to ginti mit jati aur tasveer na lagti (lagta 'badalti hi nahi'). Ab: 3 s ki rok sirf dohre trigger ke liye (ginti nahi barhti),
+#     ginti 0 SIRF tasveer lagne ke baad; home (1) aur lock (2) alag alag setBitmap — Android ka jawab wpY (home id) / wpZ (lock id),
+#     0 / -1 = phone ne mana kiya (wpX 8). Export v118: 16:13 -> 22:34 mein 38 dafa lagi (wpS 3 -> 41), wpX 0.
+#   Report hindse: wpN kul aayin · wpR feed mein kitni (minus = jawab ka code) · wpE ghalti ka qadam (0 = nahi) · wpC folder mein · wpS kitni dafa lagi · wpX lagane ki ghalti · wpY / wpZ Android ka home / lock id (0 / -1 = mana).
 #   Hadd: Pinterest ka RSS pakka nahi (kabhi khali) — tab folder ki purani tasveerein badalti rahengi. Phone par azmaya nahi.
 import json, os, re
 from cb import iff, END, ELSE, expr, lvar, var, NOW, strne, trig
@@ -147,12 +151,13 @@ SET = '\n'.join(COMMON + [
  'String DIR = "' + DIR + '";',
  'int st = 1;',
  'try {',
- '  int kk = num("wpK") + 1;',
- '  if (kk < ' + str(EVERY) + ') { si("wpK", kk); return "k"; }',
- '  si("wpK", 0);',
  '  long now = System.currentTimeMillis();',
  '  long lt = 0; try { lt = Long.parseLong(ev("v=wpLt")); } catch (Throwable e1) { lt = 0; }',
- '  if (now - lt < 15000 && now >= lt) return "w";',
+ '  if (now - lt < 3000 && now >= lt) return "w";',
+ '  ss("wpLt", "" + now);',
+ '  int kk = num("wpK") + 1;',
+ '  if (kk < ' + str(EVERY) + ') { si("wpK", kk); return "k"; }',
+ '  si("wpK", kk);',
  '  st = 2;',
  '  java.io.File[] fs = new java.io.File(DIR).listFiles();',
  '  java.util.ArrayList nm = new java.util.ArrayList();',
@@ -164,7 +169,7 @@ SET = '\n'.join(COMMON + [
  '  String pick = null;',
  '  for (int i = 0; i < nm.size(); i++) { String n = (String) nm.get(i); if (n.compareTo(last) > 0) { pick = n; break; } }',
  '  if (pick == null) pick = (String) nm.get(0);',
- '  ss("wpI", pick); ss("wpLt", "" + now);',
+ '  ss("wpI", pick);',
  '  st = 3;',
  '  String path = DIR + "/" + pick;',
  '  BitmapFactory.Options o = new BitmapFactory.Options(); o.inJustDecodeBounds = true; BitmapFactory.decodeFile(path, o);',
@@ -192,8 +197,14 @@ SET = '\n'.join(COMMON + [
  '  Bitmap fin = (cw > W) ? Bitmap.createScaledBitmap(cr, W, H, true) : cr;',
  '  st = 6;',
  '  android.app.WallpaperManager wpm = android.app.WallpaperManager.getInstance(appContext);',
- '  wpm.setBitmap(fin, null, true, 3);',
- '  si("wpS", num("wpS") + 1); si("wpX", 0);',
+ '  int a = 0;',
+ '  int b = 0;',
+ '  try { a = wpm.setBitmap(fin, null, true, 1); } catch (Throwable e2) { a = -1; }',
+ '  st = 7;',
+ '  try { b = wpm.setBitmap(fin, null, true, 2); } catch (Throwable e3) { b = -1; }',
+ '  si("wpY", a); si("wpZ", b);',
+ '  if (a <= 0 && b <= 0) { si("wpX", 8); return "x"; }',
+ '  si("wpK", 0); si("wpS", num("wpS") + 1); si("wpX", 0);',
  '  return "ok";',
  '} catch (Throwable e) { si("wpX", st); return "e"; }'])
 
@@ -253,7 +264,7 @@ WP2 = {"macroExportVersion": 1, "macro": {
     "localVariables": [lvar("sr", 2)],
     "m_triggerList": [{"m_classType": "ScreenOnOffTrigger", "m_SIGUID": T3, "m_screenOn": False}],
     "m_actionList": [java(SET, "sr", True)], "m_constraintList": []},
-    "globalVariables": [var("wpI", 2), var("wpLt", 2), var("wpC"), var("wpS"), var("wpX"), var("wpK")],
+    "globalVariables": [var("wpI", 2), var("wpLt", 2), var("wpC"), var("wpS"), var("wpX"), var("wpK"), var("wpY"), var("wpZ")],
     "userIcons": None}
 
 if __name__ == '__main__':

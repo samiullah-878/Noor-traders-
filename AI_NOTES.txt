@@ -11227,3 +11227,13 @@ Malik: 'Mja hr dosra unlock pr wallpaper changed wala kaaaam chahie'.
 md/tools/wallpaper.py EVERY 3 -> 2 (SET Java: global wpK ginti, har screen band par +1, 2nd par agli tasveer lock + home, ginti 0).
 Macro naam '🖼 Wallpaper · har 2 dafa' (wahi GUID claude|wp2; fix() ko purana naam 'har 3 dafa' diya taake SIGUID wahi rahein, m_name baad mein).
 Sirf yehi macro badla (pkg.json mein baqi sab byte-wise wahi — jaancha). Badalna ab bhi screen BAND par. Phone par azmaya nahi. AI nahi.
+
+=== md pkg v119 (7 Dec 2026 raat) — 🖼 Wallpaper GHALTI theek (ginti mit jati thi) ===
+Malik: 'Nahi ho rha change' (v118 ke baad).
+Saboot (Gmail export v117 16:13 -> v118 22:34): wpS 3 -> 41 (38 dafa lagi), wpX 0, wpE 0, wpC 27 tasveerein, wpN 18, wpR 9 — macro chal raha tha.
+Meri ghalti (v117 se): SET Java mein ginti wpK 15 s ki rok (wpLt) se PEHLE 0 ho jati thi — jaldi jaldi lock / unlock (test) par ginti mit jati
+aur tasveer lagti hi nahi = 'badalti nahi'. Ab: 3 s ki rok sirf dohre trigger ke liye (wpLt = aakhri gini screen-band, ginti nahi barhti),
+ginti 0 SIRF tasveer lagne ke baad (na lage / folder khali = agli dafa phir koshish). setBitmap ab alag alag: home (1) phir lock (2);
+Android ka jawab globals wpY (home id) / wpZ (lock id) — 0 / -1 = phone ne mana kiya (wpX 8, return 'x').
+Agar phir bhi lock screen na badle aur wpY / wpZ > 0 hon = phone (ColorOS / OxygenOS) ki lock screen setting (Lock screen magazine /
+wallpaper carousel / theme) upar se apni tasveer dikha rahi hai — code nahi, setting. Sirf yehi macro badla (jaancha). Phone par azmaya nahi. AI nahi.
