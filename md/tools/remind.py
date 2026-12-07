@@ -63,7 +63,7 @@ BUILD = '\n'.join([
  '  String sj = magicText.evaluateString("{" + "lv=sj}"); if (sj == null) sj = "";',   # v84: sehat ke button (qaide.py SKL — keys s1…s4, har ek ke baad ',')
  '  sb.append(sj);',
  '  if (n == 0 && sj.length() == 0) return "";',
- '  qs = qs.replace("<br><br>", NL).replaceAll("<[^>]+>", "").trim();',
+ '  qs = "";',   # v120: 🧠 qoul ab button nahi — qaide.py SKL use message (skM) mein rangeen dikhata hai
  '  if (qs.length() > 0) {',
  '    qs = qs.replace(BS, BS + BS).replace(Q, BS + Q).replace(NL, BS + "n");',
  '    sb.append(Q).append("t").append(Q).append(":").append(Q).append("🧠 ").append(qs).append(Q).append(",");',   # v108: qoul Sona hai se pehle

@@ -52,7 +52,25 @@ QOJ = '\n'.join(['try {',
     '  variableSetter.setString("qoSn", kp.toString());',
     '  return "<big>" + pick + "</big><br><br>";',
     '} catch (Throwable e) { return ""; }'])
-JAVA = {"m_classType": "JavaAction", "m_SIGUID": 0, "scriptText": JV if OLD_ON else QOJ, "blockNextAction": True, "responseVariableName": "qs", "runInBackgroundThread": True}
+# v120 (7 Dec 2026, malik: 'es pop ka qoul kisi mashhoor falsafi ka la ao — jo business mein help kare · pop mein colours, same background' + OK):
+#   QF_ON True = qoul ab phone ke andar ki PAKKI list (QF, 50 karobari qoul, Urdu harf + falsafi ka naam Roman) — Video samjhao wala qoul (QOJ / qoV) band
+#   (🧠 Qoul laao macro chalta rehta hai, koi parhta nahi). Har unlock par AGLA qoul (global qoP ginti, aakhir ke baad phir shuru — dohra nahi jab tak sab na dikhein).
+#   Rang: qoul gehra sabz + mota, naam sunehri (safed peecha wahi). QF_ON False = purana Video samjhao wala qoul.
+QF_ON = True
+QF = [('وقت ہی پیسہ ہے۔', 'Benjamin Franklin'), ('جو دور کی نہیں سوچتا، اسے پریشانی جلد آ گھیرتی ہے۔', 'Confucius'), ('قسمت وہ ہے جب تیاری موقع سے مل جائے۔', 'Seneca'), ('جو کام ٹھیک نہیں، مت کرو؛ جو بات سچ نہیں، مت کہو۔', 'Marcus Aurelius'), ('مال کا عیب نہ چھپاؤ، اور اس کی تعریف اس سے زیادہ نہ کرو جتنا وہ ہے۔', 'Imam Ghazali'), ('دشمن کو جانو اور اپنے آپ کو جانو، تو سو لڑائیوں میں بھی خطرہ نہیں۔', 'Sun Tzu'), ('قناعت ایسا مال ہے جو کبھی ختم نہیں ہوتا۔', 'Hazrat Ali (R.A.)'), ('چھوٹے خرچوں سے بچو؛ ایک چھوٹا سا سوراخ بڑے جہاز کو ڈبو دیتا ہے۔', 'Benjamin Franklin'), ('ہزار میل کا سفر ایک قدم سے شروع ہوتا ہے۔', 'Lao Tzu'), ('ہماری اپنی چیز صرف وقت ہے، باقی سب ادھار ہے۔', 'Seneca'), ('نفع سامنے ہو تو انصاف یاد رکھو۔', 'Confucius'), ('کمائی دراصل محنت کی قیمت ہے۔', 'Ibn Khaldun'), ('جیتنے والا پہلے جیت کا انتظام کرتا ہے پھر لڑتا ہے؛ ہارنے والا پہلے لڑتا ہے پھر جیت ڈھونڈتا ہے۔', 'Sun Tzu'), ('موقع بادل کی طرح گزر جاتا ہے، اچھے موقع کو غنیمت جانو۔', 'Hazrat Ali (R.A.)'), ('جلدی سونا اور جلدی اٹھنا انسان کو صحت مند، مالدار اور عقلمند بناتا ہے۔', 'Benjamin Franklin'), ('جو رکاوٹ راستے میں کھڑی ہو، وہی راستہ بن جاتی ہے۔', 'Marcus Aurelius'), ('جلدی مت کرو، چھوٹے فائدے مت دیکھو؛ جلدی سے کام پورا نہیں ہوتا، اور چھوٹے فائدے بڑے کام روک دیتے ہیں۔', 'Confucius'), ('زندگی چھوٹی نہیں، ہم اس کا بڑا حصہ ضائع کر دیتے ہیں۔', 'Seneca'), ('شروعات کام کا سب سے اہم حصہ ہے۔', 'Aflatoon (Plato)'), ('جو کام کل کرنا ہے، اسے آج کر لو۔', 'Benjamin Franklin'), ('ہر شخص کی قیمت وہ ہنر ہے جو وہ اچھا کرتا ہے۔', 'Hazrat Ali (R.A.)'), ('غلطی کر کے نہ سدھارنا — یہی اصل غلطی ہے۔', 'Confucius'), ('کچھ چیزیں ہمارے اختیار میں ہیں، کچھ نہیں — فکر صرف اختیار والی کی کرو۔', 'Epictetus'), ('جو ادھار لینے جاتا ہے، وہ دکھ لینے جاتا ہے۔', 'Benjamin Franklin'), ('جو ہر جگہ ہوتا ہے، وہ کہیں نہیں ہوتا۔', 'Seneca'), ('سب سے بڑا ہنر یہ ہے کہ بغیر لڑے مقابلہ جیت لو۔', 'Sun Tzu'), ('کام میں مزہ ہو تو کام میں کمال آتا ہے۔', 'Arastu (Aristotle)'), ('کاریگر اچھا کام کرنا چاہے تو پہلے اپنے اوزار تیز کرتا ہے۔', 'Confucius'), ('سستی ہر کام کو مشکل بناتی ہے، محنت ہر کام کو آسان۔', 'Benjamin Franklin'), ('اچھے آدمی کی باتیں بہت ہو چکیں، اب اچھے آدمی بن جاؤ۔', 'Marcus Aurelius'), ('عمل سے زندگی بنتی ہے جنت بھی، جہنم بھی', 'Allama Iqbal'), ('غریب وہ نہیں جس کے پاس کم ہے، غریب وہ ہے جو اور زیادہ چاہتا ہے۔', 'Seneca'), ('اپنی دکان کی حفاظت کرو، دکان تمہاری حفاظت کرے گی۔', 'Benjamin Franklin'), ('سمجھدار آدمی بات میں دھیما اور کام میں تیز ہوتا ہے۔', 'Confucius'), ('جس چیز سے ڈرتے ہو اس میں کود جاؤ، کیونکہ اس سے بچنے کا ڈر خود اس سے بڑا ہے۔', 'Hazrat Ali (R.A.)'), ('کامیابی ایک فیصد سوچ اور ننانوے فیصد محنت ہے۔', 'Thomas Edison'), ('جسے پتا نہ ہو کہ کس بندرگاہ جانا ہے، اس کے لیے کوئی ہوا موافق نہیں۔', 'Seneca'), ('سستی زنگ کی طرح ہے، محنت سے زیادہ تیزی سے کھا جاتی ہے۔', 'Benjamin Franklin'), ('کوئی مجھے میری غلطی دکھا دے تو میں خوشی سے بدل جاؤں گا۔', 'Marcus Aurelius'), ('تین لوگ ساتھ ہوں تو ان میں ایک میرا استاد ضرور ہوتا ہے۔', 'Confucius'), ('تیزی ہی لڑائی کی جان ہے۔', 'Sun Tzu'), ('دوسروں کو جاننا عقلمندی ہے، خود کو جاننا اصل روشنی ہے۔', 'Lao Tzu'), ('اگر مالدار بننا ہے تو کمانے کے ساتھ بچانے کا بھی سوچو۔', 'Benjamin Franklin'), ('غصے کا سب سے بڑا علاج انتظار ہے۔', 'Seneca'), ('سمجھدار پہلے کر دکھاتا ہے، پھر بات کرتا ہے۔', 'Confucius'), ('جس زندگی کا جائزہ نہ لیا جائے، وہ جینے کے قابل نہیں۔', 'Suqraat (Socrates)'), ('خالی بوری سیدھی کھڑی نہیں ہو سکتی۔', 'Benjamin Franklin'), ('صبح اٹھ کر خود سے کہو: آج مشکل لوگوں سے واسطہ پڑے گا — اور میں صبر کروں گا۔', 'Marcus Aurelius'), ('ہم مشکل کام اس لیے نہیں کرتے کہ وہ مشکل ہیں؛ وہ مشکل اس لیے ہیں کہ ہم ہمت نہیں کرتے۔', 'Seneca'), ('ایک پیسہ بچایا، ایک پیسہ کمایا۔', 'Benjamin Franklin')]
+def _qf(x): return '"' + x + '"'
+QFJ = '\n'.join(['try {', '  String[] q = new String[] {'] +
+     ['    ' + _qf(t) + (',' if k < len(QF) - 1 else '') for k, (t, nm) in enumerate(QF)] +
+     ['  };', '  String[] w = new String[] {'] +
+     ['    ' + _qf(nm) + (',' if k < len(QF) - 1 else '') for k, (t, nm) in enumerate(QF)] +
+     ['  };',
+      '  int p = 0; try { p = Integer.parseInt(magicText.evaluateString("{" + "v=qoP}").trim()); } catch (Throwable e1) { p = 0; }',
+      '  if (p < 0) p = 0;',
+      '  int i = p % q.length;',
+      '  variableSetter.setInt("qoP", (i + 1) % q.length);',
+      "  return \"<font color='#1B5E20'><big><b>\" + q[i] + \"</b></big></font><br><font color='#9A6A00'><b>— \" + w[i] + \"</b></font><br><br>\";",
+      '} catch (Throwable e) { return ""; }'])
+JAVA = {"m_classType": "JavaAction", "m_SIGUID": 0, "scriptText": JV if OLD_ON else (QFJ if QF_ON else QOJ), "blockNextAction": True, "responseVariableName": "qs", "runInBackgroundThread": True}
 HEAD = [
     lexpr("pLeft", "{v=pnDue}-{system_time}"),       # Paani aane mein kitne sec (manfi = abhi aayega)
     lexpr("pShow", "{v=pnShowEnd}-{system_time}"),   # > 0 = Paani popup screen par
@@ -118,6 +136,7 @@ SK_ITEMS = (("s2", "c", 14 * 60, "☕ Coffee pee lo", "🔵 ☐ Coffee pee li"),
 SK_KHANA = False
 SKI = SK_ITEMS if SK_KHANA else ()
 BLUE = "#1565C0"
+SLATE = "#263238"   # v120: reminder ki likhai gehri slate (malik: 'pop mein colours')
 _SKH = ['  java.util.Calendar c = java.util.Calendar.getInstance();',
         '  String dy = new java.text.SimpleDateFormat("yyyy-MM-dd").format(c.getTime());',
         '  int mi = c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE);',
@@ -168,8 +187,8 @@ SKL = '\n'.join(['try {'] + _SKH + [
     # v108 (malik: 'reminder ke saath check box khatam · hatana Meri baaton se, yahan se nahi'): reminder ab message ki LIKHAI (button nahi), sab se upar
     '  StringBuilder rb = new StringBuilder();',
     '  if (n > 0) {',
-    '    rb.append("<b>📝 Aap ke reminder</b><br>");',
-    '    for (int i = 0; i < a.length; i++) { String s = a[i].trim(); if (s.length() == 0) continue; s = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); rb.append("• ").append(s).append("<br>"); }',
+    '    rb.append("<font color=\'%s\'><big><b>📝 Aap ke reminder</b></big></font><br>");' % BLUE,
+    '    for (int i = 0; i < a.length; i++) { String s = a[i].trim(); if (s.length() == 0) continue; s = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); rb.append("<font color=\'%s\'><b>•</b></font> <font color=\'%s\'>").append(s).append("</font><br>"); }' % (BLUE, SLATE),
     '  }',   # v109 (malik: 'neeche jo Blue Khata Meri baatein hai us ko hide kar do'): 'Hatana: Blue Khata → …' ki line HATI
     '  if (mi >= %d && mi < %d) {' % (SK_FROM, SK_TO),
     ] + ([
@@ -182,7 +201,12 @@ SKL = '\n'.join(['try {'] + _SKH + [
     '  }',
     '  if (cn > 0) msg.append("<b>📇 Naya number</b> <small><font color=\'#555555\'>· tap = naam likh kar Save</font></small>");',
     '  if (cn == 0 && sj.length() > 0) msg.append("<small><font color=\'#555555\'>☐ par tap = gin liya (Blue Khata mein)</font></small>");',
-    '  variableSetter.setString("skM", rb.toString() + (rb.length() > 0 && msg.length() > 0 ? "<br><br>" : "") + msg.toString());',
+    # v120: 🧠 qoul ab button NAHI (button ka rang nahi badalta) — message ki likhai mein, reminder ke neeche (rangeen)
+    '  String qh = magicText.evaluateString("{" + "lv=qs}"); if (qh == null) qh = ""; qh = qh.trim();',
+    '  StringBuilder all = new StringBuilder(rb.toString());',
+    '  if (qh.length() > 0) { if (all.length() > 0) all.append("<br>"); all.append(qh); }',
+    '  if (msg.length() > 0) { if (all.length() > 0) all.append("<br>"); all.append(msg.toString()); }',
+    '  variableSetter.setString("skM", all.toString());',
     '  return nj.toString() + sj.toString();',   # v87: naye number pehle (reminder r01… ke baad, sehat s1… se pehle)
     '} catch (Throwable e) { return ""; }'])
 # NEEDJ: mila hua popup chahiye? (reminder ya sehat line) — "1" / ""
@@ -238,7 +262,7 @@ CNO = '\n'.join(['try {',
     '  return "ok";',
     '} catch (Throwable e) { return "x"; }'])
 import re as _re
-for _j in (SKL, NEEDJ, SKT, QOJ, CNO):
+for _j in (SKL, NEEDJ, SKT, QOJ, QFJ, CNO):
     assert not _re.search(r'\{(?![\s"])', _j), ('magic text jaisa {', _j)
 def gieq(n, v): return {"m_classType": "MacroDroidVariableConstraint", "m_SIGUID": 0, "m_variable": gv(n, 1), "m_intValue": v}
 SEND = [iff([gieq("skQ", 1), cstrne("skU", ""), cstrne("skB", "")]),
@@ -308,7 +332,7 @@ acts = [lexpr("go", "1"),
         END]
 out = {"macroExportVersion": 1, "macro": {
     "m_name": "🧠 Falsafa",
-    "m_description": "Unlock par 🎓 Video samjhao se bana ek qoul (sirf Urdu, har dafa NAYA — jab tak sab na dikh jayein dohra nahi; 🧠 Qoul laao macro laata hai) + 😴 Sona hai. 📝 reminder baqi hon to EK popup: upar reminder ki likhai (tap se nahi hat-te), phir 🧠 qoul · 😴 Sona hai / ☀️ Jaag gaya · ✅ OK (sab se neeche, 15 s = OK). ☕ / 🍎 / 💧 ki lines NAHI (v109). 💧 Paani ka popup khula / 2 min mein aane wala ho (dopahar 12 – raat 9) to yeh popup us dafa nahi aata.",
+    "m_description": "Unlock par mashhoor falsafi ka karobari qoul (Urdu + naam, rangeen; har dafa AGLA, 50 ki list phone ke andar) + 😴 Sona hai. 📝 reminder baqi hon to EK popup: upar reminder ki likhai (tap se nahi hat-te), phir 🧠 qoul · 😴 Sona hai / ☀️ Jaag gaya · ✅ OK (sab se neeche, 15 s = OK). ☕ / 🍎 / 💧 ki lines NAHI (v109). 💧 Paani ka popup khula / 2 min mein aane wala ho (dopahar 12 – raat 9) to yeh popup us dafa nahi aata.",
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
     "localVariables": [lint("pLeft"), lint("pShow"), lint("kShow"), lint("qi"), {"m_name": "qs", "m_type": 2, "isLocalVar": True, "m_stringValue": ""},
                        {"m_name": "never", "m_type": 0, "isLocalVar": True, "m_booleanValue": False}, {"m_name": "mk", "m_type": 2, "isLocalVar": True, "m_stringValue": ""},
@@ -321,7 +345,7 @@ out = {"macroExportVersion": 1, "macro": {
     "m_triggerList": [{"m_classType": "DeviceUnlockedTrigger", "m_SIGUID": T_UNL}, {"m_classType": "ScreenOnOffTrigger", "m_SIGUID": T_SCR, "m_screenOn": True}],
     "m_actionList": acts, "m_constraintList": []},
     "globalVariables": [var("pnDue", 1), var("breakOn", 0), var("pnShowEnd", 1), var("kpShowEnd", 1), var("kpPend", 0), var("qdOff", 2), var("qdT", 2), var("qdM", 2), var("qdA", 2), var("recOff", 1), var("rmT", 2), var("rmAt", 1), var("sbAsk", 1), var("shAsk", 1),
-                        var("skP", 1), var("skD", 2), var("skX", 2), var("skQ", 1), var("skB", 2), var("skU", 2), var("skM", 2), var("ntU", 2), var("ntK", 2), var("qoV", 2), var("qoI", 1), var("cnList", 2), var("cnTp", 1), var("qoSn", 2), var("rmS", 1), var("rmU", 2), var("rmB", 2)] + REC.GV,
+                        var("skP", 1), var("skD", 2), var("skX", 2), var("skQ", 1), var("skB", 2), var("skU", 2), var("skM", 2), var("ntU", 2), var("ntK", 2), var("qoV", 2), var("qoI", 1), var("cnList", 2), var("cnTp", 1), var("qoSn", 2), var("rmS", 1), var("rmU", 2), var("rmB", 2), var("qoP", 1)] + REC.GV,
     "userIcons": None, "aiFeedback": "Display over other apps ijazat."}
 json.dump(out, open(os.path.join(D, "qaide.json"), "w"), ensure_ascii=False, separators=(",", ":"))
 print("ok", len(acts))
