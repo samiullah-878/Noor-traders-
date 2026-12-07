@@ -1,6 +1,6 @@
 {
- "version": "2026-12-07.1",
- "note": "sm-wa v1.1: larke ke WhatsApp ka haal PC shuru hote hi app ko",
+ "version": "2026-12-07.2",
+ "note": "ret-ledger v1.0 (rate-change v1.7): sale return ledger — kis PC / login se wapsi, waqt, raqam (sirf POS parhna)",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "320384b7df414b86e4594f69c6555ba92263397f1b472883324e2cf84f6482d3",
@@ -103,7 +103,7 @@
   "wa-a4.ps1": "926657d1e54d7b5e040fdc8d0478047001ee83952cdfa81fc4dc0b69e68fa473",
   "dhoond.mjs": "967ba20504d1f0cfd9fb7c126800cd7767213989693d3516741983375fd4a4b3",
   "pos-jaanch.js": "fb67fcb4b1650b83ccdb2ab04a0ddb2d6e66842aa14618264647f5d3804f27e4",
-  "rate-change.js": "50a0cb51ef7b5974aa14437d1514ef618f627cd53d8610c5b4885cc2c97f4a41",
+  "rate-change.js": "9559b19d4cc7ae40f648991b1cd829d02247ab3384fd4d740a444642c3636d64",
   "rate-change-auto.bat": "d7200a332dba717aaceb9126e0d03b70efddc262832bd4e6f1ae57070c0b40f9",
   "wa-out.js": "8a31c2958dfb5814b4849bbe6dc5be36c7d55d137ce5076d35382bf51053ddd3",
   "wa-out-auto.bat": "0e360898f98b844136dbe917ab27295ac020c0e79d59a2ec40e39c5e5aefde66",
@@ -126,7 +126,8 @@
   "stock-ledger.js": "959c16b7efb815cd33ba31e04d2b0e882e9d12e6c4be05268f801583ae9d9993",
   "pdf-lines.js": "7cdfa29a05077fac8c8c1d86b681eab1e2e47438a045441181e0d09478a8e0a5",
   "tn-wa.js": "588626bdcc64767b3f9efe692bb27e483516b93b3eb3d7e4505395ed14dd897f",
-  "pur-wa.js": "2dbf4da7a57a9369b0c719631452651c8938d479df872b81fbab16b53613bfc5"
+  "pur-wa.js": "2dbf4da7a57a9369b0c719631452651c8938d479df872b81fbab16b53613bfc5",
+  "ret-ledger.js": "f72a5e54b0e4698f4207fda9a0f5621e7d73f121ae9d6505e463a2af5f61fd7e"
  },
  "services": [
   {

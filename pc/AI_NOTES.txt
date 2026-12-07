@@ -7089,3 +7089,23 @@ Sabaq: screen se pakki cheez nikalni ho aur saamne wali screen kachchi ho to and
   aur khud tap karne wale har macro mein 'Back sirf jab pehchan mile' ki shart rakho.
 
 - **🖼 Wallpaper = har 3 dafa (md pkg v117, 7 Dec 2026)** (malik: 'walpaper har teen lock kholne ke baad badalna chahie' + OK): v114 ka '🖼 Wallpaper · har dafa nayi' ab '🖼 Wallpaper · har 3 dafa' (wahi GUID, Overwrite by ID) — SET Java ke shuru mein global `wpK` ginti, `EVERY` 3 (wallpaper.py): har screen band par +1, 3rd par agli tasveer (lock + home) aur ginti 0. Badalna ab bhi screen BAND par (unlock par nahi — phone dheema na ho). Ginti malik ke kehne par hi badlo (`EVERY`). Report hindsa wpK. Phone par azmaya nahi. AI nahi.
+
+- **↩ SALE RETURN LEDGER (v2.449.0, rules 2.126, PC rate-change v1.7 + ret-ledger.js v1.0, 7 Dec 2026)** (malik: 'sale return ka ledger — kis system se sale return dala gaya, with time, amount · jaise stock ka ledger bana hai same waise' + OK):
+App ret-ledger.js (apni <dialog id=rldDlg>, Stock ledger ki sld-* khirki + rld-* qataren, phone back window.ntRldClose — app.js popstate + recent.js UP_CLOSE):
+  khulta hai 🧾 Bills ke ⋮ ('↩ Sale return ledger', data-rld-open="1" = aaj / pichhli chuni tareekh) aur Daily ki 🧾 Sale report ke ↩ Return hisse ka chip (data-rld-open="<din>" = wohi din).
+  CAP sale.retled — OPT_IN (mulazim ke liye shuru mein BAND, malik Settings -> Mulazim mein tick kare; malik ko hamesha). sale-rep ctx ab `can` bhi leta hai.
+  Saamne: upar patti (kul wapsi · Raqam · 💵 Cash · 📒 Udhaar + har PC ka jor chip — tap = sirf us PC ki) · har wapsi 2 patli lines (↩ #no · party · Cash/Udhaar · Rs /
+  🕒 waqt · 🖥 PC · 👤 login · 🧾 asal bill) · tap = items (naam × tadad × rate) + 🏬 godam + cash/udhaar ki baat + ✏️ badla + POS ki har likhai (bana / badla / post: label · login · PC · waqt).
+  Kai din = din ki neeli patti (din · N wapsi · Rs). Cancel = kata hua laal (jor mein nahi). Tareekh (Aaj · Kal · 7 · 30 · Is mahine · apni do) + PC chips + 🔄 = ⋮ (sam-rld-rng yaad).
+  Neeche 📄 PDF (h1/p + h2 + table seedhe — pdf-export qaida) · 🖨 Thermal (khataPrints k 'txt') · 🖨 A4 (a4Queue k 'rled', 8 khane) · 📲 WhatsApp (PC PDF malik ko). Chuni PC ka filter PDF / thermal / A4 par bhi.
+PC pc/ret-ledger.js (rate-change ke andar module, SIRF POS PARHTA — stock-ledger jaisa): hukum retLedReq/<rl…> {st new, at, by, f, t, wa, nm} -> jawab usi doc {st ok, j} / {st err, err}; onSnapshot + har 30 s poll; 36 ghante purane mit.
+  SQL: dbo.SaleReturn r.* + Party + Sale.SaleNo (SaleReturnDate se, TOP 2500, 93 din hadd) + SaleReturnDetail items (alag try — na mile = itErr) + dbo.Users.FullName (CreatedBy).
+  Kis PC se = SystemNotes ki POS likhai '… By:<login> On:<waqt> at PC:<host>' (post-pc wala ACT_RE, pehli likhai = bana) -> pc-names (NT-PRINT naam, PN.start). Login = likhai ka By: warna Users[CreatedBy].
+  Waqt = CreatedOn (entry kab bani) warna SaleReturnDate; din = SaleReturnDate. Cash / udhaar = pos-sales-dekho ka qaida (IsCreditRturn + party wholesale nahi = udhaar). Stock fraq party bahar (sirf tot.fq).
+  POS wapsi par 'at PC' na likhe = PC khali + app 🩺 line (kitni wapsi bina PC + D.smp SystemNotes ka namoona) — PAKKA NAHI tha ke POS wapsi par PC likhta hai: malik ki pehli screenshot se dekho.
+  JSON 850k se bara = items / likhai kat (D.cut). WhatsApp: pdf-lines PDF + caption + pt (reply 'print' = thermal), waOut 'rp-rl-<id>' SIRF malik (waParchi.prFrom[0]), ghante mein 30.
+Rules 2.126: retLedReq — malik / asal mulazim (realStaff) sirf NAYA {st new, apna by, f, t, wa, nm}, id ^rl…; parhna malik / Full / apna; PC admin jawab likhe; mitana malik.
+Test: node shape() 13 haalat PASS (farq bahar, tarteeb, PC / login / bill / likhai, badla, udhaar + godam, cancel, wholesale = cash, PC jor, namoona) + nakli SQL pool se build() + 93 din hadd;
+  headless Chrome 400px: list, khuli qatar, ⋮, PC filter, A4 safha (canvas) — sab theek. Asal POS par azmaya nahi. Khareed rate / nafa nahi. AI nahi.
+Ghalti pakri (test mein): scroll wali grid (.sld-scroll) ki SEEDHI item par overflow:hidden = bhari list mein us ki oonchai 0 (auto track ki kam se kam oonchai scroll-container ke liye 0) — patti gayab thi.
+  Qaida: lambi scroll grid ke seedhe bachon par overflow:hidden mat lagao (andar wale dabbe par lagao).
