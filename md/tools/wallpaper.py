@@ -12,6 +12,7 @@
 #       unlock ke waqt phone dheema na ho — malik har dafa kholega to nayi tasveer. 15 s mein dobara nahi. Folder mein malik ki apni tasveerein bhi chalti hain.
 #   Link / tasveerein SIRF phone mein (md/ PUBLIC). Koi popup nahi (sirf board jorte waqt). AI nahi.
 #   v117: har 3rd dafa (EVERY, global wpK ginti) — malik: 'har teen lock kholne ke baad'.
+#   v118: har 2nd dafa (EVERY 2) — malik: 'har dosra unlock par'.
 #   Report hindse: wpN kul aayin · wpR feed mein kitni (minus = jawab ka code) · wpE ghalti ka qadam (0 = nahi) · wpC folder mein · wpS kitni dafa lagi · wpX lagane ki ghalti.
 #   Hadd: Pinterest ka RSS pakka nahi (kabhi khali) — tab folder ki purani tasveerein badalti rahengi. Phone par azmaya nahi.
 import json, os, re
@@ -20,7 +21,7 @@ from remind import java
 D = os.path.dirname(os.path.abspath(__file__))
 T1, T2, T3 = 112233445568211, 112233445568212, 112233445568213
 DIR = "/storage/emulated/0/Pictures/NT Wallpapers"
-EVERY = 3   # v117 (malik 7 Dec: 'walpaper har teen lock kholne ke baad badalna chahie') — har 3rd dafa screen band hone par agli tasveer
+EVERY = 2   # v118 (malik 7 Dec raat: 'har dosra unlock par wallpaper change') — har 2nd dafa screen band hone par agli tasveer (v117: 3)
 UA = "Mozilla/5.0 (Linux; Android 15; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36"
 
 COMMON = [
@@ -247,7 +248,7 @@ WP1 = {"macroExportVersion": 1, "macro": {
 
 WP2 = {"macroExportVersion": 1, "macro": {
     "m_name": "🖼 Wallpaper · har dafa nayi",
-    "m_description": "Har 3 dafa phone kholne ke baad (3rd dafa screen band hone par) Pictures/NT Wallpapers folder ki agli tasveer lock screen + home screen par. Folder khali = kuch nahi. AI nahi.",
+    "m_description": "Har 2 dafa phone kholne ke baad (2nd dafa screen band hone par) Pictures/NT Wallpapers folder ki agli tasveer lock screen + home screen par. Folder khali = kuch nahi. AI nahi.",
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
     "localVariables": [lvar("sr", 2)],
     "m_triggerList": [{"m_classType": "ScreenOnOffTrigger", "m_SIGUID": T3, "m_screenOn": False}],

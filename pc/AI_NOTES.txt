@@ -7126,3 +7126,9 @@ bacha/build_macro.py VER 9 (kv.txt 9; Ami ka macro av 7 WAHI — bytes same jaan
 App bacha.js: evName F / E + failHTML() card par laal patti '⚠️ Rok fail: <app> · waqt' / '❓ App ka naam nahi mila ×N'; 'Aaj ki koshishein' mein F / E bhi.
 Phone par: macro khud update (3 min, 'Macro v9 ✅'). Xiaomi par import ke baad accessibility 'Not working' ho sakti hai — card par F aaye to pehle OFF → ON.
 Test: MCP validator VALID (naye hisse: loop / Break / DeviceLocked / intent Home), poore macro mein If / Loop barabar + har {lv=} declared. Phone par azmaya nahi. AI nahi.
+
+=== md pkg v118 (7 Dec 2026 raat) — 🖼 Wallpaper har 2nd dafa ===
+Malik: 'Mja hr dosra unlock pr wallpaper changed wala kaaaam chahie'.
+md/tools/wallpaper.py EVERY 3 -> 2 (SET Java: global wpK ginti, har screen band par +1, 2nd par agli tasveer lock + home, ginti 0).
+Macro naam '🖼 Wallpaper · har 2 dafa' (wahi GUID claude|wp2; fix() ko purana naam 'har 3 dafa' diya taake SIGUID wahi rahein, m_name baad mein).
+Sirf yehi macro badla (pkg.json mein baqi sab byte-wise wahi — jaancha). Badalna ab bhi screen BAND par. Phone par azmaya nahi. AI nahi.
