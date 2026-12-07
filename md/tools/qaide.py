@@ -60,6 +60,7 @@ QF_ON = True
 # v121 (7 Dec 2026 raat, malik: 'pop ki chaurai mazeed chhoti · left side par aaye' -> chuna '2' + 'Sona hai wala button apps se control kar loon ·
 #   apps khulte hi wo pop aa jaye · unlock par na bhi aaye to issue nahi' + OK): FL_ON True = unlock par beech wala popup (SelectionDialog / GATE) NAHI —
 #   LEFT kinare par chhoti rangeen TAIRTI likhai (FloatingText 'ntFal', chaurai 50%, 13 sp): 📝 reminder + 🧠 qoul. 15 s ya tap = khud band. Koi button NAHI.
+#   v122 (malik ki screenshot: 'fonts clear nahi'): FloatingText ka enableShadow BAND (har harf ke gird kaala saaya = dhundla), reminder kaala, neela / hara / sunehri gehre; dabba wahi.
 #   😴 Sona hai / ☀️ Jaag gaya ab Blue Khata app ka card (app khulte hi, sirf malik) -> webhook nt_rem?rmR=1|0 -> remind.py RMA recOff. FL_ON False = purana popup.
 FL_ON = True
 QF = [('وقت ہی پیسہ ہے۔', 'Benjamin Franklin'), ('جو دور کی نہیں سوچتا، اسے پریشانی جلد آ گھیرتی ہے۔', 'Confucius'), ('قسمت وہ ہے جب تیاری موقع سے مل جائے۔', 'Seneca'), ('جو کام ٹھیک نہیں، مت کرو؛ جو بات سچ نہیں، مت کہو۔', 'Marcus Aurelius'), ('مال کا عیب نہ چھپاؤ، اور اس کی تعریف اس سے زیادہ نہ کرو جتنا وہ ہے۔', 'Imam Ghazali'), ('دشمن کو جانو اور اپنے آپ کو جانو، تو سو لڑائیوں میں بھی خطرہ نہیں۔', 'Sun Tzu'), ('قناعت ایسا مال ہے جو کبھی ختم نہیں ہوتا۔', 'Hazrat Ali (R.A.)'), ('چھوٹے خرچوں سے بچو؛ ایک چھوٹا سا سوراخ بڑے جہاز کو ڈبو دیتا ہے۔', 'Benjamin Franklin'), ('ہزار میل کا سفر ایک قدم سے شروع ہوتا ہے۔', 'Lao Tzu'), ('ہماری اپنی چیز صرف وقت ہے، باقی سب ادھار ہے۔', 'Seneca'), ('نفع سامنے ہو تو انصاف یاد رکھو۔', 'Confucius'), ('کمائی دراصل محنت کی قیمت ہے۔', 'Ibn Khaldun'), ('جیتنے والا پہلے جیت کا انتظام کرتا ہے پھر لڑتا ہے؛ ہارنے والا پہلے لڑتا ہے پھر جیت ڈھونڈتا ہے۔', 'Sun Tzu'), ('موقع بادل کی طرح گزر جاتا ہے، اچھے موقع کو غنیمت جانو۔', 'Hazrat Ali (R.A.)'), ('جلدی سونا اور جلدی اٹھنا انسان کو صحت مند، مالدار اور عقلمند بناتا ہے۔', 'Benjamin Franklin'), ('جو رکاوٹ راستے میں کھڑی ہو، وہی راستہ بن جاتی ہے۔', 'Marcus Aurelius'), ('جلدی مت کرو، چھوٹے فائدے مت دیکھو؛ جلدی سے کام پورا نہیں ہوتا، اور چھوٹے فائدے بڑے کام روک دیتے ہیں۔', 'Confucius'), ('زندگی چھوٹی نہیں، ہم اس کا بڑا حصہ ضائع کر دیتے ہیں۔', 'Seneca'), ('شروعات کام کا سب سے اہم حصہ ہے۔', 'Aflatoon (Plato)'), ('جو کام کل کرنا ہے، اسے آج کر لو۔', 'Benjamin Franklin'), ('ہر شخص کی قیمت وہ ہنر ہے جو وہ اچھا کرتا ہے۔', 'Hazrat Ali (R.A.)'), ('غلطی کر کے نہ سدھارنا — یہی اصل غلطی ہے۔', 'Confucius'), ('کچھ چیزیں ہمارے اختیار میں ہیں، کچھ نہیں — فکر صرف اختیار والی کی کرو۔', 'Epictetus'), ('جو ادھار لینے جاتا ہے، وہ دکھ لینے جاتا ہے۔', 'Benjamin Franklin'), ('جو ہر جگہ ہوتا ہے، وہ کہیں نہیں ہوتا۔', 'Seneca'), ('سب سے بڑا ہنر یہ ہے کہ بغیر لڑے مقابلہ جیت لو۔', 'Sun Tzu'), ('کام میں مزہ ہو تو کام میں کمال آتا ہے۔', 'Arastu (Aristotle)'), ('کاریگر اچھا کام کرنا چاہے تو پہلے اپنے اوزار تیز کرتا ہے۔', 'Confucius'), ('سستی ہر کام کو مشکل بناتی ہے، محنت ہر کام کو آسان۔', 'Benjamin Franklin'), ('اچھے آدمی کی باتیں بہت ہو چکیں، اب اچھے آدمی بن جاؤ۔', 'Marcus Aurelius'), ('عمل سے زندگی بنتی ہے جنت بھی، جہنم بھی', 'Allama Iqbal'), ('غریب وہ نہیں جس کے پاس کم ہے، غریب وہ ہے جو اور زیادہ چاہتا ہے۔', 'Seneca'), ('اپنی دکان کی حفاظت کرو، دکان تمہاری حفاظت کرے گی۔', 'Benjamin Franklin'), ('سمجھدار آدمی بات میں دھیما اور کام میں تیز ہوتا ہے۔', 'Confucius'), ('جس چیز سے ڈرتے ہو اس میں کود جاؤ، کیونکہ اس سے بچنے کا ڈر خود اس سے بڑا ہے۔', 'Hazrat Ali (R.A.)'), ('کامیابی ایک فیصد سوچ اور ننانوے فیصد محنت ہے۔', 'Thomas Edison'), ('جسے پتا نہ ہو کہ کس بندرگاہ جانا ہے، اس کے لیے کوئی ہوا موافق نہیں۔', 'Seneca'), ('سستی زنگ کی طرح ہے، محنت سے زیادہ تیزی سے کھا جاتی ہے۔', 'Benjamin Franklin'), ('کوئی مجھے میری غلطی دکھا دے تو میں خوشی سے بدل جاؤں گا۔', 'Marcus Aurelius'), ('تین لوگ ساتھ ہوں تو ان میں ایک میرا استاد ضرور ہوتا ہے۔', 'Confucius'), ('تیزی ہی لڑائی کی جان ہے۔', 'Sun Tzu'), ('دوسروں کو جاننا عقلمندی ہے، خود کو جاننا اصل روشنی ہے۔', 'Lao Tzu'), ('اگر مالدار بننا ہے تو کمانے کے ساتھ بچانے کا بھی سوچو۔', 'Benjamin Franklin'), ('غصے کا سب سے بڑا علاج انتظار ہے۔', 'Seneca'), ('سمجھدار پہلے کر دکھاتا ہے، پھر بات کرتا ہے۔', 'Confucius'), ('جس زندگی کا جائزہ نہ لیا جائے، وہ جینے کے قابل نہیں۔', 'Suqraat (Socrates)'), ('خالی بوری سیدھی کھڑی نہیں ہو سکتی۔', 'Benjamin Franklin'), ('صبح اٹھ کر خود سے کہو: آج مشکل لوگوں سے واسطہ پڑے گا — اور میں صبر کروں گا۔', 'Marcus Aurelius'), ('ہم مشکل کام اس لیے نہیں کرتے کہ وہ مشکل ہیں؛ وہ مشکل اس لیے ہیں کہ ہم ہمت نہیں کرتے۔', 'Seneca'), ('ایک پیسہ بچایا، ایک پیسہ کمایا۔', 'Benjamin Franklin')]
@@ -73,7 +74,7 @@ QFJ = '\n'.join(['try {', '  String[] q = new String[] {'] +
       '  if (p < 0) p = 0;',
       '  int i = p % q.length;',
       '  variableSetter.setInt("qoP", (i + 1) % q.length);',
-      ("  return \"<font color='#1B5E20'><b>\" + q[i] + \"</b></font><br><small><font color='#9A6A00'><b>— \" + w[i] + \"</b></font></small>\";" if FL_ON else
+      ("  return \"<font color='#0B5D1E'><b>\" + q[i] + \"</b></font><br><small><font color='#7A4F00'><b>— \" + w[i] + \"</b></font></small>\";" if FL_ON else
        "  return \"<font color='#1B5E20'><big><b>\" + q[i] + \"</b></big></font><br><font color='#9A6A00'><b>— \" + w[i] + \"</b></font><br><br>\";"),
       '} catch (Throwable e) { return ""; }'])
 JAVA = {"m_classType": "JavaAction", "m_SIGUID": 0, "scriptText": JV if OLD_ON else (QFJ if QF_ON else QOJ), "blockNextAction": True, "responseVariableName": "qs", "runInBackgroundThread": True}
@@ -141,8 +142,8 @@ SK_ITEMS = (("s2", "c", 14 * 60, "☕ Coffee pee lo", "🔵 ☐ Coffee pee li"),
 # v109 (2 Dec, malik: 'reminder mein wo paani chai wala pop nahi aana chahie · na hi coffee wala, khana wala'): popup mein ☕ / 🍎 / 🥜 BAND. Wapas = True.
 SK_KHANA = False
 SKI = SK_ITEMS if SK_KHANA else ()
-BLUE = "#1565C0"
-SLATE = "#263238"   # v120: reminder ki likhai gehri slate (malik: 'pop mein colours')
+BLUE = "#0D47A1" if FL_ON else "#1565C0"   # v122: tairti likhai par gehra neela
+SLATE = "#000000" if FL_ON else "#263238"   # v120: reminder ki likhai gehri slate · v122 (FL_ON): poori kaali
 _SKH = ['  java.util.Calendar c = java.util.Calendar.getInstance();',
         '  String dy = new java.text.SimpleDateFormat("yyyy-MM-dd").format(c.getTime());',
         '  int mi = c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE);',
@@ -322,8 +323,8 @@ COMBO = [
 #       BAND hone ke 20 s baad tak rokta tha — ab sirf tab rokta hai jab popup abhi khula ho (rmAt popup ke baad 0).
 # v121: LEFT kinare ki tairti likhai (FL_ON) — safed dabba, rang skM ke HTML se, 15 s ya tap = band. widthPercentage = chaurai (variableWidth False = pakki).
 FLOAT = {"m_classType": "FloatingTextAction", "m_SIGUID": 0, "option": 0, "identifier": "ntFal", "textToDisplay": "{v=skM}",
-         "bgColor": -1, "textColor": -15658735, "alpha": 96, "updateLocation": False, "xPosition": 0.02, "yPosition": 0.3, "padding": 10, "textSize": 13,
-         "corners": 14, "alignment": 1, "moveOption": 0, "variableWidth": False, "widthPercentage": 50, "showOverStatusBar": False, "enableShadow": True,
+         "bgColor": -1, "textColor": -16777216, "alpha": 96, "updateLocation": False, "xPosition": 0.02, "yPosition": 0.3, "padding": 10, "textSize": 13,
+         "corners": 14, "alignment": 1, "moveOption": 0, "variableWidth": False, "widthPercentage": 50, "showOverStatusBar": False, "enableShadow": False,   # v122: saaya band (harf dhundle the)
          "autoHideAfterDelay": True, "autoHideSeconds": 15, "htmlFormattingEnabled": True, "hideOnClick": True}
 LOCKED = {"m_classType": "DeviceLockedConstraint", "m_SIGUID": 0, "m_locked": True}
 acts = [lexpr("go", "1"),
