@@ -11182,3 +11182,5 @@ Test: javac + stubs 16 haalat SAB PASS (malik ki screen = 'i' + chU; info se cop
   MCP validator VALID. Phone par azmaya nahi (tap ki jagah 38/8 malik ki screenshot se; info ke English lafz). AI nahi.
 Sabaq: screen se pakki cheez nikalni ho aur saamne wali screen kachchi ho to andaze ki teh mat lagao — app ki apni pakki screen (info) khol kar parho,
   aur khud tap karne wale har macro mein 'Back sirf jab pehchan mile' ki shart rakho.
+
+- **🖼 Wallpaper = har 3 dafa (md pkg v117, 7 Dec 2026)** (malik: 'walpaper har teen lock kholne ke baad badalna chahie' + OK): v114 ka '🖼 Wallpaper · har dafa nayi' ab '🖼 Wallpaper · har 3 dafa' (wahi GUID, Overwrite by ID) — SET Java ke shuru mein global `wpK` ginti, `EVERY` 3 (wallpaper.py): har screen band par +1, 3rd par agli tasveer (lock + home) aur ginti 0. Badalna ab bhi screen BAND par (unlock par nahi — phone dheema na ho). Ginti malik ke kehne par hi badlo (`EVERY`). Report hindsa wpK. Phone par azmaya nahi. AI nahi.
