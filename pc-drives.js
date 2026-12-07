@@ -13,6 +13,9 @@
 //  v1.4 (app v2.423.0, 1 Dec 2026 raat, malik: 'camera sirf WiFi par hi chalein · dukan ka hotspot par nahi'): sab se upar 📶 Internet ki patli line (#pcNet) —
 //    PC doctor v3.17 (net-mode.js) blueAccess/pcNet: dukan WiFi / taar / 📱 hotspot + kaise pehchana; hotspot par camera ka kaam ruka. Ghalat ho to malik ek tap:
 //    '📱 Yeh hotspot hai' / '📶 Yeh dukan ka WiFi hai' / '↺ PC khud' → blueAccess/netMode {hs, wifi} (naam ki list, PC yaad rakhta). AI nahi.
+//  v1.5 (app v2.451.0, 7 Dec 2026, malik: 'meri admin ki id se kuch bhi kaam ho — delete, changes, voucher — mujhe WhatsApp' · 'POS ka login'): 🔐 Admin ID ki
+//    khabar (#pcAdm) — PC rate-change v1.8 + admin-wa.js. Setting blueAccess/adminWa {on, u:[login]} (sirf malik) · haal blueAccess/adminWaSt (PC): POS ke users
+//    (sirf naam) ☐ / ✅ Admin, kaun se table dekh raha, aakhri paigham + namoona. u khali = jin ka naam 'admin' se shuru. AI nahi.
 // =========================================================
 let A = {}, wired = false, stop = null, pc = null, cfg = null, want = '', wantD = 0, busy = '';
 let gc = null, gp = null, aiStop = null, aiWant = null, aiBusy = false;   // v1.1: 🤖 Camera AI (gintiCam / gintiPc)
@@ -47,11 +50,16 @@ export function setup(deps) {
     if (k === 'sw') ppToggle(); else if (k === 'ok') ppMine(t.dataset.h); else if (k === 'more') { ppMore = !ppMore; ppPaint(); } else if (k === 'auto') ppAuto();
   });
   document.addEventListener('click', e => { const t = e.target.closest?.('[data-pnm]'); if (t && nmBox()?.contains(t)) nmSet(t.dataset.pnm); });   // v1.4: 📶
+  document.addEventListener('click', e => {   // v1.5: 🔐 admin ID
+    const t = e.target.closest?.('[data-adm]'); if (!t || !adBox()?.contains(t)) return;
+    const k = t.dataset.adm;
+    if (k === 'sw') adToggle(); else if (k === 'u') adUser(t.dataset.n); else if (k === 'more') { adMore = !adMore; adPaint(); } else if (k === 'auto') adAuto();
+  });
 }
 
 export async function open(force) {
   if (!box()) return;
-  nmOpen(); aiOpen(); rlOpen(); ppOpen();   // v1.4: 📶 sab se upar
+  nmOpen(); aiOpen(); rlOpen(); ppOpen(); adOpen();   // v1.4: 📶 sab se upar · v1.5: 🔐
   paint();
   try { cfg = await A.cloud.getBillClipCfg(); } catch { cfg = cfg || {}; }
   paint();
@@ -306,6 +314,71 @@ function ppMine(h) {
   ppSave({ ok: nx.slice(0, 10) }, has ? '☐ Ab is PC ki posting par paigham aayega' : '✅ Yeh PC apna — is ki posting par paigham nahi');
 }
 function ppAuto() { if (ppBusy || !pp) return; ppSave({ ok: [] }, '↺ Apna PC ab PC khud chunega'); }
+
+// ---------- 🔐 v1.5: ADMIN ID KI KHABAR — POS ke admin login se koi bhi kaam = malik ko WhatsApp (sirf malik) ----------
+let ad = null, adSt = null, adStop = null, adBusy = false, adMore = false;
+const adBox = () => document.getElementById('pcAdm');
+function adOpen() {
+  if (!adBox()) { const b = ppBox() || box(); if (!b) return; const d = document.createElement('div'); d.id = 'pcAdm'; (ppBox() ? b.after(d) : b.before(d)); }
+  adPaint();
+  if (adStop || !A.cloud?.listenAdminWa) return;
+  const u1 = A.cloud.listenAdminWa(d => { if (!adBox()) return adOff(); if (!adBusy) ad = d || {}; adPaint(); });
+  const u2 = A.cloud.listenAdminWaSt ? A.cloud.listenAdminWaSt(d => { if (!adBox()) return adOff(); adSt = d; adPaint(); }) : () => {};
+  adStop = () => { try { u1(); } catch {} try { u2(); } catch {} };
+}
+function adOff() { try { adStop && adStop(); } catch {} adStop = null; }
+const adOn = () => !ad || ad.on !== false;
+const adMine = () => Array.isArray(ad?.u) ? ad.u.map(x => String(x || '').trim().toLowerCase()).filter(Boolean) : [];
+const adJ = (k) => { try { const a = JSON.parse(adSt?.[k] || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+function adChip() {
+  const c = (k, x) => `<span class="pai-st${k ? ' ' + k : ''}">${x}</span>`;
+  if (!ad) return c('w', '⏳');
+  if (adBusy) return c('w', '⏳ save…');
+  const s = adSt;
+  if (!s || !s.at) return c('w', adOn() ? '⏳ PC update (3-5 min)' : '⚫ Band');
+  if (Date.now() - Number(s.at) > 25 * 60000) return c('r', `🔴 PC chup (${esc(ago(Number(s.at)))})`);
+  if (!adOn()) return c('', '⚫ Band');
+  if (s.err) return c('r', '⚠️ ' + esc(String(s.err).slice(0, 40)));
+  if (!adJ('us').some(u => Number(u[3]) === 1)) return c('r', '⚠️ Admin user nahi mila');
+  return c('g', '✅ Chalu');
+}
+function adPaint() {
+  const b = adBox(); if (!b) return;
+  const on = adOn(), s = adSt || {}, us = adJ('us'), mine = adMine().length > 0, tb = adJ('tb'), smp = adJ('smp');
+  const act = us.filter(u => Number(u[4]) === 1 || Number(u[3]) === 1);
+  const list = (adMore ? act : act.slice(0, 8)).map(([id, n1, n2, isA]) => {
+    const yes = Number(isA) === 1;
+    return `<div class="pps-r${yes ? ' ok' : ''}"><span class="pps-nm"><b>👤 ${esc(n1)}</b><small>${esc([n2 && n2 !== n1 ? n2 : '', 'POS user ' + id].filter(Boolean).join(' · '))}</small></span>
+      <button type="button" class="pps-ok${yes ? ' is-in' : ''}" data-adm="u" data-n="${esc(n1)}"${adBusy || !ad ? ' disabled' : ''}>${yes ? '✅ Admin' : '☐ Admin'}</button></div>`;
+  }).join('');
+  const more = act.length > 8 ? `<button type="button" class="pps-more" data-adm="more">${adMore ? '▲ Kam' : '＋ ' + (act.length - 8) + ' aur user'}</button>` : '';
+  const okT = tb.filter(x => Number(x[1]) === 1).map(x => x[0]), noT = tb.filter(x => Number(x[1]) !== 1);
+  const tbl = tb.length ? `<p class="pai-note">👀 Dekh raha: ${esc(okT.join(' · ') || '—')}${noT.length ? ` · <span class="pps-warn">nahi: ${esc(noT.map(x => x[0] + (x[2] ? ' (' + String(x[2]).slice(0, 40) + ')' : '')).join(' · '))}</span>` : ''}</p>` : '';
+  const la = s.la && s.la.at ? `<p class="pai-note">📲 Aakhri paigham: ${esc(ppTm(s.la.at))} · ${Number(s.la.n) || 0} kaam${Number(s.n) ? ' · aaj ' + Number(s.n) + ' paigham' : ''}</p>` : '';
+  const sm = smp.length ? `<p class="pai-note">${smp.slice(-3).map(x => esc(String(x).slice(0, 120))).join('<br>')}</p>` : '';
+  const note = !on ? 'Band hai — paigham nahi jata. Switch dabayein to chalu.'
+    : (mine ? 'Sirf ✅ Admin wale login' : "Khud chuna: jin ka naam 'admin' se shuru") + ' — in se POS mein naya / edit / post / cancel / mitana = aap ke WhatsApp par (waqt · kya · number · raqam · PC). Blue Khata ki apni likhai par paigham nahi.';
+  b.innerHTML = `<div class="pai-box"><div class="pai-r"><span class="pai-ic">🔐</span><span class="pai-nm"><b>Admin ID ki khabar</b><small>POS mein admin login se koi bhi kaam = WhatsApp</small></span>${adChip()}
+    <button type="button" class="pai-sw${on ? ' is-in' : ''}" data-adm="sw" aria-label="Admin ID ki khabar ${on ? 'band karo' : 'chalu karo'}"${adBusy || !ad ? ' disabled' : ''}><i></i></button></div>
+    <p class="pai-note">${note}${mine ? ' <button type="button" class="pps-more" data-adm="auto">↺ Khud chuno</button>' : ''}</p>
+    ${act.length ? `<div class="pps-l">${list}${more}</div>` : (adSt && adSt.at ? '<p class="pai-note">POS ke users ki list abhi nahi aayi.</p>' : '')}${tbl}${la}${sm}</div>`;
+}
+async function adSave(o, msg) {
+  const was = ad; adBusy = true; ad = { ...(ad || {}), ...o }; adPaint();
+  try { await A.cloud.saveAdminWa(o); A.notice?.(msg); }
+  catch (e) { ad = was; A.notice?.('✕ ' + (e?.message || e)); }
+  adBusy = false; adPaint();
+}
+function adToggle() { if (adBusy || !ad) return; const nx = !adOn(); adSave({ on: nx }, nx ? '🔐 Admin ID ki khabar chalu' : '⚫ Admin ID ki khabar band'); }
+function adUser(n) {
+  if (adBusy || !ad || !n) return;
+  const k = String(n).trim().toLowerCase();
+  const cur = adMine().length ? adMine() : adJ('us').filter(u => Number(u[3]) === 1).map(u => String(u[1] || '').trim().toLowerCase()).filter(Boolean);
+  const has = cur.includes(k), nx = has ? cur.filter(x => x !== k) : [...cur, k];
+  if (!nx.length) { A.notice?.('Kam az kam ek admin login rahe'); return; }
+  adSave({ u: nx.slice(0, 10) }, has ? '☐ Is login ka kaam ab paigham nahi' : '✅ Is login ka har kaam ab WhatsApp par');
+}
+function adAuto() { if (adBusy || !ad) return; adSave({ u: [] }, "↺ Ab 'admin' naam wale login khud"); }
 
 // ---------- 📶 v1.4: PC KA INTERNET — dukan WiFi ya hotspot (hotspot par camera ka kaam ruka) · sirf malik ----------
 let nm = null, nmOv = null, nmStop = null, nmBusy = false, nmAt = 0;
