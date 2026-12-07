@@ -1,5 +1,5 @@
 // =========================================================
-//  live-cam.js  v2.13 (2026-11-28 raat, malik ki screenshot: NVR tak rasta nahi = 🎛 Sab cameras poori kaali, seedha camera bhi): mosaic mein band camera / NVR = SIRF us ka khana khali (moProbe TCP 1.5 s + MO_BAD 2 min), baqi chalte hain; mo.o = band khane.
+//  live-cam.js  v2.17 (7 Dec: 📼 sirf chalte camera, 1 = poori video) · v2.13 (2026-11-28 raat, malik ki screenshot: NVR tak rasta nahi = 🎛 Sab cameras poori kaali, seedha camera bhi): mosaic mein band camera / NVR = SIRF us ka khana khali (moProbe TCP 1.5 s + MO_BAD 2 min), baqi chalte hain; mo.o = band khane.
 //  v2.12 (2026-11-28 raat: 🛰 serial number wala camera — billClip.xc[].sn = 127.0.0.1:15000+ch (bill-clip v2.26 ki dh-p2p surang) · v2.11 (2026-11-28, malik: 'galla camera direct system mein'): 🌐 SEEDHA camera — billClip.xc[] par ip + pw (bill-clip v2.24) = live
 //    camera ke apne IP se (recording ki copy ho to wahi); NVR ka IP / 401 is par asar nahi, is ka 401 = sirf usi camera ka live ruka.
 //  v2.10 (2026-11-27, malik: 'live ki jo video ban rahi hai us par bhi lagao · rates nahi · fonts clear — background nazar aaye'):
@@ -85,7 +85,7 @@ const NM = (() => { try { return require('./net-mode.js'); } catch (e) { return 
 if (require.main !== module && process.env.LIVE_MO_TEST) { module.exports = { moGrid, moFilter, srFilter, srBuild, srGrid, srTs, dlDiff, iceOf }; return; }   // v1.9: sirf test (sandbox) — doctor kabhi require nahi karta
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47844, VER = '2.16';   // v2.16 (1 Dec raat, malik: 'camera sirf WiFi par'): 📱 PC hotspot par = live / 🎛 / ⏪ ka naya hukum saaf paigham se mana, chalti live band · zinda v1.2   // v2.15 (29 Nov): 📶 HALKI — mosaic (🎛 / 🏬) kam raftar + 4 fps jab koi dekhne wala 'lite' maange (liveReq id 'lite…')
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47844, VER = '2.17';   // v2.17 (7 Dec, malik: 'jo camera ha wo full size ma Aina chahaie'): 📼 group recording mein sirf wo camera jin ki recording mili — khali khane nahi, 1 camera = 640x360 poori, band camera caption mein '📵 band'   // v2.16 (1 Dec raat, malik: 'camera sirf WiFi par'): 📱 PC hotspot par = live / 🎛 / ⏪ ka naya hukum saaf paigham se mana, chalti live band · zinda v1.2   // v2.15 (29 Nov): 📶 HALKI — mosaic (🎛 / 🏬) kam raftar + 4 fps jab koi dekhne wala 'lite' maange (liveReq id 'lite…')
 //   // v2.14 (29 Nov): 🛰 serial (sn) wala camera HATA — sirf IP wala seedha camera
 //  
 const CLIP_MODS = path.join(DIR, 'clip-mods'), MODS = path.join(DIR, 'live-mods');
@@ -619,7 +619,7 @@ let SR = { on: false, g: '', gn: '', kd: 2, st: 480, end: 1320 }, srJob = null, 
 const srFail = {};
 // v2.4: phone khara = ek column (7 tak), 8-9 = 2 column; khana camera ginti ke hisaab se
 function srGrid(n) { return n <= 7 ? [1, Math.max(1, n)] : [2, Math.ceil(n / 2)]; }
-function srTs(n) { return n <= 5 ? { w: 512, h: 288 } : n <= 7 ? { w: 448, h: 252 } : { w: 384, h: 216 }; }
+function srTs(n) { return n <= 1 ? { w: 640, h: 360 } : n <= 5 ? { w: 512, h: 288 } : n <= 7 ? { w: 448, h: 252 } : { w: 384, h: 216 }; }
 const SR_TXD = 'sab-rec-t', srLab = x => ((x.k === 'c' ? 'Counter ' : '') + String(x.n || '')).replace(/[\r\n]+/g, ' ').slice(0, 34);
 function srFont() {   // bill-clip ka clip-font (b / r) — na ho to Windows Fonts se apni copy (s.ttf); drawtext ko 'C:' wala raasta nahi dete (':' filter tor deta hai)
   const fd = path.join(DIR, 'clip-font'), win = path.join(process.env.WINDIR || 'C:\\Windows', 'Fonts');
@@ -788,7 +788,10 @@ async function srMake(t0) {
   const cov = L.map(x => recSegs(x.ch, rts).filter(s => s.t1 > t0 + 500 && s.t0 < t1 - 500));
   if (!cov.some(c => c.length)) { srSent[n] = 'none'; srSave(); srSt.err = srHm(t0) + ': kisi camera ki recording nahi mili (⚙️ Camera setup — ⏺ Rec ON?)'; log(`📼 ${n}: recording nahi mili — chhoda`); return; }
   try { fs.mkdirSync(tmp, { recursive: true }); } catch (e) { srSt.err = 'recording ka folder nahi bana (' + String(e.code || e.message).slice(0, 40) + ')'; return; }
-  const job = srJob = { n, t0, at: Date.now(), tx: false, bt: false, nc: 0, nl: L.length }; srSt.job = srHm(t0);   // v2.10: pehle hi — bill dekhte waqt doosra tukra shuru na ho
+  const nl = L.length, offN = L.filter((x, i) => !cov[i].length).map(x => x.n);   // v2.17 (malik 7 Dec: 'jo camera ha wo full size ma'): sirf chalte camera — khali neele khane nahi, 1 camera = poori video
+  { const keep = L.map((x, i) => i).filter(i => cov[i].length), L2 = keep.map(i => L[i]), c2 = keep.map(i => cov[i]); L.length = 0; L.push(...L2); cov.length = 0; cov.push(...c2); }
+  try { fs.writeFileSync(path.join(dir, n + '.cam'), JSON.stringify({ on: L.map(x => x.n), off: offN })); } catch {}
+  const job = srJob = { n, t0, at: Date.now(), tx: false, bt: false, nc: 0, nl }; srSt.job = srHm(t0);   // v2.10: pehle hi — bill dekhte waqt doosra tukra shuru na ho
   const T = srTs(L.length), tx = srTexts(L), out = path.join(tmp, n), fsc = path.join(tmp, n + '.f.txt');
   let bt = null;
   if (tx && Date.now() - srNoBill > 3600000) {   // v2.10: 🧾 counter khane par bill ki items (rate nahi)
@@ -840,7 +843,8 @@ function srSend(now) {
     const stamp = n.slice(4, -4), eid = 'bv-sab-' + stamp, vf = eid + '.mp4', t1 = t0 + SR_SEG * 1000, d0 = new Date(t0);
     try { fs.mkdirSync(SR_WAM, { recursive: true }); fs.copyFileSync(f, path.join(SR_WAM, vf)); } catch (e) { srSt.err = 'wa-media mein copy nahi hui (' + String(e.code || e.message).slice(0, 40) + ')'; ch = false; continue; }
     srSent[n] = 'q';
-    const names = allList().map((x, i) => `${i + 1} ${x.n}`).join(' · ').slice(0, 300);
+    let cam = null; try { cam = JSON.parse(fs.readFileSync(f + '.cam', 'utf8')); } catch {}   // v2.17: is video mein kaun se camera the
+    const names = ((cam && Array.isArray(cam.on) ? cam.on : allList().map(x => x.n)).map((x, i) => `${i + 1} ${x}`).join(' · ') + (cam && cam.off && cam.off.length ? `\n📵 band: ${cam.off.join(' · ')}` : '')).slice(0, 400);
     const txt = `🎛 Sab cameras · ${d0.getDate()} ${SR_MON[d0.getMonth()]} · ${srHm(t0)} – ${srHm(t1)}${names ? '\n' + names : ''}`;
     biz.collection('waOut').doc(eid).create({ st: 'new', at: now, grp: SR.g, nm: SR.gn || 'Sab cameras', kind: 'bvs', eid, txt, vf })
       .then(() => { const day = new Date().toDateString(); if (srSt.day !== day) { srSt.day = day; srSt.sent = 0; } srSt.sent++; srSt.last = srHm(t0); srSt.at = Date.now(); srSent[n] = 'ok'; srSave(); })
@@ -851,7 +855,7 @@ function srSend(now) {
 function srClean(now) {
   if (now - srCleanAt < 10 * 60000) return; srCleanAt = now;
   for (const dir of new Set([srDir(), path.join(DIR, 'sab-rec')])) { let fl = []; try { fl = fs.readdirSync(dir); } catch { continue; }
-    for (const n of fl) { const t0 = srT0(n); if (t0 && now - t0 > SR.kd * 86400000) { try { fs.unlinkSync(path.join(dir, n)); } catch {} } } }
+    for (const n of fl) { const t0 = srT0(n.replace(/\.cam$/, '')); if (t0 && now - t0 > SR.kd * 86400000) { try { fs.unlinkSync(path.join(dir, n)); } catch {} } } }
   if (!srJob) { const tmp = path.join(srDir(), 'tmp'); let fl = []; try { fl = fs.readdirSync(tmp); } catch {} for (const n of fl) { try { const f = path.join(tmp, n); if (now - fs.statSync(f).mtimeMs > 30 * 60000) fs.unlinkSync(f); } catch {} } }   // v2.7: adhoori / purani kaam ki files
 }
 function srTick() {

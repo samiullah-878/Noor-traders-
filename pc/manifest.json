@@ -1,5 +1,5 @@
 {
- "version": "2026-12-06.8",
+ "version": "2026-12-07.1",
  "note": "sm-wa v1.1: larke ke WhatsApp ka haal PC shuru hote hi app ko",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
@@ -109,7 +109,7 @@
   "wa-out-auto.bat": "0e360898f98b844136dbe917ab27295ac020c0e79d59a2ec40e39c5e5aefde66",
   "bill-clip.js": "cbcae55fd214eff83b71bec424960abe17d62e5ca542f8f98655b30a8a78fe91",
   "bill-clip-auto.bat": "c6fa1db0ce55a1617105ee4fb3bc63978dd6741cbbf79694b720d8bf6265e8ce",
-  "live-cam.js": "479cb450f92cfed92795e5da209838273ed2a295ba240b811fa23e63937ff6dd",
+  "live-cam.js": "915c22e8201477387a0c0e12c84982fc4df2f6ec35172a57c9f65f3b6ccc063d",
   "live-cam-auto.bat": "3a2ca07837301b56b6a6982297e75aa615895f1f66a92475d2f3d4b5b19f1620",
   "pc-vault.js": "6c27772a3b21166eecabdf7079615a394b1a9831a11e3622330809d5ecdf3abd",
   "pc-vault-auto.bat": "c0d229711363b773afae13e395629bea306ac8ae4ccac509ee0cd049d2338fd7",
