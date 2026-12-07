@@ -7109,3 +7109,20 @@ Test: node shape() 13 haalat PASS (farq bahar, tarteeb, PC / login / bill / likh
   headless Chrome 400px: list, khuli qatar, ⋮, PC filter, A4 safha (canvas) — sab theek. Asal POS par azmaya nahi. Khareed rate / nafa nahi. AI nahi.
 Ghalti pakri (test mein): scroll wali grid (.sld-scroll) ki SEEDHI item par overflow:hidden = bhari list mein us ki oonchai 0 (auto track ki kam se kam oonchai scroll-container ke liye 0) — patti gayab thi.
   Qaida: lambi scroll grid ke seedhe bachon par overflow:hidden mat lagao (andar wale dabbe par lagao).
+
+=== v2.450.0 (7 Dec 2026) — 👶 Bachon ka macro v9: time khatam ke baad game na chale ===
+Malik: Abdurehman ke phone par card par '⛔ Time khatam' tha phir bhi nayi game (Level 125) chal rahi thi — 'humare macro mein kahin mistake hai, kuch games par rok nahi'.
+Jaancha: accessibility dono On (malik ki photo) — 3 Dec wali 'Not working' wajah nahi. Macro ka qaida kaghaz par sahi (time khatam = har non-✅ app par Home),
+  magar rok sirf 2 cheezon par tiki thi: ApplicationLaunchedTrigger ('app khuli') + har 60 s ki jaanch. Kuch games 'app khuli' nahi detin / naam khali — 60 s ya bilkul nahi rukti.
+  Asal wajah PAKKI nahi (phone ka data yahan se nahi dekh sakte) — is liye jaanch ke nishan bhi saath.
+bacha/build_macro.py VER 9 (kv.txt 9; Ami ka macro av 7 WAHI — bytes same jaancha):
+  ⑧c EK loop: T_MIN + screen on + PIN se khula nahi + (left < 1 ya Aaj band) → har 3 s {fg_app_package}; ✅ allow / launcher / PIN wali apps (MacroDroid, Settings,
+     MIUI Security) / systemui chhor kar = Home + popup (awaz nahi). gt = dhadkan (har chakkar now+8), naya loop sirf jab gq < 1 (ek waqt ek). Screen band / PIN / time mila
+     (papa ne +min diye) = foran Break. 400 chakkar (~20 min) phir agla T_MIN naya. Update block se PEHLE.
+  recheck(): har Home ke 2 s baad wohi app (fp) saamne = intent wala Home (useAccessibilityService false — Game Turbo / accessibility na chale to) + accessibility Home +
+     '!F~pkg~hh:mm' (fz se minute mein ek dafa). Rok block ki teeno shaakh (band app / Aaj band / time khatam) + loop mein.
+  ⑤b '!E~~' = screen on + khula (DeviceLockedConstraint false) + launcher nahi + {fg_app_package} khali (10 min mein ek dafa) — macro ko game ka naam nahi mila.
+  Naye local vars fp fz fq gt gq ez eq — sab NOKEEP (gt update ke baad 0, warna loop shuru na ho).
+App bacha.js: evName F / E + failHTML() card par laal patti '⚠️ Rok fail: <app> · waqt' / '❓ App ka naam nahi mila ×N'; 'Aaj ki koshishein' mein F / E bhi.
+Phone par: macro khud update (3 min, 'Macro v9 ✅'). Xiaomi par import ke baad accessibility 'Not working' ho sakti hai — card par F aaye to pehle OFF → ON.
+Test: MCP validator VALID (naye hisse: loop / Break / DeviceLocked / intent Home), poore macro mein If / Loop barabar + har {lv=} declared. Phone par azmaya nahi. AI nahi.

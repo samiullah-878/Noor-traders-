@@ -113,7 +113,7 @@ export function summarize(docs, now = Date.now()) {
   const T = out.days[today]; if (T) { out.mins = T.mins; out.ev = T.ev; out.used = Math.max(out.used, T.used); for (const k of AK) out[k] = T[k]; }
   return out;
 }
-const evName = { W: 'Waqt se bahar app kholi', B: 'Band app kholi', S: 'YouTube Shorts', U: 'Uninstall ki koshish', X: 'Time khatam', M: 'Settings mein MacroDroid', P: 'Ghalat PIN', K: '🔑 PIN se khola' };
+const evName = { W: 'Waqt se bahar app kholi', B: 'Band app kholi', S: 'YouTube Shorts', U: 'Uninstall ki koshish', X: 'Time khatam', M: 'Settings mein MacroDroid', P: 'Ghalat PIN', K: '🔑 PIN se khola', F: '🚫 Rok fail (app band nahi hui)', E: '❓ Saamne ki app ka naam nahi mila' };
 const AMI_NM = { tk: '🎵 TikTok', fb: '📘 Facebook', yt: '▶️ YouTube' };
 const evApp = pk => AMI_NM[pk] || appName(pk);
 
@@ -236,6 +236,13 @@ function nowHTML(S) {
   if (/launcher|\.home|systemui/i.test(L.a)) return '<i class="kd-bd">🏠 Home screen</i>';
   return `<i class="kd-bd b">Abhi: ${esc(appName(L.a).replace(/^📦 /, ''))}</i>`;
 }
+// v2.450.0 (macro v9): rok fail = laal patti (aaj ki 'F' — jis app par Home nahi hua) · 'E' = macro ko saamne ki app ka naam nahi mila
+function failHTML(S) {
+  const ev = S?.ev || [], F = ev.filter(e => e.k === 'F'), E = ev.filter(e => e.k === 'E');
+  if (F.length) { const ap = [...new Set(F.map(e => e.pk).filter(Boolean))].slice(0, 2).map(p => appName(p).replace(/^📦 /, '')); return `<i class="kd-bd r">⚠️ Rok fail${ap.length ? ': ' + esc(ap.join(', ')) : ''} · ${esc(F[F.length - 1].tm || '')}</i>`; }
+  if (E.length) return `<i class="kd-bd r">❓ App ka naam nahi mila ×${E.length}</i>`;
+  return '';
+}
 // 🔄 macro ka version / update ka haal (phone ke aakhri data se)
 const UG = { e2: '⚠️ MacroDroid ko "All files access" do — warna khud update nahi', e4: '⚠️ Update nahi laga (macro list nahi mili)', e5: '⚠️ Update nahi laga (macro nahi mila)', e6: '⚠️ Update nahi laga (code nahi)', e9: '⚠️ Update mein ghalti — 🔄 dobara dabayein' };
 function verHTML(ph) {
@@ -271,7 +278,7 @@ function cardHTML(ph) {
   const last = S?.last || 0, dot = dotOf(last);
   const top = Object.entries(S?.mins || {}).sort((a, b) => b[1] - a[1]);
   const evc = {}; for (const e of S?.ev || []) if (evName[e.k]) evc[e.k] = (evc[e.k] || 0) + 1;
-  const badges = [nowHTML(S), winOn(ph) ? (winOut(ph) ? `<i class="kd-bd r">⏰ Waqt band · ${esc(winL(ph))}</i>` : `<i class="kd-bd">🕐 ${esc(winL(ph))}</i>`) : '', stopOn(ph) ? '<i class="kd-bd r">⏸ Aaj band</i>' : '', addOn(ph) ? `<i class="kd-bd b">➕ ${addOn(ph)} min aaj</i>` : '', busy === ph.code ? '<i class="kd-bd">⏳ save…</i>' : '', verHTML(ph)].join('');
+  const badges = [nowHTML(S), failHTML(S), winOn(ph) ? (winOut(ph) ? `<i class="kd-bd r">⏰ Waqt band · ${esc(winL(ph))}</i>` : `<i class="kd-bd">🕐 ${esc(winL(ph))}</i>`) : '', stopOn(ph) ? '<i class="kd-bd r">⏸ Aaj band</i>' : '', addOn(ph) ? `<i class="kd-bd b">➕ ${addOn(ph)} min aaj</i>` : '', busy === ph.code ? '<i class="kd-bd">⏳ save…</i>' : '', verHTML(ph)].join('');
   let h = `<div class="kd-card${is ? ' is-in' : ''}" data-kd-open="${esc(ph.code)}">
     <div class="kd-l1"><span>${dot} <b>${esc(ph.nm || 'Phone')}</b></span><small>${S?.err ? '⚠️ ' + esc(S.err) : last ? esc(stOf(last)) + (S.bat ? ' · 🔋' + esc(S.bat) + '%' : '') : '⏳ abhi khabar nahi aayi'}</small></div>
     <div class="kd-big"><span>⏱ <b>${hm(used)}</b> dekha</span><span class="${left ? '' : 'over'}">${left ? '⏳ <b>' + hm(left) + '</b> bacha' : '⛔ <b>Time khatam</b>'}</span></div>
@@ -280,7 +287,7 @@ function cardHTML(ph) {
     ${top.length ? `<div class="kd-apps">${top.slice(0, is ? 30 : 3).map(([p, n]) => `<span data-kd-app="${esc(p)}">${esc(appName(p))} <b>${hm(n)}</b>${al.has(p) ? ' ✅' : blk.has(p) ? ' ⛔' : ''}</span>`).join('')}</div>` : ''}
     ${Object.keys(evc).length ? `<div class="kd-ev">⚠️ ${Object.entries(evc).map(([k, n]) => esc(evName[k]) + ' ×' + n).join(' · ')}</div>` : ''}`;
   if (is) {
-    const bl = (S?.ev || []).filter(e => 'BUPKW'.includes(e.k)).slice(-8).reverse();
+    const bl = (S?.ev || []).filter(e => 'BUPKWFE'.includes(e.k)).slice(-8).reverse();
     h += `<div class="kd-acts">
       <button type="button" class="kd-c" data-kd-act="add15">➕ 15 min</button><button type="button" class="kd-c" data-kd-act="add30">➕ 30 min</button>
       ${stopOn(ph) ? '<button type="button" class="kd-c pri" data-kd-act="unstop">▶ Phone kholo</button>' : '<button type="button" class="kd-c warn" data-kd-act="stop">⏸ Aaj band</button>'}
