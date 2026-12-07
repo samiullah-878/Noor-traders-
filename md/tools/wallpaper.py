@@ -18,6 +18,10 @@
 #     ginti 0 SIRF tasveer lagne ke baad; home (1) aur lock (2) alag alag setBitmap — Android ka jawab wpY (home id) / wpZ (lock id),
 #     0 / -1 = phone ne mana kiya (wpX 8). Export v118: 16:13 -> 22:34 mein 38 dafa lagi (wpS 3 -> 41), wpX 0.
 #   Report hindse: wpN kul aayin · wpR feed mein kitni (minus = jawab ka code) · wpE ghalti ka qadam (0 = nahi) · wpC folder mein · wpS kitni dafa lagi · wpX lagane ki ghalti · wpY / wpZ Android ka home / lock id (0 / -1 = mana).
+#   v121 (malik 7 Dec raat: 'new wallpaper nahi aa rahi · yaad nahi rakhta pehla konsa tha' + OK): export v120 — wpS 60 (lag rahi thi), wpC 39, wpN 30,
+#     wpR 21 = Pinterest ka RSS board ki sirf aakhri ~21 pin deta hai, sab pehle aa chuki thin (naya pin na lage = kuch naya nahi). Ab:
+#     (a) wpU mein 5 tak boards (har line ek RSS; naya jorna = 👆 patti '🖼 Wallpaper board jorein', 6th = sab se purana hat-ta) — DL sab parhta hai, wpB = kitne.
+#     (b) SET: wpSh = lag chuki (",naam,"), pehle KABHI NAHI lagi wali (sab se nayi file) — wpH = kitni baqi. Sab lag chukin = phir purani tarteeb se shuru.
 #   Hadd: Pinterest ka RSS pakka nahi (kabhi khali) — tab folder ki purani tasveerein badalti rahengi. Phone par azmaya nahi.
 import json, os, re
 from cb import iff, END, ELSE, expr, lvar, var, NOW, strne, trig
@@ -83,7 +87,11 @@ LNK = '\n'.join(COMMON + [
  '  int[] gc = new int[1]; byte[] bb = get(rss, 3000000, gc);',
  '  if (bb == null) { si("wpR", -gc[0]); return "e"; }',
  '  if (new String(bb, "UTF-8").indexOf("pinimg.com") < 0) return "z";',
- '  ss("wpU", rss); ss("wpT", "0");',
+ '  String[] ol = ev("v=wpU").split("\\n"); java.util.ArrayList L = new java.util.ArrayList();',   # v121: 5 tak boards (har line ek RSS), naya aakhir mein
+ '  for (int i = 0; i < ol.length; i++) { String z = ol[i].trim(); if (z.length() > 20 && !z.equals(rss) && !L.contains(z)) L.add(z); }',
+ '  L.add(rss); while (L.size() > 5) L.remove(0);',
+ '  StringBuilder sb = new StringBuilder(); for (int i = 0; i < L.size(); i++) { if (i > 0) sb.append("\\n"); sb.append((String) L.get(i)); }',
+ '  ss("wpU", sb.toString()); ss("wpT", "0"); si("wpB", L.size());',
  '  return "ok";',
  '} catch (Throwable e) { return "x"; }'])
 
@@ -93,20 +101,28 @@ DL = '\n'.join(COMMON + [
  'int st = 1;',
  'try {',
  '  String U = ev("v=wpU"); if (U.length() < 20) return "n";',
+ '  String[] UL = U.split("\\n");',   # v121: har line ek board ka RSS (5 tak)
  '  boolean force = ev("lv=wf").equals("1");',
  '  long now = System.currentTimeMillis() / 1000L;',
  '  long last = 0; try { last = Long.parseLong(ev("v=wpT")); } catch (Throwable e1) { last = 0; }',
  '  if (!force && now - last < 3000) return "w";',
  '  ss("wpT", "" + now);',
  '  st = 2;',
- '  int[] gc = new int[1]; byte[] b = get(U, 3000000, gc);',
- '  if (b == null) { si("wpR", -gc[0]); si("wpE", 2); return "e"; }',
- '  st = 3;',
- '  String s = new String(b, "UTF-8");',
- '  java.util.regex.Matcher m = java.util.regex.Pattern.compile("https://i[.]pinimg[.]com/[0-9a-z]+/([0-9a-f][0-9a-f]/[0-9a-f][0-9a-f]/[0-9a-f][0-9a-f]/[0-9a-f]+)[.](jpg|jpeg|png|webp|gif)").matcher(s);',
  '  java.util.ArrayList ids = new java.util.ArrayList();',
  '  java.util.ArrayList exs = new java.util.ArrayList();',
- '  while (m.find()) { String id = m.group(1); if (!ids.contains(id)) { ids.add(id); exs.add(m.group(2)); } }',
+ '  int okB = 0, lastErr = 0, nb = 0;',
+ '  java.util.regex.Pattern PI = java.util.regex.Pattern.compile("https://i[.]pinimg[.]com/[0-9a-z]+/([0-9a-f][0-9a-f]/[0-9a-f][0-9a-f]/[0-9a-f][0-9a-f]/[0-9a-f]+)[.](jpg|jpeg|png|webp|gif)");',
+ '  for (int u = 0; u < UL.length; u++) {',
+ '    String UU = UL[u].trim(); if (UU.length() < 20) continue; nb++;',
+ '    int[] gc = new int[1]; byte[] b = get(UU, 3000000, gc);',
+ '    if (b == null) { lastErr = gc[0]; continue; }',
+ '    okB++;',
+ '    java.util.regex.Matcher m = PI.matcher(new String(b, "UTF-8"));',
+ '    while (m.find()) { String id = m.group(1); if (!ids.contains(id)) { ids.add(id); exs.add(m.group(2)); } }',
+ '  }',
+ '  si("wpB", nb);',
+ '  if (okB == 0) { si("wpR", -lastErr); si("wpE", 2); return "e"; }',
+ '  st = 3;',
  '  si("wpR", ids.size());',
  '  st = 4;',
  '  new java.io.File(DIR).mkdirs();',
@@ -167,8 +183,23 @@ SET = '\n'.join(COMMON + [
  '  java.util.Collections.sort(nm);',
  '  String last = ev("v=wpI");',
  '  String pick = null;',
- '  for (int i = 0; i < nm.size(); i++) { String n = (String) nm.get(i); if (n.compareTo(last) > 0) { pick = n; break; } }',
- '  if (pick == null) pick = (String) nm.get(0);',
+ # v121 (malik: 'new wallpaper nahi aa rahi · yaad nahi rakhta pehla konsa tha'): wpSh = jo tasveerein lag chuki (",naam,"). Pehle WO jo kabhi nahi lagi —
+ #   un mein sab se NAYI file (lastModified) pehle (abhi download hui = foran). Sab lag chukin = list saaf, phir naam ki tarteeb (wpI ke baad wali).
+ '  String sh = ev("v=wpSh"); if (!sh.startsWith(",")) sh = ",";',
+ '  StringBuilder kp = new StringBuilder(",");',
+ '  long best = -1; int unseen = 0;',
+ '  for (int i = 0; i < fs.length; i++) {',
+ '    String n = fs[i].getName(); if (!nm.contains(n)) continue;',
+ '    if (sh.indexOf("," + n + ",") >= 0) { kp.append(n).append(","); continue; }',
+ '    unseen++; long lm = fs[i].lastModified(); if (lm > best) { best = lm; pick = n; }',
+ '  }',
+ '  if (pick == null) {',
+ '    kp = new StringBuilder(",");',
+ '    for (int i = 0; i < nm.size(); i++) { String n = (String) nm.get(i); if (n.compareTo(last) > 0) { pick = n; break; } }',
+ '    if (pick == null) pick = (String) nm.get(0);',
+ '  } else unseen--;',
+ '  kp.append(pick).append(",");',
+ '  ss("wpSh", kp.toString()); si("wpH", unseen);',
  '  ss("wpI", pick);',
  '  st = 3;',
  '  String path = DIR + "/" + pick;',
@@ -239,7 +270,7 @@ dl_acts = [
       iff([streq("lr", "z")]), toast("⚠️ Board khali hai ya Secret — board Public karein aur us mein tasveerein Save karein"), END,
       iff([streq("lr", "e")]), toast("⚠️ Pinterest ne jawab nahi diya — thori der baad dobara (net check karein)"), END,
       iff([streq("lr", "ok")]),
-        toast("✅ Board jur gaya — tasveerein aa rahi hain…"),
+        toast("✅ Board jur gaya (5 tak jur sakte hain) — tasveerein aa rahi hain…"),
         sv("wf", "1"), java(DL, "dr", True),
         iff([streq("dr", "k")]), toast("🖼 Tasveerein aa gayin — phone band kar ke kholein, nayi tasveer lagi hogi"), END,
         iff([streq("dr", "e")]), toast("⚠️ Tasveerein abhi nahi aayin — har ghante khud koshish hogi"), END,
@@ -248,23 +279,23 @@ dl_acts = [
 ]
 WP1 = {"macroExportVersion": 1, "macro": {
     "m_name": "🖼 Wallpaper · Pinterest se",
-    "m_description": "Har ghante (Wi-Fi ya data) aap ke Pinterest board ki nayi tasveerein phone ke folder Pictures/NT Wallpapers mein (100 tak, purani khud hat-ti). Board jorna: Pinterest board -> Share -> Copy link -> 👆 Kinare ki patti -> 🖼 Wallpaper board jorein. Link sirf phone mein. AI nahi.",
+    "m_description": "Har ghante (Wi-Fi ya data) aap ke Pinterest boards (5 tak) ki nayi tasveerein phone ke folder Pictures/NT Wallpapers mein (100 tak, purani khud hat-ti). Board jorna: Pinterest board -> Share -> Copy link -> 👆 Kinare ki patti -> 🖼 Wallpaper board jorein. Link sirf phone mein. AI nahi.",
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
     "localVariables": [lvar("oA"), lvar("oS"), lvar("ct", 2), lvar("lr", 2), lvar("wf", 2), lvar("dr", 2)],
     "m_triggerList": [{"m_classType": "RegularIntervalTrigger", "m_SIGUID": T1, "m_seconds": 3600, "m_useAlarm": False},
                       {"m_classType": "ShortcutTrigger", "m_SIGUID": T2}],
     "m_actionList": dl_acts, "m_constraintList": []},
-    "globalVariables": [var("sbAsk"), var("shAsk"), var("wpU", 2), var("wpT", 2), var("wpSeen", 2), var("wpN"), var("wpR"), var("wpE"), var("wpC")],
+    "globalVariables": [var("sbAsk"), var("shAsk"), var("wpU", 2), var("wpT", 2), var("wpSeen", 2), var("wpN"), var("wpR"), var("wpE"), var("wpC"), var("wpB")],
     "userIcons": None}
 
 WP2 = {"macroExportVersion": 1, "macro": {
     "m_name": "🖼 Wallpaper · har dafa nayi",
-    "m_description": "Har 2 dafa phone kholne ke baad (2nd dafa screen band hone par) Pictures/NT Wallpapers folder ki agli tasveer lock screen + home screen par. Folder khali = kuch nahi. AI nahi.",
+    "m_description": "Har 2 dafa phone kholne ke baad (2nd dafa screen band hone par) Pictures/NT Wallpapers folder ki agli tasveer lock screen + home screen par — pehle wo jo kabhi nahi lagi (nayi download sab se pehle), sab lag jayein to phir se. Folder khali = kuch nahi. AI nahi.",
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
     "localVariables": [lvar("sr", 2)],
     "m_triggerList": [{"m_classType": "ScreenOnOffTrigger", "m_SIGUID": T3, "m_screenOn": False}],
     "m_actionList": [java(SET, "sr", True)], "m_constraintList": []},
-    "globalVariables": [var("wpI", 2), var("wpLt", 2), var("wpC"), var("wpS"), var("wpX"), var("wpK"), var("wpY"), var("wpZ")],
+    "globalVariables": [var("wpI", 2), var("wpLt", 2), var("wpC"), var("wpS"), var("wpX"), var("wpK"), var("wpY"), var("wpZ"), var("wpSh", 2), var("wpH")],
     "userIcons": None}
 
 if __name__ == '__main__':

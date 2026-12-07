@@ -233,18 +233,25 @@ RM = {"macroExportVersion": 1, "macro": {
     "globalVariables": [var("rmT", 2), var("sbAsk"), var("shAsk")] + PUSH_GV, "userIcons": None}
 
 T4 = 112233445568004
+# v121 (7 Dec 2026, malik: 'Sona hai wala button apps se control kar loon · apps khulte hi wo pop aa jaye'): isi webhook par rmR = 1 (😴 Sona hai = recording
+#   band, recOff 1) · 0 (☀️ Jaag gaya = recording chalu, recOff 0) — Blue Khata ka card (sona.js). Unlock popup se yeh sawal HATA (qaide.py FL_ON).
+import rec as REC
+SONA = [iff([streq("rmR", "1")]), sint("recOff", 1), REC.STOP, toast("😴 Recording band (Blue Khata se)"), END,
+        iff([streq("rmR", "0")]), sint("recOff", 0), *REC.restart(), toast("☀️ Recording chalu (Blue Khata se)"), END,
+        {"m_classType": "SetVariableAction", "m_SIGUID": 0, "m_variable": {"m_name": "rmR", "m_type": 2, "isLocalVar": False}, "m_newStringValue": ""}]
 RMA = {"macroExportVersion": 1, "macro": {
     "m_name": "📝 Reminder · app se",
-    "m_description": "Blue Khata (🎙 Meri baatein ka 📝 Mera reminder / 🔔) webhook nt_rem: rmA = naya reminder jodo · rmD = hatao (✕) · rmP = list abhi bhejo. Har badlaav ke baad poori list Blue Khata (remPh/cur) ko. AI nahi.",
+    "m_description": "Blue Khata (🎙 Meri baatein ka 📝 Mera reminder / 🔔) webhook nt_rem: rmA = naya reminder jodo · rmD = hatao (✕) · rmP = list abhi bhejo · rmR 1 / 0 = 😴 Sona hai (recording band) / ☀️ Jaag gaya (chalu). Har badlaav ke baad poori list Blue Khata (remPh/cur) ko. AI nahi.",
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
     "localVariables": [lvar("rr", 2), lvar("rd", 2)] + PUSH_LV,
-    "m_triggerList": [{"m_classType": "WebHookTrigger", "m_SIGUID": T4, "identifier": "nt_rem", "variableWhiteListEnabled": True, "variableWhiteList": ["rmA", "rmD", "rmP"]}],
-    "m_actionList": [java(ADDA, "rr"),
+    "m_triggerList": [{"m_classType": "WebHookTrigger", "m_SIGUID": T4, "identifier": "nt_rem", "variableWhiteListEnabled": True, "variableWhiteList": ["rmA", "rmD", "rmP", "rmR"]}],
+    "m_actionList": [*SONA,   # v121: pehle Sona / Jaag (sirf jab rmR aaya), phir reminder ka purana kaam
+                     java(ADDA, "rr"),
                      iff([streq("rr", "ok", True)]), toast("📝 Blue Khata se reminder jura — unlock par dikhega"), END,
                      iff([streq("rr", "full", True)]), toast("⚠️ 40 reminder ho gaye — pehle Blue Khata (🎙 → 📝) se purane hatayein"), END,
                      java(DELA, "rd"),   # v108: ✕ hatao + 🔄 abhi bhejo — koi toast nahi (malik app mein ⏳ / ✅ dekhta hai)
                      *PUSH]},
-    "globalVariables": [var("rmT", 2), var("rmA", 2), var("rmD", 2), var("rmP", 2)] + PUSH_GV, "userIcons": None}
+    "globalVariables": [var("rmT", 2), var("rmA", 2), var("rmD", 2), var("rmP", 2), var("rmR", 2), var("recOff", 1)] + REC.GV + PUSH_GV, "userIcons": None}
 
 if __name__ == '__main__':
     json.dump(RM, open(os.path.join(D, 'remind.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
