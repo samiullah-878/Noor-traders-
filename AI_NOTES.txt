@@ -11146,3 +11146,20 @@ Test: javac + Android stubs + local HTTP server (pin.it redirect, pk.pinterest.c
   ghante se pehle 'w', dobara 'k0', 105 + meri.jpg -> 100 + meri, SET ki tarteeb / 15 s / phir pehli) SAB PASS; MCP validator VALID (dono).
 Phone par azmaya nahi — pehli dafa: board jorne ka toast + phone band / khol kar tasveer; masla ho to report ke wp* hindse.
 Doosri chat ne beech mein v113 (📳 WhatsApp haptic) le liya tha — is liye v114 (pkg.py dobara usi ke upar).
+
+=== md pkg v115 (7 Dec 2026) — 📋 Chat ka number: KATA header + keyboard ki patti wala purana number (v112 ka ilaaj adhoora tha — GHALTI) ===
+Malik ki screenshot (1:36 pm): chat '+92 346 6757…' (header mein number KATA, video / call button ki wajah se), keyboard ki clipboard patti mein
+  purana '0342…' — 'yeh WhatsApp wala number koi aur copy baar baar de raha hai'.
+Wajah (screenshot se pakki shakal, code se): v112 ka regex kata hua number ('…' / '...') nahi samajhta tha, aur jab koi number na mile to
+  pichhla (chL / clipboard wala) number FALLBACK se dobara copy kar deta tha — ya kuch copy nahi hota aur clipboard mein purana hi reh jata
+  (malik ko patti mein wohi dikhta). Main ne v112 mein yehi fallback khud rakha tha.
+Ab chatnum.py v115:
+ (1) bina '+' wala number jo abhi ke clipboard (UpdateClipboardAction -> lv cb) ya chL jaisa ho = KABHI nahi (keyboard ki patti) — fallback HATA.
+     '+92 …' (WhatsApp ka header) hamesha pakka, chahe clipboard jaisa ho (wohi chat dobara).
+ (2) kata number = shuru ke hindse (923466757) se phone ki apni list mein POORA dhoondo: cnSeen · cnList · chL · cpL (base64 lines) · call log
+     (400) — ek = copy (chT 4), kai = chhoti list, na mile = 't' toast 'upar number par tap karein (info khule) phir dobara' (info screen par poora number).
+ (3) likhai ke \uXXXX (JSON escape) khole + chhupe harf (FORMAT) saaf; pehli 30 likhaiyan (pehle 12 — keyboard ke harf pehle hon to header chhoot jata).
+ Hindsa chT: 1 '+' number · 2 aam number · 3 contact naam · 4 kata, list se · 5 kata, list mein nahi · 6 sirf clipboard wala tha (chhoda).
+Test: javac + stubs (resolver + call log + Base64) 15 haalat SAB PASS (malik wali screen hubahu: purana chip + kata header -> asal number);
+  MCP validator VALID. Phone par azmaya nahi. AI nahi.
+Sabaq: 'pichhla number sirf aakhir mein' jaisa fallback = wohi ghalti dobara. Jo number pakka na ho us ko copy mat karo — saaf 'nahi mila' do.
