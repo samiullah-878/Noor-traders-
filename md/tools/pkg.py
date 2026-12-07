@@ -128,19 +128,22 @@ import chatnum as CHM
 mch, vch = fix(json.loads(json.dumps(CHM.CH)), h64('claude|chatnum'), '📋 Chat ka number')   # v111 (6 Dec, malik ka OK): khuli WhatsApp chat ka number copy (patti ki list se)
 import hapwa as HWM
 mhw, vhw = fix(json.loads(json.dumps(HWM.HW)), h64('claude|hapwa'), '📳 WhatsApp mein haptic band')   # v113 (7 Dec, malik ka OK): WhatsApp khule = touch vibration band, bahar = pehle jaisi
+import wallpaper as WPM
+mw1, vw1 = fix(json.loads(json.dumps(WPM.WP1)), h64('claude|wp1'), '🖼 Wallpaper · Pinterest se')   # v114 (7 Dec, malik ka OK 'Bana do'): Pinterest board -> har ghante nayi tasveerein (data par bhi)
+mw2, vw2 = fix(json.loads(json.dumps(WPM.WP2)), h64('claude|wp2'), '🖼 Wallpaper · har dafa nayi')   # v114: screen band = agli tasveer lock + home
 ONCE = {'60': [mkv, mkb]}   # v59 = [mkv] (purana ringer 20%)
 vars_, seen = [], set()
 # 🏦 Bank mode (chat link, phone par) ke globals — link import banata nahi (7 Nov: "Variable does not exist (bkSave)")
 def _gv(n, t, **kw):
     v = {"m_name": n, "m_type": t, "isLocalVar": False, "m_booleanValue": False, "m_intValue": 0, "m_stringValue": ""}; v.update(kw); return v
 vb = [_gv("bankOn", 0), _gv("bkSave", 2), _gv("bkRes", 2), _gv("bkBeat", 1), _gv("bkAge", 1)]
-for v in vp + vk + vt + vq + vf + vb + va + vcb + vsb + vbr + vrt + vrc + vjg + vnb + vsl + val + vwa + vws + vcn + vak + vcl + vrm + vra + vkw + vkw2 + vql + vsh + vcp + vcc + vpt + vdl + vch:
+for v in vp + vk + vt + vq + vf + vb + va + vcb + vsb + vbr + vrt + vrc + vjg + vnb + vsl + val + vwa + vws + vcn + vak + vcl + vrm + vra + vkw + vkw2 + vql + vsh + vcp + vcc + vpt + vdl + vch + vw1 + vw2:
     if v['m_name'] not in seen: seen.add(v['m_name']); vars_.append(v)
 ver = sys.argv[1]
 pkg = {"v": ver,
-       "note": "📳 Naya: WhatsApp khule = phone ki touch vibration (haptic) band, bahar = pehle jaisi. Koi paigham nahi.",
+       "note": "🖼 Naya: Pinterest board ki nayi tasveerein har ghante (data par bhi) + har dafa phone kholne par nayi tasveer lock screen + home par. Board jorna: Pinterest board -> Share -> Copy link -> 👆 patti -> 🖼 Wallpaper board.",
        # v102 (29 Nov, malik: 'Koi bhi site aur Claude break band kiye the, agli update phir on kar deti hai — permanent band'): pkg mein hi m_enabled False
-       "macros": [ma, mr, mt, mq, mf, ms, mb, mh, mbg, mcb, mhs, mrt, mrb, mgh, mhb, man, mrc, mjg, mnb, mal, mwa, mws, mcn, mak, mcl, mrm, mkw, mkw2, mql, msh, mcp, mcc, mpt, mdl, mra, mp, mch, mhw] + ONCE.get(ver, []),   # v109: mp 💧 Paani wapas CHALU (malik: 'paani wala on kar do', dopahar 12 – raat 9)   # v107: mra 📝 Reminder · app se   # v93: mcp / mcc 📋 Clipboard   # v90: msh 📸 Screenshot diary   # v87: mql 🧠 Qoul laao   # v85: mkw / mkw2 WhatsApp khaas contacts   # v80: mrm 📝 Reminder   # v79: mcl 📞 Call diary   # v77: mcn 📇 Naya number save   # v76 (25 Nov): mwa 💬 WhatsApp bina save + mws 🌐 Koi bhi site (naye)   # v75 (25 Nov): mst (📱 Screen time) RUKA — malik ka OK (Paani band, har 1 min faltu)   # v71 (23 Nov raat): msl RUKA — malik: 'wo paani wala droid band kar do abhi'   # v69 (22 Nov raat): msl wapas CHALU (8 baje hisaab) — malik: 'us ko on kar do'   # v68 (22 Nov): msl RUKA — malik: 'wo off kar do paani coffee wala'   # v63 (21 Nov raat): msl wapas CHALU — malik: 'paani wala on kar do'   # v62 (21 Nov): msl (📸 Sehat lock) RUKA — malik: 'abhi pause kar do, shop par nahi hoon' (dobara chalu = msl wapas yahan + off se hatao)   # v56: msl = 📸 Sehat lock   # v36: mq (🧠 Falsafa) wapas — v35 mein ghalti se band hua tha
+       "macros": [ma, mr, mt, mq, mf, ms, mb, mh, mbg, mcb, mhs, mrt, mrb, mgh, mhb, man, mrc, mjg, mnb, mal, mwa, mws, mcn, mak, mcl, mrm, mkw, mkw2, mql, msh, mcp, mcc, mpt, mdl, mra, mp, mch, mhw, mw1, mw2] + ONCE.get(ver, []),   # v109: mp 💧 Paani wapas CHALU (malik: 'paani wala on kar do', dopahar 12 – raat 9)   # v107: mra 📝 Reminder · app se   # v93: mcp / mcc 📋 Clipboard   # v90: msh 📸 Screenshot diary   # v87: mql 🧠 Qoul laao   # v85: mkw / mkw2 WhatsApp khaas contacts   # v80: mrm 📝 Reminder   # v79: mcl 📞 Call diary   # v77: mcn 📇 Naya number save   # v76 (25 Nov): mwa 💬 WhatsApp bina save + mws 🌐 Koi bhi site (naye)   # v75 (25 Nov): mst (📱 Screen time) RUKA — malik ka OK (Paani band, har 1 min faltu)   # v71 (23 Nov raat): msl RUKA — malik: 'wo paani wala droid band kar do abhi'   # v69 (22 Nov raat): msl wapas CHALU (8 baje hisaab) — malik: 'us ko on kar do'   # v68 (22 Nov): msl RUKA — malik: 'wo off kar do paani coffee wala'   # v63 (21 Nov raat): msl wapas CHALU — malik: 'paani wala on kar do'   # v62 (21 Nov): msl (📸 Sehat lock) RUKA — malik: 'abhi pause kar do, shop par nahi hoon' (dobara chalu = msl wapas yahan + off se hatao)   # v56: msl = 📸 Sehat lock   # v36: mq (🧠 Falsafa) wapas — v35 mein ghalti se band hua tha
        "patch": [{"nm": "Falcon km", "cls": "TimeOfDayConstraint", "set": {"m_startHour": 21, "m_startMinute": 0}},
                  # v65 (21 Nov): Remote 5 ka patch HATA — patch phone ki PURANI copy ko dobara package mein daal deta tha (wahi ID) = Remote ka naya code kabhi na lagta; 60 s ab remote.py mein
                  {"nm": "Falcon km", "cls": "DeviceUnlockedTrigger", "set": {"m_isDisabled": True}}],   # v24 (10 Nov, malik: raat wala band, haath se theek)
@@ -162,7 +165,7 @@ assert not re.search(r'(?=[A-Za-z0-9_-]*[0-9])[A-Za-z0-9_-]{30,}', chk), 'lambi 
 open(os.path.join(REPO, 'pkg.json'), 'w').write(s)
 open(os.path.join(REPO, 'ver.txt'), 'w').write(ver + '\n')
 # validator ke liye har macro alag .macro shakal mein bhi
-for nm, m in (('p', mp), ('k', mk), ('s', msl), ('a', mal), ('v', mkv), ('b', mkb), ('r', mrb), ('w', mwa), ('i', mws), ('n', mcn), ('e', mak), ('c', mcl), ('d', mrm), ('q', mq), ('x', mcb), ('g', mkw), ('h', mkw2), ('o', mql), ('z', msh), ('y', mcp), ('u', mcc), ('t', mpt), ('l', mdl), ('f', mra), ('j', mch)):
+for nm, m in (('p', mp), ('k', mk), ('s', msl), ('a', mal), ('v', mkv), ('b', mkb), ('r', mrb), ('w', mwa), ('i', mws), ('n', mcn), ('e', mak), ('c', mcl), ('d', mrm), ('q', mq), ('x', mcb), ('g', mkw), ('h', mkw2), ('o', mql), ('z', msh), ('y', mcp), ('u', mcc), ('t', mpt), ('l', mdl), ('f', mra), ('j', mch), ('m1', mw1), ('m2', mw2)):
     json.dump({"macroExportVersion": 1, "macro": m, "globalVariables": vars_, "userIcons": None},
               open(os.path.join(D, f'pkg_{nm}.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 print('pkg', len(s), [m['m_name'] for m in pkg['macros']])

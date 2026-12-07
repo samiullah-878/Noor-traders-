@@ -11126,3 +11126,23 @@ Asal phone par azmaya nahi — malik agli 2-3 chat par aazmaye; phir bhi pichhla
 - **📳 WhatsApp mein haptic band (md pkg v113, 7 Dec 2026)** (malik: 'WhatsApp use karte hue haptic feed band rahni chahie' + OK): `md/tools/hapwa.py` — WhatsApp / WhatsApp Business saamne = System `haptic_feedback_enabled` 0 (SystemSettingAction table 0); bahar (aur dono mein se koi saamne na ho) = jo pehle tha (local `was`, sirf jab hum ne band kiya `on` 1 — dobara khulne par purana 0 'pehle jaisa' na ban jaye). Koi paigham nahi. Keyboard ki apni vibration keyboard ki setting hai — shayad na ruke (malik ko bataya). Purana '⌨️ Haptics ON' (battery saver par 1 karta hai) waise hi — battery saver WhatsApp ke beech badle to woh vibration wapas ON kar sakta hai. Phone par azmaya nahi. AI nahi.
 
 - **📼 Group recording = sirf chalte camera (PC live-cam v2.17, 7 Dec 2026)** (malik ki screenshot: lambi neeli patti, ek camera neeche chhota — 'jo camera ha wo full size ma Aina chahaie'): srMake ab sirf un cameras ka grid banata hai jin ki us 5 min ki recording mili (khali neele khane nahi); 1 camera = 640x360 poori video; band camera ka naam caption mein '📵 band: …' (sidecar `<file>.mp4.cam` {on, off}, srClean saath mitata). 24 Nov wala 'khane ki jagah pakki' ab mansookh — jagah us waqt chalte cameras par. Kai-camera video mein khali khana wapas mat lao jab tak malik na kahe. Asal PC par azmaya nahi. AI nahi.
+
+=== md pkg v114 (7 Dec 2026) — 🖼 Wallpaper: Pinterest se khud + har dafa nayi tasveer ===
+Malik: 'Pinterest se bohat khubsoorat wallpaper lock screen par' -> 'har dafa unlock karne par nayi tasveer · Pinterest se auto download' -> 'data par bhi ho' -> 'Bana do'.
+md/tools/wallpaper.py — do macro:
+ (1) '🖼 Wallpaper · Pinterest se' (wp1): har 3600 s (Wi-Fi YA data) global wpU = board ka RSS (www.pinterest.com/<user>/<board>.rss; akela profile = feed.rss)
+     -> Java (bg thread) pinimg tasveerein (originals, na milein .jpg / .png / 736x) -> /storage/emulated/0/Pictures/NT Wallpapers/p_<ms>_<id>.<ext>,
+     ek dafa 15 tak, 400 px se chhoti nahi; wpSeen (',id,' list) = dobara kabhi nahi (malik hataye to wapas nahi); apni p_ 100 se zyada = sab se purani delete
+     (malik ki apni tasveer kabhi nahi). Board jorna: Pinterest board -> Share -> Copy link -> 👆 Kinare ki patti ka naya a5 '🖼 Wallpaper board jorein'
+     (ya home shortcut) -> UpdateClipboardAction + {clipboard}; Pinterest link na ho = popup (sbAsk / shAsk chhoot); pin.it chhota link Java khud kholta (6 redirect);
+     /pin/... = 'poore BOARD ka link'; board khali / secret = saaf toast; jur gaya = foran download (wf 1).
+ (2) '🖼 Wallpaper · har dafa nayi' (wp2): ScreenOnOffTrigger (screen BAND) -> folder ki agli tasveer (naam ki tarteeb, wpI ke baad wali, aakhir = phir pehli)
+     -> screen ke naap par beech se kaat kar WallpaperManager.setBitmap(.., 3) = lock + home. Screen band par is liye ke unlock ke waqt phone dheema na ho
+     (malik ko har dafa kholne par nayi). 15 s mein dobara nahi (wpLt).
+Report hindse: wpN kul aayin · wpR feed mein kitni (minus = HTTP code) · wpE ghalti ka qadam · wpC folder · wpS kitni dafa lagi · wpX lagane ki ghalti.
+Link (username) + tasveerein SIRF phone mein (md/ PUBLIC). Koi popup nahi (sirf board jorte waqt). AI nahi.
+Hadd: Pinterest RSS pakka nahi (kabhi khali / bot rok) — tab folder ki purani tasveerein chalti rahengi. Board PUBLIC chahiye.
+Test: javac + Android stubs + local HTTP server (pin.it redirect, pk.pinterest.com, pin link, khali board, 404 png -> jpg, chhoti tasveer chhori,
+  ghante se pehle 'w', dobara 'k0', 105 + meri.jpg -> 100 + meri, SET ki tarteeb / 15 s / phir pehli) SAB PASS; MCP validator VALID (dono).
+Phone par azmaya nahi — pehli dafa: board jorne ka toast + phone band / khol kar tasveer; masla ho to report ke wp* hindse.
+Doosri chat ne beech mein v113 (📳 WhatsApp haptic) le liya tha — is liye v114 (pkg.py dobara usi ke upar).
