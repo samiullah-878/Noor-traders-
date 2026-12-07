@@ -7068,3 +7068,22 @@ Ab chatnum.py v115:
 Test: javac + stubs (resolver + call log + Base64) 15 haalat SAB PASS (malik wali screen hubahu: purana chip + kata header -> asal number);
   MCP validator VALID. Phone par azmaya nahi. AI nahi.
 Sabaq: 'pichhla number sirf aakhir mein' jaisa fallback = wohi ghalti dobara. Jo number pakka na ho us ko copy mat karo — saaf 'nahi mila' do.
+
+=== md pkg v116 (7 Dec 2026) — 📋 Chat ka number: chat screen par andaza NAHI, khud INFO khol kar number (v115 bhi nahi chala — GHALTI) ===
+Malik (2:23 pm, wahi 1:36 wali screenshot): 'Nahi sahi hua'. v115 phone par 1:46 pm laga tha (NT phone macros v115 email).
+Asal wajah pakki nahi: chat ki screen se header ka number parhna hi kachcha hai — header KATA ('+92 346 6757…') ya accessibility mein
+  na mile, keyboard ki clipboard patti (0342…) bhi screen ki likhai mein aati hai, aur message mein likha number bhi. v112 / v115 dono andaze the.
+Ab chatnum.py v116 (Java CHJ 3 mode — lv ps 1/2 chat · 3 info):
+ (1) chat ki screen par number copy NAHI hota (saved naam ka andaza bhi HATA) — sirf chU (screen par akela '+92' / kata number jo phone ki list
+     mein akela mile) baad ke liye yaad.
+ (2) WhatsApp saamne ho (ActiveApplicationConstraint, Usage Access) to macro khud header par tap (UIInteraction XY 38% / 8%, Falcon v5 ki asal
+     export wali config) -> 1 s -> dobara parho -> contact INFO ki screen (pehchan: Encryption / Disappearing messages / Media, links… ) par
+     pehla '+' number = copy (chT 7, '(info se)'); kata ho to list se; group info (Exit group / Add members / 'Group ·') = 'yeh group hai'.
+ (3) Back (PressBack) SIRF jab info / group ki pehchan mili (chB 1) — tap kuch na kare to Back nahi (chat se bahar na nikle).
+ (4) Tap ne kaam na kiya = chU (chT 5, '(chat ki screen se)') ya 'nahi mila — screen par: <pehli 6 likhai>' (chX, toast — malik ki screenshot se agla ilaaj).
+ (5) Pehle se info khuli ho = seedha (chT 1), tap / back nahi. Chats list = 'pehle chat kholein'.
+Hindse: chT 1 info pehle se · 7 info se · 4 kata list se · 5 chat ka akela '+' · 8 nahi mila · 9 group; chB (Back hua) · chU / chX (likhai — export mein sirf lambai).
+Test: javac + stubs 16 haalat SAB PASS (malik ki screen = 'i' + chU; info se copy + Back; tap fail = Back nahi; group; saved contact; do '+' = chU khali);
+  MCP validator VALID. Phone par azmaya nahi (tap ki jagah 38/8 malik ki screenshot se; info ke English lafz). AI nahi.
+Sabaq: screen se pakki cheez nikalni ho aur saamne wali screen kachchi ho to andaze ki teh mat lagao — app ki apni pakki screen (info) khol kar parho,
+  aur khud tap karne wale har macro mein 'Back sirf jab pehchan mile' ki shart rakho.
