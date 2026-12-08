@@ -68,7 +68,7 @@ mh, vh = fix(hp, h64('claude|haptic'), '⌨️ Haptics ON')
 import st as STM
 mst, vst = fix(json.loads(json.dumps(STM.ST)), h64('claude|screentime'), '📱 Screen time')   # v25 (10 Nov): Paani popup ke screen time ka andaza
 import big as BGM
-mbg, vbg = fix(json.loads(json.dumps(BGM.BG)), h64('claude|barilikhai'), '🔎 Bari likhai')   # v26 (10 Nov): WhatsApp + Claude mein likhai bari
+mbg, vbg = fix(json.loads(json.dumps(BGM.BG)), h64('claude|barilikhai'), '🔎 Bari likhai'); mbg['m_enabled'] = False   # v124 (9 Dec, malik: 'display wala droid nahi chahiye — permanent band, agli update par bhi nahi'): pakka BAND   # v26 (10 Nov): WhatsApp + Claude mein likhai bari
 import cb as CBM
 mcb, vcb = fix(json.loads(json.dumps(CBM.CB)), h64('claude|claudebreak'), '⏸ Claude break'); mcb['m_enabled'] = False   # v27 (10 Nov): Claude app ki hadein
 import hs as HSM
@@ -103,7 +103,7 @@ mws, vws = fix(json.loads(json.dumps(WSM.SITE)), h64('claude|site'), '🌐 Koi b
 import cnsave as CNM
 mcn, vcn = fix(json.loads(json.dumps(CNM.CN)), h64('claude|cnsave'), '📇 Naya number save')   # v89: list 💬 tile mein (unlock popup mein nahi)   # v88: notification / patti NAHI — naya number cnList mein, 🧠 Falsafa ke unlock popup mein reminder ke neeche (malik: 'reminder wala jaise')   # v77 (25 Nov, malik ka OK): WhatsApp / call par unsaved number -> notification -> 'Naya contact' screen   # v83 (26 Nov raat, malik: 'nahi chal raha'): WhatsApp ke chhupe harf saaf, channel HIGH (upar popup), w4b, ginti cnW / cnC / cnOk / cnR
 import aankh as AKM
-mak, vak = fix(json.loads(json.dumps(AKM.AK)), h64('claude|aankh'), '👁 Aankh ka aram')   # v78 (25 Nov, malik: 'only 1'): shaam 7 - subah 7 peeli roshni + dark + auto brightness, subah wapas pehle jaisa
+mak, vak = fix(json.loads(json.dumps(AKM.AK)), h64('claude|aankh'), '👁 Aankh ka aram'); mak['m_enabled'] = False   # v124 (9 Dec, malik ne chuna): pakka BAND   # v78 (25 Nov, malik: 'only 1'): shaam 7 - subah 7 peeli roshni + dark + auto brightness, subah wapas pehle jaisa
 import calls as CLM
 mcl, vcl = fix(json.loads(json.dumps(CLM.CL)), h64('claude|calldiary'), '📞 Call diary')   # v79 (26 Nov, malik ka OK): har SIM + WhatsApp call ki line 'NT Awaz/Calls/Calls <mahina>.csv' mein (FolderSync -> Drive)
 import remind as RMM
@@ -131,7 +131,9 @@ mhw, vhw = fix(json.loads(json.dumps(HWM.HW)), h64('claude|hapwa'), '📳 WhatsA
 import wallpaper as WPM
 mw1, vw1 = fix(json.loads(json.dumps(WPM.WP1)), h64('claude|wp1'), '🖼 Wallpaper · Pinterest se')   # v114 (7 Dec, malik ka OK 'Bana do'): Pinterest board -> har ghante nayi tasveerein (data par bhi)
 mw2, vw2 = fix(json.loads(json.dumps(WPM.WP2)), h64('claude|wp2'), '🖼 Wallpaper · har 3 dafa'); mw2['m_name'] = '🖼 Wallpaper · har 2 dafa'   # v118 (malik: 'har dosra unlock'): wahi GUID + wahi SIGUID (fix ko purana naam), naam baad mein   # v114: screen band = agli tasveer lock + home   # v117 (malik: 'har teen lock kholne ke baad'): har 3rd dafa (wpK)
-ONCE = {'60': [mkv, mkb]}   # v59 = [mkv] (purana ringer 20%)
+import dwapas as DWM
+mdw, vdw = fix(json.loads(json.dumps(DWM.DW)), h64('claude|dwapas'), '🧹 Display wapas (ek dafa)')   # v124: SIRF ek dafa (ONCE) — band hue Aankh / Bari likhai ka asar wapas, phir khud band
+ONCE = {'60': [mkv, mkb], '124': [mdw]}   # v59 = [mkv] (purana ringer 20%)
 vars_, seen = [], set()
 # 🏦 Bank mode (chat link, phone par) ke globals — link import banata nahi (7 Nov: "Variable does not exist (bkSave)")
 def _gv(n, t, **kw):
@@ -141,7 +143,7 @@ for v in vp + vk + vt + vq + vf + vb + va + vcb + vsb + vbr + vrt + vrc + vjg + 
     if v['m_name'] not in seen: seen.add(v['m_name']); vars_.append(v)
 ver = sys.argv[1]
 pkg = {"v": ver,
-       "note": "🧠 Left wali likhai saaf: harfon ka kaala saaya band, rang gehre.",
+       "note": "👁 Aankh ka aram + 🔎 Bari likhai pakke BAND (malik ka hukum) · 🧹 un ka asar ek dafa wapas.",
        # v102 (29 Nov, malik: 'Koi bhi site aur Claude break band kiye the, agli update phir on kar deti hai — permanent band'): pkg mein hi m_enabled False
        "macros": [ma, mr, mt, mq, mf, ms, mb, mh, mbg, mcb, mhs, mrt, mrb, mgh, mhb, man, mrc, mjg, mnb, mal, mwa, mws, mcn, mak, mcl, mrm, mkw, mkw2, mql, msh, mcp, mcc, mpt, mdl, mra, mp, mch, mhw, mw1, mw2] + ONCE.get(ver, []),   # v109: mp 💧 Paani wapas CHALU (malik: 'paani wala on kar do', dopahar 12 – raat 9)   # v107: mra 📝 Reminder · app se   # v93: mcp / mcc 📋 Clipboard   # v90: msh 📸 Screenshot diary   # v87: mql 🧠 Qoul laao   # v85: mkw / mkw2 WhatsApp khaas contacts   # v80: mrm 📝 Reminder   # v79: mcl 📞 Call diary   # v77: mcn 📇 Naya number save   # v76 (25 Nov): mwa 💬 WhatsApp bina save + mws 🌐 Koi bhi site (naye)   # v75 (25 Nov): mst (📱 Screen time) RUKA — malik ka OK (Paani band, har 1 min faltu)   # v71 (23 Nov raat): msl RUKA — malik: 'wo paani wala droid band kar do abhi'   # v69 (22 Nov raat): msl wapas CHALU (8 baje hisaab) — malik: 'us ko on kar do'   # v68 (22 Nov): msl RUKA — malik: 'wo off kar do paani coffee wala'   # v63 (21 Nov raat): msl wapas CHALU — malik: 'paani wala on kar do'   # v62 (21 Nov): msl (📸 Sehat lock) RUKA — malik: 'abhi pause kar do, shop par nahi hoon' (dobara chalu = msl wapas yahan + off se hatao)   # v56: msl = 📸 Sehat lock   # v36: mq (🧠 Falsafa) wapas — v35 mein ghalti se band hua tha
        "patch": [{"nm": "Falcon km", "cls": "TimeOfDayConstraint", "set": {"m_startHour": 21, "m_startMinute": 0}},
