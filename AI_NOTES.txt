@@ -11297,3 +11297,5 @@ Malik: har customer khate ki entry par WhatsApp — picture, likhai nahi; khate 
 - app.js: waCan + acctWa ab p.waOff badalta hai (⋮ '📲 WhatsApp tasveer ON / BAND', sirf customer khate).
 - wa-out nahi badla (im + caption pehle se). Roz ki hadd / faasla wahi.
 - Azmaish: node se spec + party ki shart; PowerShell tasveer asal PC par nahi azmayi. AI nahi.
+
+- md pkg v123 (8 Dec 2026, 20:16): KHALI update (macros wahi) — sirf phone ki taza report (Gmail "NT phone macros v123") mangwane ke liye. Malik: "Walpaper change Nahi ho Raha" — v122 export (raat 12 baje) mein wpS 75, wpY 117 / wpZ 118 (phone ne mana nahi), wpH 34 baqi = kal tak theek; code kal se nahi badla. Email na aaye = MacroDroid band.
