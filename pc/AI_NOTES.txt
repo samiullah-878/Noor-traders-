@@ -7156,3 +7156,41 @@ Files: md/tools/qaide.py (QF / QFJ / SLATE / qoP), md/tools/remind.py (BUILD 't'
 
 === md pkg v122 (8 Dec 2026) — 🔤 LEFT LIKHAI SAAF (SAAYA BAND) ===
 **🔤 Left tairti likhai saaf (md pkg v122, 8 Dec 2026)** (malik ki screenshot: 'fonts ke colours sahi kar do' -> 'background ka issue nahi, fonts clear nahi' + preview + OK): FloatingText 'ntFal' ka `enableShadow` BAND — har harf ke gird kaala saaya likhai ko dhundla / phaila deta tha; reminder kaala (`SLATE` #000), neela #0D47A1, qoul ka hara #0B5D1E, naam #7A4F00 (sirf FL_ON par; purane popup ke rang wahi). Dabba / naap / jagah wahi (malik ne kaha background theek hai). Phone par safed / halke dabbe wali FloatingText mein shadow kabhi ON mat karo (shadow sirf gehre peeche par chalta hai). Phone par azmaya nahi. AI nahi.
+
+=== app v2.453.0 + rules 2.127 + PC transfer-sync v4.18 + naya vpost.js v1.0 (8 Dec 2026) — 📌 VOUCHER POSTING screen (QADAM 1) ===
+Malik: "voucher posting ki screen bana do sale wali screen par — bill ka number likhein to bina pooche bohat speed se post · koi bill post na ho to
+  us ka number upar likha ho, net aate hi post · 8 hindse se zyada number auto saaf (agla scan na ruke) · rang aaj ke bill jaise · three dots ke andar
+  un-posted, neeche posted · screen par jo scan ho gaye magar system ne abhi post nahi kiye". Plan diya (do qadam: pehle screen + POS ki sirf-parhne
+  wali jaanch, posting baad mein malik ke alag OK par) -> malik: "ok ha plane · jo bill ek dafa scan ho jaye wo 1-2 second baad bina click khud post ·
+  ek bill number do dafa bhi likha jaye to error na de, kaam chalta rahe".
+APP vpost.js v1.0:
+- Raasta: Sale screen ⋮ (data-mn sale.vpost) + Bills ⋮ (nb.vp) -> app.js `[data-vp-open]` -> vpLoad / vpOpen. CAP sale.vpost (OPT_IN). Apni dialog #vpDlg,
+  phone back = ek qadam (window.ntVpClose: jaanch -> ⋮ -> chip -> camera -> band), recent.js UP_CLOSE + app.js popstate mein.
+- Upar: ‹ · 📌 · 🔢 khana (inputmode numeric) · 📷 · ⋮ (badge = aaj ke un-posted). Neeche patli patti (PC haal · ⏳ baqi · ✓ posted aaj).
+  '⏳ Scan hue · abhi post nahi' = neele chips (haal: ⏳ Bhej diya · 📵 Net ka intezar · 🖥 PC ka intezar · ⚙️ Post ho raha · ⏸ Mil gaya · posting band ·
+  ⚠ Nahi mila / Ghalti (laal dashed) · ⊘ Cancel). '📌 Posted' = laal chips (posSales ps 2, post ke waqt se, 40 tak; scan wale par 📌). Chip tap = tafseel +
+  ↻ Dobara / ✕ List se hatao. ⋮ = aaj ke un-posted (tap = post) · 🧹 Posted list se hatao · 🩺 POS jaanch (malik: sum + 🔄 Dobara jaanch + 📋 copy).
+- Number: scanner Enter = foran · haath se 4+ hindse = 1.2 s ruk kar khud · 📷 camera (dialog ke andar, BarcodeDetector 1D formats / zxing fallback,
+  wohi code 4 s mein dobara nahi). 9+ hindse = khana saaf + S.junk (0.5 s ki khamoshi / Enter tak baqi hindse chhor — 13 hindse ka bacha '2345' naya bill na bane).
+  Focus kahin aur ho to hindsa dabate hi khana focus (scanner gun).
+- Pehchan (app, posSales aaj): SaleNo exact (0 chhor) · warna aaj ke bills mein sirf EK ka aakhir · kai = '⚠ Kai bill … poora number' (bheja nahi).
+  Pehle se posted = '✓ pehle se posted' (hukum nahi) · cancel = ⊘ (hukum nahi). Dohra = wohi chip chamke + 'pehle se line mein ✓' (ghalti / ruka ho to dobara).
+- Hukum: cloud.vpSend -> vPost/vp<YYYYMMDD>x<no 0 ke baghair> {st new, at, by, d, no, sid, nm} (setDoc — await NAHI; net na ho Firestore line mein rakhta,
+  net aate hi khud). Doc pehle se ho (doosre phone ne bheja) = rules mana = 'dp' (posSales se haal). Dobara = cloud.vpRetry {st new, at, re}.
+  Khud dobara: err 30 s baad (20 tak, fx nahi) · nf 20 s baad ek dafa · local ghalti 30 s. List phone mein (localStorage sam-vp-q, aaj ki).
+  Malik ko doosre phone ke hukum bhi upar (adoptOthers). Haal: blueAccess/vPostPc (PC: v, on, at) — 25 min purana = '🖥 PC chup'.
+PC vpost.js v1.0 (transfer-sync ke andar, apni qataar — print / transfer ki qataar ke peeche nahi):
+- vPost st 'new' onSnapshot + 20 s poll + 2 min se atka 'wk' = 'new'. Transaction se 'wk'. findBill: SaleNo exact -> SaleID (5+ hindse, 3 din) ->
+  aaj ke bills mein sirf ek ka aakhir; kai = nf fx. DocStatusID 3 = err 'CANCEL' fx · 2 = ok pre · 1 = 'hold' (POST_ON false — QADAM 1).
+- JAANCH (SIRF parhna, har naye VER par ek dafa 45 s baad + blueAccess/vPostJaanch.req par): Sale ke khane · triggers (Sale / SaleDetail / Voucher /
+  VoucherDetail / StockLedger / ItemBranchRate) · naam mein Sale wale procedures + params · Sale + DocStatusID wale modules · post / status / cash /
+  receiv wale + usp_Sale_InsertUpdate + usp_Voucher_Post ki likhai · dm_exec_procedure_stats (aakhri 80) · dm_exec_query_stats (Sale + DocStatusID /
+  CashReceived / Post) · aaj ke 3 posted + 3 un-posted bill: Sale row, Voucher (DocumentNo = SaleID), StockLedger rows · voucher qismein 30 din ·
+  Post / Receiv / Cash / Counter / Shift / Till tables. Password jaisi likhai mask. -> blueAccess/vPostJaanch {v, at, sum, txt (450k tak), done} +
+  C:\khata-sync\vpost-jaanch.txt (CRLF).
+- QADAM 2 (abhi NAHI): jaanch se POS ka apna posting procedure pakka ho, phir malik ke alag OK par POST_ON + wohi procedure (andaze ka UPDATE kabhi nahi),
+  aur us waqt aaj ke 'hold' wale khud dobara.
+Rules 2.127: vPost (create malik / realStaff, id ^vp[0-9]{8}x[0-9]{1,8}$, hasOnly st at by d no sid nm; update sirf err / nf / hold -> new {st, at, re};
+  read malik / apna) + blueAccess/vPostPc staff get.
+Test: headless Chrome (mock cloud) — bhejna, dohra, 13 hindse ka barcode + Enter (kuch nahi gaya), kai bill, pehle se posted, 1.2 s auto, hold, posted
+  list, ⋮ PASS. findBill node test PASS. Asal POS / PC par azmaya nahi (PC bridge band tha) — pehli jaanch PC on hote hi khud.

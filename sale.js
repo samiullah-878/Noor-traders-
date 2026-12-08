@@ -4,9 +4,9 @@
 // Counter = R rate (COUNTER SALE, cash) · Wholesale = W rate ("whole sale" party, udhaar + cash ka CRV)
 // Malik rate badal sakta hai; mulazim ka rate fix (PC bhi mulazim ki sale POS ke rate se hi banata hai).
 
-import { saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload } from './pos-stock.js?v=2.452.0';
-import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.452.0';
-import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.452.0';   // v2.180.0: 👦 larka (POS SP Man) chip
+import { saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload } from './pos-stock.js?v=2.453.0';
+import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.453.0';
+import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.453.0';   // v2.180.0: 👦 larka (POS SP Man) chip
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -427,6 +427,7 @@ export function renderSale() {
     <div class="account-tools sale-tl">
       ${smChipHTML()}
       <button class="sh-wide" id="saleTodayBtn" data-sale-today="1" data-mn="sale.today" data-mn-i="📋" data-mn-t="Aaj ke bills" data-mn-s="app se bane · POS haalat" data-mn-g="🧾 Sale">${todayLabel()}</button>
+      ${can('sale.vpost') ? '<button class="sh-wide" type="button" data-vp-open="1" data-mn="sale.vpost" data-mn-i="📌" data-mn-t="Voucher posting" data-mn-s="bill scan = khud POS mein post" data-mn-g="🧾 Sale">📌 Voucher posting</button>' : ''}
     </div>
   </div>`;
   const si = $('search'); if (si) si.placeholder = '📷 scan ya naam / code likhein (Enter)';
@@ -907,7 +908,7 @@ function mountBills(box, opt = {}) {
     <div class="nb-upan"><div class="nb-uh"><b>🔵 Un-posted <span class="nb-ucnt"></span></b><button type="button" class="nb-unp" data-nb-unp="1">🖨 Un-posted</button></div><div class="nb-ugrid nb-ulist"></div></div>
     <div class="nb-copt"><div class="bc-seg nb-nseg" data-mn-seg="nb.n" data-mn-i="🔢" data-mn-t="Kitne bill (chips)" data-mn-g="🧾 Bills"></div>
       <span class="nb-day"><button type="button" data-nb-day="-1" data-mn="nb.prev" data-mn-i="‹" data-mn-t="Pichhla din" data-mn-g="🧾 Bills">‹ Pichhla din</button><button type="button" data-nb-day="1" data-mn="nb.next" data-mn-i="›" data-mn-t="Agla din" data-mn-g="🧾 Bills">Agla din ›</button><button type="button" data-nb-cal="1" data-mn="nb.cal" data-mn-i="📅" data-mn-t="Tareekh chunein" data-mn-g="🧾 Bills">📅 Tareekh</button></span>
-      ${can('sale.ibills') ? '<button type="button" class="nb-ibb" data-nb-ib="1" data-mn="nb.ib" data-mn-i="🔎" data-mn-t="Item wale bills" data-mn-s="chuni items (Hamza ghee…) wale bills" data-mn-g="🧾 Bills">🔎 Item wale bills</button>' : ''}${can('sale.retled') ? '<button type="button" class="nb-rlb" data-rld-open="1" data-mn="nb.rl" data-mn-i="↩" data-mn-t="Sale return ledger" data-mn-s="kis PC / login se wapsi · waqt · raqam" data-mn-g="🧾 Bills">↩ Sale return ledger</button>' : ''}${can('sale.bsnd') ? '<button type="button" class="nb-sndb" data-nb-snd="1" data-mn="nb.snd" data-mn-i="🔔" data-mn-t="Naye bill par awaaz" data-mn-s="naya bill aate hi halki ding (sirf is device par)" data-mn-g="🧾 Bills">🔕 Awaaz: band</button>' : ''}<small class="nb-sync"></small></div></div>
+      ${can('sale.ibills') ? '<button type="button" class="nb-ibb" data-nb-ib="1" data-mn="nb.ib" data-mn-i="🔎" data-mn-t="Item wale bills" data-mn-s="chuni items (Hamza ghee…) wale bills" data-mn-g="🧾 Bills">🔎 Item wale bills</button>' : ''}${can('sale.vpost') ? '<button type="button" class="nb-vpb" data-vp-open="1" data-mn="nb.vp" data-mn-i="📌" data-mn-t="Voucher posting" data-mn-s="bill scan = khud POS mein post" data-mn-g="🧾 Bills">📌 Voucher posting</button>' : ''}${can('sale.retled') ? '<button type="button" class="nb-rlb" data-rld-open="1" data-mn="nb.rl" data-mn-i="↩" data-mn-t="Sale return ledger" data-mn-s="kis PC / login se wapsi · waqt · raqam" data-mn-g="🧾 Bills">↩ Sale return ledger</button>' : ''}${can('sale.bsnd') ? '<button type="button" class="nb-sndb" data-nb-snd="1" data-mn="nb.snd" data-mn-i="🔔" data-mn-t="Naye bill par awaaz" data-mn-s="naya bill aate hi halki ding (sirf is device par)" data-mn-g="🧾 Bills">🔕 Awaaz: band</button>' : ''}<small class="nb-sync"></small></div></div>
     <div class="nb-f" hidden></div><div class="nb-sum" hidden></div><div class="nb-list"></div>`; }   // v2.138.0: malik — saamne sirf bill; tabs nahi (Posted + Un-posted ek saath); total nahi; sab ⋮ mein
   else box.innerHTML = `<div class="nb-head"><span class="nb-day"><button type="button" data-nb-day="-1" title="Pichhla din">‹</button><b class="nb-dayt"></b><button type="button" data-nb-day="1" title="Agla din">›</button><label class="nb-cal" title="Tareekh chunein">📅<input type="date" class="nb-date"></label></span><small class="nb-sync"></small></div>
     <div class="nb-top"><input type="search" class="nb-q" placeholder="🔍 Bill no, naam…" autocomplete="off"><button type="button" class="nb-unp" data-nb-unp="1">🖨 Un-posted</button></div>

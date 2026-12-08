@@ -1,6 +1,6 @@
 {
- "version": "2026-12-07.3",
- "note": "🔐 Admin ID ki khabar: POS ke admin login se koi bhi kaam (naya / edit / post / cancel / mitana) = malik ko WhatsApp (rate-change v1.8 + admin-wa v1.0).",
+ "version": "2026-12-08.1",
+ "note": "📌 Voucher posting: Sale / Bills ⋮ se bill number scan = hukum (transfer-sync v4.18 + vpost.js v1.0). Qadam 1: bill pehchan + POS ki jaanch, POS mein posting BAND.",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "320384b7df414b86e4594f69c6555ba92263397f1b472883324e2cf84f6482d3",
@@ -33,7 +33,7 @@
   "transfer-auto.bat": "bc22e9e1dee01b646f4153fb971535dcf5c3fe8d4b84bb0bd55c451971ddb4f7",
   "transfer-dekho-auto.bat": "a7ea0955221df6e712737467a9d39e110c867f1f2526f8572fc76955625156ee",
   "transfer-dekho.js": "d30502e0190fa92f4ecd65000446718d84a3c52ed7daa90dc46279c28052a461",
-  "transfer-sync.js": "064efeaa97a8be4fbdb074a9d75d997fd59cbb3528df4c3e095845672d833681",
+  "transfer-sync.js": "a9bf167dea6aaf97720441738c5aa8728f27c2a0bee7134288fd1a720243c626",
   "item-report.js": "0cfb5cde88bcd75878b0e64b7e9dadf2c305ffb91cdcf5aa933018634a134c8c",
   "sales-stats.js": "89bf2b4c0035c0f099e7ec8d10a87073be93ee859e822c4e631770d3cc518052",
   "sales-stats-auto.bat": "d3c9c311652bbc1ecc79264c4ca6fee2b88698dd59003306717926c5cf59d111",
@@ -128,7 +128,8 @@
   "tn-wa.js": "588626bdcc64767b3f9efe692bb27e483516b93b3eb3d7e4505395ed14dd897f",
   "pur-wa.js": "2dbf4da7a57a9369b0c719631452651c8938d479df872b81fbab16b53613bfc5",
   "ret-ledger.js": "f72a5e54b0e4698f4207fda9a0f5621e7d73f121ae9d6505e463a2af5f61fd7e",
-  "admin-wa.js": "7639f57977c0afb94cf4756388aad8a182cdd0b2c2e8258c74165d8060cc234d"
+  "admin-wa.js": "7639f57977c0afb94cf4756388aad8a182cdd0b2c2e8258c74165d8060cc234d",
+  "vpost.js": "5e36d7a1ea423014e2a2e71ea2a2310fa06111d586a8b21cca74f3354bb5246e"
  },
  "services": [
   {
