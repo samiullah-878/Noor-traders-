@@ -1,6 +1,6 @@
 {
- "version": "2026-12-08.4",
- "note": "📌 Voucher posting v2.0: scan = POS mein ASAL posting (POS ka apna usp_Sale_UpdateNotesSPID = Cash Received) — cash + wholesale udhaar, 4 bill ek saath (transfer-sync v4.19 + vpost.js v2.0).",
+ "version": "2026-12-09.1",
+ "note": "📌 Voucher posting v2.1: ⏱ har posting ka waqt app ko (PC tak / POS / qataar), ⚙️ PC ne pakra, SQL rabta garam, bill + dohra jaanch EK sawal, listener chup = dobara jore (transfer-sync v4.20 + vpost.js v2.1).",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "320384b7df414b86e4594f69c6555ba92263397f1b472883324e2cf84f6482d3",
@@ -33,7 +33,7 @@
   "transfer-auto.bat": "bc22e9e1dee01b646f4153fb971535dcf5c3fe8d4b84bb0bd55c451971ddb4f7",
   "transfer-dekho-auto.bat": "a7ea0955221df6e712737467a9d39e110c867f1f2526f8572fc76955625156ee",
   "transfer-dekho.js": "d30502e0190fa92f4ecd65000446718d84a3c52ed7daa90dc46279c28052a461",
-  "transfer-sync.js": "ea318e651a655e8db5069b6c1908899c88b031ee75ab826d5a4b03a0b8216b58",
+  "transfer-sync.js": "07ead0dac27209a2587155f8e144192fe6b3676394bb58de79ec4eaf15be0860",
   "item-report.js": "0cfb5cde88bcd75878b0e64b7e9dadf2c305ffb91cdcf5aa933018634a134c8c",
   "sales-stats.js": "89bf2b4c0035c0f099e7ec8d10a87073be93ee859e822c4e631770d3cc518052",
   "sales-stats-auto.bat": "d3c9c311652bbc1ecc79264c4ca6fee2b88698dd59003306717926c5cf59d111",
@@ -129,7 +129,7 @@
   "pur-wa.js": "2dbf4da7a57a9369b0c719631452651c8938d479df872b81fbab16b53613bfc5",
   "ret-ledger.js": "f72a5e54b0e4698f4207fda9a0f5621e7d73f121ae9d6505e463a2af5f61fd7e",
   "admin-wa.js": "7639f57977c0afb94cf4756388aad8a182cdd0b2c2e8258c74165d8060cc234d",
-  "vpost.js": "eac91ccd0842e59ea7d71a180f88c1e73736b47568ad16544482115b696a01d6"
+  "vpost.js": "e644685e600f946d67a39345a27f606730e34d296ec988ab26acab8b38d228ac"
  },
  "services": [
   {

@@ -1,3 +1,5 @@
+// v4.20 (2026-12-09, malik: "15-20 second lagte hain — milliseconds mein"): vpost.js v2.1 — ⏱ har posting ka waqt (PC tak / POS / qataar) app ko,
+//   ⚙️ PC ne pakra (pk), SQL rabta garam (SELECT 1 har 20 s), bill + dohra jaanch EK sawal, SalePerson list peeche se, listener chup = dobara jore. Shared module = main file chhui.
 // v4.19 (2026-12-08 raat, malik: "wholesale udhaar bhi post ho · speed BHT zyada"): vpost.js v2.0 — POS mein ASAL posting ON (POS ka apna
 //   usp_Sale_UpdateNotesSPID = 'Cash Received'), cash + udhaar, 4 bill ek saath, claim ka transaction hata (tez). Shared module = main file chhui.
 // v4.18 (2026-12-08, malik: "voucher posting ki screen — bill number scan / likhein to bina pooche foran post"): vpost.js v1.0 — vPost hukum ki apni
@@ -587,7 +589,7 @@ const lock = net.createServer();
 lock.once('error', () => { console.log('transfer-sync pehle se chal raha hai.'); process.exit(3); });
 lock.listen(LOCK_PORT, '127.0.0.1', async () => {
   try { await getPool(); } catch (e) { log('SQL se nahi jura: ' + e.message); process.exit(1); }
-  log('transfer-sync v4.19 chal raha hai — transfer note, print, POSTING aur 🖨 purchase auto-print. Band: Ctrl+C');
+  log('transfer-sync v4.20 chal raha hai — transfer note, print, POSTING aur 🖨 purchase auto-print. Band: Ctrl+C');
   const fail = name => e => { log(`${name} listener toot gaya: ${e.message} — band, bat 30 sec mein dobara chalayega`); process.exit(1); };
   trCol.where('status', '==', 'new').onSnapshot(s => { s.docChanges().forEach(c => { if (c.type !== 'removed') later(() => handleTransfer(c.doc)); }); }, fail('transfer'));
   prCol.where('status', '==', 'new').onSnapshot(s => { s.docChanges().forEach(c => { if (c.type !== 'removed') later(() => handlePrint(c.doc)); }); }, fail('print'));

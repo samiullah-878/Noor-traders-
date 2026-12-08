@@ -1,5 +1,5 @@
 // =========================================================
-//  vpost.js  v2.0 (2026-12-08) — 📌 VOUCHER POSTING (app v2.457.0, Sale screen ⋮ / Bills ⋮ → "📌 Voucher posting")
+//  vpost.js  v2.1 (2026-12-09) — 📌 VOUCHER POSTING (app v2.457.0, Sale screen ⋮ / Bills ⋮ → "📌 Voucher posting")
 //  Malik: "voucher posting ki screen bana do — bill ka number likhein / scan karein to bina pooche bohat speed se post ·
 //    koi bill post na ho to us ka number upar likha ho, net aate hi post · 8 hindse se lamba number khud saaf ·
 //    rang aaj ke bill jaise (neela un-posted, laal posted) · ek bill do dafa likha jaye to bhi error nahi, kaam chalta rahe".
@@ -19,6 +19,17 @@
 //      seedha (dobara read nahi) · jawab EK likhai · SPID / SalePerson ki list 30 min yaad.
 //    Shuru par purane (v1) 'hold' (aaj + kal) khud dobara 'new'.
 //
+//  v2.1 (malik 9 Dec: "15-20 second lagte hain — milliseconds mein hona chahie" · plan OK): RAFTAAR + WAQT KA HISAAB
+//    · ⏱ har jawab mein waqt (ms): via (l listener / p poll) · rx (server: likha → PC ko mila) · rxl (PC ghari − server likhai) · qw (qataar)
+//      · gp (SQL pool) · fms (bill dhoondna) · dms (dohra jaanch, sirf jab alag sawal) · pms (POS procedure) · vms (jaanch) · ms (PC ka kul kaam)
+//      → app '⏱ 18.2 s = bheja 0.4 · PC tak 15 · POS 1.2 · wapas 1.6' — pehli scan se pata chale der kahan hai (andaza nahi).
+//    · ⚙️ PC ne pakra: kaam shuru hote hi { pk: <hukum ka at> } (intezar nahi — SQL ke saath saath) → app chip '⚙️ PC ne pakra'.
+//    · SQL rabta garam: har 20 s 'SELECT 1' (pool 30 s khali = rabta band, agla bill naya rabta kholta).
+//    · Kam sawal: app SaleID bheje to bill + dohra jaanch EK sawal (DN = wohi SaleNo ke chalu bill); SalePerson / aam SPID ki list
+//      bill ke raaste se BAHAR (pehli dafa ke ilawa) — har 30 min peeche se.
+//    · Listener chup = poll ne 6 s se purana 'new' pakra → listener dobara jorta hai (2 min mein ek dafa) + log.
+//    · seen = id + hukum ka at (dobara bheja = foran, apni pk likhai / poll dohra = chhoro).
+//
 //  Module — transfer-sync.js ke andar chalta hai (POS posting wali service; purchase / voucher post bhi wahi karti hai).
 //  App ka hukum: vPost/<vp + YYYYMMDD + 'x' + bill no> { st 'new', at, by, d 'YYYY-MM-DD', no (hindse, shuru ke 0 ke baghair), sid (app ne pehchana SaleID ya 0), nm }
 //    dobara (ghalti / ruka): app sirf { st 'new', at, re } — wahi doc.
@@ -31,12 +42,13 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const VER = '2.0';
+const VER = '2.1';
 const POST_ON = true;   // v2.0: malik ka OK (8 Dec raat) — POS ka apna 'Cash Received' procedure
 const PAR = 4;           // ek saath kitne bill (SQL pool chhota kaam — POS ko bojh nahi)
 const MAXTXT = 450000, DEF_CAP = 7000;
 const p2 = n => String(n).padStart(2, '0');
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
+const tms = t => (t && typeof t.toMillis === 'function') ? t.toMillis() : 0;   // Firestore Timestamp → ms
 const strip = s => String(s || '').replace(/\D/g, '').replace(/^0+(?=\d)/, '');
 const dk = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 const mask = t => String(t || '').replace(/(pass\w*|pwd)(\s*[=:]\s*)('[^']*'|"[^"]*"|[^\s,;)]+)/gi, '$1$2***');
@@ -46,7 +58,9 @@ const cap = (t, k) => { t = mask(t); return t.length > k ? t.slice(0, k) + `\n�
 async function findBill(p, sql, no, sid) {
   const dg = String(no || '').replace(/\D/g, ''), n = strip(dg); if (!n) return { why: 'Ghalat number' };   // dg = jaise likha (aakhir milane ke liye shuru ke 0 bhi), n = 0 ke baghair
   if (Number(sid) > 0) {
-    const r = (await p.request().input('i', sql.Int, Number(sid)).query('SELECT TOP 1 SaleID, SaleNo, DocStatusID, TotalSale, IsCreditSale, SaleDate, SPID, SPCommAmt, RIGHT(ISNULL(SystemNotes, SPACE(0)), 2) AS NT FROM dbo.Sale WHERE SaleID = @i')).recordset[0];
+    // v2.1: EK sawal — bill + DN (wohi SaleNo ke chalu bill ki ginti; post() ka alag dohra sawal nahi)
+    const r = (await p.request().input('i', sql.Int, Number(sid)).query(`SELECT TOP 1 s.SaleID, s.SaleNo, s.DocStatusID, s.TotalSale, s.IsCreditSale, s.SaleDate, s.SPID, s.SPCommAmt, RIGHT(ISNULL(s.SystemNotes, SPACE(0)), 2) AS NT,
+      (SELECT COUNT(*) FROM dbo.Sale s2 WHERE s2.SaleNo = s.SaleNo AND s2.DocStatusID <> 3) AS DN FROM dbo.Sale s WHERE s.SaleID = @i`)).recordset[0];
     if (r && strip(r.SaleNo) === n) return { r };
   }
   const rows = (await p.request().input('n', sql.VarChar(20), dg).query(
@@ -188,9 +202,13 @@ module.exports = function make({ biz, getPool, sql, log, DIR }) {
   const spUse = () => spFor({ SPID: 0 }, SP.cfg, SP.auto, SP.list);
   const beat = why => { const u = spUse(); return pcRef.set({ v: VER, on: POST_ON ? 1 : 0, at: Date.now(), why: why || '', sp: SP.list.slice(0, 40).map(x => JSON.stringify(x)), spu: u, spn: spName(u), spa: SP.cfg && u === SP.cfg ? 0 : 1 }, { merge: true }).catch(() => {}); };
 
-  async function spLoad(p, force) {
-    if (!force && SP.at && Date.now() - SP.at < 30 * 60000) return;
+  function spLoad(p, force) {   // v2.1: promise (chalta ho to wohi) — bill ka raasta sirf PEHLI dafa ruke, baad mein peeche se har 30 min
+    if (!force && SP.at && Date.now() - SP.at < 30 * 60000) return SP.p || Promise.resolve();
     SP.at = Date.now();
+    SP.p = spLoad0(p).finally(() => { SP.done = 1; });
+    return SP.p;
+  }
+  async function spLoad0(p) {
     let L = null;
     try { L = (await p.request().query('SELECT SPID, SPName FROM dbo.SalePerson WHERE ISNULL(IsActive, 1) = 1 ORDER BY SPName')).recordset; }
     catch { try { L = (await p.request().query('SELECT SPID, SPName FROM dbo.SalePerson ORDER BY SPName')).recordset; } catch (e) { log('📌 SalePerson list nahi mili: ' + e.message); } }
@@ -203,56 +221,79 @@ module.exports = function make({ biz, getPool, sql, log, DIR }) {
     beat();
   }
 
-  async function post(p, r, j) {
+  async function post(p, r, j, tm) {
     const sn = String(r.SaleNo || '').trim();
-    const dup = (await p.request().input('s', sql.VarChar(50), sn).query('SELECT SaleID, BranchID, DocStatusID FROM dbo.Sale WHERE SaleNo = @s AND DocStatusID <> 3')).recordset;
-    if (dup.length !== 1 || Number(dup[0].SaleID) !== Number(r.SaleID)) return { st: 'err', fx: 1, why: `Yeh bill number POS mein ${dup.length} chalu bills par hai (doosri branch?) — ghalat bill post na ho, is liye POS se post karein` };
-    await spLoad(p);
+    const dupWhy = n => `Yeh bill number POS mein ${n} chalu bills par hai (doosri branch?) — ghalat bill post na ho, is liye POS se post karein`;
+    if (r.DN != null) { if (Number(r.DN) !== 1) return { st: 'err', fx: 1, why: dupWhy(Number(r.DN)) }; }   // v2.1: findBill ke saath hi gina (bill khud chalu = 1)
+    else {
+      const d0 = Date.now();
+      const dup = (await p.request().input('s', sql.VarChar(50), sn).query('SELECT SaleID, BranchID, DocStatusID FROM dbo.Sale WHERE SaleNo = @s AND DocStatusID <> 3')).recordset;
+      tm.dms = Date.now() - d0;
+      if (dup.length !== 1 || Number(dup[0].SaleID) !== Number(r.SaleID)) return { st: 'err', fx: 1, why: dupWhy(dup.length) };
+    }
+    if (!SP.done) await spLoad(p).catch(() => {});   // v2.1: sirf pehli dafa (aam cashier ka pata ho) — baad mein list peeche se taza
     const spid = spFor(r, SP.cfg, SP.auto, SP.list);
     const tail = String(r.NT || '');   // bill ke notes ka aakhir (findBill ne saath laya — ek SQL kam)
     const note = (tail && !/\n$/.test(tail) ? '\r\n' : '') + noteOf(j.nm, HOST);
+    const p0 = Date.now();
     await p.request().input('SaleNO', sql.VarChar(20), sn).input('SPID', sql.Int, spid).input('SystemNotes', sql.VarChar(sql.MAX), note).execute('usp_Sale_UpdateNotesSPID');
+    const v0 = Date.now(); tm.pms = v0 - p0;
     const v = (await p.request().input('i', sql.Int, Number(r.SaleID)).query('SELECT DocStatusID FROM dbo.Sale WHERE SaleID = @i')).recordset[0];
+    tm.vms = Date.now() - v0;
     if (!v || Number(v.DocStatusID) !== 2) return { st: 'err', why: 'POS ka procedure chala magar bill abhi bhi un-posted hai (DocStatusID ' + (v ? v.DocStatusID : '?') + ')' };
     return { st: 'ok', sp: spid, why: '' };
   }
 
-  async function one(id, d0) {
-    const t0 = seen.get(id); if (t0 && Date.now() - t0 < 8000) return; seen.set(id, Date.now());
-    const ref = col.doc(id);
+  async function one(id, d0, m) {
+    const ref = col.doc(id), M = m || {};
     let j = d0 || null;
-    if (!j) { try { const s = await ref.get(); j = s.exists ? s.data() : null; } catch (e) { log('📌 vPost parh nahi saka: ' + e.message); seen.delete(id); return; } }
+    if (!j) { try { const s = await ref.get(); j = s.exists ? s.data() : null; if (s.exists) { M.ut = tms(s.updateTime); M.rt = tms(s.readTime); } } catch (e) { log('📌 vPost parh nahi saka: ' + e.message); return; } }
     if (!j || j.st !== 'new') return;
+    const key = id + '|' + (Number(j.at) || 0); if (seen.has(key)) return; seen.set(key, Date.now());   // v2.1: har hukum (at) ek dafa — dobara bheja = naya at = foran
     const t1 = Date.now();
+    // ⏱ v2.1: waqt ka hisaab (ms) — app '⏱' line banati hai
+    const tm = { via: M.via || '', qw: M.t ? Math.max(0, t1 - M.t) : 0, rx: M.ut && M.rt ? Math.max(0, M.rt - M.ut) : 0, rxl: M.ut && M.t ? M.t - M.ut : 0 };
+    ref.update({ pk: Number(j.at) || 1 }).catch(() => {});   // ⚙️ PC ne pakra — intezar nahi (SQL saath saath)
     try {
-      const p = await getPool();
-      const f = await findBill(p, sql, j.no, j.sid);
-      if (!f.r) { await ref.update({ st: 'nf', why: f.why || 'Bill nahi mila', fx: f.fx ? 1 : 0, doneAt: Date.now(), ms: Date.now() - t1, pv: VER }); log(`📌 #${j.no}: ${f.why}`); return; }
-      const r = f.r, base = { sid: Number(r.SaleID), sn: String(r.SaleNo || '').trim(), t: r2(r.TotalSale), cr: r.IsCreditSale ? 1 : 0, pv: VER };
+      const g0 = Date.now(); const p = await getPool(); tm.gp = Date.now() - g0;
+      const f0 = Date.now(); const f = await findBill(p, sql, j.no, j.sid); tm.fms = Date.now() - f0;
+      if (!f.r) { await ref.update({ ...tm, st: 'nf', why: f.why || 'Bill nahi mila', fx: f.fx ? 1 : 0, doneAt: Date.now(), ms: Date.now() - t1, pv: VER }); log(`📌 #${j.no}: ${f.why}`); return; }
+      const r = f.r, base = { ...tm, sid: Number(r.SaleID), sn: String(r.SaleNo || '').trim(), t: r2(r.TotalSale), cr: r.IsCreditSale ? 1 : 0, pv: VER };
       const s = Number(r.DocStatusID) || 0;
       if (s === 3) { await ref.update({ ...base, st: 'err', why: 'POS mein yeh bill CANCEL hai', fx: 1, doneAt: Date.now(), ms: Date.now() - t1 }); return; }
       if (s === 2) { await ref.update({ ...base, st: 'ok', pre: 1, why: 'Pehle se posted', doneAt: Date.now(), ms: Date.now() - t1 }); return; }
       if (!POST_ON) { await ref.update({ ...base, st: 'hold', why: 'POS mein posting BAND', doneAt: Date.now(), ms: Date.now() - t1 }); return; }
-      const o = await post(p, r, j);
-      await ref.update({ ...base, ...o, fx: o.fx ? 1 : 0, doneAt: Date.now(), ms: Date.now() - t1 });
-      log(o.st === 'ok' ? `📌 #${base.sn} POSTED ✓ (${base.cr ? 'udhaar' : 'cash'} · Rs ${base.t} · SPID ${o.sp} · ${Date.now() - t1} ms)` : `📌 #${base.sn} nahi: ${o.why}`);
+      const o = await post(p, r, j, tm);
+      const ms = Date.now() - t1;
+      await ref.update({ ...base, ...tm, ...o, fx: o.fx ? 1 : 0, doneAt: Date.now(), ms });
+      log(o.st === 'ok' ? `📌 #${base.sn} POSTED ✓ (${base.cr ? 'udhaar' : 'cash'} · Rs ${base.t} · SPID ${o.sp} · PC ${ms} ms · tak ${tm.rxl} ms ${tm.via}${tm.qw > 50 ? ' · qataar ' + tm.qw : ''} · pool ${tm.gp} · dhoond ${tm.fms} · POS ${tm.pms} · jaanch ${tm.vms})` : `📌 #${base.sn} nahi: ${o.why}`);
     } catch (e) {
       log(`📌 #${j.no} ghalti: ${e.message}`);
-      try { await ref.update({ st: 'err', why: String(e.message || e).slice(0, 200), doneAt: Date.now(), ms: Date.now() - t1, pv: VER }); } catch {}
+      try { await ref.update({ ...tm, st: 'err', why: String(e.message || e).slice(0, 200), doneAt: Date.now(), ms: Date.now() - t1, pv: VER }); } catch {}
     }
   }
   // tez qataar: PAR bill ek saath, har id ek dafa
   function pump() {
     while (run < PAR && waitQ.length) {
-      const [id, d] = waitQ.shift(); if (busy.has(id)) continue;
+      const [id, d, m] = waitQ.shift(); if (busy.has(id)) continue;
       busy.add(id); run++;
-      one(id, d).catch(e => log('📌 vPost masla: ' + (e && e.message))).finally(() => { busy.delete(id); run--; pump(); });
+      one(id, d, m).catch(e => log('📌 vPost masla: ' + (e && e.message))).finally(() => { busy.delete(id); run--; pump(); });
     }
   }
-  const push = (id, d) => { if (busy.has(id) || waitQ.some(x => x[0] === id)) return; waitQ.push([id, d || null]); pump(); };
+  const push = (id, d, m) => { if (busy.has(id) || waitQ.some(x => x[0] === id)) return; waitQ.push([id, d || null, { ...(m || {}), t: Date.now() }]); pump(); };
+  // v2.1: listener (dobara jorne ke qabil) — poll ne purana 'new' pakra = listener chup tha
+  let unsub = null, failCb = null, reSubAt = 0;
+  const onSnap = s => { const rt = tms(s.readTime); s.docChanges().forEach(c => { if (c.type !== 'removed') push(c.doc.id, c.doc.data(), { ut: tms(c.doc.updateTime), rt, via: 'l' }); }); };
+  const sub = () => { try { unsub && unsub(); } catch {} unsub = col.where('st', '==', 'new').onSnapshot(onSnap, failCb || (e => log('📌 vPost listener: ' + e.message))); };
 
   const scan = async () => {
-    try { const s = await col.where('st', '==', 'new').limit(60).get(); s.forEach(d => push(d.id, d.data())); } catch (e) { log('📌 vPost poll: ' + e.message); }
+    try {
+      const s = await col.where('st', '==', 'new').limit(60).get(), rt = tms(s.readTime); let miss = 0;
+      s.forEach(d => { const x = d.data() || {}, ut = tms(d.updateTime);
+        if (ut && rt && rt - ut > 6000 && !busy.has(d.id) && !waitQ.some(w => w[0] === d.id) && !seen.has(d.id + '|' + (Number(x.at) || 0))) miss++;
+        push(d.id, x, { ut, rt, via: 'p' }); });
+      if (miss && Date.now() - reSubAt > 120000) { reSubAt = Date.now(); log(`📌 ${miss} bill listener ne nahi diye (poll se mile) — listener dobara jor rahe`); sub(); }
+    } catch (e) { log('📌 vPost poll: ' + e.message); }
     try { const w = await col.where('st', '==', 'wk').limit(30).get(); for (const d of w.docs) { const x = d.data() || {}; if (Date.now() - (Number(x.wkAt) || 0) > 120000) await d.ref.update({ st: 'new' }).catch(() => {}); } } catch {}   // purane v1 docs
   };
   async function reHold() {   // v1 (posting band) ke ruke bill — aaj + kal — khud dobara
@@ -280,8 +321,10 @@ module.exports = function make({ biz, getPool, sql, log, DIR }) {
   return {
     VER,
     start(fail) {
-      col.where('st', '==', 'new').onSnapshot(s => s.docChanges().forEach(c => { if (c.type !== 'removed') push(c.doc.id, c.doc.data()); }), fail);
+      failCb = fail; sub();
       setInterval(scan, 15000);   // listener chup ho tab bhi (qaida: queue = onSnapshot + poll)
+      setInterval(() => { getPool().then(p => p.request().query('SELECT 1 AS k')).catch(() => {}); }, 20000);   // v2.1: SQL rabta garam (pool 30 s khali = band)
+      setInterval(() => { getPool().then(p => spLoad(p, true)).catch(() => {}); }, 30 * 60000);   // v2.1: SalePerson / aam SPID peeche se
       setRef.onSnapshot(s => { const v = Number((s.exists ? s.data() : {}).sp) || 0; if (v !== SP.cfg) { SP.cfg = v; log(`📌 Cash kis ke naam: ${v ? spName(v) || 'SPID ' + v : 'khud (aam cashier)'}`); beat(); } }, e => log('📌 vPostSet listener: ' + e.message));
       getPool().then(p => spLoad(p, true)).catch(e => log('📌 SP list: ' + e.message));
       beat(); setInterval(() => beat(), 10 * 60000);
@@ -289,7 +332,7 @@ module.exports = function make({ biz, getPool, sql, log, DIR }) {
       jRef.onSnapshot(s => { const d = s.exists ? s.data() : {}; const req = Number(d.req) || 0; if (req && req > (Number(d.done) || 0) && req > jDone) runJaanch(req); }, e => log('📌 jaanch listener: ' + e.message));
       if (!rd().jv) setTimeout(() => runJaanch(0), 45000);   // jaanch kabhi na hui ho tab hi khud
       setInterval(() => { const c = Date.now() - 3600000; for (const [k, v] of seen) if (v < c) seen.delete(k); }, 600000);
-      log(`📌 Voucher posting v${VER} chalu — POS ka apna 'Cash Received' procedure (cash + udhaar) · ${PAR} bill ek saath`);
+      log(`📌 Voucher posting v${VER} chalu — POS ka apna 'Cash Received' procedure (cash + udhaar) · ${PAR} bill ek saath · ⏱ waqt ka hisaab + SQL garam`);
     },
   };
 };

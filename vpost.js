@@ -9,6 +9,9 @@
 //   Ghalti = khud dobara (30 s, 20 dafa) · nahi mila = 20 s baad ek dafa. Haal PC se (vPost doc) + POS ke bills (posSales) — posted = laal, neeche.
 // v2.457.0 (malik 8 Dec raat: 'wholesale udhaar bhi post · speed BHT zyada'): PC (transfer-sync vpost.js v2.0) ab POS ka APNA 'Cash Received'
 //   procedure chalata hai — cash + udhaar. ⏸ = ruka (wajah tap par). Malik ⋮ → '👤 Cash kis ke naam' (blueAccess/vPostSet.sp, PC ki list vPostPc.sp).
+// v2.458.0 (malik 9 Dec: '15-20 second lagte hain — milliseconds mein' · plan OK): ⏱ har bill ka waqt — phone ki ghari se kul (scan → ✓) +
+//   PC ke hisse (vPost doc: rxl / rx · qw · ms · pms, PC vpost v2.1) → '⏱ 18.2 s = bheja 0.4 · PC tak 15 · POS 1.2 · wapas 1.6' (sab se bara hissa mota);
+//   posted chip par '⚡1.8s', patti par '⚡ aam N s' (aaj ke aakhri 10). ⚙️ PC ne pakra = doc ka pk == at (PC kaam shuru). Sirf isi phone ke bheje bill (sentAt).
 // AI nahi.
 let C = null, offs = [], tm = [], cam = null;
 const S = { day: '', Q: [], J: new Map(), B: [], pc: null, jz: null, menu: false, jzOpen: false, open: '', flash: '', flashCls: '', flashT: 0, idle: 0, lastCode: new Map(), pulse: '', pT: 0 };
@@ -20,9 +23,9 @@ const hm = at => { if (!at) return ''; const d = new Date(at); let h = d.getHour
 const $ = id => document.getElementById(id);
 const dlg = () => $('vpDlg');
 const MAXD = 8, IDLE_MS = 1200, KEYQ = 'sam-vp-q';
-const LAB = { sn: '⏳ Bhej diya', nt: '📵 Net ka intezar', pc: '🖥 PC ka intezar', wk: '⚙️ Post ho raha', hd: '⏸ Ruka (wajah dekhein)', nf: '⚠ Nahi mila', er: '⚠ Ghalti', cx: '⊘ Cancel', po: '✓ Posted', dp: '⏳ Doosre phone se' };
+const LAB = { sn: '⏳ Bhej diya', nt: '📵 Net ka intezar', pc: '🖥 PC ka intezar', wk: '⚙️ PC ne pakra', hd: '⏸ Ruka (wajah dekhein)', nf: '⚠ Nahi mila', er: '⚠ Ghalti', cx: '⊘ Cancel', po: '✓ Posted', dp: '⏳ Doosre phone se' };
 
-const save = () => { try { localStorage.setItem(KEYQ, JSON.stringify({ d: S.day, q: S.Q.slice(0, 200).map(x => ({ k: x.k, no: x.no, sid: x.sid || 0, at: x.at, id: x.id || '', re: x.re || 0, pre: x.pre ? 1 : 0, dup: x.dup ? 1 : 0 })) })); } catch {} };
+const save = () => { try { localStorage.setItem(KEYQ, JSON.stringify({ d: S.day, q: S.Q.slice(0, 200).map(x => ({ k: x.k, no: x.no, sid: x.sid || 0, at: x.at, id: x.id || '', re: x.re || 0, pre: x.pre ? 1 : 0, dup: x.dup ? 1 : 0, sentAt: x.sentAt || 0, ack: x.ack || 0, pkAt: x.pkAt || 0, endAt: x.endAt || 0 })) })); } catch {} };
 const load = () => { try { const o = JSON.parse(localStorage.getItem(KEYQ) || 'null'); if (o && o.d === S.day && Array.isArray(o.q)) return o.q.filter(x => x && x.k); } catch {} return []; };
 function billOf(it) {
   if (it.sid) { const b = S.B.find(x => Number(x.id) === Number(it.sid)); if (b) return b; }
@@ -40,6 +43,7 @@ function stOf(it) {
     if (j.st === 'nf') return 'nf';
     if (j.st === 'err') return j.fx && /cancel/i.test(j.why || '') ? 'cx' : 'er';
     if (j.st === 'wk') return 'wk';
+    if (j.pk && Number(j.pk) === Number(j.at) && !j._pw) return 'wk';   // v2.458.0: ⚙️ PC ne pakra (PC vpost v2.1)
     if (j._pw || !navigator.onLine) return 'nt';
     return Date.now() - (Number(j.at) || it.at) > 15000 ? 'pc' : 'sn';
   }
@@ -88,7 +92,7 @@ function startListen() {
   stopListen();
   const day = S.day;
   try { if (C.cloud.listenPosSales) offs.push(C.cloud.listenPosSales(day, b => { if (!Array.isArray(b)) return; S.B = b; paint(); })); } catch {}
-  try { offs.push(C.cloud.vpListen(day, !!C.owner(), (L, e) => { if (!Array.isArray(L)) { if (e) flash('Haal parh nahi sake: ' + (e.message || e), 'bad'); return; } S.J = new Map(L.map(x => [x.id, x])); if (C.owner()) adoptOthers(L); paint(); })); } catch (e) { flash('Haal ka rabta nahi: ' + (e.message || e), 'bad'); }
+  try { offs.push(C.cloud.vpListen(day, !!C.owner(), (L, e) => { if (!Array.isArray(L)) { if (e) flash('Haal parh nahi sake: ' + (e.message || e), 'bad'); return; } S.J = new Map(L.map(x => [x.id, x])); if (C.owner()) adoptOthers(L); stamp(); paint(); })); } catch (e) { flash('Haal ka rabta nahi: ' + (e.message || e), 'bad'); }
   try { offs.push(C.cloud.vpPc(x => { S.pc = x; paint(); })); } catch {}
   tm.push(setInterval(tick, 5000));
 }
@@ -97,6 +101,37 @@ function adoptOthers(L) {
   let ch = 0;
   for (const j of L) { if (!j.id || S.Q.some(x => x.id === j.id)) continue; const k = strip(j.no); if (!k || S.Q.some(x => x.k === k)) continue; S.Q.push({ k, no: dig(j.no), sid: Number(j.sid) || 0, at: Number(j.at) || Date.now(), id: j.id, other: 1 }); ch++; }
   if (ch) { S.Q.sort((a, b) => b.at - a.at); save(); }
+}
+// ⏱ v2.458.0: phone ki ghari se — PC ne pakra (pkAt) / jawab aaya (endAt). Sirf isi koshish ka (doc ka at == bhejne ka waqt ±3 s).
+function stamp() {
+  const now = Date.now(); let ch = 0;
+  for (const it of S.Q) {
+    if (!it.id || !it.sentAt) continue;
+    const j = S.J.get(it.id); if (!j || j._pw || Math.abs((Number(j.at) || 0) - it.sentAt) > 3000) continue;
+    if (!it.pkAt && j.pk && Number(j.pk) === Number(j.at)) { it.pkAt = now; ch = 1; }
+    if (!it.endAt && /^(ok|nf|err|hold)$/.test(String(j.st))) { it.endAt = now; ch = 1; }
+  }
+  if (ch) save();
+}
+const sec = ms => { ms = Math.max(0, Number(ms) || 0); return (ms / 1000).toFixed(ms < 10000 ? 1 : 0); };
+function tmOf(it) {
+  if (!it || !it.sentAt || !it.endAt) return null;
+  const j = it.id ? S.J.get(it.id) : null, tot = it.endAt - it.sentAt; if (!(tot > 0) || tot > 600000) return null;
+  if (!j || j.ms == null || j.rx == null) return { tot };   // PC purana (v2.0) — sirf kul
+  const up = it.ack && it.ack >= it.sentAt ? it.ack - it.sentAt : 0, rxl = Number(j.rxl);
+  const pc = Number.isFinite(rxl) && rxl >= 0 && rxl < 600000 ? rxl : Number(j.rx) || 0, qw = Number(j.qw) || 0, ms = Number(j.ms) || 0;
+  return { tot, up, pc, qw, ms, back: Math.max(0, tot - up - pc - qw - ms), via: j.via || '' };
+}
+function tmLine(it) {
+  const t = tmOf(it); if (!t) return '';
+  if (t.up == null) return `<p class="vp-tm">⏱ ${sec(t.tot)} s <small>(PC purana — tafseel PC update ke baad)</small></p>`;
+  const parts = [['bheja', t.up], ['PC tak' + (t.via === 'p' ? ' (poll)' : ''), t.pc], ...(t.qw > 50 ? [['line', t.qw]] : []), ['POS', t.ms], ['wapas', t.back]];
+  const big = parts.reduce((a, b) => (b[1] > a[1] ? b : a));
+  return `<p class="vp-tm">⏱ <b>${sec(t.tot)} s</b> = ${parts.map(x => x === big && t.tot > 1500 ? `<b class="vp-big">${x[0]} ${sec(x[1])}</b>` : `${x[0]} ${sec(x[1])}`).join(' · ')}</p>`;
+}
+function avgTm() {
+  const L = S.Q.map(tmOf).filter(Boolean).slice(0, 10); if (!L.length) return 0;
+  return L.reduce((a, b) => a + b.tot, 0) / L.length;
 }
 function stopListen() { offs.forEach(f => { try { f && f(); } catch {} }); offs = []; tm.forEach(t => { clearInterval(t); clearTimeout(t); }); tm = []; }
 function stopAll() { stopListen(); camStop(); clearTimeout(S.idle); }
@@ -146,13 +181,15 @@ function submit(dg, src) {
 function send(it) {
   try {
     const r = C.cloud.vpSend({ d: S.day, no: it.no, sid: it.sid, nm: C.name() });
-    it.id = r.id; it.le = ''; it.sentAt = Date.now(); save();
-    r.p.catch(e => { const m = String(e?.code || e?.message || e); if (/permission/i.test(m)) it.dup = 1; else it.le = m.slice(0, 120); save(); paint(); });
+    it.id = r.id; it.le = ''; it.sentAt = Date.now(); it.ack = 0; it.pkAt = 0; it.endAt = 0; save();
+    const s0 = it.sentAt;
+    r.p.then(() => { if (it.sentAt === s0 && !it.ack) { it.ack = Date.now(); save(); } }, e => { const m = String(e?.code || e?.message || e); if (/permission/i.test(m)) it.dup = 1; else it.le = m.slice(0, 120); save(); paint(); });
   } catch (e) { it.le = String(e.message || e).slice(0, 120); }
 }
 function retry(it, now) {
-  it.re = (it.re || 0) + 1; it.reAt = Date.now(); save();
-  C.cloud.vpRetry(it.id, it.re).catch(e => { const m = String(e?.code || e?.message || e); if (!/permission/i.test(m) && now) flash('Dobara nahi bhej sake: ' + m.slice(0, 80), 'bad'); });
+  it.re = (it.re || 0) + 1; it.reAt = Date.now(); it.sentAt = it.reAt; it.ack = 0; it.pkAt = 0; it.endAt = 0; save();
+  const s0 = it.sentAt;
+  C.cloud.vpRetry(it.id, it.re).then(() => { if (it.sentAt === s0 && !it.ack) { it.ack = Date.now(); save(); } }).catch(e => { const m = String(e?.code || e?.message || e); if (!/permission/i.test(m) && now) flash('Dobara nahi bhej sake: ' + m.slice(0, 80), 'bad'); });
 }
 function tick() {   // khud dobara: ghalti 30 s baad (20 dafa tak), nahi mila 20 s baad ek dafa, local ghalti 30 s baad
   if (dk(new Date()) !== S.day) { S.day = dk(new Date()); S.Q = []; save(); startListen(); }
@@ -254,14 +291,14 @@ function detHTML(it) {
   const why = j && j.why ? j.why : it.le ? it.le : st === 'nt' ? 'Net nahi — net aate hi khud chala jayega' : st === 'pc' ? 'PC ne abhi jawab nahi diya — PC on hote hi khud' : st === 'dp' ? 'Yeh bill doosre phone se bheja ja chuka hai' : '';
   const can = st === 'er' || st === 'nf' || st === 'hd' || (st === 'er' && !it.id);
   return `<div class="vp-det"><p><b>#${esc(it.k)}</b>${b ? ` · Rs ${rs(b.t)}${b.cr ? ' · udhaar' : ''}${b.p && !/counter/i.test(b.p) ? ' · ' + esc(b.p) : ''}${b.pc ? ' · 💻 ' + esc(b.pc) : ''}` : ''}</p>
-    <p class="vp-dw">${LAB[st] || st}${why ? ' — ' + esc(why) : ''}</p><p class="vp-dm">Scan ${hm(it.at)}${it.re ? ` · ${it.re} dafa dobara` : ''}${it.other ? ' · doosre phone se' : ''}</p>
+    <p class="vp-dw">${LAB[st] || st}${why ? ' — ' + esc(why) : ''}</p><p class="vp-dm">Scan ${hm(it.at)}${it.re ? ` · ${it.re} dafa dobara` : ''}${it.other ? ' · doosre phone se' : ''}</p>${tmLine(it)}
     <div class="vp-acts">${can ? `<button type="button" data-vp="retry" data-k="${esc(it.k)}">↻ Dobara</button>` : ''}<button type="button" data-vp="del" data-k="${esc(it.k)}">✕ List se hatao</button></div></div>`;
 }
 function poChipHTML(b, mine) {
-  const k = strip(b.no);
-  return `<button type="button" class="vp-c po${mine ? ' vp-mine' : ''}${S.pulse === k ? ' vp-new' : ''}${S.open === 'p' + k ? ' open' : ''}" data-vp="chip" data-k="p${esc(k)}"><span class="vp-no">#${esc(k)}</span><b class="vp-rs">${rs(b.t)}</b><small class="vp-st">✓ ${b.pt ? hm(b.pt) : 'Posted'}${mine ? ' · 📌' : ''}</small></button>`;
+  const k = strip(b.no), t = mine ? tmOf(S.Q.find(x => x.k === k)) : null;
+  return `<button type="button" class="vp-c po${mine ? ' vp-mine' : ''}${S.pulse === k ? ' vp-new' : ''}${S.open === 'p' + k ? ' open' : ''}" data-vp="chip" data-k="p${esc(k)}"><span class="vp-no">#${esc(k)}</span><b class="vp-rs">${rs(b.t)}</b><small class="vp-st">✓ ${b.pt ? hm(b.pt) : 'Posted'}${t ? ` · <i class="vp-fast${t.tot > 5000 ? ' slow' : ''}">⚡${sec(t.tot)}s</i>` : mine ? ' · 📌' : ''}</small></button>`;
 }
-function poDetHTML(b) { return `<div class="vp-det"><p><b>#${esc(strip(b.no))}</b> · Rs ${rs(b.t)}${b.cr ? ' · udhaar' : ''}${b.p && !/counter/i.test(b.p) ? ' · ' + esc(b.p) : ''}</p><p class="vp-dm">${b.pt ? 'Post ' + hm(b.pt) : 'Posted'}${b.pc ? ' · 💻 ' + esc(b.pc) : ''}${b.by ? ' · 👤 ' + esc(b.by) : ''}</p></div>`; }
+function poDetHTML(b) { const k = strip(b.no), it = S.Q.find(x => x.k === k); return `<div class="vp-det"><p><b>#${esc(k)}</b> · Rs ${rs(b.t)}${b.cr ? ' · udhaar' : ''}${b.p && !/counter/i.test(b.p) ? ' · ' + esc(b.p) : ''}</p><p class="vp-dm">${b.pt ? 'Post ' + hm(b.pt) : 'Posted'}${b.pc ? ' · 💻 ' + esc(b.pc) : ''}${b.by ? ' · 👤 ' + esc(b.by) : ''}</p>${it ? tmLine(it) : ''}</div>`; }
 function patHTML() {
   const pc = S.pc, top = S.Q.filter(x => { const s = stOf(x); return s !== 'po'; }).length, po = S.B.filter(b => Number(b.ps) === 2 && !b.x).length;
   let pcl;
@@ -269,7 +306,8 @@ function patHTML() {
   else if (!pc || Date.now() - (Number(pc.at) || 0) > 25 * 60000) pcl = '<span class="vp-p bad">🖥 PC chup — PC on hai? (hukum line mein rahenge)</span>';
   else if (!pc.on) pcl = '<span class="vp-p wt">⏸ POS mein posting abhi BAND</span>';
   else pcl = '<span class="vp-p ok">🟢 Scan = POS mein foran post</span>';
-  return `${pcl}<span class="vp-p">⏳ ${top} baqi</span><span class="vp-p red">✓ ${po} posted aaj</span>`;
+  const av = avgTm();
+  return `${pcl}<span class="vp-p">⏳ ${top} baqi</span>${av ? `<span class="vp-p ${av > 5000 ? 'wt' : 'ok'}">⚡ aam ${sec(av)} s</span>` : ''}<span class="vp-p red">✓ ${po} posted aaj</span>`;
 }
 function menuHTML() {
   const un = S.B.filter(b => Number(b.ps) === 1 && !b.x).sort((a, b) => (b.tm || 0) - (a.tm || 0));
@@ -377,6 +415,11 @@ html body dialog#vpDlg .vp-det{grid-column:1/-1;border:1px solid #d7dde8;border-
 html body dialog#vpDlg .vp-det p{margin:0 0 4px}
 html body dialog#vpDlg .vp-dw{font-weight:700;color:#3b4a66}
 html body dialog#vpDlg .vp-dm{font-size:11.5px;color:#6b7385}
+html body dialog#vpDlg .vp-tm{font-size:12px;color:#3b4a66;margin:2px 0 4px!important;line-height:1.45}
+html body dialog#vpDlg .vp-tm .vp-big{color:#c62828}
+html body dialog#vpDlg .vp-fast{font-style:normal;color:#1b7a3d}
+html body dialog#vpDlg .vp-fast.slow{color:#b26a00}
+html.dk body dialog#vpDlg .vp-tm{color:#c8d3ea}
 html body dialog#vpDlg .vp-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 html body dialog#vpDlg .vp-none{grid-column:1/-1;margin:4px 0;font-size:12.5px;color:#6b7385}
 html body dialog#vpDlg .vp-none.bad{color:#c62828}
@@ -387,4 +430,4 @@ html.dk body dialog#vpDlg .vp-det,html.dk body dialog#vpDlg .vp-jzb{background:#
 html.dk body dialog#vpDlg h4{color:#c8d3ea}`;
   document.head.appendChild(s);
 }
-export const _t = { dig, strip, stOf, resolve, S };
+export const _t = { dig, strip, stOf, resolve, S, tmOf, sec, stamp };
