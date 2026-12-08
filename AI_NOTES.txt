@@ -11304,3 +11304,12 @@ Malik: har customer khate ki entry par WhatsApp — picture, likhai nahi; khate 
 Malik: Abdullah ke phone par time khatam ke baad Gemini nahi khulti. Wajah (andaza): Gemini Android par Google app (googlequicksearchbox) ke andar chalti hai.
 - bacha.js KNOWN: naya chip '🔎 Google app (Gemini isi mein chalti hai)' — malik ✅ kare. Macro / rules nahi badle.
 - Nuqsan malik ko bataya: Google search + feed bhi khulegi; qaida sab bachon par ek.
+
+## v2.456.0 · PC pos-khata-sync ab · manifest 2026-12-08.3 (2026-12-08) — 📲 gahak ka number har shakal mein (malik: '92-306620066 is tarah number ho to bhi PC bhej de')
+- pos-khata-sync `waPh` (+ `waPhOne`, `WA_UD`): 92-300… · +92 300… · 0092… · 92-0300… · Urdu hindse · chhupe harf · ek khane mein do number = pehla poora;
+  bahar ka number sirf + / 00 ke saath (wa-out okPh jaisa — pehle waQueue sirf 03… leta tha, CLAUDE ka qaida 'okPh se, sirf isMob se nahi' toot raha tha).
+  Adhoora / ghalat number = log mein EK dafa '📲 WhatsApp tasveer nahi gayi — number adhoora / ghalat: naam (number)' (pehle chup).
+- App: `waPh` HUBAHU copy (app.js waCan ke neeche) + `waNote` — customer khate ke upar baqaye ki line mein '· 📲' (jayegi) ya
+  narangi '⚠️ number adhoora — WhatsApp tasveer nahi jayegi'; ⋮ '📲 WhatsApp tasveer' ki chhoti line bhi. Purana `p.wa` wala 📲 nishan hata.
+- Malik ka likha number 92-306620066 = 92 ke baad sirf 9 hindse (poora 10 hota hai: 92-3066200066) — aisa number WhatsApp par nahi milta, khate mein theek karna hoga.
+- Test: 15 shakal (node) PASS dono copy. AI nahi.

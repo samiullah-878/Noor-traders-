@@ -1,5 +1,6 @@
 // 2026-12-02: th-drv v1.2 (transfer note ki table qatar) + urdu-names v1.9 + nt-parchi v1.4 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // 2026-12-02 (v2.430.0): th-drv v1.3 (purchase parchi ki table qatar PRow) + urdu-names v2.0 + nt-parchi v1.5 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
+// 2026-12-08 (ab, v2.456.0): 📲 gahak ka number har shakal mein (`waPh`): 92-300…, +92 300…, 0092…, 92-0300…, Urdu hindse, ek khane mein do number = pehla; bahar ka sirf + / 00 ke saath (wa-out okPh jaisa). Adhoora number = log mein ek dafa.
 // 2026-12-08 (aa): 📸 gahak ko TASVEER wali parchi (wa-a4.ps1 -Mode gahak) — har Customer khata jis par mobile ho (tick nahi), ⋮ se band = p.waOff.
 // 2026-12-05 (y2): voucher parchi (receiptBig) — lakeerein moti kaali patti + Sabqa / Ab baqaya bare (malik).
 // ============================================================
@@ -611,6 +612,24 @@ async function waImg(spec) {   // JPEG Buffer | null
   } catch (e) { log('📸 gahak ki tasveer: ' + e.message); return null; }
   finally { for (const f of [specF, outF]) { try { fs.unlinkSync(f); } catch {} } }
 }
+const WA_UD = s => String(s ?? '').replace(/[\u0660-\u0669\u06f0-\u06f9]/g, c => String((c.charCodeAt(0) - 0x660) % 0x90)).replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '');
+function waPhOne(t) {
+  t = String(t || '').trim(); let d = t.replace(/\D/g, ''); const intl = /^(\+|00)/.test(t);
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.length === 13 && d.startsWith('920')) d = '92' + d.slice(3);   // 92-0300… (0 bhi likh diya)
+  if (d.length === 12 && d.startsWith('92')) d = '0' + d.slice(2);
+  else if (d.length === 10 && d.startsWith('3')) d = '0' + d;
+  if (/^03\d{9}$/.test(d)) return d;
+  if (intl && /^[1-9]\d{9,12}$/.test(d) && !d.startsWith('92')) return d;   // Saudi 9665… / UAE 9715… (sirf + / 00 ke saath)
+  return '';
+}
+function waPh(raw) {   // v2.456.0: khate ka number kisi bhi shakal mein → 03xxxxxxxxx (ya bahar ka); na bane = ''
+  const s = WA_UD(raw); const all = waPhOne(s); if (all) return all;
+  for (const x of s.match(/(?<!\d)(?:(?:\+|00)?92[\s.\-()]{0,2}0?|0)?3(?:[\s.\-()]{0,2}\d){9}(?!\d)/g) || []) { const p = waPhOne(x); if (p) return p; }
+  for (const x of s.match(/(?:\+|(?<!\d)00)(?:[\s.\-()]{0,2}\d){10,13}(?!\d)/g) || []) { const p = waPhOne(x); if (p) return p; }
+  return '';
+}
+const waBadSeen = new Set();
 function waOkParty(p) {
   if (!p || p.deleted || p.waOff || p.active === false) return false;
   if (p.bank || p.kharcha || p.hzc || p.chhoot || p.card || p.ccd || p.loan) return false;
@@ -620,8 +639,8 @@ async function waQueue(e, T, code, plines, bank) {
   try {
     if (DRY || bank || !e || !e.partyId || !e.id) return;
     const p = app.get(e.partyId); if (!waOkParty(p)) return;
-    let to = String(p.phone || '').replace(/\D/g, ''); if (to.length === 12 && to.startsWith('92')) to = '0' + to.slice(2); else if (to.length === 10 && to.startsWith('3')) to = '0' + to;
-    if (!/^03\d{9}$/.test(to)) return;
+    const to = waPh(p.phone);
+    if (!to) { const raw = String(p.phone || '').trim(); if (raw && !waBadSeen.has(p.id || p.name)) { waBadSeen.add(p.id || p.name); log(`📲 WhatsApp tasveer nahi gayi — number adhoora / ghalat: ${p.name} (${raw})`); } return; }
     const ref = biz.collection('waOut').doc(String(e.id));
     try { if ((await ref.get()).exists) return; } catch {}   // pehle ja chuki = tasveer dobara mat banao
     const l = { ...(plines[0] || {}), name: String(p.name || (plines[0] || {}).name || '').trim(), afterN: rupees(appBalance(e.partyId)) };

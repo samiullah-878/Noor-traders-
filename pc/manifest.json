@@ -1,5 +1,5 @@
 {
- "version": "2026-12-08.2",
+ "version": "2026-12-08.3",
  "note": "📌 Voucher posting: Sale / Bills ⋮ se bill number scan = hukum (transfer-sync v4.18 + vpost.js v1.0). Qadam 1: bill pehchan + POS ki jaanch, POS mein posting BAND.",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
@@ -15,7 +15,7 @@
   "khata-sync-auto.bat": "7006262d6b2e395b6212aa2b130c191bb3284b1a2bf60793ee537fd845f69905",
   "label-auto.bat": "7094351892e48c7a2d4a32b2ac49e96e8d39e66856a3ff276d36b27b91368824",
   "label-print.js": "76aec0f2ae836a37cd192e93ffc62194ff8b6bf2c4101f790793430d5d63c36f",
-  "pos-khata-sync.js": "6dfe6f05920328ada2aef928305104b3cdd2ff7667e314223b08d2bbf48a208c",
+  "pos-khata-sync.js": "9d41ed4bdf4ac22c135548c53062e5323ebab63045a80075a03d85aa14ac2d53",
   "post-farq.js": "919f29ad35fba1a67dcf228f70a2e115ebe84bcb3af356e8d732a1d4eef27568",
   "purchase-auto.bat": "f877f7a5c14ad0a654b499396e8661c20a1140c2b99d68c1a91b18cae440fb85",
   "purchase-post.js": "284c63b22719ba6d4ec4c551985b9edc762597f20fcb3a4c5f04100a2d3a6aee",
