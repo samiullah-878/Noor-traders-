@@ -124,6 +124,8 @@ mpt, vpt = fix(json.loads(json.dumps(PTM.PT)), h64('claude|patti'), '👆 Kinare
 import dial as DLM
 mdl, vdl = fix(json.loads(json.dumps(DLM.DL)), h64('claude|dial'), '📞 Call')   # v97 (29 Nov, malik ka OK): tile 5 / patti — pakke log + aakhri 25 calls (SIM + WhatsApp) + number likh kar
 mcc, vcc = fix(json.loads(json.dumps(CPM.CC)), h64('claude|clipcap'), '📋 Clipboard yaad')   # v93: jo copy ho wo khud list mein (bank app / OTP / lamba nahi)
+import hisaab as HSM
+mhs2, vhs2 = fix(json.loads(json.dumps(HSM.HS)), h64('claude|hisaab'), '🧮 Hisaab')   # v125 (9 Dec, malik ka OK): copy kiya hisaab -> jawab khud '…=N' copy + toast; beech ka ghalat jawab pakre
 import chatnum as CHM
 mch, vch = fix(json.loads(json.dumps(CHM.CH)), h64('claude|chatnum'), '📋 Chat ka number')   # v111 (6 Dec, malik ka OK): khuli WhatsApp chat ka number copy (patti ki list se)
 import hapwa as HWM
@@ -133,19 +135,19 @@ mw1, vw1 = fix(json.loads(json.dumps(WPM.WP1)), h64('claude|wp1'), '🖼 Wallpap
 mw2, vw2 = fix(json.loads(json.dumps(WPM.WP2)), h64('claude|wp2'), '🖼 Wallpaper · har 3 dafa'); mw2['m_name'] = '🖼 Wallpaper · har 2 dafa'   # v118 (malik: 'har dosra unlock'): wahi GUID + wahi SIGUID (fix ko purana naam), naam baad mein   # v114: screen band = agli tasveer lock + home   # v117 (malik: 'har teen lock kholne ke baad'): har 3rd dafa (wpK)
 import dwapas as DWM
 mdw, vdw = fix(json.loads(json.dumps(DWM.DW)), h64('claude|dwapas'), '🧹 Display wapas (ek dafa)')   # v124: SIRF ek dafa (ONCE) — band hue Aankh / Bari likhai ka asar wapas, phir khud band
-ONCE = {'60': [mkv, mkb], '124': [mdw]}   # v59 = [mkv] (purana ringer 20%)
+ONCE = {'60': [mkv, mkb], '124': [mdw], '125': [mdw]}   # v125: 🧹 dobara bhi (MacroDroid ruka tha to v124 shayad lagi hi nahi — dobara chalna be-zarar: akOn 0 = kuch nahi)   # v59 = [mkv] (purana ringer 20%)
 vars_, seen = [], set()
 # 🏦 Bank mode (chat link, phone par) ke globals — link import banata nahi (7 Nov: "Variable does not exist (bkSave)")
 def _gv(n, t, **kw):
     v = {"m_name": n, "m_type": t, "isLocalVar": False, "m_booleanValue": False, "m_intValue": 0, "m_stringValue": ""}; v.update(kw); return v
 vb = [_gv("bankOn", 0), _gv("bkSave", 2), _gv("bkRes", 2), _gv("bkBeat", 1), _gv("bkAge", 1)]
-for v in vp + vk + vt + vq + vf + vb + va + vcb + vsb + vbr + vrt + vrc + vjg + vnb + vsl + val + vwa + vws + vcn + vak + vcl + vrm + vra + vkw + vkw2 + vql + vsh + vcp + vcc + vpt + vdl + vch + vw1 + vw2:
+for v in vp + vk + vt + vq + vf + vb + va + vcb + vsb + vbr + vrt + vrc + vjg + vnb + vsl + val + vwa + vws + vcn + vak + vcl + vrm + vra + vkw + vkw2 + vql + vsh + vcp + vcc + vpt + vdl + vch + vw1 + vw2 + vhs2:
     if v['m_name'] not in seen: seen.add(v['m_name']); vars_.append(v)
 ver = sys.argv[1]
 pkg = {"v": ver,
-       "note": "👁 Aankh ka aram + 🔎 Bari likhai pakke BAND (malik ka hukum) · 🧹 un ka asar ek dafa wapas.",
+       "note": "🧮 Hisaab — copy kiya hisaab khud jor kar jawab copy (naya).",
        # v102 (29 Nov, malik: 'Koi bhi site aur Claude break band kiye the, agli update phir on kar deti hai — permanent band'): pkg mein hi m_enabled False
-       "macros": [ma, mr, mt, mq, mf, ms, mb, mh, mbg, mcb, mhs, mrt, mrb, mgh, mhb, man, mrc, mjg, mnb, mal, mwa, mws, mcn, mak, mcl, mrm, mkw, mkw2, mql, msh, mcp, mcc, mpt, mdl, mra, mp, mch, mhw, mw1, mw2] + ONCE.get(ver, []),   # v109: mp 💧 Paani wapas CHALU (malik: 'paani wala on kar do', dopahar 12 – raat 9)   # v107: mra 📝 Reminder · app se   # v93: mcp / mcc 📋 Clipboard   # v90: msh 📸 Screenshot diary   # v87: mql 🧠 Qoul laao   # v85: mkw / mkw2 WhatsApp khaas contacts   # v80: mrm 📝 Reminder   # v79: mcl 📞 Call diary   # v77: mcn 📇 Naya number save   # v76 (25 Nov): mwa 💬 WhatsApp bina save + mws 🌐 Koi bhi site (naye)   # v75 (25 Nov): mst (📱 Screen time) RUKA — malik ka OK (Paani band, har 1 min faltu)   # v71 (23 Nov raat): msl RUKA — malik: 'wo paani wala droid band kar do abhi'   # v69 (22 Nov raat): msl wapas CHALU (8 baje hisaab) — malik: 'us ko on kar do'   # v68 (22 Nov): msl RUKA — malik: 'wo off kar do paani coffee wala'   # v63 (21 Nov raat): msl wapas CHALU — malik: 'paani wala on kar do'   # v62 (21 Nov): msl (📸 Sehat lock) RUKA — malik: 'abhi pause kar do, shop par nahi hoon' (dobara chalu = msl wapas yahan + off se hatao)   # v56: msl = 📸 Sehat lock   # v36: mq (🧠 Falsafa) wapas — v35 mein ghalti se band hua tha
+       "macros": [ma, mr, mt, mq, mf, ms, mb, mh, mbg, mcb, mhs, mrt, mrb, mgh, mhb, man, mrc, mjg, mnb, mal, mwa, mws, mcn, mak, mcl, mrm, mkw, mkw2, mql, msh, mcp, mcc, mpt, mdl, mra, mp, mch, mhw, mw1, mw2, mhs2] + ONCE.get(ver, []),   # v109: mp 💧 Paani wapas CHALU (malik: 'paani wala on kar do', dopahar 12 – raat 9)   # v107: mra 📝 Reminder · app se   # v93: mcp / mcc 📋 Clipboard   # v90: msh 📸 Screenshot diary   # v87: mql 🧠 Qoul laao   # v85: mkw / mkw2 WhatsApp khaas contacts   # v80: mrm 📝 Reminder   # v79: mcl 📞 Call diary   # v77: mcn 📇 Naya number save   # v76 (25 Nov): mwa 💬 WhatsApp bina save + mws 🌐 Koi bhi site (naye)   # v75 (25 Nov): mst (📱 Screen time) RUKA — malik ka OK (Paani band, har 1 min faltu)   # v71 (23 Nov raat): msl RUKA — malik: 'wo paani wala droid band kar do abhi'   # v69 (22 Nov raat): msl wapas CHALU (8 baje hisaab) — malik: 'us ko on kar do'   # v68 (22 Nov): msl RUKA — malik: 'wo off kar do paani coffee wala'   # v63 (21 Nov raat): msl wapas CHALU — malik: 'paani wala on kar do'   # v62 (21 Nov): msl (📸 Sehat lock) RUKA — malik: 'abhi pause kar do, shop par nahi hoon' (dobara chalu = msl wapas yahan + off se hatao)   # v56: msl = 📸 Sehat lock   # v36: mq (🧠 Falsafa) wapas — v35 mein ghalti se band hua tha
        "patch": [{"nm": "Falcon km", "cls": "TimeOfDayConstraint", "set": {"m_startHour": 21, "m_startMinute": 0}},
                  # v65 (21 Nov): Remote 5 ka patch HATA — patch phone ki PURANI copy ko dobara package mein daal deta tha (wahi ID) = Remote ka naya code kabhi na lagta; 60 s ab remote.py mein
                  {"nm": "Falcon km", "cls": "DeviceUnlockedTrigger", "set": {"m_isDisabled": True}}],   # v24 (10 Nov, malik: raat wala band, haath se theek)
