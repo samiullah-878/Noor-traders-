@@ -276,6 +276,10 @@ acts = [
         {"m_classType": "SendEmailAction", "m_SIGUID": 0, "sendOption": 0, "m_emailAddress": "googel6235@gmail.com",
          "m_subject": "🤖 NT phone macros v{lv=crVer}", "m_body": "{lv=crSum}", "useHtml": False, "blockNextAction": False,
          "m_attachmentPaths": [DIR + "/nt-now.txt"]},
+        # v126 (9 Dec): 📡 Phone report — update ke baad wahi report Firestore -> dukan ka PC (email backup rehti hai)
+        {"m_classType": "SetVariableAction", "m_SIGUID": 0, "m_variable": {"m_name": "prW", "m_type": 2, "isLocalVar": False}, "m_newStringValue": "update v{lv=crVer}"},
+        {"m_classType": "ForceMacroRunAction", "m_SIGUID": 0, "m_macroName": "📡 Phone report", "getByName": True, "m_GUID": 1,
+         "m_ignoreConstraints": True, "m_useOffStatus": False, "m_waitToComplete": False},
       ELSE,
         note("🤖 Claude Remote — masla", "{lv=crRes}", 7791),
       END,

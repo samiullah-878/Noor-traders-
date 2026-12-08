@@ -1,12 +1,12 @@
 {
- "version": "2026-12-09.1",
- "note": "📌 Voucher posting v2.1: ⏱ har posting ka waqt app ko (PC tak / POS / qataar), ⚙️ PC ne pakra, SQL rabta garam, bill + dohra jaanch EK sawal, listener chup = dobara jore (transfer-sync v4.20 + vpost.js v2.1).",
+ "version": "2026-12-09.2",
+ "note": "📡 Phone report: doctor v3.18 + phone-rep.js v1.0 — malik ke phone ki MacroDroid report (Firestore phoneRep/cur) har 60 s dekh kar C:\\khata-sync\\phone-report.txt",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "320384b7df414b86e4594f69c6555ba92263397f1b472883324e2cf84f6482d3",
   "KHATA-DOCTOR.bat": "e4f8b3041770b35b19b6a140a00c2b36bfa4b3c175f4d9eb20f7cd30ddc49f2c",
   "bills-auto.bat": "fc112e09019540b27ceefbc50a017ee68855b93d98c89c28099598a2cc11b8c1",
-  "doctor.js": "7dc581e78abee3ec417833c03d5c632c980a63a62ba267627c6ffef4ed9d6a24",
+  "doctor.js": "59a0548efedeb79f648b48ca1c0b67484992d5fc0cf51bf5be69884ae5174f38",
   "nabz.js": "e7ede72562590aeb20aff19044c64c7d392fe58e1e6fc3b415a21125e226d9a2",
   "farq-auto.bat": "43b036da0a9dc1c7f7ffd42f085a57b6ee2c208ce093bcd135e9720d15858f8c",
   "item-auto.bat": "3cf5fb7147862e01e667fcb2689428c9303539fe85b6b14762788658b6a108a3",
@@ -129,7 +129,8 @@
   "pur-wa.js": "2dbf4da7a57a9369b0c719631452651c8938d479df872b81fbab16b53613bfc5",
   "ret-ledger.js": "f72a5e54b0e4698f4207fda9a0f5621e7d73f121ae9d6505e463a2af5f61fd7e",
   "admin-wa.js": "7639f57977c0afb94cf4756388aad8a182cdd0b2c2e8258c74165d8060cc234d",
-  "vpost.js": "e644685e600f946d67a39345a27f606730e34d296ec988ab26acab8b38d228ac"
+  "vpost.js": "e644685e600f946d67a39345a27f606730e34d296ec988ab26acab8b38d228ac",
+  "phone-rep.js": "f054744f396518234762161f6d5ec3c15b8af093aae6cc241ed5cd0e01a0fa26"
  },
  "services": [
   {

@@ -1,4 +1,6 @@
 // =========================================================
+//  v3.18 (2026-12-09, app v2.459.0, malik: 'es ko PC ke saath connect karwa lo, wo report bhejta rahe' + OK): 📡 phone-rep.js — malik ke phone ka MacroDroid
+//    report (Firestore phoneRep/cur, md pkg v126 '📡 Phone report') har 60 s EK parhai, naya ho to C:\khata-sync\phone-report.txt + phone-report-log.txt. AI nahi.
 //  v3.17 (2026-12-01 raat, app v2.423.0, malik: 'camera sirf WiFi par hi chalein · dukan ka hotspot par nahi · or bhi dekh lo'): 📶 net-mode.js — har 10 s PC ke IP
 //    (badle = foran) / har 60 s PowerShell (async, hadd 20 s): internet dukan ke WiFi / taar se ya hotspot se → net-mode.json (bill-clip, live-cam, wa-out, auto-backup
 //    parhti hain — hotspot par camera / video / Drive copy ruke) + blueAccess/pcNet (app patti) · hotspot WiFi Windows mein metered (update / Store data na khayein).
@@ -44,7 +46,7 @@ const crypto = require('crypto');
 const { execSync, execFileSync, execFile, spawn } = require('child_process');
 
 const DIR = __dirname;
-const VER = '3.17';
+const VER = '3.18';
 const EVERY = 30 * 60 * 1000;          // GitHub
 const QUICK = 2 * 60 * 1000;           // zinda + atka kaam
 const GITQ = 3 * 60 * 1000;            // v2.7: GitHub naya version? (chhota manifest)
@@ -643,6 +645,7 @@ lock.on('listening', async () => {
   setTimeout(prnTick, 35000); setInterval(prnTick, 120000);   // v3.3: 🖨 printers app mein   // v3.0: 🔥 CPU app mein
   try { require('./nabz.js')({ fb, log, dir: DIR, blocked: () => BLOCKED, thermal: () => { let off = false; try { off = fs.existsSync(thOffFile()); } catch {} return { off, q: Number(SPL.qPrev) || 0 }; } }); } catch (e) { log('⚠ nabz: ' + String(e && e.message || e).slice(0, 80)); }   // v3.13: 🚨 phone ke liye dukan ki nabz
   try { require('./net-mode.js').watch({ fb, log, psRun, blocked: () => BLOCKED }); } catch (e) { log('⚠ net-mode: ' + String(e && e.message || e).slice(0, 80)); }   // v3.17: 📶 WiFi / hotspot
+  try { require('./phone-rep.js')({ fb, log, dir: DIR, blocked: () => BLOCKED }); } catch (e) { log('⚠ phone-rep: ' + String(e && e.message || e).slice(0, 80)); }   // v3.18: 📡 phone ki MacroDroid report
   setInterval(() => cycle('30 minute'), EVERY);
   setInterval(() => cycle('2 minute', false), QUICK);
   // v2.7: har 3 min sirf manifest ka version — naya ho to foran update (30 min ka intezar nahi)

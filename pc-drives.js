@@ -16,6 +16,8 @@
 //  v1.5 (app v2.451.0, 7 Dec 2026, malik: 'meri admin ki id se kuch bhi kaam ho — delete, changes, voucher — mujhe WhatsApp' · 'POS ka login'): 🔐 Admin ID ki
 //    khabar (#pcAdm) — PC rate-change v1.8 + admin-wa.js. Setting blueAccess/adminWa {on, u:[login]} (sirf malik) · haal blueAccess/adminWaSt (PC): POS ke users
 //    (sirf naam) ☐ / ✅ Admin, kaun se table dekh raha, aakhri paigham + namoona. u khali = jin ka naam 'admin' se shuru. AI nahi.
+//  v1.6 (app v2.459.0, 9 Dec 2026, malik: 'es ko PC ke saath connect karwa lo, wo report bhejta rahe' + 'PC script mein bhi daal do'): 📱 Phone report (#pcPhr)
+//    — phoneRep/cur (phone MacroDroid '📡 Phone report', md pkg v126): kab aayi · pkg · accessibility · battery · macros ON / off + '📡 Abhi maango' (webhook nt_rep). AI nahi.
 // =========================================================
 let A = {}, wired = false, stop = null, pc = null, cfg = null, want = '', wantD = 0, busy = '';
 let gc = null, gp = null, aiStop = null, aiWant = null, aiBusy = false;   // v1.1: 🤖 Camera AI (gintiCam / gintiPc)
@@ -59,7 +61,7 @@ export function setup(deps) {
 
 export async function open(force) {
   if (!box()) return;
-  nmOpen(); aiOpen(); rlOpen(); ppOpen(); adOpen();   // v1.4: 📶 sab se upar · v1.5: 🔐
+  nmOpen(); phOpen(); aiOpen(); rlOpen(); ppOpen(); adOpen();   // v1.4: 📶 sab se upar · v1.5: 🔐 · v1.6: 📱 phone report (📶 ke neeche)
   paint();
   try { cfg = await A.cloud.getBillClipCfg(); } catch { cfg = cfg || {}; }
   paint();
@@ -428,3 +430,60 @@ async function nmSet(k) {
   catch (e) { nmOv = was; nmAt = 0; A.notice?.('✕ ' + (e?.message || e)); }
   nmBusy = false; nmPaint();
 }
+
+// ---------- 📱 v1.6: PHONE REPORT — malik ke phone ki MacroDroid report (md pkg v126 · rules 2.128 · PC doctor v3.18 phone-rep.js) ----------
+// Malik: 'es ko PC ke saath connect karwa lo, wo report bhejta rahe' + 'PC script mein bhi daal do'. phoneRep/cur (sirf malik parhe) — 📡 Abhi maango =
+//   Falcon wala device link webhook nt_rep?prW=app (no-cors, jawab nahi parh sakte) → phone 1-2 min mein naya doc. AI nahi.
+let ph = null, phStop = null, phAsk = 0, phAsk0 = 0, phMore = false, phErr = '';
+const phBox = () => document.getElementById('pcPhr');
+function phOpen() {
+  if (!phBox()) { const n = nmBox(), b = box(); if (!b) return; const d = document.createElement('div'); d.id = 'pcPhr'; (n ? n.after(d) : b.before(d)); }
+  phPaint();
+  if (phStop || !A.cloud?.listenPhoneRep) return;
+  phStop = A.cloud.listenPhoneRep((d, err) => {
+    if (!phBox()) { try { phStop && phStop(); } catch {} phStop = null; return; }
+    if (err) { phErr = String(err?.code || err?.message || err).slice(0, 60); phPaint(); return; }
+    ph = d; phErr = '';
+    if (phAsk && d && Number(d.at) > phAsk0) { phAsk = 0; A.notice?.('📱 Phone ki report aa gayi'); }
+    phPaint();
+  });
+}
+function phChip() {
+  if (phAsk) return Date.now() - phAsk > 120000 ? '<span class="pai-st r">⚠️ phone chup</span>' : '<span class="pai-st w">⏳ maang rahe…</span>';
+  if (phErr) return '<span class="pai-st r">✕ parh nahi saka</span>';
+  if (!ph) return '<span class="pai-st w">⏳ abhi nahi aayi</span>';
+  const age = Date.now() - Number(ph.at || 0);
+  if (age < 45 * 60000) return `<span class="pai-st g">✅ ${esc(ago(Number(ph.at)))}</span>`;
+  if (age < 3 * 3600000) return `<span class="pai-st w">🟡 ${esc(ago(Number(ph.at)))}</span>`;
+  return `<span class="pai-st r">🔴 ${esc(ago(Number(ph.at)))}</span>`;
+}
+function phPaint() {
+  const b = phBox(); if (!b) return;
+  const lines = String(ph?.t || '').split('\n').filter(Boolean), offs = lines.filter(x => !x.startsWith('ON'));
+  const age = ph ? Date.now() - Number(ph.at || 0) : 0;
+  let body = '';
+  if (ph) {
+    body = `<p class="pai-note">Pkg v${esc(ph.rv || '?')} · Accessibility ${Number(ph.ac) === 1 ? 'ON ✅' : '<span class="pps-warn">BAND ⚠️</span>'} · 🔋 ${Number(ph.bt) >= 0 ? Number(ph.bt) + '%' : '?'} · Macros ${lines.length} (ON ${lines.length - offs.length} · off ${offs.length}) · kyun: ${esc(ph.w || '?')}</p>`
+      + (age > 3 * 3600000 ? '<p class="pai-note pps-warn">3 ghante se report nahi aayi — phone par MacroDroid band / net nahi ho sakta.</p>' : '')
+      + (phMore ? `<p class="pai-note">${lines.map(x => esc(x)).join('<br>')}</p>` : '');
+  } else if (phErr) body = `<p class="pai-note pps-warn">✕ ${esc(phErr)}</p>`;
+  else body = '<p class="pai-note">Phone par MacroDroid chalu ho to har 30 min khud aati hai. Pehli dafa 📡 Abhi maango dabayein.</p>';
+  const ask = phAsk && Date.now() - phAsk > 120000 ? '<p class="pai-note pps-warn">Phone ne 2 min mein jawab nahi diya — MacroDroid band hai ya phone ka net nahi.</p>' : '';
+  b.innerHTML = `<div class="pai-box"><div class="pai-r"><span class="pai-ic">📱</span><span class="pai-nm"><b>Phone report (MacroDroid)</b><small>malik ka phone · har 30 min + update ke baad · PC file</small></span>${phChip()}</div>
+    ${body}${ask}<p class="pai-note"><button type="button" class="pps-more" data-phr="ask"${phAsk && Date.now() - phAsk < 120000 ? ' disabled' : ''}>📡 Abhi maango</button>${ph && lines.length ? ` <button type="button" class="pps-more" data-phr="more">${phMore ? '▴ Macros chhupao' : '▾ Macros'}</button>` : ''}</p></div>`;
+}
+async function phAskNow() {
+  if (phAsk && Date.now() - phAsk < 120000) return;
+  let base = '';
+  try { const C = (await A.cloud.getFxCfg?.()) || {}; const m = String(C.wh || '').trim().match(/^(https:\/\/trigger\.macrodroid\.com\/[A-Za-z0-9_-]{6,})\//); base = m ? m[1] : ''; } catch {}
+  if (!base) { A.notice?.('✕ Phone ka webhook link nahi mila — Gaari → ⚙️ Falcon setup mein MacroDroid ka link lagayein'); return; }
+  phAsk = Date.now(); phAsk0 = Number(ph?.at || 0); phPaint();
+  try { await fetch(base + '/nt_rep?prW=app&t=' + Date.now(), { method: 'GET', mode: 'no-cors', cache: 'no-store' }); A.notice?.('📡 Phone ko kaha — 1-2 min mein report'); }
+  catch { A.notice?.('✕ Internet? Phone tak hukum nahi gaya'); phAsk = 0; }
+  phPaint();
+  setTimeout(() => { if (phAsk) phPaint(); }, 121000);
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest?.('[data-phr]'); if (!t || !phBox()?.contains(t)) return;
+  if (t.dataset.phr === 'ask') phAskNow(); else if (t.dataset.phr === 'more') { phMore = !phMore; phPaint(); }
+});
