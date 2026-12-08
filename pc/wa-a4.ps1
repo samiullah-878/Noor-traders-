@@ -1,5 +1,6 @@
 # =========================================================
 #  wa-a4.ps1  v1.3 (2026-11-09) - wa-parchi.js ka A4 PACKING page (System.Drawing) + chhoti tasveer (thumb)
+#    v1.5: -Mode gahak -Spec <json> -Out <prefix> -> gahak ki khata parchi <prefix>-1.jpg (naam, raqam, sabqa / ab baqaya) - pos-khata-sync aa
 #    v1.4: -Mode daily -Spec <json> -Out <prefix> -> Daily Sale ka hisaab <prefix>-1.jpg (tiles + Wasooli / Akhrajat list) - raat-report v2.8
 #    v1.3: -Mode bill -Spec <json> -Out <prefix> -> gahak ka BILL (POS ki asal list) <prefix>-1.jpg ... (har safha ek line "OK <path>")
 #          900 chaura, navy patti, # | Item | Tadad | Rate | Raqam, aakhri safhe par Kul. Spec: {W,q,fonts.la,title,sub,cnt,tot,farq,thanks,pages:[{rows:[{no,n,q,r,a}]}]}
@@ -236,6 +237,79 @@ try {
       $y += 14
     }
     $g.DrawString([string]$o.foot, $fN, $bGrey, (Rd 0 $y $W $NB), $sfC)
+    $g.Dispose()
+    $f = $Out + '-1.jpg'
+    Save-Jpeg $bmp $f $quality; $bmp.Dispose()
+    Write-Output ('OK ' + $f)
+    exit 0
+  }
+
+  # ---------------- gahak ki khata parchi (har entry par gahak ke WhatsApp par) - pos-khata-sync ----------------
+  if ($Mode -eq 'gahak') {
+    $o = Get-Content -Raw -Encoding UTF8 -LiteralPath $Spec | ConvertFrom-Json
+    $W = [int]$o.W; if ($W -lt 600) { $W = 900 }
+    $quality = [int]$o.q; if ($quality -lt 30 -or $quality -gt 95) { $quality = 84 }
+    $la = Pick-Font ([string]$o.fonts.la) 'Arial'
+    $PX = [System.Drawing.GraphicsUnit]::Pixel; $BO = [System.Drawing.FontStyle]::Bold; $RG = [System.Drawing.FontStyle]::Regular
+    $fT = New-Object System.Drawing.Font($la, [float]56, $BO, $PX); $fS = New-Object System.Drawing.Font($la, [float]28, $RG, $PX)
+    $fNm = New-Object System.Drawing.Font($la, [float]48, $BO, $PX); $fMt = New-Object System.Drawing.Font($la, [float]27, $RG, $PX)
+    $fLb = New-Object System.Drawing.Font($la, [float]29, $BO, $PX); $fAm = New-Object System.Drawing.Font($la, [float]78, $BO, $PX)
+    $fK = New-Object System.Drawing.Font($la, [float]34, $RG, $PX); $fV = New-Object System.Drawing.Font($la, [float]44, $BO, $PX)
+    $fHn = New-Object System.Drawing.Font($la, [float]26, $RG, $PX); $fNt = New-Object System.Drawing.Font($la, [float]31, $RG, $PX)
+    $fFt = New-Object System.Drawing.Font($la, [float]34, $BO, $PX)
+    function Br([int]$r, [int]$g2, [int]$b2) { return (New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb($r, $g2, $b2))) }
+    $bNavy = Br 31 58 110; $bWhite = [System.Drawing.Brushes]::White; $bSub = Br 201 214 240; $bInk = Br 20 33 61; $bGrey = Br 91 107 134
+    $bRed = Br 179 38 30; $bGreen = Br 15 92 44; $bPage = Br 238 242 248
+    $tone = [string]$o.tone
+    if ($tone -eq 'r') { $bBox = Br 253 236 234; $bBoxT = Br 179 38 30; $bBoxL = Br 160 44 36 } else { $bBox = Br 233 247 238; $bBoxT = Br 15 92 44; $bBoxL = Br 28 122 62 }
+    $pLine = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(227, 232, 242), [float]2)
+    $sfL = New-Object System.Drawing.StringFormat; $sfL.LineAlignment = [System.Drawing.StringAlignment]::Center
+    $sfL.Trimming = [System.Drawing.StringTrimming]::EllipsisCharacter; $sfL.FormatFlags = [System.Drawing.StringFormatFlags]::NoWrap
+    $sfR = New-Object System.Drawing.StringFormat; $sfR.Alignment = [System.Drawing.StringAlignment]::Far; $sfR.LineAlignment = [System.Drawing.StringAlignment]::Center
+    $sfR.FormatFlags = [System.Drawing.StringFormatFlags]::NoWrap
+    $sfC = New-Object System.Drawing.StringFormat; $sfC.Alignment = [System.Drawing.StringAlignment]::Center; $sfC.LineAlignment = [System.Drawing.StringAlignment]::Center
+    $sfC.Trimming = [System.Drawing.StringTrimming]::EllipsisCharacter; $sfC.FormatFlags = [System.Drawing.StringFormatFlags]::NoWrap
+    function Rd([double]$x, [double]$y, [double]$w, [double]$h) { return (New-Object System.Drawing.RectangleF([float]$x, [float]$y, [float]$w, [float]$h)) }
+    $rows = @($o.rows); $note = [string]$o.note; $hint = [string]$o.hint
+    $M = 60; $HB = 170; $RH = 76
+    $H = $HB + 30 + 64 + 44 + 26 + 176 + 22 + $rows.Count * $RH
+    if ($hint) { $H += 40 }
+    if ($note) { $H += 62 }
+    $H += 110
+    $bmp = New-Object System.Drawing.Bitmap($W, $H, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.Clear([System.Drawing.Color]::White)
+    $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+    $g.FillRectangle($bNavy, (Rd 0 0 $W $HB))
+    $g.DrawString([string]$o.title, $fT, $bWhite, (Rd 0 18 $W 84), $sfC)
+    $g.DrawString([string]$o.sub, $fS, $bSub, (Rd 0 100 $W 50), $sfC)
+    $y = $HB + 30
+    $g.DrawString([string]$o.name, $fNm, $bInk, (Rd $M $y ($W - 2 * $M) 64), $sfL)
+    $y += 64
+    $g.DrawString([string]$o.meta, $fMt, $bGrey, (Rd $M $y ($W - 2 * $M) 44), $sfL)
+    $y += 44 + 26
+    $g.FillRectangle($bBox, (Rd $M $y ($W - 2 * $M) 176))
+    $g.DrawString([string]$o.lab, $fLb, $bBoxL, (Rd ($M + 28) ($y + 14) ($W - 2 * $M - 56) 46), $sfL)
+    $g.DrawString([string]$o.amt, $fAm, $bBoxT, (Rd ($M + 24) ($y + 62) ($W - 2 * $M - 48) 104), $sfL)
+    $y += 176 + 22
+    foreach ($l in $rows) {
+      $bv = $bInk; if ([string]$l.c -eq 'r') { $bv = $bRed }; if ([string]$l.c -eq 'g') { $bv = $bGreen }
+      $g.DrawString([string]$l.k, $fK, $bGrey, (Rd $M $y 380 $RH), $sfL)
+      $g.DrawString([string]$l.v, $fV, $bv, (Rd $M $y ($W - 2 * $M) $RH), $sfR)
+      $g.DrawLine($pLine, [float]$M, [float]($y + $RH - 2), [float]($W - $M), [float]($y + $RH - 2))
+      $y += $RH
+    }
+    if ($hint) {
+      $bh = $bGrey; if ([string]$o.hc -eq 'r') { $bh = $bRed }; if ([string]$o.hc -eq 'g') { $bh = $bGreen }
+      $g.DrawString($hint, $fHn, $bh, (Rd $M $y ($W - 2 * $M) 40), $sfR)
+      $y += 40
+    }
+    if ($note) {
+      $g.DrawString($note, $fNt, $bInk, (Rd $M ($y + 6) ($W - 2 * $M) 50), $sfL)
+      $y += 62
+    }
+    $g.DrawLine($pLine, [float]$M, [float]($y + 14), [float]($W - $M), [float]($y + 14))
+    $g.DrawString([string]$o.foot, $fFt, $bNavy, (Rd 0 ($y + 22) $W 76), $sfC)
     $g.Dispose()
     $f = $Out + '-1.jpg'
     Save-Jpeg $bmp $f $quality; $bmp.Dispose()

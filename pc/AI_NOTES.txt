@@ -7194,3 +7194,11 @@ Rules 2.127: vPost (create malik / realStaff, id ^vp[0-9]{8}x[0-9]{1,8}$, hasOnl
   read malik / apna) + blueAccess/vPostPc staff get.
 Test: headless Chrome (mock cloud) — bhejna, dohra, 13 hindse ka barcode + Enter (kuch nahi gaya), kai bill, pehle se posted, 1.2 s auto, hold, posted
   list, ⋮ PASS. findBill node test PASS. Asal POS / PC par azmaya nahi (PC bridge band tha) — pehli jaanch PC on hote hi khud.
+
+==== v2.454.0 (8 Dec 2026) — 📸 Gahak ko khata parchi ki TASVEER (Business WhatsApp) ====
+Malik: har customer khate ki entry par WhatsApp — picture, likhai nahi; khate ka naam upar.
+- pc/wa-a4.ps1 v1.5: -Mode gahak (spec JSON -> <Out>-1.jpg).
+- pc/pos-khata-sync.js (aa): waSpec / waImg / waOkParty / waQueue — Customer + mobile (tick p.wa nahi chahiye), p.waOff = band; tasveer fail = waText.
+- app.js: waCan + acctWa ab p.waOff badalta hai (⋮ '📲 WhatsApp tasveer ON / BAND', sirf customer khate).
+- wa-out nahi badla (im + caption pehle se). Roz ki hadd / faasla wahi.
+- Azmaish: node se spec + party ki shart; PowerShell tasveer asal PC par nahi azmayi. AI nahi.

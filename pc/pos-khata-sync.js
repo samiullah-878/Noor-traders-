@@ -1,5 +1,6 @@
 // 2026-12-02: th-drv v1.2 (transfer note ki table qatar) + urdu-names v1.9 + nt-parchi v1.4 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // 2026-12-02 (v2.430.0): th-drv v1.3 (purchase parchi ki table qatar PRow) + urdu-names v2.0 + nt-parchi v1.5 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
+// 2026-12-08 (aa): 📸 gahak ko TASVEER wali parchi (wa-a4.ps1 -Mode gahak) — har Customer khata jis par mobile ho (tick nahi), ⋮ se band = p.waOff.
 // 2026-12-05 (y2): voucher parchi (receiptBig) — lakeerein moti kaali patti + Sabqa / Ab baqaya bare (malik).
 // ============================================================
 // 2026-12-01 raat (x2): khata / Daily print, dobara-print, galla parchi, POS taza ka sunne wala hissa NET ki ghalti se toote = main listener jaisa script dobara
@@ -575,16 +576,61 @@ function waText({ T, code, date, l, note }) {
   out.push('Shukriya 🙏');
   return out.join('\n');
 }
+// 2026-12-08 (aa): 📸 gahak ko TASVEER wali parchi (malik: 'picture jaye, SMS nahi · khate ka naam bhi aaye') — wa-a4.ps1 -Mode gahak.
+//   Kis ko: Customer khata + sahi mobile; supplier / bank / kharcha / larke ka khata / chhoot / card nahi; p.waOff (khate ke ⋮ se band) nahi. Tick (p.wa) ki zaroorat nahi.
+//   Tasveer na bane (PowerShell / Windows nahi) = purani likhai (waText) — kabhi chup nahi.
+const waMoney = v => 'Rs ' + Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const waSide = v => (v > 0.004 ? 'aap ke zimme' : v < -0.004 ? 'hum ne dene hain' : 'hisaab barabar');
+function waSpec({ code, date, l, note }) {
+  const d = String(date || '').match(/^(\d{4})-(\d{2})-(\d{2})$/), ds = d ? `${d[3]}-${d[2]}-${d[1]}` : String(date || '');
+  const after = Number(l.afterN) || 0, hasB = l.before != null && l.before !== '', before = Number(l.before) || 0;
+  const tone = hasB ? (after <= before ? 'g' : 'r') : (/wasool/i.test(String(l.label || '')) ? 'g' : 'r');
+  const lab = /wasool/i.test(String(l.label || '')) ? 'RAQAM WASOOL HUI' : /^diye/i.test(String(l.label || '')) ? 'RAQAM DI GAYI' : String(l.label || 'Raqam').toUpperCase();
+  const rows = [];
+  if (hasB) rows.push({ k: 'Sabqa baqaya', v: waMoney(Math.abs(before)), c: '' });
+  rows.push({ k: 'Ab baqaya', v: waMoney(Math.abs(after)), c: after > 0.004 ? 'r' : after < -0.004 ? 'g' : '' });
+  return { W: 900, fonts: { la: 'Arial' }, title: 'NOOR TRADERS', sub: 'Khata ki parchi', name: String(l.name || '').trim().slice(0, 60),
+    meta: [ds, code ? 'Voucher ' + code : ''].filter(Boolean).join('   |   '), lab, amt: waMoney(l.amount), tone, rows,
+    hint: '(' + waSide(after) + ')', hc: after > 0.004 ? 'r' : after < -0.004 ? 'g' : '', note: note ? 'Tafseel: ' + String(note).replace(/\s+/g, ' ').slice(0, 70) : '', foot: 'Shukriya' };
+}
+async function waImg(spec) {   // JPEG Buffer | null
+  const PS1 = path.join(DIR, 'wa-a4.ps1'), TMP = path.join(DIR, 'wa-tmp');
+  if (process.platform !== 'win32' || !fs.existsSync(PS1)) return null;
+  try { fs.mkdirSync(TMP, { recursive: true }); } catch {}
+  const base = path.join(TMP, 'gahak-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7)), specF = base + '.json', outF = base + '-1.jpg';
+  const ps = () => new Promise(res => require('child_process').execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', PS1, '-Mode', 'gahak', '-Spec', specF, '-Out', base],
+    { timeout: 45000, windowsHide: true, maxBuffer: 1 << 20 }, (e, so, se) => res({ out: String(so || ''), err: String(se || (e && e.message) || '') })));
+  try {
+    for (const q of [84, 66, 50]) {
+      fs.writeFileSync(specF, JSON.stringify({ ...spec, q }), 'utf8');
+      const r = await ps();
+      if (!r.out.includes('OK ') || !fs.existsSync(outF)) { log('📸 gahak ki tasveer nahi bani: ' + (r.out + ' ' + r.err).replace(/\s+/g, ' ').slice(0, 200)); return null; }
+      const b = fs.readFileSync(outF); if (b.length <= 850000) return b;
+    }
+    log('📸 gahak ki tasveer bohat bari — likhai jayegi'); return null;
+  } catch (e) { log('📸 gahak ki tasveer: ' + e.message); return null; }
+  finally { for (const f of [specF, outF]) { try { fs.unlinkSync(f); } catch {} } }
+}
+function waOkParty(p) {
+  if (!p || p.deleted || p.waOff || p.active === false) return false;
+  if (p.bank || p.kharcha || p.hzc || p.chhoot || p.card || p.ccd || p.loan) return false;
+  return p.category !== 'Supplier';
+}
 async function waQueue(e, T, code, plines, bank) {
   try {
     if (DRY || bank || !e || !e.partyId || !e.id) return;
-    const p = app.get(e.partyId); if (!p || p.deleted || !p.wa || p.bank || p.kharcha) return;
+    const p = app.get(e.partyId); if (!waOkParty(p)) return;
     let to = String(p.phone || '').replace(/\D/g, ''); if (to.length === 12 && to.startsWith('92')) to = '0' + to.slice(2); else if (to.length === 10 && to.startsWith('3')) to = '0' + to;
     if (!/^03\d{9}$/.test(to)) return;
-    const l = { ...(plines[0] || {}), afterN: rupees(appBalance(e.partyId)) };
-    const txt = waText({ T, code, date: e.date, l, note: String(e.note || '').trim() });
-    await biz.collection('waOut').doc(String(e.id)).create({ st: 'new', to, nm: String(p.name || '').slice(0, 40), pid: String(e.partyId), eid: String(e.id), code: String(code || ''), amt: Number(l.amount) || 0, txt, at: Date.now() });
-    log(`📲 WhatsApp parchi queue: ${p.name} · ${to} · ${code}`);
+    const ref = biz.collection('waOut').doc(String(e.id));
+    try { if ((await ref.get()).exists) return; } catch {}   // pehle ja chuki = tasveer dobara mat banao
+    const l = { ...(plines[0] || {}), name: String(p.name || (plines[0] || {}).name || '').trim(), afterN: rupees(appBalance(e.partyId)) };
+    const note = String(e.note || '').trim();
+    let im = null; try { im = await waImg(waSpec({ code, date: e.date, l, note })); } catch { im = null; }
+    const doc = { st: 'new', to, nm: String(p.name || '').slice(0, 40), pid: String(e.partyId), eid: String(e.id), code: String(code || ''), amt: Number(l.amount) || 0, at: Date.now() };
+    if (im) { doc.im = im; doc.txt = 'Noor Traders - ' + String(p.name || '').slice(0, 40); } else doc.txt = waText({ T, code, date: e.date, l, note });
+    await ref.create(doc);
+    log(`📲 WhatsApp parchi queue (${im ? 'tasveer' : 'likhai'}): ${p.name} · ${to} · ${code}`);
   } catch (err) { if (!/already exists/i.test(String(err.message || err))) log('📲 waOut: ' + (err.message || err)); }
 }
 function receipt({ title, code, date, lines, note, copy, bank, pay }) {
