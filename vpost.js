@@ -7,7 +7,8 @@
 //   Enter / scanner = foran · haath se likha = 1.2 s ruk kar khud. Ek bill = ek doc (do dafa = wohi chip chamakta hai, error nahi).
 //   Net na ho = Firestore khud line mein rakhta hai, net aate hi chala jata hai (chip 📵). PC chup = 🖥 (PC on hote hi khud).
 //   Ghalti = khud dobara (30 s, 20 dafa) · nahi mila = 20 s baad ek dafa. Haal PC se (vPost doc) + POS ke bills (posSales) — posted = laal, neeche.
-// ⚠️ Qadam 1: PC (transfer-sync vpost.js v1.0) POS mein posting abhi NAHI karta — bill dhoond kar 'hold' (⏸) + POS ki jaanch (🩺 ⋮, sirf malik).
+// v2.457.0 (malik 8 Dec raat: 'wholesale udhaar bhi post · speed BHT zyada'): PC (transfer-sync vpost.js v2.0) ab POS ka APNA 'Cash Received'
+//   procedure chalata hai — cash + udhaar. ⏸ = ruka (wajah tap par). Malik ⋮ → '👤 Cash kis ke naam' (blueAccess/vPostSet.sp, PC ki list vPostPc.sp).
 // AI nahi.
 let C = null, offs = [], tm = [], cam = null;
 const S = { day: '', Q: [], J: new Map(), B: [], pc: null, jz: null, menu: false, jzOpen: false, open: '', flash: '', flashCls: '', flashT: 0, idle: 0, lastCode: new Map(), pulse: '', pT: 0 };
@@ -19,7 +20,7 @@ const hm = at => { if (!at) return ''; const d = new Date(at); let h = d.getHour
 const $ = id => document.getElementById(id);
 const dlg = () => $('vpDlg');
 const MAXD = 8, IDLE_MS = 1200, KEYQ = 'sam-vp-q';
-const LAB = { sn: '⏳ Bhej diya', nt: '📵 Net ka intezar', pc: '🖥 PC ka intezar', wk: '⚙️ Post ho raha', hd: '⏸ Mil gaya · posting band', nf: '⚠ Nahi mila', er: '⚠ Ghalti', cx: '⊘ Cancel', po: '✓ Posted', dp: '⏳ Doosre phone se' };
+const LAB = { sn: '⏳ Bhej diya', nt: '📵 Net ka intezar', pc: '🖥 PC ka intezar', wk: '⚙️ Post ho raha', hd: '⏸ Ruka (wajah dekhein)', nf: '⚠ Nahi mila', er: '⚠ Ghalti', cx: '⊘ Cancel', po: '✓ Posted', dp: '⏳ Doosre phone se' };
 
 const save = () => { try { localStorage.setItem(KEYQ, JSON.stringify({ d: S.day, q: S.Q.slice(0, 200).map(x => ({ k: x.k, no: x.no, sid: x.sid || 0, at: x.at, id: x.id || '', re: x.re || 0, pre: x.pre ? 1 : 0, dup: x.dup ? 1 : 0 })) })); } catch {} };
 const load = () => { try { const o = JSON.parse(localStorage.getItem(KEYQ) || 'null'); if (o && o.d === S.day && Array.isArray(o.q)) return o.q.filter(x => x && x.k); } catch {} return []; };
@@ -218,6 +219,8 @@ function onClick(e) {
   if (a === 'del') { S.Q = S.Q.filter(x => x.k !== t.dataset.k); S.open = ''; save(); paint(); return; }
   if (a === 'clean') { const n0 = S.Q.length; S.Q = S.Q.filter(x => { const s = stOf(x); return s !== 'po' && s !== 'cx'; }); save(); flash(`🧹 ${n0 - S.Q.length} posted / cancel list se hataye`); paint(); return; }
   if (a === 'jz') { S.jzOpen = !S.jzOpen; if (S.jzOpen && !S.jzOff) { try { S.jzOff = C.cloud.vpJaanch(x => { S.jz = x; paint(); }); offs.push(() => { try { S.jzOff && S.jzOff(); } catch {} S.jzOff = null; }); } catch {} } paint(); return; }
+  if (a === 'sp') { S.spOpen = !S.spOpen; paint(); return; }
+  if (a === 'spset') { if (!C.owner()) return; const v = Math.max(0, Math.floor(Number(t.dataset.id) || 0)); S.spWant = v; paint(); C.cloud.vpSetSp(v).then(() => flash(v ? '👤 Cash ab is naam se — PC 1-2 s mein' : '🤖 Khud — PC aam cashier chunega', 'ok')).catch(er => { S.spWant = null; flash('Save nahi hua: ' + (er?.message || er), 'bad'); paint(); }); return; }
   if (a === 'jzask') { C.cloud.vpJaanchAsk().then(() => { flash('🩺 PC ko jaanch ka hukum gaya — 1-2 min'); }).catch(er => flash('Hukum nahi gaya: ' + (er?.message || er), 'bad')); return; }
   if (a === 'jzcopy') { const tx = (S.jz && (S.jz.sum + '\n\n' + (S.jz.txt || ''))) || ''; if (!tx.trim()) { flash('Abhi jaanch nahi aayi', 'bad'); return; } (navigator.clipboard?.writeText(tx) || Promise.reject()).then(() => flash('📋 Poori jaanch copy — Claude chat mein paste karein', 'ok')).catch(() => flash('Copy nahi hui', 'bad')); return; }
 }
@@ -264,15 +267,24 @@ function patHTML() {
   let pcl;
   if (!navigator.onLine) pcl = '<span class="vp-p bad">📵 Net nahi — bill line mein rahenge, net aate hi khud</span>';
   else if (!pc || Date.now() - (Number(pc.at) || 0) > 25 * 60000) pcl = '<span class="vp-p bad">🖥 PC chup — PC on hai? (hukum line mein rahenge)</span>';
-  else if (!pc.on) pcl = '<span class="vp-p wt">⏸ Qadam 1: POS mein posting abhi BAND — bill pehchan + jaanch</span>';
-  else pcl = '<span class="vp-p ok">🟢 PC tayyar</span>';
+  else if (!pc.on) pcl = '<span class="vp-p wt">⏸ POS mein posting abhi BAND</span>';
+  else pcl = '<span class="vp-p ok">🟢 Scan = POS mein foran post</span>';
   return `${pcl}<span class="vp-p">⏳ ${top} baqi</span><span class="vp-p red">✓ ${po} posted aaj</span>`;
 }
 function menuHTML() {
   const un = S.B.filter(b => Number(b.ps) === 1 && !b.x).sort((a, b) => (b.tm || 0) - (a.tm || 0));
   const jz = S.jzOpen ? jzHTML() : '';
-  return `<div class="vp-mh"><b>🔵 Aaj ke un-posted <em>${un.length}</em></b>${C.owner() ? '<button type="button" data-vp="jz">🩺 POS jaanch</button>' : ''}<button type="button" data-vp="clean">🧹 Posted list se hatao</button></div>${jz}
+  return `${C.owner() ? spHTML() : ''}<div class="vp-mh"><b>🔵 Aaj ke un-posted <em>${un.length}</em></b>${C.owner() ? '<button type="button" data-vp="jz">🩺 POS jaanch</button>' : ''}<button type="button" data-vp="clean">🧹 Posted list se hatao</button></div>${jz}
     <div class="vp-grid">${un.length ? un.map(b => `<button type="button" class="vp-c un sm" data-vp="up" data-id="${esc(b.id)}"><span class="vp-no">#${esc(strip(b.no))}</span><b class="vp-rs">${rs(b.t)}</b><small class="vp-st">${b.pc ? '💻 ' + esc(b.pc) : 'tap = post'}</small></button>`).join('') : '<p class="vp-none">Koi un-posted bill nahi ✓</p>'}</div>`;
+}
+// 👤 Cash kis ke naam (sirf malik): POS ki SalePerson list (PC vPostPc.sp — sirf naam). Udhaar / commission bill par PC bill ka apna SPID rakhta hai.
+function spList() { try { return (S.pc && Array.isArray(S.pc.sp) ? S.pc.sp : []).map(x => { try { return JSON.parse(x); } catch { return null; } }).filter(x => Array.isArray(x) && x[0] > 0); } catch { return []; } }
+function spHTML() {
+  const pc = S.pc || {}, L = spList(), cur = Number(pc.spu) || 0, w = S.spWant;
+  const nm = pc.spn ? esc(pc.spn) : (cur ? 'SPID ' + cur : '—');
+  const done = w == null || (w === 0 ? !!pc.spa : (!pc.spa && cur === w)); if (done) S.spWant = null; const st = done ? '' : ' ⏳';
+  const chips = S.spOpen ? `<div class="vp-spg"><button type="button" class="vp-sp${!pc.spa ? '' : ' is-in'}" data-vp="spset" data-id="0">🤖 Khud (aam cashier)</button>${L.map(x => `<button type="button" class="vp-sp${!pc.spa && Number(x[0]) === cur ? ' is-in' : ''}" data-vp="spset" data-id="${esc(x[0])}">${esc(x[1] || 'SPID ' + x[0])}</button>`).join('')}${L.length ? '' : '<span class="vp-dm">PC se list abhi nahi aayi</span>'}</div><p class="vp-dm">Sirf CASH bill par. Udhaar / commission wale bill ka apna sale person wahi rehta hai.</p>` : '';
+  return `<div class="vp-mh"><button type="button" class="vp-spb" data-vp="sp">👤 Cash kis ke naam: <b>${nm}</b>${pc.spa ? ' <small>(khud)</small>' : ''}${st} ▾</button></div>${chips}`;
 }
 function jzHTML() {
   const z = S.jz;
@@ -329,6 +341,10 @@ html body dialog#vpDlg .vp-p.red{background:#fdecec;border-color:#ef9a9a;color:#
 html body dialog#vpDlg .vp-cam{flex:none;position:relative;height:150px;background:#000;overflow:hidden}
 html body dialog#vpDlg .vp-cam video{width:100%;height:100%;object-fit:cover}
 html body dialog#vpDlg .vp-aim{position:absolute;left:12%;right:12%;top:50%;height:2px;background:#ff3b3b;box-shadow:0 0 8px #ff3b3b}
+html body dialog#vpDlg button.vp-spb{flex:1;min-width:0;height:34px;min-height:34px!important;padding:0 12px!important;border-radius:999px!important;border:1px solid #9fbbe8!important;background:linear-gradient(#fff,#eaf1ff)!important;color:#1b3a7a!important;font-size:13px;font-weight:700;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body dialog#vpDlg .vp-spg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+html body dialog#vpDlg button.vp-sp{height:32px;min-height:32px!important;padding:0 12px!important;border-radius:999px!important;border:1px solid #b9cbe9!important;background:linear-gradient(#fff,#f1f5fd)!important;color:#23406f!important;font-size:12.5px;font-weight:700;white-space:nowrap}
+html body dialog#vpDlg button.vp-sp.is-in{border-color:#2f6be0!important;background:linear-gradient(#3d7bf0,#2a5fd0)!important;color:#fff!important}
 html body dialog#vpDlg .vp-menu{flex:none;max-height:46vh;overflow:auto;padding:8px 10px;background:#eef3fc;border-bottom:1px solid #c9d8f3}
 html body dialog#vpDlg .vp-mh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px}
 html body dialog#vpDlg .vp-mh b{flex:1 1 auto;font-size:13px;color:#1e5bb8}

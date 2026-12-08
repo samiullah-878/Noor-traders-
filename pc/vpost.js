@@ -1,29 +1,39 @@
 // =========================================================
-//  vpost.js  v1.0 (2026-12-08) — 📌 VOUCHER POSTING (app v2.453.0, Sale screen ⋮ / Bills ⋮ → "📌 Voucher posting")
+//  vpost.js  v2.0 (2026-12-08) — 📌 VOUCHER POSTING (app v2.457.0, Sale screen ⋮ / Bills ⋮ → "📌 Voucher posting")
 //  Malik: "voucher posting ki screen bana do — bill ka number likhein / scan karein to bina pooche bohat speed se post ·
 //    koi bill post na ho to us ka number upar likha ho, net aate hi post · 8 hindse se lamba number khud saaf ·
 //    rang aaj ke bill jaise (neela un-posted, laal posted) · ek bill do dafa likha jaye to bhi error nahi, kaam chalta rahe".
+//  v2.0 (malik 8 Dec raat, jaanch dekh kar OK: "wholesale wala bill udhaar — wo bhi post ho sake, same jaise counter sale ·
+//    es ki speed BHT zyada ho, sara kaam hi es ke sir par hai"):
+//    POS ka "Cash Received" (jaanch v1.0 se PAKKA — bill 146751 ka waqt 1:39:29 aur proc ka waqt ek) = SIRF apna procedure
+//    usp_Sale_UpdateNotesSPID(@SaleNO, @SPID, @SystemNotes) — Sale.DocStatusID 2 + SystemNotes ke aakhir mein note + SPID.
+//    Voucher (SJV/SI) aur StockLedger bill bante waqt hi ban jate hain — posting un ko nahi chhooti (posted bill ka voucher haal bhi 1 hi rehta).
+//    Hum WAHI procedure chalate hain (proc-fill ke saath) — apna UPDATE KABHI nahi. Pehle jaanch:
+//      · bill mila + DocStatusID 1 (2 = 'pehle se', 3 = cancel)
+//      · wohi SaleNo POS mein sirf EK chalu bill par (proc SaleNo se badalta hai — doosri branch ka wohi number = ruko, fx)
+//      · SPID: cash bill = '👤 Cash kis ke naam' (blueAccess/vPostSet.sp, malik) warna khud = 3 din ke posted bills ka sab se aam SPID
+//        (POS ka cashier); UDHAAR bill (IsCreditSale) ya commission wala (SPCommAmt > 0) = bill ka APNA SPID (salesman na badle)
+//      · note: "Cash Received By:Blue Khata (<login>)  On:<M/D/YYYY h:mm:ss AM> at PC:<host>" — post-pc / admin-wa 'Blue Khata' = apna (chup)
+//    Baad mein dobara parh kar DocStatusID 2 pakka = 'ok', warna 'err'.
+//    RAFTAAR: claim ka transaction / 'wk' likhai HATA (ek hi server; dohra hukum = doosra 'pre' deta) · 4 bill ek saath · snapshot ka data
+//      seedha (dobara read nahi) · jawab EK likhai · SPID / SalePerson ki list 30 min yaad.
+//    Shuru par purane (v1) 'hold' (aaj + kal) khud dobara 'new'.
 //
 //  Module — transfer-sync.js ke andar chalta hai (POS posting wali service; purchase / voucher post bhi wahi karti hai).
 //  App ka hukum: vPost/<vp + YYYYMMDD + 'x' + bill no> { st 'new', at, by, d 'YYYY-MM-DD', no (hindse, shuru ke 0 ke baghair), sid (app ne pehchana SaleID ya 0), nm }
 //    dobara (ghalti / ruka): app sirf { st 'new', at, re } — wahi doc.
-//  Jawab usi doc mein: { st, why, sid, sn (POS SaleNo), t (raqam), cr (udhaar 1), pre (pehle se posted 1), fx (dobara mat koshish 1), doneAt, pv (VER) }
-//    st: 'wk' (PC ne utha liya) · 'ok' (post) · 'hold' (bill mila, posting abhi BAND) · 'nf' (bill nahi mila) · 'err' (ghalti)
-//
-//  ⚠️ QADAM 1 (yeh version): POS mein posting BAND (POST_ON false). Hum ne aaj tak SALE bill POS mein kabhi post nahi kiya —
-//    POS (Cognitive / Consus) "Cash Received" par andar kya likhta hai (stock / voucher / galla) maloom nahi. Is liye:
-//    (a) har hukum par bill POS mein dhoondo (SIRF SELECT) aur haal batao ('hold' = mil gaya, un-posted, posting ka OK baqi)
-//    (b) JAANCH (SIRF parhna): POS bill post karte waqt kaun sa procedure / trigger chalata hai, posted bill ke saath kaun se voucher /
-//        stock ledger ki rows bante hain — blueAccess/vPostJaanch {v, at, sum, txt, done} + C:\khata-sync\vpost-jaanch.txt.
-//    Qadam 2 (malik ke ALAG OK par) = POS ke APNE tareeqe se posting — andaze ka SQL UPDATE kabhi nahi.
-//  Haal: blueAccess/vPostPc { v, on, at, why } — shuru hote hi + har 10 min (app 'PC chup / posting band' saaf dikhati hai).
+//  Jawab usi doc mein: { st, why, sid, sn (POS SaleNo), t (raqam), cr (udhaar 1), pre (pehle se posted 1), fx (dobara mat koshish 1), doneAt, ms, pv (VER), sp }
+//    st: 'ok' (post) · 'hold' (ruka — wajah why) · 'nf' (bill nahi mila) · 'err' (ghalti)   ('wk' sirf purane v1 docs mein)
+//  JAANCH (SIRF parhna) — v1.0 wali, 🩺 se dobara: blueAccess/vPostJaanch {v, at, sum, txt, done} + C:\khata-sync\vpost-jaanch.txt.
+//  Haal: blueAccess/vPostPc { v, on, at, why, sp [[SPID, naam]] (sirf naam — SPPassword KABHI nahi), spu, spn, spa (1 = khud chuna) }.
 //  Password jaisi likhai jaanch mein kabhi nahi (mask). AI nahi.
 // =========================================================
 const fs = require('fs');
 const path = require('path');
-const VER = '1.0';
-const POST_ON = false;   // qadam 1 — malik ke alag OK ke baghair true mat karo
-const HOLD_WHY = 'Bill mil gaya (POS mein un-posted) — POS mein posting abhi BAND: pehle POS ka apna tareeqa jaancha ja raha hai (malik ka OK baqi)';
+const os = require('os');
+const VER = '2.0';
+const POST_ON = true;   // v2.0: malik ka OK (8 Dec raat) — POS ka apna 'Cash Received' procedure
+const PAR = 4;           // ek saath kitne bill (SQL pool chhota kaam — POS ko bojh nahi)
 const MAXTXT = 450000, DEF_CAP = 7000;
 const p2 = n => String(n).padStart(2, '0');
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
@@ -36,17 +46,17 @@ const cap = (t, k) => { t = mask(t); return t.length > k ? t.slice(0, k) + `\n�
 async function findBill(p, sql, no, sid) {
   const dg = String(no || '').replace(/\D/g, ''), n = strip(dg); if (!n) return { why: 'Ghalat number' };   // dg = jaise likha (aakhir milane ke liye shuru ke 0 bhi), n = 0 ke baghair
   if (Number(sid) > 0) {
-    const r = (await p.request().input('i', sql.Int, Number(sid)).query('SELECT TOP 1 SaleID, SaleNo, DocStatusID, TotalSale, IsCreditSale, SaleDate FROM dbo.Sale WHERE SaleID = @i')).recordset[0];
+    const r = (await p.request().input('i', sql.Int, Number(sid)).query('SELECT TOP 1 SaleID, SaleNo, DocStatusID, TotalSale, IsCreditSale, SaleDate, SPID, SPCommAmt, RIGHT(ISNULL(SystemNotes, SPACE(0)), 2) AS NT FROM dbo.Sale WHERE SaleID = @i')).recordset[0];
     if (r && strip(r.SaleNo) === n) return { r };
   }
   const rows = (await p.request().input('n', sql.VarChar(20), dg).query(
-    `SELECT TOP 40 SaleID, SaleNo, DocStatusID, TotalSale, IsCreditSale, SaleDate FROM dbo.Sale
+    `SELECT TOP 40 SaleID, SaleNo, DocStatusID, TotalSale, IsCreditSale, SaleDate, SPID, SPCommAmt, RIGHT(ISNULL(SystemNotes, SPACE(0)), 2) AS NT FROM dbo.Sale
      WHERE SaleDate >= DATEADD(day, -3, CAST(GETDATE() AS date)) AND LTRIM(RTRIM(SaleNo)) LIKE '%' + @n ORDER BY SaleID DESC`)).recordset;
   const ex = rows.filter(r => strip(r.SaleNo) === n);
   if (ex.length) return { r: ex[0] };
   if (n.length >= 5 && /^\d+$/.test(n) && Number(n) < 2147483647) {
     const r = (await p.request().input('i', sql.Int, Number(n)).query(
-      `SELECT TOP 1 SaleID, SaleNo, DocStatusID, TotalSale, IsCreditSale, SaleDate FROM dbo.Sale WHERE SaleID = @i AND SaleDate >= DATEADD(day, -3, CAST(GETDATE() AS date))`)).recordset[0];
+      `SELECT TOP 1 SaleID, SaleNo, DocStatusID, TotalSale, IsCreditSale, SaleDate, SPID, SPCommAmt, RIGHT(ISNULL(SystemNotes, SPACE(0)), 2) AS NT FROM dbo.Sale WHERE SaleID = @i AND SaleDate >= DATEADD(day, -3, CAST(GETDATE() AS date))`)).recordset[0];
     if (r) return { r };
   }
   const d0 = new Date(); d0.setHours(0, 0, 0, 0);
@@ -68,9 +78,9 @@ async function jaanch(p, sql) {
   if (sc) out.push('  ' + sc.map(x => x.c + ':' + x.t).join(' · '));
 
   T('2. Triggers (Sale / SaleDetail / Voucher / VoucherDetail / StockLedger / ItemBranchRate)');
-  const tg = await q(`SELECT t.name AS n, OBJECT_NAME(t.parent_id) AS tb, t.is_disabled AS off, OBJECT_DEFINITION(t.object_id) AS def FROM sys.triggers t
+  const tg = await q(`SELECT t.name AS n, OBJECT_NAME(t.parent_id) AS tb, t.is_disabled AS dis, OBJECT_DEFINITION(t.object_id) AS def FROM sys.triggers t
     WHERE OBJECT_NAME(t.parent_id) IN ('Sale','SaleDetail','Voucher','VoucherDetail','StockLedger','ItemBranchRate')`);
-  if (tg) { if (!tg.length) out.push('  (koi trigger nahi)'); for (const t of tg) out.push(`  -- ${t.n} ON ${t.tb}${t.off ? ' (BAND)' : ''}\n${cap(t.def, DEF_CAP)}`); sum.push(`Triggers: ${tg.length ? tg.map(t => t.n + '@' + t.tb).join(', ') : 'koi nahi'}`); }
+  if (tg) { if (!tg.length) out.push('  (koi trigger nahi)'); for (const t of tg) out.push(`  -- ${t.n} ON ${t.tb}${t.dis ? ' (BAND)' : ''}\n${cap(t.def, DEF_CAP)}`); sum.push(`Triggers: ${tg.length ? tg.map(t => t.n + '@' + t.tb).join(', ') : 'koi nahi'}`); }
 
   T('3. Naam mein "Sale" wale procedures (+ params)');
   const sp = await q(`SELECT p.name AS n, STUFF((SELECT ', ' + pa.name + ' ' + TYPE_NAME(pa.user_type_id) FROM sys.parameters pa WHERE pa.object_id = p.object_id ORDER BY pa.parameter_id FOR XML PATH('')), 1, 2, '') AS ps
@@ -153,43 +163,106 @@ async function jaanch(p, sql) {
   return { sum: sum.join('\n'), txt };
 }
 
+// POS ke notes jaisa waqt: 12/8/2026 1:39:29 PM
+const posTime = d => { let h = d.getHours(); const ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()} ${h}:${p2(d.getMinutes())}:${p2(d.getSeconds())} ${ap}`; };
+const cleanWho = v => String(v || '').replace(/[^A-Za-z0-9 ._-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24) || 'scan';
+const noteOf = (who, host, d) => `Cash Received By:Blue Khata (${cleanWho(who)})  On:${posTime(d || new Date())} at PC:${String(host || 'SERVER').replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 40) || 'SERVER'} \r\n`;
+// SPID ka faisla (pure): udhaar / commission wala bill = apna SPID · warna malik ka chuna (list mein ho) · warna khud wala · warna bill ka apna
+function spFor(r, cfg, auto, list) {
+  const own = Number(r.SPID) || 0;
+  if (r.IsCreditSale || Number(r.SPCommAmt) > 0) return own;
+  const ok = x => x > 0 && (!list || !list.length || list.some(y => Number(y[0]) === x));
+  if (ok(Number(cfg) || 0)) return Number(cfg);
+  if (ok(Number(auto) || 0)) return Number(auto);
+  return own;
+}
+
 module.exports = function make({ biz, getPool, sql, log, DIR }) {
-  const col = biz.collection('vPost'), jRef = biz.collection('blueAccess').doc('vPostJaanch'), pcRef = biz.collection('blueAccess').doc('vPostPc');
-  const STF = path.join(DIR, 'vpost-state.json'), JF = path.join(DIR, 'vpost-jaanch.txt');
+  const col = biz.collection('vPost'), jRef = biz.collection('blueAccess').doc('vPostJaanch'), pcRef = biz.collection('blueAccess').doc('vPostPc'), setRef = biz.collection('blueAccess').doc('vPostSet');
+  const STF = path.join(DIR, 'vpost-state.json'), JF = path.join(DIR, 'vpost-jaanch.txt'), HOST = (() => { try { return os.hostname().toUpperCase(); } catch { return 'SERVER'; } })();
   const rd = () => { try { return JSON.parse(fs.readFileSync(STF, 'utf8')) || {}; } catch { return {}; } };
   const wr = o => { try { fs.writeFileSync(STF, JSON.stringify(o)); } catch {} };
-  let q = Promise.resolve(); const seen = new Map(); let jBusy = false, jDone = 0;
-  const later = fn => { q = q.then(fn).catch(e => log('📌 vPost masla: ' + (e && e.message))); };
-  const beat = why => pcRef.set({ v: VER, on: POST_ON ? 1 : 0, at: Date.now(), why: why || (POST_ON ? '' : 'Qadam 1: POS mein posting BAND — jaanch') }, { merge: true }).catch(() => {});
+  const seen = new Map(), busy = new Set(), waitQ = []; let run = 0, jBusy = false, jDone = 0;
+  const SP = { list: [], auto: 0, autoN: 0, cfg: 0, at: 0 };
+  const spName = id => { const x = SP.list.find(y => Number(y[0]) === Number(id)); return x ? x[1] : (id ? 'SPID ' + id : ''); };
+  const spUse = () => spFor({ SPID: 0 }, SP.cfg, SP.auto, SP.list);
+  const beat = why => { const u = spUse(); return pcRef.set({ v: VER, on: POST_ON ? 1 : 0, at: Date.now(), why: why || '', sp: SP.list.slice(0, 40).map(x => JSON.stringify(x)), spu: u, spn: spName(u), spa: SP.cfg && u === SP.cfg ? 0 : 1 }, { merge: true }).catch(() => {}); };
 
-  async function one(id) {
-    const t0 = seen.get(id); if (t0 && Date.now() - t0 < 20000) return; seen.set(id, Date.now());
-    const ref = col.doc(id);
-    let j = null;
+  async function spLoad(p, force) {
+    if (!force && SP.at && Date.now() - SP.at < 30 * 60000) return;
+    SP.at = Date.now();
+    let L = null;
+    try { L = (await p.request().query('SELECT SPID, SPName FROM dbo.SalePerson WHERE ISNULL(IsActive, 1) = 1 ORDER BY SPName')).recordset; }
+    catch { try { L = (await p.request().query('SELECT SPID, SPName FROM dbo.SalePerson ORDER BY SPName')).recordset; } catch (e) { log('📌 SalePerson list nahi mili: ' + e.message); } }
+    if (L) SP.list = L.map(r => [Number(r.SPID), String(r.SPName || '').trim().slice(0, 30)]).filter(x => x[0] > 0);
     try {
-      j = await biz.firestore.runTransaction(async tx => { const s = await tx.get(ref); const d = s.exists ? s.data() : null; if (!d || d.st !== 'new') return null; tx.update(ref, { st: 'wk', wkAt: Date.now(), pv: VER }); return d; });
-    } catch (e) { log('📌 vPost claim: ' + e.message); return; }
-    if (!j) return;
+      const a = (await p.request().query(`SELECT TOP 1 SPID, COUNT(*) AS n FROM dbo.Sale WHERE DocStatusID = 2 AND ISNULL(IsCreditSale, 0) = 0
+        AND SaleDate >= DATEADD(day, -3, CAST(GETDATE() AS date)) AND SystemNotes LIKE '%Cash Received%' GROUP BY SPID ORDER BY COUNT(*) DESC`)).recordset[0];
+      if (a) { SP.auto = Number(a.SPID) || 0; SP.autoN = Number(a.n) || 0; }
+    } catch (e) { log('📌 aam SPID nahi mila: ' + e.message); }
+    beat();
+  }
+
+  async function post(p, r, j) {
+    const sn = String(r.SaleNo || '').trim();
+    const dup = (await p.request().input('s', sql.VarChar(50), sn).query('SELECT SaleID, BranchID, DocStatusID FROM dbo.Sale WHERE SaleNo = @s AND DocStatusID <> 3')).recordset;
+    if (dup.length !== 1 || Number(dup[0].SaleID) !== Number(r.SaleID)) return { st: 'err', fx: 1, why: `Yeh bill number POS mein ${dup.length} chalu bills par hai (doosri branch?) — ghalat bill post na ho, is liye POS se post karein` };
+    await spLoad(p);
+    const spid = spFor(r, SP.cfg, SP.auto, SP.list);
+    const tail = String(r.NT || '');   // bill ke notes ka aakhir (findBill ne saath laya — ek SQL kam)
+    const note = (tail && !/\n$/.test(tail) ? '\r\n' : '') + noteOf(j.nm, HOST);
+    await p.request().input('SaleNO', sql.VarChar(20), sn).input('SPID', sql.Int, spid).input('SystemNotes', sql.VarChar(sql.MAX), note).execute('usp_Sale_UpdateNotesSPID');
+    const v = (await p.request().input('i', sql.Int, Number(r.SaleID)).query('SELECT DocStatusID FROM dbo.Sale WHERE SaleID = @i')).recordset[0];
+    if (!v || Number(v.DocStatusID) !== 2) return { st: 'err', why: 'POS ka procedure chala magar bill abhi bhi un-posted hai (DocStatusID ' + (v ? v.DocStatusID : '?') + ')' };
+    return { st: 'ok', sp: spid, why: '' };
+  }
+
+  async function one(id, d0) {
+    const t0 = seen.get(id); if (t0 && Date.now() - t0 < 8000) return; seen.set(id, Date.now());
+    const ref = col.doc(id);
+    let j = d0 || null;
+    if (!j) { try { const s = await ref.get(); j = s.exists ? s.data() : null; } catch (e) { log('📌 vPost parh nahi saka: ' + e.message); seen.delete(id); return; } }
+    if (!j || j.st !== 'new') return;
     const t1 = Date.now();
     try {
       const p = await getPool();
       const f = await findBill(p, sql, j.no, j.sid);
-      if (!f.r) { await ref.update({ st: 'nf', why: f.why || 'Bill nahi mila', fx: f.fx ? 1 : 0, doneAt: Date.now() }); log(`📌 #${j.no}: ${f.why}`); return; }
-      const r = f.r, base = { sid: Number(r.SaleID), sn: String(r.SaleNo || '').trim(), t: r2(r.TotalSale), cr: r.IsCreditSale ? 1 : 0, doneAt: Date.now(), ms: Date.now() - t1 };
+      if (!f.r) { await ref.update({ st: 'nf', why: f.why || 'Bill nahi mila', fx: f.fx ? 1 : 0, doneAt: Date.now(), ms: Date.now() - t1, pv: VER }); log(`📌 #${j.no}: ${f.why}`); return; }
+      const r = f.r, base = { sid: Number(r.SaleID), sn: String(r.SaleNo || '').trim(), t: r2(r.TotalSale), cr: r.IsCreditSale ? 1 : 0, pv: VER };
       const s = Number(r.DocStatusID) || 0;
-      if (s === 3) { await ref.update({ ...base, st: 'err', why: 'POS mein yeh bill CANCEL hai', fx: 1 }); return; }
-      if (s === 2) { await ref.update({ ...base, st: 'ok', pre: 1, why: 'Pehle se posted' }); return; }
-      if (!POST_ON) { await ref.update({ ...base, st: 'hold', why: HOLD_WHY }); log(`📌 #${base.sn} mila (un-posted) — posting band (qadam 1)`); return; }
-      await ref.update({ ...base, st: 'hold', why: 'Posting ka code abhi nahi laga' });
+      if (s === 3) { await ref.update({ ...base, st: 'err', why: 'POS mein yeh bill CANCEL hai', fx: 1, doneAt: Date.now(), ms: Date.now() - t1 }); return; }
+      if (s === 2) { await ref.update({ ...base, st: 'ok', pre: 1, why: 'Pehle se posted', doneAt: Date.now(), ms: Date.now() - t1 }); return; }
+      if (!POST_ON) { await ref.update({ ...base, st: 'hold', why: 'POS mein posting BAND', doneAt: Date.now(), ms: Date.now() - t1 }); return; }
+      const o = await post(p, r, j);
+      await ref.update({ ...base, ...o, fx: o.fx ? 1 : 0, doneAt: Date.now(), ms: Date.now() - t1 });
+      log(o.st === 'ok' ? `📌 #${base.sn} POSTED ✓ (${base.cr ? 'udhaar' : 'cash'} · Rs ${base.t} · SPID ${o.sp} · ${Date.now() - t1} ms)` : `📌 #${base.sn} nahi: ${o.why}`);
     } catch (e) {
       log(`📌 #${j.no} ghalti: ${e.message}`);
-      try { await ref.update({ st: 'err', why: String(e.message || e).slice(0, 200), doneAt: Date.now() }); } catch {}
+      try { await ref.update({ st: 'err', why: String(e.message || e).slice(0, 200), doneAt: Date.now(), ms: Date.now() - t1, pv: VER }); } catch {}
     }
   }
+  // tez qataar: PAR bill ek saath, har id ek dafa
+  function pump() {
+    while (run < PAR && waitQ.length) {
+      const [id, d] = waitQ.shift(); if (busy.has(id)) continue;
+      busy.add(id); run++;
+      one(id, d).catch(e => log('📌 vPost masla: ' + (e && e.message))).finally(() => { busy.delete(id); run--; pump(); });
+    }
+  }
+  const push = (id, d) => { if (busy.has(id) || waitQ.some(x => x[0] === id)) return; waitQ.push([id, d || null]); pump(); };
+
   const scan = async () => {
-    try { const s = await col.where('st', '==', 'new').limit(60).get(); s.forEach(d => later(() => one(d.id))); } catch (e) { log('📌 vPost poll: ' + e.message); }
-    try { const w = await col.where('st', '==', 'wk').limit(30).get(); for (const d of w.docs) { const x = d.data() || {}; if (Date.now() - (Number(x.wkAt) || 0) > 120000) await d.ref.update({ st: 'new' }).catch(() => {}); } } catch {}   // PC beech mein band hua = dobara
+    try { const s = await col.where('st', '==', 'new').limit(60).get(); s.forEach(d => push(d.id, d.data())); } catch (e) { log('📌 vPost poll: ' + e.message); }
+    try { const w = await col.where('st', '==', 'wk').limit(30).get(); for (const d of w.docs) { const x = d.data() || {}; if (Date.now() - (Number(x.wkAt) || 0) > 120000) await d.ref.update({ st: 'new' }).catch(() => {}); } } catch {}   // purane v1 docs
   };
+  async function reHold() {   // v1 (posting band) ke ruke bill — aaj + kal — khud dobara
+    try {
+      const y = new Date(); y.setDate(y.getDate() - 1); const d1 = dk(y), d2 = dk(new Date()); let n = 0;
+      const s = await col.where('st', '==', 'hold').limit(300).get();
+      for (const d of s.docs) { const x = d.data() || {}; if (x.pv === VER || (x.d !== d1 && x.d !== d2)) continue; await d.ref.update({ st: 'new', at: Date.now() }).catch(() => {}); n++; }
+      if (n) log(`📌 ${n} ruke hue (qadam 1) bill dobara post ki qataar mein`);
+    } catch (e) { log('📌 ruke bill: ' + e.message); }
+  }
 
   async function runJaanch(reqAt) {
     if (jBusy) return; jBusy = true;
@@ -207,15 +280,18 @@ module.exports = function make({ biz, getPool, sql, log, DIR }) {
   return {
     VER,
     start(fail) {
-      col.where('st', '==', 'new').onSnapshot(s => s.docChanges().forEach(c => { if (c.type !== 'removed') later(() => one(c.doc.id)); }), fail);
-      setInterval(scan, 20000);   // listener chup ho tab bhi (qaida: queue = onSnapshot + poll)
+      col.where('st', '==', 'new').onSnapshot(s => s.docChanges().forEach(c => { if (c.type !== 'removed') push(c.doc.id, c.doc.data()); }), fail);
+      setInterval(scan, 15000);   // listener chup ho tab bhi (qaida: queue = onSnapshot + poll)
+      setRef.onSnapshot(s => { const v = Number((s.exists ? s.data() : {}).sp) || 0; if (v !== SP.cfg) { SP.cfg = v; log(`📌 Cash kis ke naam: ${v ? spName(v) || 'SPID ' + v : 'khud (aam cashier)'}`); beat(); } }, e => log('📌 vPostSet listener: ' + e.message));
+      getPool().then(p => spLoad(p, true)).catch(e => log('📌 SP list: ' + e.message));
       beat(); setInterval(() => beat(), 10 * 60000);
+      setTimeout(reHold, 5000);
       jRef.onSnapshot(s => { const d = s.exists ? s.data() : {}; const req = Number(d.req) || 0; if (req && req > (Number(d.done) || 0) && req > jDone) runJaanch(req); }, e => log('📌 jaanch listener: ' + e.message));
-      if (rd().jv !== VER) setTimeout(() => runJaanch(0), 45000);   // har naye version par ek dafa khud
+      if (!rd().jv) setTimeout(() => runJaanch(0), 45000);   // jaanch kabhi na hui ho tab hi khud
       setInterval(() => { const c = Date.now() - 3600000; for (const [k, v] of seen) if (v < c) seen.delete(k); }, 600000);
-      log(`📌 Voucher posting v${VER} chalu — ${POST_ON ? 'POS mein POSTING ON' : 'qadam 1: sirf bill pehchan + jaanch (POS mein posting BAND)'}`);
+      log(`📌 Voucher posting v${VER} chalu — POS ka apna 'Cash Received' procedure (cash + udhaar) · ${PAR} bill ek saath`);
     },
   };
 };
 module.exports.VER = VER;
-module.exports._t = { strip, mask, cap, findBill };
+module.exports._t = { strip, mask, cap, findBill, spFor, noteOf, posTime };

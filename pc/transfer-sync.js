@@ -1,3 +1,5 @@
+// v4.19 (2026-12-08 raat, malik: "wholesale udhaar bhi post ho · speed BHT zyada"): vpost.js v2.0 — POS mein ASAL posting ON (POS ka apna
+//   usp_Sale_UpdateNotesSPID = 'Cash Received'), cash + udhaar, 4 bill ek saath, claim ka transaction hata (tez). Shared module = main file chhui.
 // v4.18 (2026-12-08, malik: "voucher posting ki screen — bill number scan / likhein to bina pooche foran post"): vpost.js v1.0 — vPost hukum ki apni
 //   qataar. QADAM 1: bill POS mein dhoondo (SIRF SELECT) + jaanch ke POS khud sale bill kaise post karta hai; POS mein posting BAND (malik ka alag OK).
 // 2026-12-04: purchase-parchi v1.5 + urdu-names v2.1 + th-drv v1.4 + pur-wa v1.1 — carton item par 1 piece ka rate (yeh file dobara shuru ke liye chhui).
@@ -585,12 +587,12 @@ const lock = net.createServer();
 lock.once('error', () => { console.log('transfer-sync pehle se chal raha hai.'); process.exit(3); });
 lock.listen(LOCK_PORT, '127.0.0.1', async () => {
   try { await getPool(); } catch (e) { log('SQL se nahi jura: ' + e.message); process.exit(1); }
-  log('transfer-sync v4.18 chal raha hai — transfer note, print, POSTING aur 🖨 purchase auto-print. Band: Ctrl+C');
+  log('transfer-sync v4.19 chal raha hai — transfer note, print, POSTING aur 🖨 purchase auto-print. Band: Ctrl+C');
   const fail = name => e => { log(`${name} listener toot gaya: ${e.message} — band, bat 30 sec mein dobara chalayega`); process.exit(1); };
   trCol.where('status', '==', 'new').onSnapshot(s => { s.docChanges().forEach(c => { if (c.type !== 'removed') later(() => handleTransfer(c.doc)); }); }, fail('transfer'));
   prCol.where('status', '==', 'new').onSnapshot(s => { s.docChanges().forEach(c => { if (c.type !== 'removed') later(() => handlePrint(c.doc)); }); }, fail('print'));
   poCol.where('status', '==', 'new').onSnapshot(s => { s.docChanges().forEach(c => { if (c.type !== 'removed') later(() => handlePost(c.doc)); }); }, fail('post'));
-  // v4.18: 📌 Voucher posting screen (vpost.js) — apni alag qataar (print ke peeche nahi). Qadam 1: bill pehchan + jaanch, POS mein posting BAND.
+  // v4.18 / v4.19: 📌 Voucher posting screen (vpost.js) — apni alag qataar (print ke peeche nahi). v2.0: POS ka apna 'Cash Received' procedure se posting.
   try { require('./vpost.js')({ biz, getPool, sql, log, DIR }).start(fail('vPost')); } catch (e) { log('⚠️ vpost.js nahi chala (' + e.message + ') — baqi sab chalta'); }
   setTimeout(() => later(sweepStatus), 20000); setInterval(() => later(sweepStatus), SWEEP_MS);
   if (POS_NOTE_PRINT) { setTimeout(() => later(posNotes), 15000); setInterval(() => later(posNotes), TN_EVERY_MS); }   // v4.4: POS ke note ki stock parchi (printer wali hi qataar)
