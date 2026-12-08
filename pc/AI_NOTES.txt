@@ -7202,3 +7202,8 @@ Malik: har customer khate ki entry par WhatsApp — picture, likhai nahi; khate 
 - app.js: waCan + acctWa ab p.waOff badalta hai (⋮ '📲 WhatsApp tasveer ON / BAND', sirf customer khate).
 - wa-out nahi badla (im + caption pehle se). Roz ki hadd / faasla wahi.
 - Azmaish: node se spec + party ki shart; PowerShell tasveer asal PC par nahi azmayi. AI nahi.
+
+==== v2.455.0 (8 Dec 2026) — 🔎 Bachon ke qaide: Google app ka chip (Gemini) ====
+Malik: Abdullah ke phone par time khatam ke baad Gemini nahi khulti. Wajah (andaza): Gemini Android par Google app (googlequicksearchbox) ke andar chalti hai.
+- bacha.js KNOWN: naya chip '🔎 Google app (Gemini isi mein chalti hai)' — malik ✅ kare. Macro / rules nahi badle.
+- Nuqsan malik ko bataya: Google search + feed bhi khulegi; qaida sab bachon par ek.

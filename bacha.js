@@ -56,7 +56,7 @@ export const KNOWN = [
   ['📅', 'Calendar', ['com.google.android.calendar', 'com.samsung.android.calendar', 'com.android.calendar']],
   ['⏰', 'Alarm / Ghari', ['com.google.android.deskclock', 'com.sec.android.app.clockpackage', 'com.android.deskclock', 'com.android.alarmclock', 'com.transsion.deskclock']],
   ['✉️', 'Messages (SMS)', ['com.google.android.apps.messaging', 'com.samsung.android.messaging', 'com.android.mms']],
-  ['✨', 'Gemini', ['com.google.android.apps.bard']], ['🤖', 'ChatGPT', ['com.openai.chatgpt']],
+  ['✨', 'Gemini', ['com.google.android.apps.bard']], ['🔎', 'Google app (Gemini isi mein chalti hai)', ['com.google.android.googlequicksearchbox']], ['🤖', 'ChatGPT', ['com.openai.chatgpt']],   // v2.455.0: Android par Gemini Google app ke andar khulti hai
   ['▶️', 'YouTube', ['com.google.android.youtube']], ['🧒', 'YouTube Kids', ['com.google.android.apps.youtube.kids']],
   ['🌐', 'Chrome', ['com.android.chrome']], ['📷', 'Camera', ['com.google.android.GoogleCamera', 'com.sec.android.app.camera', 'com.android.camera', 'com.transsion.camera']],
   ['🖼', 'Gallery / Photos', ['com.google.android.apps.photos', 'com.sec.android.gallery3d', 'com.miui.gallery', 'com.android.gallery3d', 'com.transsion.gallery']],

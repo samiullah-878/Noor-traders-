@@ -11299,3 +11299,8 @@ Malik: har customer khate ki entry par WhatsApp — picture, likhai nahi; khate 
 - Azmaish: node se spec + party ki shart; PowerShell tasveer asal PC par nahi azmayi. AI nahi.
 
 - md pkg v123 (8 Dec 2026, 20:16): KHALI update (macros wahi) — sirf phone ki taza report (Gmail "NT phone macros v123") mangwane ke liye. Malik: "Walpaper change Nahi ho Raha" — v122 export (raat 12 baje) mein wpS 75, wpY 117 / wpZ 118 (phone ne mana nahi), wpH 34 baqi = kal tak theek; code kal se nahi badla. Email na aaye = MacroDroid band.
+
+==== v2.455.0 (8 Dec 2026) — 🔎 Bachon ke qaide: Google app ka chip (Gemini) ====
+Malik: Abdullah ke phone par time khatam ke baad Gemini nahi khulti. Wajah (andaza): Gemini Android par Google app (googlequicksearchbox) ke andar chalti hai.
+- bacha.js KNOWN: naya chip '🔎 Google app (Gemini isi mein chalti hai)' — malik ✅ kare. Macro / rules nahi badle.
+- Nuqsan malik ko bataya: Google search + feed bhi khulegi; qaida sab bachon par ek.
