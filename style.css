@@ -9849,3 +9849,38 @@ html body #dialogBody .bc-q .bc-prt.run{background:linear-gradient(180deg,#fff7e
 html body #dialogBody .bc-q .bc-prt.run i{background:#b26a00}
 html body #dialogBody .bc-q .bc-prt.bad{background:linear-gradient(180deg,#fff,#fde8e8)!important;border-color:#f0a8a8!important}
 html body #dialogBody .bc-top .bc-q:has(.bc-prt){flex:1 1 170px}html body #dialogBody .bc-q:has(.bc-prt) input{min-width:64px}html body #dialogBody .bc-top:has(.bc-prt) .rk-pill{max-width:50%}
+/* v2.472.0: 🤖 WhatsApp AI (wa-ai.js) — malik ke apne WhatsApp ka AI: haal ki patti · 2 line paigham · setting */
+html body #dialogBody .wxa{display:grid;gap:8px;min-width:0}
+html body #dialogBody .wxa-st{padding:7px 12px;border-radius:12px;font-size:14px;font-weight:600;border:1px solid #bfe3cb;background:linear-gradient(180deg,#f3fdf6,#e4f7ea);color:#14532d;overflow-wrap:anywhere}
+html body #dialogBody .wxa-st.w{border-color:#f2d58a;background:linear-gradient(180deg,#fffaf0,#fff1d1);color:#7a4f00}html body #dialogBody .wxa-st.bad{border-color:#f0b4b4;background:linear-gradient(180deg,#fff6f6,#fde4e4);color:#991b1b}
+html body #dialogBody .wxa-kp{display:flex;flex-wrap:wrap;gap:5px}html body #dialogBody .wxa-kp span{font-size:12.5px;padding:3px 9px;border-radius:999px;border:1px solid #d6e2f8;background:linear-gradient(180deg,#fff,#f3f7ff);color:#334155;white-space:nowrap}
+html body #dialogBody .wxa-kp span.bad{border-color:#f0b4b4;background:linear-gradient(180deg,#fff,#fde8e8);color:#991b1b}html body #dialogBody .wxa-kp em{font-style:normal;font-size:11px;color:#94a3b8}
+html body #dialogBody .wxa-vs{display:flex;flex-wrap:wrap;gap:6px}
+html body #dialogBody .wxa-v{min-height:32px!important;height:34px;padding:0 13px!important;border-radius:999px!important;border:1px solid #d6e2f8!important;background:linear-gradient(180deg,#fff,#eef4ff)!important;color:#1e3a8a!important;font-size:13.5px!important;font-weight:600;white-space:nowrap}
+html body #dialogBody .wxa-v.is-in{border-color:#3b82f6!important;background:linear-gradient(180deg,#e8f0ff,#d4e3ff)!important;color:#1d4ed8!important}
+html body #dialogBody .wxa-r{display:grid;gap:2px;min-width:0;padding:7px 11px;border-radius:12px;border:1px solid #e2e8f0;border-left:4px solid #94a3b8;background:#fff;cursor:pointer}
+html body #dialogBody .wxa-r.k-parchi{border-left-color:#16a34a}html body #dialogBody .wxa-r.k-shikayat{border-left-color:#dc2626;background:#fffafa}html body #dialogBody .wxa-r.k-sawal{border-left-color:#2563eb}
+html body #dialogBody .wxa-r.k-paisa{border-left-color:#d97706;background:#fffcf5}html body #dialogBody .wxa-r.k-w{border-left-color:#cbd5e1}html body #dialogBody .wxa-r.err{border-left-color:#b91c1c}html body #dialogBody .wxa-r.done{opacity:.62}
+html body #dialogBody .wxa-l1{display:flex;align-items:center;gap:6px;min-width:0}html body #dialogBody .wxa-l1 b{font-size:15px}
+html body #dialogBody .wxa-who{flex:1 1 auto;min-width:0;font-size:14.5px;font-weight:600;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html body #dialogBody .wxa-who em{font-style:normal;font-weight:500;color:#64748b;font-size:13px}
+html body #dialogBody .wxa-l1 i{font-style:normal;font-size:13px}html body #dialogBody .wxa-l1 small{flex:0 0 auto;font-size:12.5px;color:#64748b}
+html body #dialogBody .wxa-l2{font-size:14px;color:#334155;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html body #dialogBody .wxa-r.open .wxa-l2{white-space:normal}
+html body #dialogBody .wxa-x{display:grid;gap:4px;margin-top:4px;padding-top:6px;border-top:1px dashed #e2e8f0;font-size:14px;color:#1f2937;cursor:default}
+html body #dialogBody .wxa-x p{margin:0;overflow-wrap:anywhere}html body #dialogBody .wxa-x ul{margin:0;padding-left:18px;font-size:13.5px;color:#475569}html body #dialogBody .wxa-x .bad{color:#b91c1c}
+html body #dialogBody .wxa-bs{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+html body #dialogBody .wxa-b{display:inline-flex;align-items:center;min-height:32px!important;height:34px;padding:0 12px!important;border-radius:999px!important;border:1px solid #d6e2f8!important;background:linear-gradient(180deg,#fff,#f1f5ff)!important;color:#1e3a8a!important;font-size:13px!important;font-weight:600;white-space:nowrap;text-decoration:none}
+html body #dialogBody .wxa-b.ok{border-color:#86c7a0!important;background:linear-gradient(180deg,#f3fdf6,#dff5e7)!important;color:#14532d!important}
+html body #dialogBody .wxa-h{margin:6px 0 0;font-size:14px;color:#334155}html body #dialogBody .wxa-mut{font-size:13px;color:#64748b;margin:0}
+html body #dialogBody .wxa-tgs{display:grid;gap:6px}
+html body #dialogBody .wxa-tg{display:grid;gap:1px;text-align:left;min-height:0;padding:8px 13px;border-radius:14px;border:1px solid #d6e2f8;background:linear-gradient(180deg,#fff,#f3f7ff)!important;color:#475569!important}
+html body #dialogBody .wxa-tg b{font-size:15px;color:#0f172a}html body #dialogBody .wxa-tg small{font-size:12.5px;color:#64748b}
+html body #dialogBody .wxa-tg.is-in{border-color:#86c7a0;background:linear-gradient(180deg,#f3fdf6,#e2f6ea)!important}html body #dialogBody .wxa-tg.is-in b{color:#14532d}
+html body #dialogBody .wxa-chs{display:flex;flex-wrap:wrap;gap:6px}
+html body #dialogBody .wxa-ch{min-height:32px!important;height:32px;padding:0 13px!important;border-radius:999px!important;border:1px solid #d6e2f8!important;background:linear-gradient(180deg,#fff,#f3f7ff)!important;color:#334155!important;font-size:13.5px!important;white-space:nowrap}
+html body #dialogBody .wxa-ch.is-in{border-color:#3b82f6!important;background:linear-gradient(180deg,#e8f0ff,#d4e3ff)!important;color:#1d4ed8!important;font-weight:700}
+html body #dialogBody .wxa-ta{width:100%;box-sizing:border-box;min-height:80px;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:14.5px}
+html body #dialogBody .wxa-sks{display:flex;flex-wrap:wrap;gap:6px}html body #dialogBody .wxa-sk{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 11px;border-radius:999px;border:1px solid #e2e8f0;background:#f8fafc;font-size:13.5px;white-space:nowrap}
+html body #dialogBody .wxa-sk button{min-height:24px!important;height:24px;width:24px;padding:0!important;border-radius:999px!important;border:0!important;background:#fee2e2!important;color:#991b1b!important;font-size:12px!important}
+html body #dialogBody .wxa-add{display:flex;gap:6px;align-items:center}html body #dialogBody .wxa-add input{flex:1 1 auto;min-width:0;height:36px;padding:0 10px;border-radius:999px;border:1px solid #cbd5e1;font-size:14.5px}
+html body #dialogBody .wxa-sv{margin:0;font-size:13.5px;color:#7a4f00}html body #dialogBody .wxa-sv.ok{color:#15803d}html body #dialogBody .wxa-sv.bad{color:#b91c1c}
+html.dk body #dialogBody .wxa-r{background:#0f172a;border-color:#334155}html.dk body #dialogBody .wxa-who{color:#e2e8f0}html.dk body #dialogBody .wxa-l2,html.dk body #dialogBody .wxa-x{color:#cbd5e1}

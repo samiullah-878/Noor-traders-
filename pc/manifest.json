@@ -1,6 +1,6 @@
 {
- "version": "2026-12-09.8",
- "note": "📷 hz-card v1.7 (+ hz-wa v1.10, wa-out v1.53) — Card scan kiosk ke ✅ Hazri / 🏠 Checkout chips (hzScan.m)",
+ "version": "2026-12-09.9",
+ "note": "🤖 wa-parchi v2.52 + wa-ai.js v1.0 — malik ke apne WhatsApp par AI (parchi khud print · shikayat alert · voice · jawab default band)",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "320384b7df414b86e4594f69c6555ba92263397f1b472883324e2cf84f6482d3",
@@ -98,7 +98,7 @@
   "gate-pass-auto.bat": "346f3aaa8be4f1923775d6d9ca364dbc12f7089ba50e90a68c750f98a0f4d751",
   "a4-print.js": "66e12d9bf79be08adb6f3df73891e2322820fbf465f35e8a76dcf21331ce66fc",
   "a4-print-auto.bat": "c306dc288a3ab7390fb51fac96175893a7fae3ac93b5e2e26c296621c78ec269",
-  "wa-parchi.js": "2cf425be30a197a30fef0b8aaf7a082243e4e176007c0b672bf2fe8e1da197ac",
+  "wa-parchi.js": "6a90dd4eac9640a07f226f786908634f7519d68c9fd064820692ec435adbf73a",
   "wa-parchi-auto.bat": "0d07e04e51af91a216b5f48e5b22d7e6bcdb0657e493a89ca4a6408dc8439c93",
   "wa-a4.ps1": "a3cb4977297cc149c6708aa6cefac05319966a5c7b529d6bad49d4ae3aa15fb5",
   "dhoond.mjs": "967ba20504d1f0cfd9fb7c126800cd7767213989693d3516741983375fd4a4b3",
@@ -131,7 +131,8 @@
   "ret-ledger.js": "f72a5e54b0e4698f4207fda9a0f5621e7d73f121ae9d6505e463a2af5f61fd7e",
   "admin-wa.js": "7639f57977c0afb94cf4756388aad8a182cdd0b2c2e8258c74165d8060cc234d",
   "vpost.js": "e644685e600f946d67a39345a27f606730e34d296ec988ab26acab8b38d228ac",
-  "phone-rep.js": "f054744f396518234762161f6d5ec3c15b8af093aae6cc241ed5cd0e01a0fa26"
+  "phone-rep.js": "f054744f396518234762161f6d5ec3c15b8af093aae6cc241ed5cd0e01a0fa26",
+  "wa-ai.js": "8334e341023337599c2013696c18a5b3733334eae94d96a1766c610798754f34"
  },
  "services": [
   {

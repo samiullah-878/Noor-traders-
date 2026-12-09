@@ -100,7 +100,7 @@ const { execFile, exec } = require('child_process');
 const { pathToFileURL } = require('url');
 const UR = require('./urdu-names.js');
 
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47820, VER = '2.51';   // v2.51 (9 Dec): vid-voice v1.1 — msedge-tts 2.1.1 apne folder vv-mods mein (1.3.4 = Microsoft 'Connect Error').   // v2.50 (9 Dec, malik: 'videos mein Urdu awaaz + captions'): vid-voice.js — Claude ka likha jumla C:\khata-sync\vid-voice\in se Edge ki bani hui Urdu awaaz -> out mp3 (sirf local folder).   // v2.49 (2 Dec, malik: gahak ki 2 tasveerein ek saath — album — par reply 'Auto print' se kuch nahi hua): album par reply print / auto print = har tasveer A4 + Print auto (albNote / albDo).   // v2.48 (1 Dec raat): kh-wa v1.18 — 'reports' 9 = Stock report.   // v2.47 (1 Dec raat): zinda v1.2 — toota sunne wala hissa / atka rabta = chalti parchi poori kar ke khud dobara ·   // v2.46 (1 Dec): WhatsApp ne 5:19 se purana version 405 se rok diya — version ab WhatsApp Web se seedha (pickVer) + 405 par dobara, malik + print phone dono. v2.45 (29 Nov, malik: 'gahak ki chat mein parchi par reply auto print likhein to auto ho jaye'): replyAuto — reply 'auto print' = A4 + Print auto list (gahak ka number chat se)
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47820, VER = '2.52';   // v2.52 (9 Dec, malik: 'WhatsApp par AI — mera personal number · voice · shikayat · parchi khud print'): wa-ai.js v1.0 — gahak ke AAYE paigham Gemini (handleMsg → WAI.take), parchi = A4 + Print auto, shikayat = alert, jawab default BAND.   // v2.51 (9 Dec): vid-voice v1.1 — msedge-tts 2.1.1 apne folder vv-mods mein (1.3.4 = Microsoft 'Connect Error').   // v2.50 (9 Dec, malik: 'videos mein Urdu awaaz + captions'): vid-voice.js — Claude ka likha jumla C:\khata-sync\vid-voice\in se Edge ki bani hui Urdu awaaz -> out mp3 (sirf local folder).   // v2.49 (2 Dec, malik: gahak ki 2 tasveerein ek saath — album — par reply 'Auto print' se kuch nahi hua): album par reply print / auto print = har tasveer A4 + Print auto (albNote / albDo).   // v2.48 (1 Dec raat): kh-wa v1.18 — 'reports' 9 = Stock report.   // v2.47 (1 Dec raat): zinda v1.2 — toota sunne wala hissa / atka rabta = chalti parchi poori kar ke khud dobara ·   // v2.46 (1 Dec): WhatsApp ne 5:19 se purana version 405 se rok diya — version ab WhatsApp Web se seedha (pickVer) + 405 par dobara, malik + print phone dono. v2.45 (29 Nov, malik: 'gahak ki chat mein parchi par reply auto print likhein to auto ho jaye'): replyAuto — reply 'auto print' = A4 + Print auto list (gahak ka number chat se)
 //     // v2.41 (19 Nov): kh-wa v1.12 (📹 live) — sirf version (doctor dobara chalaye) ·   // v2.40 (19 Nov): 🎬 fac-voice.js — factory video ki Urdu awaaz (factory/vq_*, ttsMp3 mein voice) ·   // v2.39 (19 Nov): 🔢 malik ka apna link PIN se bhi (waCmd do 'code' + ph → requestPairingCode, waLink st 'code') — QR ke saath · v2.38 (18 Nov): kh-wa v1.11 (🎥 'video 138841' malik ki apni chat se bhi) — is file mein sirf version (doctor dobara chalaye)
 // v2.44 (20 Nov): sirf kh-wa v1.15 ke liye dobara shuru — is file ka kaam wahi.
 // v2.43 (20 Nov): sirf kh-wa v1.14 (waqt ka naya parser) ke liye dobara shuru — is file ka kaam wahi.
@@ -1808,16 +1808,18 @@ async function start(ZINDA) {
     const wid = m.key.id || ''; if (!wid || TR.par[wid]) return;
     const im = imgOf(c), tx = im ? '' : txtOf(c);
     const sha = im ? shaOf(im) : txtKey(tx), o = sha && TR.inc[sha] && Date.now() - TR.inc[sha].at < 8 * 3600000 ? TR.inc[sha] : null;
+    if (sha && Object.values(TR.par).some(x => x.sha === sha && x.ai && Date.now() - Number(x.fwdAt || 0) < 8 * 3600000)) { trDbg('yeh parchi 🤖 AI pehle hi Print auto list mein daal chuka — dobara nahi'); return; }   // v2.52: malik ne wohi parchi forward bhi kar di
     const cap = parseCaption(stripPrint(im ? im.caption || '' : ''));
-    const t = { id: wid, from: (fx && fx.ph) || (o && o.from) || cap.ph || '', nm: (o && o.nm) || cap.nm || '', to, fwdAt: tsOf(m) || Date.now(), sha, st: 'sent', by, k: im ? 'img' : 'txt', tx: tx.slice(0, 60) };
+    const ai = by === '🤖 AI', lst = fx && fx.tx ? String(fx.tx).slice(0, 900) : '';   // v2.52: 🤖 AI ki likhi / voice parchi — list Mubeen ke paigham mein
+    const t = { id: wid, from: (fx && fx.ph) || (o && o.from) || cap.ph || '', nm: (o && o.nm) || cap.nm || (ai ? String(m.pushName || '').replace(/[|"]/g, ' ').trim().slice(0, 40) : ''), to, fwdAt: tsOf(m) || Date.now(), sha, st: 'sent', by, k: im ? 'img' : 'txt', tx: (tx || lst).slice(0, 60), ...(ai ? { ai: 1 } : {}) };
     t.grp = trGroup(t); TR.par[wid] = t; trSave();
     // v2.13 (8 Nov, malik: "usi time ek SMS Mubeen ko, ek mujhe, aur gahak ko 'parchi receive, saman thori der mein'"): track hote hi 3 paigham naye number se (wa-out)
     try {
       const who = (t.nm ? t.nm + ' ' : '') + (t.from ? phPretty(t.from) : ''), mk = S.prFrom[0] || normPh(L.me || ''), grpFirst = t.grp === t.id;
       if (t.from && grpFirst) await waOutPut('rc-' + t.grp, { to: t.from, nm: t.nm || '', kind: 'recv', eid: 'rc-' + t.grp, txt: '*NOOR TRADERS*\nAap ki parchi hamare larke ne receive kar li hai, shukria 🙏\nAap ka saman thori der mein nikal aata hai.' });   // gahak — group ki pehli parchi par ek dafa
       let fim = null; if (m._buf) { try { fim = await smallJpg(m._buf); } catch {} }   // v2.20: Business number se aayi parchi — tasveer Mubeen ko bhi (wohi is par reply karega)
-      if (t.to) await waOutPut('nw-' + t.id, { to: t.to, nm: 'Mubeen', kind: 'rem', eid: 'nw-' + t.id, pp: t.id, ...(fim ? { im: fim } : {}), txt: `📋 Nayi parchi: ${who.trim() || 'gahak?'} (${tstr(t.fwdAt)}) — tayyar karke ${m._buf ? 'ISI paigham par reply mein' : 'usi parchi par'} *start* likhein.` });
-      if (mk) await waOutPut('nk-' + t.id, { to: mk, nm: 'Malik', kind: 'rem', eid: 'nk-' + t.id, pp: t.id, txt: `✅ Parchi Mubeen ko gayi: ${who.trim() || 'gahak? (number nahi)'} (${tstr(t.fwdAt)})` });
+      if (t.to) await waOutPut('nw-' + t.id, { to: t.to, nm: 'Mubeen', kind: 'rem', eid: 'nw-' + t.id, pp: t.id, ...(fim ? { im: fim } : {}), txt: `📋 Nayi parchi${ai ? ' (🤖 AI)' : ''}: ${who.trim() || 'gahak?'} (${tstr(t.fwdAt)})${fx && fx.v ? ' · 🎙 voice' : ''} — tayyar karke ${m._buf || lst ? 'ISI paigham par reply mein' : 'usi parchi par'} *start* likhein.${lst ? '\n\n📝 ' + lst : ''}` });
+      if (mk) await waOutPut('nk-' + t.id, { to: mk, nm: 'Malik', kind: 'rem', eid: 'nk-' + t.id, pp: t.id, txt: `✅ Parchi Mubeen ko gayi${ai ? ' (🤖 AI ne khud pehchani — aap ke WhatsApp se)' : ''}: ${who.trim() || 'gahak? (number nahi)'} (${tstr(t.fwdAt)})` });
     } catch (e) { log('⚠️ nayi parchi paigham: ' + (e && e.message)); }
     trDbg(`✅ Printauto parchi (${t.k === 'txt' ? 'likhi' : 'tasveer'}) list mein · gahak ${t.from ? phPretty(t.from) : '? (caption mein number likhein)'}${o ? ' (' + (im ? 'tasveer' : 'likhai') + ' se)' : cap.ph ? ' (caption se)' : ''}${t.grp !== wid ? ' · group' : ''}`);
   }
@@ -1972,6 +1974,7 @@ async function start(ZINDA) {
 
   // v2.19 (12 Nov): 🔢 KHARCHA WHATSAPP SE (kh-wa.js) — malik / Mubeen ki APNI chat mein, ya ijazat wale number se aaya paigham jo 3 hindson se shuru ho ("001 Imran ne paisa liya 4900").
   //   Apna bheja paigham sirf apni chat (Message yourself) mein gina jata hai — kisi aur ko bheja kabhi nahi. Baqi paigham yahan parhe / log nahi hote.
+  let WAI = null;   // v2.52: 🤖 wa-ai (neeche connect se pehle banta hai)
   let KHW = null; try { KHW = require('./kh-wa.js')({ biz, log }); } catch (e) { log('⚠️ kh-wa.js nahi chala: ' + e.message); }
   async function khTry(m, s, which) {
     try {
@@ -1986,10 +1989,12 @@ async function start(ZINDA) {
   }
   async function handleMsg(m, s) {
     if (!m || !m.key || !m.message) return;
+    if (m.key.fromMe && WAI) WAI.own(m);   // v2.52: 🤖 malik ne khud jawab diya = AI chup
     if (await khTry(m, s, 'main')) return;
     await trackMsg(m, s, 'main');   // v2.6: 📋 parchi ka peecha (pehle, kabhi rokta nahi)
     if (await mainExtra(m, s)) return;   // v2.5: malik ka reply-print + gahak tasveer+print (Mubeen jaisa)
     if (m.key.fromMe) { await selfPrint(m, s); return; }
+    if (WAI && await WAI.take(m, s)) return;   // v2.52: 🤖 gahak ka paigham AI ki qatar mein (ijazat wale number = purana raasta, take false deta hai)
     const jid = m.key.remoteJid || '', wid = m.key.id || '';
     if (!jid || B.isJidGroup(jid) || B.isJidBroadcast(jid) || B.isJidNewsletter(jid)) return;
     if (!wid || seenSet.has(wid)) return;
@@ -2154,7 +2159,7 @@ async function start(ZINDA) {
     try {
       const buf = await dlBuf(msg, s, 'tasveer download');
       const g = await prepImage(buf, String(im.mimetype || 'image/jpeg'));
-      const aid = await a4Send(g && g.jpg, cp, { t: (why === 'reply' ? 'Reply print' : why === 'biz' ? 'Business number' : 'Gahak print') + ' · ' + (pn ? phPretty(pn) : 'WhatsApp'), hd }, null);
+      const aid = await a4Send(g && g.jpg, cp, { t: (why === 'reply' ? 'Reply print' : why === 'biz' ? 'Business number' : why === 'ai' ? 'AI parchi' : 'Gahak print') + ' · ' + (pn ? phPretty(pn) : 'WhatsApp'), hd }, null);
       note(`⏳ Parchi A4 printer ko bheji${cp > 1 ? ' (' + cp + ' copy)' : ''} — ${hd || 'WhatsApp'} · chhapte hi bataunga`);   // v2.37: pehle '✅ gayi' (jhoota — chhapi nahi thi)
       a4Tell([aid], note);
     } catch (e) { note('✕ parchi nahi chhapi: ' + String((e && e.message) || e).slice(0, 90)); }
@@ -2407,6 +2412,21 @@ async function start(ZINDA) {
   }, authErr);
   setInterval(() => { if ((has2() || L2.st !== 'off') && Date.now() - lastLinkW2 > 5 * 60000) setLink2({}); }, 60000);
   if (has2()) connect2('shuru').catch(e => log('⚠️ print phone: ' + e.message)); else setLink2({ st: 'off', qr: '', err: '' });
+
+  // ---------- 🤖 v2.52: AI malik ke apne WhatsApp par (wa-ai.js) — sirf gahak ke AAYE 1:1 paigham, jawab default BAND ----------
+  WAI = null;
+  try {
+    WAI = require('./wa-ai.js')({ BA, log, H: {
+      ready: () => settingsReady, normPh, phPretty, tstr, ts: tsOf, norm: x => B.normalizeMessageContent(x), txtOf, imgOf, badJid, me: () => normPh(L.me || ''), S: () => S,
+      seen: wid => seenSet.has(wid), markSeen, senderPh, nameOf: (jid, m) => String((m && m.pushName) || (chatInfo.get(jid) || {}).nm || '').replace(/[|"]/g, ' ').trim().slice(0, 40),
+      ai: () => AI, good: () => GOOD, models: k => listModels(k, globalThis.fetch), prep: (b, mm) => prepImage(b, mm), dl: (m, s) => dlBuf(m, s, 'AI download'),
+      a4On: () => S.on && S.a4m !== 'off',
+      printImg: async (m, im, pn, jid, buf) => { if (buf) m._buf = buf; await printOne(m, im, 0, pn, jid, im.caption || '', 'ai', sock, prNote); },
+      track: async (m, c, pn, buf, fx) => { const wid = m.key.id || ''; if (!wid || TR.par[wid]) return false; const m2 = { key: { id: wid, remoteJid: m.key.remoteJid }, messageTimestamp: m.messageTimestamp, pushName: m.pushName }; if (buf) m2._buf = buf; await trTrack(m2, c, S.prTo[0] || '', '🤖 AI', { ph: pn, ...(fx || {}) }); return !!TR.par[wid]; },
+      order: d => createWa(d), out: (id, d) => waOutPut(id, d),
+      send: async (jid, text, q) => { if (!sock || L.st !== 'open') throw Error('aap ka WhatsApp PC se juda nahi'); await within(sock.sendMessage(jid, { text }, q ? { quoted: q } : {}), 30000, 'jawab bhejna'); },
+    } });
+  } catch (e) { WAI = null; log('⚠️ wa-ai.js nahi chala: ' + e.message); }
 
   // ---------- 🔗 app ke hukum (relink / logout) — ek dafa, sirf taza (server waqt) ----------
   BA.doc('waCmd').onSnapshot(s => {
