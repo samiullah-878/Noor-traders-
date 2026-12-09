@@ -1,5 +1,5 @@
 {
- "version": "2026-12-09.6",
+ "version": "2026-12-09.7",
  "note": "📷 hz-card v1.7 (+ hz-wa v1.10, wa-out v1.53) — Card scan kiosk ke ✅ Hazri / 🏠 Checkout chips (hzScan.m)",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
@@ -98,7 +98,7 @@
   "gate-pass-auto.bat": "346f3aaa8be4f1923775d6d9ca364dbc12f7089ba50e90a68c750f98a0f4d751",
   "a4-print.js": "66e12d9bf79be08adb6f3df73891e2322820fbf465f35e8a76dcf21331ce66fc",
   "a4-print-auto.bat": "c306dc288a3ab7390fb51fac96175893a7fae3ac93b5e2e26c296621c78ec269",
-  "wa-parchi.js": "8bee399e505021067e9b7727e5178f53d003e19d6ea76589d72b7cdfad631502",
+  "wa-parchi.js": "da747834cb7579095d14bb800b0312ca83ade853e1dfffee5a871fef78fb51c5",
   "wa-parchi-auto.bat": "0d07e04e51af91a216b5f48e5b22d7e6bcdb0657e493a89ca4a6408dc8439c93",
   "wa-a4.ps1": "a3cb4977297cc149c6708aa6cefac05319966a5c7b529d6bad49d4ae3aa15fb5",
   "dhoond.mjs": "967ba20504d1f0cfd9fb7c126800cd7767213989693d3516741983375fd4a4b3",
@@ -115,6 +115,7 @@
   "pc-vault-auto.bat": "c0d229711363b773afae13e395629bea306ac8ae4ccac509ee0cd049d2338fd7",
   "pc-names.js": "fc710c313e3158af8103cca89bec8d5c81373770e1c219735712538873d7a02a",
   "fac-voice.js": "742e6a4b674d827d2ba6f754b4040834879d221fb3e188299b79372b20c4b429",
+  "vid-voice.js": "82ffb820cbf7c39c6dcdf01d24b65033c78bd7701c407e772b566fecd952fd42",
   "ginti-cam.js": "60bdfc3ca228a64ad4cfd43eef9c312e8150a4e9004ee5c21424a16a2182f342",
   "ginti-cam-auto.bat": "a8ae2c822c216c9baed2bdc60b84f6c01f8779f67e48568113f8768954eb0464",
   "ginti-model.onnx": "9165d7df0307f609dce6f96fdf42f6063d70eaef08dfaf5b8b9dc69d8e3d42fc",
