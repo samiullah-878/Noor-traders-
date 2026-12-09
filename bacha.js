@@ -74,7 +74,7 @@ export const KNOWN = [
 ];
 const NAME = {}; for (const [i, n, ps] of KNOWN) for (const p of ps) NAME[p] = i + ' ' + n;
 Object.assign(NAME, { 'com.android.systemui': '📱 Phone ki upar wali patti', 'com.google.android.permissioncontroller': '🔐 Ijazat ki khirki', 'com.android.permissioncontroller': '🔐 Ijazat ki khirki' });
-export const appName = p => NAME[p] || (() => { const s = String(p || '').split('.').filter(x => !/^(com|android|app|apps|google|org|net)$/.test(x)); const w = s[s.length - 1] || p; return '📦 ' + w.charAt(0).toUpperCase() + w.slice(1); })();
+export const appName = p => p === '@home' ? '🏠 Home screen' : NAME[p] || (() => { const s = String(p || '').split('.').filter(x => !/^(com|android|app|apps|google|org|net)$/.test(x)); const w = s[s.length - 1] || p; return '📦 ' + w.charAt(0).toUpperCase() + w.slice(1); })();
 
 // ---------- ⏱ waqt (Pakistan) ----------
 const PK = 5 * 3600e3;
@@ -87,15 +87,19 @@ const clock = s => new Date(s * 1000 + PK).toISOString().slice(11, 16);
 // ---------- 📥 phone ka data ----------
 // p = "v1|t=<epoch>|u=<aaj gina>|c=<aaj ki hadd>|b=<battery>|<log>" (Ami: "v1|t=|tk=|fb=|yt=|tc=|fc=|yc=|b=|<log>" — aaj ke minute + hadd) · log: "hh:mm~pkg," (har minute screen on) · "!B~pkg~hh:mm," band app · "!S~~" Shorts ·
 //   "!U~pkg~" uninstall · "!X~~" time khatam · "!D~~" naya din
+// v2.469.0 (macro v10): '@pkg' = home screen (Usage access se pakka) · purane launcher naam bhi '@home' (card par '🏠 Home screen', ginti mein nahi) ·
+//   h = 'a1w0u1' — a: MacroDroid accessibility 1 chal rahi / 2 'Not working' / 0 band · w: khud ON ki ijazat · u: Usage access
+export const homeK = p => (p[0] === '@' || /launcher|(^|\.)home$/i.test(p)) ? '@home' : p;
 export function parseDoc(p) {
   const s = String(p || ''); const o = { t: 0, u: 0, c: 0, b: '', mins: {}, ev: [] };
   const head = s.split('|'); let i = 0;
-  for (; i < head.length; i++) { if (/^v\d*$/.test(head[i])) continue; const m = /^(t|u|c|b|mv|ug|s|a|tk|fb|yt|tc|fc|yc)=(.*)$/.exec(head[i]); if (!m) break; o[m[1]] = m[1] === 'b' || m[1] === 'ug' || m[1] === 'a' ? m[2] : Number(m[2]) || 0; }
+  for (; i < head.length; i++) { if (/^v\d*$/.test(head[i])) continue; const m = /^(t|u|c|b|mv|ug|s|a|h|tk|fb|yt|tc|fc|yc)=(.*)$/.exec(head[i]); if (!m) break; o[m[1]] = m[1] === 'b' || m[1] === 'ug' || m[1] === 'a' || m[1] === 'h' ? m[2] : Number(m[2]) || 0; }
+  if (o.a && o.a[0] === '@') o.a = o.a.slice(1);
   const log = head.slice(i).join('|');
   for (const e of log.split(',')) {
     if (!e) continue;
     if (e[0] === '!') { const [k, pk, tm] = e.slice(1).split('~'); o.ev.push({ k, pk: pk || '', tm: tm || '' }); continue; }
-    const j = e.indexOf('~'); if (j < 0) continue; const pk = e.slice(j + 1).trim(); if (!pk) continue; o.mins[pk] = (o.mins[pk] || 0) + 1;
+    const j = e.indexOf('~'); if (j < 0) continue; let pk = e.slice(j + 1).trim(); if (!pk) continue; pk = homeK(pk); o.mins[pk] = (o.mins[pk] || 0) + 1;
   }
   return o;
 }
@@ -113,7 +117,7 @@ export function summarize(docs, now = Date.now()) {
   const T = out.days[today]; if (T) { out.mins = T.mins; out.ev = T.ev; out.used = Math.max(out.used, T.used); for (const k of AK) out[k] = T[k]; }
   return out;
 }
-const evName = { W: 'Waqt se bahar app kholi', B: 'Band app kholi', S: 'YouTube Shorts', U: 'Uninstall ki koshish', X: 'Time khatam', M: 'Settings mein MacroDroid', P: 'Ghalat PIN', K: '🔑 PIN se khola', F: '🚫 Rok fail (app band nahi hui)', E: '❓ Saamne ki app ka naam nahi mila' };
+const evName = { W: 'Waqt se bahar app kholi', B: 'Band app kholi', S: 'YouTube Shorts', U: 'Uninstall ki koshish', X: 'Time khatam', M: 'Settings mein MacroDroid', P: 'Ghalat PIN', K: '🔑 PIN se khola', F: '🚫 Rok fail (app band nahi hui)', E: '❓ Saamne ki app ka naam nahi mila', L: '🔒 Screen lock ki (Home ke baad bhi app band nahi hui)', A: '🛠 Accessibility khud ON ki' };
 const AMI_NM = { tk: '🎵 TikTok', fb: '📘 Facebook', yt: '▶️ YouTube' };
 const evApp = pk => AMI_NM[pk] || appName(pk);
 
@@ -224,7 +228,7 @@ function view(code) {
     o.last = L.t; if (L.b) o.bat = L.b; if (L.c) o.cap = L.c; if (L.mv) o.mv = L.mv; if (L.ug !== undefined) o.ug = L.ug;
     if (pkDay(L.t * 1000) === pkDay(Date.now())) { o.used = L.u || 0; for (const k of AK) o[k] = L[k] || 0; }
   }
-  o.live = { t: L.t, s: L.s, a: L.a || '' };
+  o.live = { t: L.t, s: L.s, a: L.a || '', h: L.h || '' };
   return o;
 }
 const dotOf = last => !last ? '⚪' : (now() - last) < 420 ? '🟢' : (now() - last) < 1800 ? '🟡' : '⚫';
@@ -233,15 +237,26 @@ function nowHTML(S) {
   const L = S?.live; if (!L || now() - L.t > 600) return '';
   if (L.s === 0) return '<i class="kd-bd">📴 Screen band</i>';
   if (!L.a) return '';
-  if (/launcher|\.home|systemui/i.test(L.a)) return '<i class="kd-bd">🏠 Home screen</i>';
+  if (/launcher|\.home|systemui/i.test(L.a) || homeK(L.a) === '@home') return '<i class="kd-bd">🏠 Home screen</i>';
   return `<i class="kd-bd b">Abhi: ${esc(appName(L.a).replace(/^📦 /, ''))}</i>`;
 }
 // v2.450.0 (macro v9): rok fail = laal patti (aaj ki 'F' — jis app par Home nahi hua) · 'E' = macro ko saamne ki app ka naam nahi mila
 function failHTML(S) {
-  const ev = S?.ev || [], F = ev.filter(e => e.k === 'F'), E = ev.filter(e => e.k === 'E');
+  const ev = S?.ev || [], F = ev.filter(e => e.k === 'F'), E = ev.filter(e => e.k === 'E'), Lk = ev.filter(e => e.k === 'L');
+  if (Lk.length) return `<i class="kd-bd r">🔒 Lock ki ×${Lk.length} · ${esc(Lk[Lk.length - 1].tm || '')}</i>`;   // v10: Home na chala to screen lock — rok hui
   if (F.length) { const ap = [...new Set(F.map(e => e.pk).filter(Boolean))].slice(0, 2).map(p => appName(p).replace(/^📦 /, '')); return `<i class="kd-bd r">⚠️ Rok fail${ap.length ? ': ' + esc(ap.join(', ')) : ''} · ${esc(F[F.length - 1].tm || '')}</i>`; }
   if (E.length) return `<i class="kd-bd r">❓ App ka naam nahi mila ×${E.length}</i>`;
   return '';
+}
+// v2.469.0 (macro v10): phone ka haal — Usage access (asal app) + MacroDroid accessibility (Not working = 3 Dec wala masla). Sirf taza (10 min) data par.
+function haalHTML(S) {
+  const L = S?.live; if (!L || !L.h || now() - L.t > 600) return '';
+  const m = /a(\d)w(\d)u(\d)/.exec(L.h); if (!m) return '';
+  const out = [];
+  if (m[3] === '0') out.push('⚠️ <b>Usage access nahi</b> — game pakarna kamzor. Bache ke phone par: Settings → Apps → Special app access → <b>Usage access → MacroDroid ON</b>.');
+  if (m[1] !== '1') out.push(m[2] === '1' ? '🛠 MacroDroid accessibility band thi — phone <b>khud ON</b> kar raha hai.'
+    : '⚠️ <b>MacroDroid accessibility ' + (m[1] === '2' ? '"Not working"' : 'band') + '</b> — phone par Settings → Accessibility → MacroDroid + MacroDroid UI Interaction <b>OFF → ON</b>.' + (m[3] === '1' ? ' (Rok phir bhi chalti hai — game par screen lock.)' : ''));
+  return out.length ? `<div class="kd-ev">${out.join('<br>')}</div>` : '';
 }
 // 🔄 macro ka version / update ka haal (phone ke aakhri data se)
 const UG = { e2: '⚠️ MacroDroid ko "All files access" do — warna khud update nahi', e4: '⚠️ Update nahi laga (macro list nahi mili)', e5: '⚠️ Update nahi laga (macro nahi mila)', e6: '⚠️ Update nahi laga (code nahi)', e9: '⚠️ Update mein ghalti — 🔄 dobara dabayein' };
@@ -284,10 +299,11 @@ function cardHTML(ph) {
     <div class="kd-big"><span>⏱ <b>${hm(used)}</b> dekha</span><span class="${left ? '' : 'over'}">${left ? '⏳ <b>' + hm(left) + '</b> bacha' : '⛔ <b>Time khatam</b>'}</span></div>
     <div class="kd-bar"><i style="width:${pct}%" class="${pct >= 100 ? 'over' : pct >= 85 ? 'warn' : ''}"></i></div>
     ${badges ? `<div class="kd-bds">${badges}</div>` : ''}
-    ${top.length ? `<div class="kd-apps">${top.slice(0, is ? 30 : 3).map(([p, n]) => `<span data-kd-app="${esc(p)}">${esc(appName(p))} <b>${hm(n)}</b>${al.has(p) ? ' ✅' : blk.has(p) ? ' ⛔' : ''}</span>`).join('')}</div>` : ''}
+    ${haalHTML(S)}
+    ${top.length ? `<div class="kd-apps">${top.slice(0, is ? 30 : 3).map(([p, n]) => `<span${p[0] === '@' ? '' : ` data-kd-app="${esc(p)}"`}>${esc(appName(p))} <b>${hm(n)}</b>${al.has(p) ? ' ✅' : blk.has(p) ? ' ⛔' : ''}</span>`).join('')}</div>` : ''}
     ${Object.keys(evc).length ? `<div class="kd-ev">⚠️ ${Object.entries(evc).map(([k, n]) => esc(evName[k]) + ' ×' + n).join(' · ')}</div>` : ''}`;
   if (is) {
-    const bl = (S?.ev || []).filter(e => 'BUPKWFE'.includes(e.k)).slice(-8).reverse();
+    const bl = (S?.ev || []).filter(e => 'BUPKWFELA'.includes(e.k)).slice(-8).reverse();
     h += `<div class="kd-acts">
       <button type="button" class="kd-c" data-kd-act="add15">➕ 15 min</button><button type="button" class="kd-c" data-kd-act="add30">➕ 30 min</button>
       ${stopOn(ph) ? '<button type="button" class="kd-c pri" data-kd-act="unstop">▶ Phone kholo</button>' : '<button type="button" class="kd-c warn" data-kd-act="stop">⏸ Aaj band</button>'}
@@ -441,6 +457,7 @@ function setupHTML() {
     <ol>
       <li>Play Store se <b>MacroDroid</b> install karein.</li>
       <li>Phone Settings → Apps → MacroDroid: <b>All files access</b> (khud update ke liye) · Display over other apps · Battery = <b>Unrestricted</b>.</li>
+      <li>👁 <b>Usage access:</b> Settings → Apps → Special app access → <b>Usage access → MacroDroid ON</b> (game pakarna — accessibility toot bhi jaye to). Xiaomi / Tecno: MacroDroid ka <b>Autostart ON</b> + Recent mein 🔒 lock.</li>
       <li>🛡 <b>Uninstall ki pakki rok:</b> Settings → Security / Password &amp; security → (Other security settings) → <b>Device admin apps</b> → <b>MacroDroid ON</b>.</li>
       <li>Neeche wala <b>${ami ? '📱 Ami ka' : '👶 bachon ka'} macro link</b> kholein → MacroDroid mein <b>Import / Save</b> → jo ijazat maange <b>Allow</b> (Accessibility, Usage access).</li>
       <li><b>Notification chhupana:</b> MacroDroid ki notification ko lamba dabayein → band (macro phir bhi chalta rahega).</li>
