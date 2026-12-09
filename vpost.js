@@ -2,6 +2,8 @@
 // v1.1 (app v2.460.0, 9 Dec 2026, malik: 'full size · lafz bare · ~20 bill screen par · amount bari, number chhota · un-posted RED, posted BLUE'):
 //   khirki PC par bhi poori screen (inset 0) · chip = upar chhota #number, beech mein BARI raqam (Rs chhota), neeche waqt · PC (>=1000px) 5 khane
 //   (1366x768 par 20+ bill), phone par ek qatar mein 2 · rang ULTA sirf is screen par: scan hue / un-posted LAAL, posted NEELA (Bills screen wahi).
+// v1.2 (app v2.461.0, malik: 'ya photo bi laga do aik right side pr' -> OK): 🖼 tasveer — PC par daayein khana (bill 4 khane, 1700px+ par 5), phone par
+//   header mein chhoti gol. Malik ⋮ → '🖼 Tasveer lagao / badlo / hatao' → blueAccess/vPostPic {im JPEG <= 900px, at} (rules 2.129: asal mulazim get).
 // malik: "voucher posting ki screen — bill ka number likhein / scan karein to bina pooche bohat speed se post · koi bill post na ho to us ka
 //   number upar likha rahe, net aate hi post · 8 hindse se lamba number khud screen se saaf (agla scan na ruke) · rang aaj ke bill jaise
 //   (neela un-posted, laal posted) · ⋮ ke andar un-posted bills · neeche posted · ek bill do dafa likha jaye to bhi error nahi, kaam chalta rahe".
@@ -97,6 +99,7 @@ function startListen() {
   try { if (C.cloud.listenPosSales) offs.push(C.cloud.listenPosSales(day, b => { if (!Array.isArray(b)) return; S.B = b; paint(); })); } catch {}
   try { offs.push(C.cloud.vpListen(day, !!C.owner(), (L, e) => { if (!Array.isArray(L)) { if (e) flash('Haal parh nahi sake: ' + (e.message || e), 'bad'); return; } S.J = new Map(L.map(x => [x.id, x])); if (C.owner()) adoptOthers(L); stamp(); paint(); })); } catch (e) { flash('Haal ka rabta nahi: ' + (e.message || e), 'bad'); }
   try { offs.push(C.cloud.vpPc(x => { S.pc = x; paint(); })); } catch {}
+  try { if (C.cloud.vpPic) offs.push(C.cloud.vpPic(x => { S.pic = x; paintPic(); })); } catch {}   // v2.461.0: 🖼 screen ki tasveer
   tm.push(setInterval(tick, 5000));
 }
 // malik ko doosre phone se bheje hue bill bhi upar dikhein (sirf aaj ke)
@@ -260,9 +263,39 @@ function onClick(e) {
   if (a === 'clean') { const n0 = S.Q.length; S.Q = S.Q.filter(x => { const s = stOf(x); return s !== 'po' && s !== 'cx'; }); save(); flash(`🧹 ${n0 - S.Q.length} posted / cancel list se hataye`); paint(); return; }
   if (a === 'jz') { S.jzOpen = !S.jzOpen; if (S.jzOpen && !S.jzOff) { try { S.jzOff = C.cloud.vpJaanch(x => { S.jz = x; paint(); }); offs.push(() => { try { S.jzOff && S.jzOff(); } catch {} S.jzOff = null; }); } catch {} } paint(); return; }
   if (a === 'sp') { S.spOpen = !S.spOpen; paint(); return; }
+  if (a === 'pic') { if (C.owner()) picPick(); return; }
+  if (a === 'picx') { if (!C.owner() || !confirm('Screen se tasveer hata dein?')) return; S.pic = null; paintPic(); paint(); C.cloud.vpPicSet('').then(() => flash('🖼 Tasveer hata di')).catch(er => flash('Nahi hua: ' + (er?.message || er), 'bad')); return; }
   if (a === 'spset') { if (!C.owner()) return; const v = Math.max(0, Math.floor(Number(t.dataset.id) || 0)); S.spWant = v; paint(); C.cloud.vpSetSp(v).then(() => flash(v ? '👤 Cash ab is naam se — PC 1-2 s mein' : '🤖 Khud — PC aam cashier chunega', 'ok')).catch(er => { S.spWant = null; flash('Save nahi hua: ' + (er?.message || er), 'bad'); paint(); }); return; }
   if (a === 'jzask') { C.cloud.vpJaanchAsk().then(() => { flash('🩺 PC ko jaanch ka hukum gaya — 1-2 min'); }).catch(er => flash('Hukum nahi gaya: ' + (er?.message || er), 'bad')); return; }
   if (a === 'jzcopy') { const tx = (S.jz && (S.jz.sum + '\n\n' + (S.jz.txt || ''))) || ''; if (!tx.trim()) { flash('Abhi jaanch nahi aayi', 'bad'); return; } (navigator.clipboard?.writeText(tx) || Promise.reject()).then(() => flash('📋 Poori jaanch copy — Claude chat mein paste karein', 'ok')).catch(() => flash('Copy nahi hui', 'bad')); return; }
+}
+
+// ---------- 🖼 tasveer (v2.461.0) — Firestore blueAccess/vPostPic {im: chhoti JPEG, at}; malik lagaye, mulazim dekhe. GitHub par KABHI nahi (repo public). ----------
+function picOk() { const im = S.pic && S.pic.im; return typeof im === 'string' && im.startsWith('data:image/') ? im : ''; }
+function paintPic() {
+  const d = dlg(); if (!d) return; const im = picOk();
+  d.classList.toggle('has-pic', !!im);
+  for (const id of ['vpAv', 'vpSideImg']) { const el = $(id); if (!el || el.dataset.src === im) continue; el.dataset.src = im; if (im) el.src = im; else el.removeAttribute('src'); }
+}
+async function shrinkPic(f) {
+  let bmp, url = '';
+  try { bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }); }
+  catch { url = URL.createObjectURL(f); bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(Error('Tasveer khul nahi saki')); im.src = url; }); }
+  const w0 = bmp.width, h0 = bmp.height, sc = Math.min(1, 900 / Math.max(w0, h0, 1));
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w0 * sc)); c.height = Math.max(1, Math.round(h0 * sc));
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); if (url) URL.revokeObjectURL(url);
+  for (const q of [0.82, 0.7, 0.55, 0.42]) { const u = c.toDataURL('image/jpeg', q); if (u.length < 700000) return u; }
+  throw Error('Tasveer bohat bari hai');
+}
+function picPick() {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.addEventListener('change', async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    flash('⏳ Tasveer laga rahe…');
+    try { const u = await shrinkPic(f); S.pic = { im: u, at: Date.now() }; paintPic(); paint(); await C.cloud.vpPicSet(u); flash('✅ Tasveer lag gayi — har device par', 'ok'); }
+    catch (er) { flash('Tasveer nahi lagi: ' + (er?.message || er), 'bad'); }
+  });
+  inp.click();
 }
 
 // ---------- dikhana ----------
@@ -273,7 +306,7 @@ let audio = null;
 function beep(ok) { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = ok ? 1046 : 220; g.gain.value = 0.1; o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + (ok ? 0.08 : 0.3)); } catch {} }
 
 function shellHTML() {
-  return `<div class="vp-hd"><button type="button" class="vp-ib" data-vp="back" aria-label="Wapas">‹</button><b class="vp-tt">📌<span> Voucher posting</span></b>
+  return `<div class="vp-hd"><button type="button" class="vp-ib" data-vp="back" aria-label="Wapas">‹</button><b class="vp-tt">📌<span> Voucher posting</span></b><img id="vpAv" class="vp-av" alt="">
       <label class="vp-q"><span>🔢</span><input id="vpIn" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="go" placeholder="Bill no scan / likho"></label>
       <button type="button" class="vp-ib vp-camb" data-vp="cam" aria-label="Camera">📷</button>
       <button type="button" class="vp-ib vp-mb" data-vp="menu" aria-label="Un-posted bills">⋮<em id="vpMb" hidden></em></button></div>
@@ -281,8 +314,9 @@ function shellHTML() {
     <div id="vpPat" class="vp-pat"></div>
     <div id="vpCam" class="vp-cam" hidden><video id="vpVid" playsinline muted></video><i class="vp-aim"></i></div>
     <div id="vpMenu" class="vp-menu" hidden></div>
-    <div class="vp-body"><div class="vp-sec"><h4 id="vpTopH" class="vp-hr"></h4><div id="vpTop" class="vp-grid"></div></div>
-      <div class="vp-sec"><h4 id="vpPoH" class="vp-hb"></h4><div id="vpPo" class="vp-grid vp-pg"></div></div></div>`;
+    <div class="vp-wrap"><div class="vp-body"><div class="vp-sec"><h4 id="vpTopH" class="vp-hr"></h4><div id="vpTop" class="vp-grid"></div></div>
+      <div class="vp-sec"><h4 id="vpPoH" class="vp-hb"></h4><div id="vpPo" class="vp-grid vp-pg"></div></div></div>
+      <aside class="vp-side"><img id="vpSideImg" alt=""></aside></div>`;
 }
 function chipHTML(it) {
   const st = stOf(it), b = billOf(it), j = it.id ? S.J.get(it.id) : null, t = b ? b.t : j ? j.t : null;
@@ -315,7 +349,7 @@ function patHTML() {
 function menuHTML() {
   const un = S.B.filter(b => Number(b.ps) === 1 && !b.x).sort((a, b) => (b.tm || 0) - (a.tm || 0));
   const jz = S.jzOpen ? jzHTML() : '';
-  return `${C.owner() ? spHTML() : ''}<div class="vp-mh"><b>🔴 Aaj ke un-posted <em>${un.length}</em></b>${C.owner() ? '<button type="button" data-vp="jz">🩺 POS jaanch</button>' : ''}<button type="button" data-vp="clean">🧹 Posted list se hatao</button></div>${jz}
+  return `${C.owner() ? spHTML() : ''}<div class="vp-mh"><b>🔴 Aaj ke un-posted <em>${un.length}</em></b>${C.owner() ? '<button type="button" data-vp="jz">🩺 POS jaanch</button>' : ''}<button type="button" data-vp="clean">🧹 Posted list se hatao</button>${C.owner() ? `<button type="button" data-vp="pic">🖼 Tasveer ${picOk() ? 'badlo' : 'lagao'}</button>${picOk() ? '<button type="button" data-vp="picx">✕ Tasveer hatao</button>' : ''}` : ''}</div>${jz}
     <div class="vp-grid">${un.length ? un.map(b => `<button type="button" class="vp-c un sm" data-vp="up" data-id="${esc(b.id)}"><span class="vp-no">#${esc(strip(b.no))}</span><b class="vp-rs"><i>Rs</i>${rs(b.t)}</b><small class="vp-st">${b.pc ? '💻 ' + esc(b.pc) : 'tap = post'}</small></button>`).join('') : '<p class="vp-none">Koi un-posted bill nahi ✓</p>'}</div>`;
 }
 // 👤 Cash kis ke naam (sirf malik): POS ki SalePerson list (PC vPostPc.sp — sirf naam). Udhaar / commission bill par PC bill ka apna SPID rakhta hai.
@@ -349,6 +383,7 @@ function paint() {
   const cv = $('vpCam'); if (cv) cv.hidden = !cam;
   const cb = d.querySelector('.vp-camb'); if (cb) cb.classList.toggle('is-in', !!cam);
   const mbb = d.querySelector('.vp-mb'); if (mbb) mbb.classList.toggle('is-in', S.menu);
+  paintPic();
   paintFlash();
 }
 
@@ -392,6 +427,15 @@ html body dialog#vpDlg .vp-mh b{flex:1 1 auto;font-size:13px;color:#c62828}
 html body dialog#vpDlg .vp-mh em,html body dialog#vpDlg h4 em{font-style:normal;padding:0 7px;border-radius:999px;background:#fff;border:1px solid currentColor;font-size:11px;margin-left:4px}
 html body dialog#vpDlg .vp-mh button,html body dialog#vpDlg .vp-acts button{height:32px;min-height:32px!important;padding:0 12px!important;border-radius:999px!important;font-size:12px;font-weight:800;white-space:nowrap;border:1px solid #c9d8f3!important;background:linear-gradient(180deg,#fff,#eef3fc)!important;color:#1e44b0!important;box-shadow:none!important}
 html body dialog#vpDlg .vp-body{flex:1 1 auto;overflow:auto;padding:8px 10px 18px;display:flex;flex-direction:column;gap:12px}
+html body dialog#vpDlg .vp-wrap{flex:1 1 auto;display:flex;min-height:0}
+html body dialog#vpDlg .vp-wrap>.vp-body{min-width:0}
+html body dialog#vpDlg .vp-side{flex:none;width:clamp(240px,24vw,400px);padding:12px 16px 12px 0;display:flex;align-items:flex-start;justify-content:center;overflow:hidden}
+html body dialog#vpDlg .vp-side img{display:block;width:100%;height:auto;max-height:100%;object-fit:cover;border-radius:18px;border:3px solid #fff;box-shadow:0 6px 22px rgba(15,42,99,.25)}
+html body dialog#vpDlg .vp-av{flex:none;width:36px;height:36px;border-radius:999px;object-fit:cover;border:2px solid #ffffffcc}
+html body dialog#vpDlg:not(.has-pic) .vp-side,html body dialog#vpDlg:not(.has-pic) .vp-av{display:none!important}
+@media (max-width:999px){html body dialog#vpDlg .vp-side{display:none!important}}
+@media (min-width:1000px){html body dialog#vpDlg .vp-av{display:none!important}html body dialog#vpDlg.has-pic .vp-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:1700px){html body dialog#vpDlg.has-pic .vp-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
 html body dialog#vpDlg h4{margin:0 0 6px;font-size:13.5px;font-weight:800;color:#3b4a66}
 html body dialog#vpDlg h4.vp-hr{color:#c62828}
 html body dialog#vpDlg h4.vp-hb{color:#1e4fb0}
