@@ -1,4 +1,6 @@
 // =========================================================
+// v1.52 (9 Dec, malik: 'pdf ma bills ki tasveerin or saman ki tasveerian bi'): waOut `pf` = wa-media\bp-<id>.pdf (sirf yehi naam + yehi folder, vf jaisi pabandi) —
+//   raat-report ki har ghante wali Daily Sale PDF jab us mein bill / samaan ki tasveerein hon (Firestore doc 1 MB se bari ho sakti hai). Bara PDF = lamba waqt (MB ke hisaab se).
 // v1.51 (9 Dec): hz-wa v1.8 (🪪 Cards se har larke ko us ke card ki tasveer) — yeh file sirf dobara shuru ke liye chhui.
 // v1.47 (2 Dec, malik: 'gate pass par transfer note ke liye group chunne ka option — group chunein, us mein jaye'): 👥 GROUP — blueAccess/gpWa.g / tnWa.g (app ki setting
 //   mein '👥 Group chuno') ho to gate pass / transfer note ka paigham SIRF us group mein (numbers par nahi). Group mein usi paigham par reply 1 / 2 = group ka KOI BHI member
@@ -78,7 +80,7 @@ const path = require('path');
 // v1.2 (8 Nov): .alive heartbeat (zinda.js) — doctor latki hui wa-out ko dobara chalaye (pehle .alive nahi tha: atka node 'zinda' dikhta, naya bat lock (3) par band, app mein 'PC chup')
 const ZINDA = (() => { try { return require('./zinda.js')(__filename, { fsExit: true, snapExit: true }); } catch (e) { const f = path.join(__dirname, path.basename(__filename, '.js') + '.alive'); setInterval(() => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }, 30000); return { guard: fn => fn }; } })();
 const { pathToFileURL } = require('url');
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.51';   // v1.51 (9 Dec): hz-wa v1.8 — card ki tasveer larkon ke number par   // v1.50 (6 Dec): hazri ke paigham (larka / ijazat dene wala) 0.3 s faasla (pehle 0.6) + hz-wa v1.7 (request pehle, ijazat nama pehle, sab ek saath)   // v1.48 (2 Dec): 🖨 Business phone par gahak ki chat mein parchi par apna reply 'print' / 'print auto' = A4 + Print auto (ownPrint, gahak = usi chat ka number)   // v1.47 (2 Dec): 👥 gate pass / transfer note group mein + group mein reply 1 / 2 · 🛒 purchase PDF (pur-wa)   // v1.46 (2 Dec): 📦 TN WhatsApp (tn-wa.js) — godam ke number par transfer note, reply 1 / 2 (sirf jis ko paigham gaya) · pdf-lines (lines wali PDF)   // v1.45 (1 Dec raat): kh-wa v1.18 — 'reports' menu 9 = 📋 Stock report (ginti PDF), sirf malik + ginti report wale number
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.52';   // v1.52 (9 Dec): 📄 pf = wa-media ki bp-*.pdf (raat-report ki ghante wali PDF + tasveerein — Firestore 1 MB se bari)   // v1.51 (9 Dec): hz-wa v1.8 — card ki tasveer larkon ke number par   // v1.50 (6 Dec): hazri ke paigham (larka / ijazat dene wala) 0.3 s faasla (pehle 0.6) + hz-wa v1.7 (request pehle, ijazat nama pehle, sab ek saath)   // v1.48 (2 Dec): 🖨 Business phone par gahak ki chat mein parchi par apna reply 'print' / 'print auto' = A4 + Print auto (ownPrint, gahak = usi chat ka number)   // v1.47 (2 Dec): 👥 gate pass / transfer note group mein + group mein reply 1 / 2 · 🛒 purchase PDF (pur-wa)   // v1.46 (2 Dec): 📦 TN WhatsApp (tn-wa.js) — godam ke number par transfer note, reply 1 / 2 (sirf jis ko paigham gaya) · pdf-lines (lines wali PDF)   // v1.45 (1 Dec raat): kh-wa v1.18 — 'reports' menu 9 = 📋 Stock report (ginti PDF), sirf malik + ginti report wale number
 const NM = (() => { try { return require('./net-mode.js'); } catch (e) { return { hs: () => false, say: () => '', onChange: () => () => {} }; } })();   // v2.423.0: 📶 hotspot par camera ka kaam nahi
 const MODS = path.join(DIR, 'wa-mods'), AUTH_DIR = path.join(DIR, 'wa-auth-out'), PKG = '@whiskeysockets/baileys';
 const log = (...a) => console.log(`[${new Date().toLocaleTimeString()}]`, ...a);
@@ -233,7 +235,7 @@ async function main() {
   const vAdd = bytes => { const dd = dayOf(Date.now()); if (L.vday !== dd) { L.vday = dd; L.vk = 0; L.vn = 0; } L.vk = (Number(L.vk) || 0) + Math.round(bytes / 1024); L.vn = (Number(L.vn) || 0) + 1; };
   let vBg = null;   // v1.35: waqt khatam wali video ki upload peeche chal rahi = agli video tab tak nahi (internet do mein na bate); 10 min baad khud saaf   // inF = abhi bhej rahe · gone = bhej diya (der se aaya snapshot dobara na bheje) · nxAt = dobara koshish ka waqt · gpWid = gate paigham ka WhatsApp id -> gate pass
   const goneSet = id => { gone.set(id, Date.now()); if (gone.size > 800) { const lim = Date.now() - 20 * 60000; for (const [k, t] of gone) if (t < lim) gone.delete(k); } };
-  const plainOf = d => !d.vf && !d.im && !d.au && !d.doc && !d.loc;
+  const plainOf = d => !d.vf && !d.pf && !d.im && !d.au && !d.doc && !d.loc;
   // v1.28: 👥 group (bill-clip v2.9) — jid ki shakal pakki, warna kuch nahi
   const grpOf = d => { const g = String((d && d.grp) || ''); return /^[0-9]{6,30}(-[0-9]{6,20})?@g\.us$/.test(g) ? g : ''; };
   async function grpList(why) {   // app ⚙️ 'Group videos' mein chunne ke liye — sirf naam / ginti, paigham nahi
@@ -708,7 +710,7 @@ async function main() {
     if (!cfg.on) { await done('skip', 'band hai (setting)'); return; }
     if (Number(d.at) && Date.now() - Number(d.at) > (d.vf && hsHeld.has(id) ? 48 : 6) * 3600000) { await done('skip', 'purana (' + (d.vf && hsHeld.has(id) ? 48 : 6) + ' ghante+)'); return; }   // v1.42: hotspot par ruki video 48 ghante
     if (d.grp && !grp) { await done('err', 'group ka jid ghalat'); return; }
-    if ((!grp && !okPh(to)) || (!txt && !d.au && !d.loc && !d.doc && !d.vf)) { await done('err', !grp && !okPh(to) ? 'mobile number ghalat' : 'paigham khali'); return; }
+    if ((!grp && !okPh(to)) || (!txt && !d.au && !d.loc && !d.doc && !d.vf && !d.pf)) { await done('err', !grp && !okPh(to) ? 'mobile number ghalat' : 'paigham khali'); return; }
     if (!sock || L.st !== 'open') return 'stop';   // jur jaye to kick()
     if (fast) { const g2 = (d.kind === 'hz' || d.hq ? 300 : 600) - (Date.now() - lastFast); if (g2 > 0) await sleep(g2); }   // v1.50: hazri (apne larke / ijazat) 0.3 s
     else if (grp) { const g3 = 2500 - (Date.now() - lastGrp); if (g3 > 0) await sleep(g3); }   // v1.28: group ki apni line (bill-clip khud 20 s faasla rakhta)
@@ -722,7 +724,8 @@ async function main() {
       const jid = (chk[0] && chk[0].jid) || jidOf(to);
       const im = d.im && (Buffer.isBuffer(d.im) ? d.im : d.im.toUint8Array ? Buffer.from(d.im.toUint8Array()) : null);   // v1.0: bill ki tasveer (Bytes) ho to tasveer + caption
       const au = d.au && (Buffer.isBuffer(d.au) ? d.au : d.au.toUint8Array ? Buffer.from(d.au.toUint8Array()) : null);   // 🔊 awaz (mp3) — Urdu TTS
-      const dc = d.doc && (Buffer.isBuffer(d.doc) ? d.doc : d.doc.toUint8Array ? Buffer.from(d.doc.toUint8Array()) : null);
+      let dc = d.doc && (Buffer.isBuffer(d.doc) ? d.doc : d.doc.toUint8Array ? Buffer.from(d.doc.toUint8Array()) : null);
+      if (d.pf) { const pn = String(d.pf); if (!/^bp-[A-Za-z0-9_-]{4,60}\.pdf$/.test(pn)) { await done('err', 'PDF ka naam ghalat'); return; } try { dc = fs.readFileSync(path.join(DIR, 'wa-media', pn)); } catch { dc = null; } if (!dc || !dc.length) { await done('err', 'PDF file PC par nahi mili'); return; } }   // v1.52
       // v1.27: 🎥 bill ki video — sirf wa-media ki bv-*.mp4 (bill-clip v2.8)
       if (d.vf) { const vn = String(d.vf); if (!/^bv-[A-Za-z0-9_-]{4,60}\.mp4$/.test(vn)) { await done('err', 'video ka naam ghalat'); return; } try { vb = fs.readFileSync(path.join(DIR, 'wa-media', vn)); } catch { vb = null; } if (!vb || !vb.length) { await done('err', 'video file PC par nahi mili'); return; } }
       let quoted = null;
@@ -732,7 +735,7 @@ async function main() {
       }
       const lc = d.loc && Number.isFinite(Number(d.loc.lat)) && Number.isFinite(Number(d.loc.lng)) ? { location: { degreesLatitude: Number(d.loc.lat), degreesLongitude: Number(d.loc.lng), name: String(d.loc.name || '').slice(0, 80), address: String(d.loc.adr || '').slice(0, 120) } } : null;   // v1.5: delivery boy ko location
       // v1.35: video ka waqt us ke naap se (14 MB = ~8 min tak; pehle har video 3 min — dheeme internet par 14 MB kat kar dobara = dohri upload, poori line atki)
-      const vt = vb ? Math.min(900000, 90000 + Math.ceil(vb.length / 1048576) * 30000) : 60000, t0 = Date.now();
+      const vt = vb ? Math.min(900000, 90000 + Math.ceil(vb.length / 1048576) * 30000) : d.pf && dc ? Math.min(600000, 60000 + Math.ceil(dc.length / 1048576) * 25000) : 60000, t0 = Date.now();
       tk = setInterval(() => { ln.at = Date.now(); }, 15000);   // lambi upload = line zinda (chowkidar ise 'atki' na samjhe; asal hadd 'vt')
       const p = sock.sendMessage(jid, lc || (vb ? { video: vb, caption: txt, mimetype: 'video/mp4' } : dc && dc.length ? { document: dc, mimetype: 'application/pdf', fileName: String(d.fn || 'Khata.pdf').slice(0, 60), caption: txt } : im && im.length ? { image: im, caption: txt, mimetype: 'image/jpeg' } : au && au.length ? { audio: au, mimetype: 'audio/mpeg', ptt: false } : { text: txt }), quoted ? { quoted } : {});
       if (vb) p.catch(() => {});

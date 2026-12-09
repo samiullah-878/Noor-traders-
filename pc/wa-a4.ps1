@@ -191,7 +191,8 @@ try {
     $sfR = New-Object System.Drawing.StringFormat; $sfR.Alignment = [System.Drawing.StringAlignment]::Far; $sfR.LineAlignment = [System.Drawing.StringAlignment]::Center
     $sfR.FormatFlags = [System.Drawing.StringFormatFlags]::NoWrap
     $sfC = New-Object System.Drawing.StringFormat; $sfC.Alignment = [System.Drawing.StringAlignment]::Center; $sfC.LineAlignment = [System.Drawing.StringAlignment]::Center
-    function Rd([double]$x, [double]$y, [double]$w, [double]$h) { return (New-Object System.Drawing.RectangleF([float]$x, [float]$y, [float]$w, [float]$h)) }
+    # v2.466.0 (9 Dec): naam 'Rd' tha -- PowerShell mein 'rd' = Remove-Item ka alias, function kabhi nahi chalta tha (daily + gahak tasveer har dafa fail)
+    function RectF([double]$x, [double]$y, [double]$w, [double]$h) { return (New-Object System.Drawing.RectangleF([float]$x, [float]$y, [float]$w, [float]$h)) }
     $tiles = @($o.tiles); $secs = @($o.secs)
     $M = 28; $HB = 108; $TLH = 96; $GAP = 12; $SH = 50; $RH = 42; $NB = 46
     $nt = $tiles.Count; $tr = [int][Math]::Ceiling($nt / 2.0)
@@ -202,7 +203,7 @@ try {
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.Clear([System.Drawing.Color]::White)
     $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
-    $g.FillRectangle($bNavy, (Rd 0 0 $W $HB))
+    $g.FillRectangle($bNavy, (RectF 0 0 $W $HB))
     $g.DrawString([string]$o.title, $fT, $bWhite, [float]$M, [float]12)
     $g.DrawString([string]$o.sub, $fS, $bSub, [float]($M + 2), [float]66)
     $y = $HB + 16
@@ -212,31 +213,31 @@ try {
       $cx = $M + ($i % 2) * ($tw + $GAP); $cy = $y + [Math]::Floor($i / 2) * ($TLH + $GAP)
       $hi = ([string]$t.hi -eq '1')
       if ($hi) {
-        $g.FillRectangle($bNavy, (Rd $cx $cy $tw $TLH))
-        $g.DrawString([string]$t.k, $fL, $bSub, (Rd ($cx + 14) ($cy + 6) ($tw - 28) 34), $sfL)
-        $g.DrawString([string]$t.v, $fV, $bGold, (Rd ($cx + 14) ($cy + 40) ($tw - 28) 52), $sfL)
+        $g.FillRectangle($bNavy, (RectF $cx $cy $tw $TLH))
+        $g.DrawString([string]$t.k, $fL, $bSub, (RectF ($cx + 14) ($cy + 6) ($tw - 28) 34), $sfL)
+        $g.DrawString([string]$t.v, $fV, $bGold, (RectF ($cx + 14) ($cy + 40) ($tw - 28) 52), $sfL)
       } else {
-        $g.FillRectangle($bHd, (Rd $cx $cy $tw $TLH))
-        $g.DrawString([string]$t.k, $fL, $bGrey, (Rd ($cx + 14) ($cy + 6) ($tw - 28) 34), $sfL)
-        $g.DrawString([string]$t.v, $fV, $bBlack, (Rd ($cx + 14) ($cy + 40) ($tw - 28) 52), $sfL)
+        $g.FillRectangle($bHd, (RectF $cx $cy $tw $TLH))
+        $g.DrawString([string]$t.k, $fL, $bGrey, (RectF ($cx + 14) ($cy + 6) ($tw - 28) 34), $sfL)
+        $g.DrawString([string]$t.v, $fV, $bBlack, (RectF ($cx + 14) ($cy + 40) ($tw - 28) 52), $sfL)
       }
     }
     $y += $tr * ($TLH + $GAP) + 6
     foreach ($s in $secs) {
-      $g.FillRectangle($bNavy, (Rd $M $y ($W - 2 * $M) $SH))
-      $g.DrawString([string]$s.h, $fH, $bWhite, (Rd ($M + 14) $y 420 $SH), $sfL)
-      $g.DrawString([string]$s.tot, $fH, $bGold, (Rd $M $y ($W - 2 * $M - 14) $SH), $sfR)
+      $g.FillRectangle($bNavy, (RectF $M $y ($W - 2 * $M) $SH))
+      $g.DrawString([string]$s.h, $fH, $bWhite, (RectF ($M + 14) $y 420 $SH), $sfL)
+      $g.DrawString([string]$s.tot, $fH, $bGold, (RectF $M $y ($W - 2 * $M - 14) $SH), $sfR)
       $y += $SH
       $i = 0
       foreach ($l in @($s.rows)) {
-        if ($i % 2 -eq 1) { $g.FillRectangle($bZebra, (Rd $M $y ($W - 2 * $M) $RH)) }
-        $g.DrawString([string]$l.n, $fR, $bBlack, (Rd ($M + 14) $y ($W - 2 * $M - 250) $RH), $sfL)
-        $g.DrawString([string]$l.a, $fRB, $bBlack, (Rd $M $y ($W - 2 * $M - 14) $RH), $sfR)
+        if ($i % 2 -eq 1) { $g.FillRectangle($bZebra, (RectF $M $y ($W - 2 * $M) $RH)) }
+        $g.DrawString([string]$l.n, $fR, $bBlack, (RectF ($M + 14) $y ($W - 2 * $M - 250) $RH), $sfL)
+        $g.DrawString([string]$l.a, $fRB, $bBlack, (RectF $M $y ($W - 2 * $M - 14) $RH), $sfR)
         $y += $RH; $i++
       }
       $y += 14
     }
-    $g.DrawString([string]$o.foot, $fN, $bGrey, (Rd 0 $y $W $NB), $sfC)
+    $g.DrawString([string]$o.foot, $fN, $bGrey, (RectF 0 $y $W $NB), $sfC)
     $g.Dispose()
     $f = $Out + '-1.jpg'
     Save-Jpeg $bmp $f $quality; $bmp.Dispose()
@@ -269,7 +270,7 @@ try {
     $sfR.FormatFlags = [System.Drawing.StringFormatFlags]::NoWrap
     $sfC = New-Object System.Drawing.StringFormat; $sfC.Alignment = [System.Drawing.StringAlignment]::Center; $sfC.LineAlignment = [System.Drawing.StringAlignment]::Center
     $sfC.Trimming = [System.Drawing.StringTrimming]::EllipsisCharacter; $sfC.FormatFlags = [System.Drawing.StringFormatFlags]::NoWrap
-    function Rd([double]$x, [double]$y, [double]$w, [double]$h) { return (New-Object System.Drawing.RectangleF([float]$x, [float]$y, [float]$w, [float]$h)) }
+    function RectF([double]$x, [double]$y, [double]$w, [double]$h) { return (New-Object System.Drawing.RectangleF([float]$x, [float]$y, [float]$w, [float]$h)) }
     $rows = @($o.rows); $note = [string]$o.note; $hint = [string]$o.hint
     $M = 60; $HB = 170; $RH = 76
     $H = $HB + 30 + 64 + 44 + 26 + 176 + 22 + $rows.Count * $RH
@@ -280,36 +281,36 @@ try {
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.Clear([System.Drawing.Color]::White)
     $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
-    $g.FillRectangle($bNavy, (Rd 0 0 $W $HB))
-    $g.DrawString([string]$o.title, $fT, $bWhite, (Rd 0 18 $W 84), $sfC)
-    $g.DrawString([string]$o.sub, $fS, $bSub, (Rd 0 100 $W 50), $sfC)
+    $g.FillRectangle($bNavy, (RectF 0 0 $W $HB))
+    $g.DrawString([string]$o.title, $fT, $bWhite, (RectF 0 18 $W 84), $sfC)
+    $g.DrawString([string]$o.sub, $fS, $bSub, (RectF 0 100 $W 50), $sfC)
     $y = $HB + 30
-    $g.DrawString([string]$o.name, $fNm, $bInk, (Rd $M $y ($W - 2 * $M) 64), $sfL)
+    $g.DrawString([string]$o.name, $fNm, $bInk, (RectF $M $y ($W - 2 * $M) 64), $sfL)
     $y += 64
-    $g.DrawString([string]$o.meta, $fMt, $bGrey, (Rd $M $y ($W - 2 * $M) 44), $sfL)
+    $g.DrawString([string]$o.meta, $fMt, $bGrey, (RectF $M $y ($W - 2 * $M) 44), $sfL)
     $y += 44 + 26
-    $g.FillRectangle($bBox, (Rd $M $y ($W - 2 * $M) 176))
-    $g.DrawString([string]$o.lab, $fLb, $bBoxL, (Rd ($M + 28) ($y + 14) ($W - 2 * $M - 56) 46), $sfL)
-    $g.DrawString([string]$o.amt, $fAm, $bBoxT, (Rd ($M + 24) ($y + 62) ($W - 2 * $M - 48) 104), $sfL)
+    $g.FillRectangle($bBox, (RectF $M $y ($W - 2 * $M) 176))
+    $g.DrawString([string]$o.lab, $fLb, $bBoxL, (RectF ($M + 28) ($y + 14) ($W - 2 * $M - 56) 46), $sfL)
+    $g.DrawString([string]$o.amt, $fAm, $bBoxT, (RectF ($M + 24) ($y + 62) ($W - 2 * $M - 48) 104), $sfL)
     $y += 176 + 22
     foreach ($l in $rows) {
       $bv = $bInk; if ([string]$l.c -eq 'r') { $bv = $bRed }; if ([string]$l.c -eq 'g') { $bv = $bGreen }
-      $g.DrawString([string]$l.k, $fK, $bGrey, (Rd $M $y 380 $RH), $sfL)
-      $g.DrawString([string]$l.v, $fV, $bv, (Rd $M $y ($W - 2 * $M) $RH), $sfR)
+      $g.DrawString([string]$l.k, $fK, $bGrey, (RectF $M $y 380 $RH), $sfL)
+      $g.DrawString([string]$l.v, $fV, $bv, (RectF $M $y ($W - 2 * $M) $RH), $sfR)
       $g.DrawLine($pLine, [float]$M, [float]($y + $RH - 2), [float]($W - $M), [float]($y + $RH - 2))
       $y += $RH
     }
     if ($hint) {
       $bh = $bGrey; if ([string]$o.hc -eq 'r') { $bh = $bRed }; if ([string]$o.hc -eq 'g') { $bh = $bGreen }
-      $g.DrawString($hint, $fHn, $bh, (Rd $M $y ($W - 2 * $M) 40), $sfR)
+      $g.DrawString($hint, $fHn, $bh, (RectF $M $y ($W - 2 * $M) 40), $sfR)
       $y += 40
     }
     if ($note) {
-      $g.DrawString($note, $fNt, $bInk, (Rd $M ($y + 6) ($W - 2 * $M) 50), $sfL)
+      $g.DrawString($note, $fNt, $bInk, (RectF $M ($y + 6) ($W - 2 * $M) 50), $sfL)
       $y += 62
     }
     $g.DrawLine($pLine, [float]$M, [float]($y + 14), [float]($W - $M), [float]($y + 14))
-    $g.DrawString([string]$o.foot, $fFt, $bNavy, (Rd 0 ($y + 22) $W 76), $sfC)
+    $g.DrawString([string]$o.foot, $fFt, $bNavy, (RectF 0 ($y + 22) $W 76), $sfC)
     $g.Dispose()
     $f = $Out + '-1.jpg'
     Save-Jpeg $bmp $f $quality; $bmp.Dispose()

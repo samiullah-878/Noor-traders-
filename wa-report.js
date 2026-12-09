@@ -40,7 +40,7 @@ function html() {
   const wsSt = ws === null || !wsOn ? '' : wErrAt > wsAt ? `<p class="rw-st bad">✕ ${esc(String(w.err || '').slice(0, 180))}</p>` : w.day === today() && Number(w.n) ? `<p class="rw-st ok">✅ Aaj ${Number(w.n)} wholesale bill bheje · aakhri #${esc(w.no || '')} — ${esc(ago(wsAt))}</p>` : '<p class="rw-st wait">Aaj abhi koi wholesale bill nahi bheja (naya bill bante hi jayega)</p>';
   const hrOn = c.hrOn !== false, hrF = c.hrFrom || '10:00', hrT = c.hrTo || '21:00', hAt = Number(wa && wa.hAt) || 0, hErr = String((wa && wa.hErr) || '');
   const hrSt = hrAsk && !(hAt > hrAsk) ? (Date.now() - hrAsk > 90000 ? '<p class="rw-st bad">✕ Shop PC ka jawab nahi aaya — PC band hai ya internet nahi.</p>' : '<p class="rw-st wait">⏳ Shop PC tasveer bana raha hai… (1 min tak)</p>')
-    : !hAt ? '' : hErr ? `<p class="rw-st bad">✕ Tasveer nahi gayi: ${esc(hErr.slice(0, 160))}</p>` : wa.hSame ? `<p class="rw-st wait">Aakhri ghante mein kuch nahi badla — tasveer nahi bheji (${esc(ago(hAt))})</p>` : `<p class="rw-st ok">✅ Aakhri ${wa.hImg ? 'tasveer' : 'report (tasveer nahi bani — PDF gayi)'}: ${esc(ago(hAt))}</p>`;
+    : !hAt ? '' : hErr ? `<p class="rw-st bad">✕ Tasveer nahi gayi: ${esc(hErr.slice(0, 160))}</p>` : wa.hSame ? `<p class="rw-st wait">Aakhri ghante mein kuch nahi badla — tasveer nahi bheji (${esc(ago(hAt))})</p>` : `<p class="rw-st ok">✅ Aakhri ${wa.hPic ? 'PDF + 📷 ' + Number(wa.hPic) + ' bill / samaan ki tasveer' : wa.hImg ? 'tasveer' : 'report (tasveer nahi bani — PDF gayi)'}: ${esc(ago(hAt))}</p>`;   /* v2.466.0: hPic = PDF mein tasveerein */
   let st = '';
   const wAt = Number(wa && wa.at) || 0, wRun = Number(wa && wa.run) || 0, wErr = Number(wa && wa.errAt) || 0;
   if (askAt && !(wAt > askAt)) {

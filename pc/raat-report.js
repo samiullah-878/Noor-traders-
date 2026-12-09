@@ -23,7 +23,7 @@ const os = require('os');
 const net = require('net');
 const path = require('path');
 
-const VER = '2.8';   // 2026-12-06 (v2.8): 📸 har ghante Daily Sale ke hisaab ki TASVEER malik ke WhatsApp par (hrSend — wa-a4.ps1 -Mode daily; tasveer na bane = PDF; kuch na badla = nahi) · reportConfig hrOn / hrFrom / hrTo, waOnly 'q' = abhi · 2026-12-02 (v2.7): 📄 WhatsApp ki har report PDF mein (pdf-lines — lines wali table) + chhota caption; reply 'print' = poori likhai thermal (pt) · (v2.6): 🧹 Chhoot / Discount khata (app v2.425.0 Khata zero) udhaar report mein NAHI
+const VER = '2.9';   // 2026-12-09 (v2.9): 📷 ghante wali Daily Sale PDF mein bill / samaan ki tasveerein (us ghante ki nayi; hon to PDF, warna tasveer) + wa-a4.ps1 'Rd' alias ki ghalti theek   // 2026-12-06 (v2.8): 📸 har ghante Daily Sale ke hisaab ki TASVEER malik ke WhatsApp par (hrSend — wa-a4.ps1 -Mode daily; tasveer na bane = PDF; kuch na badla = nahi) · reportConfig hrOn / hrFrom / hrTo, waOnly 'q' = abhi · 2026-12-02 (v2.7): 📄 WhatsApp ki har report PDF mein (pdf-lines — lines wali table) + chhota caption; reply 'print' = poori likhai thermal (pt) · (v2.6): 🧹 Chhoot / Discount khata (app v2.425.0 Khata zero) udhaar report mein NAHI
 // (pehle) 2026-11-17 (v2.5): closing cash / farq HATA (malik: 'closing cash ki ab zaroorat nahi') -> Aaj ka change + Galle mein hona
 // v1.9 (14 Nov, malik ki screenshot: '✕ Report nahi bani: Invalid column name COGS'): POS ke dbo.Sale mein COGS ka khana HAI HI NAHI — har report isi par girti thi.
 //   Ab colOf() pehle sys.columns dekhta hai (asal naam, bari / chhoti likhai); na ho = NULL -> nafa line ke khareed rate se (pehle se bana hisaab).
@@ -474,7 +474,51 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
     const A = ent.filter(e => (e.kind === 'expense' || e.kind === 'payment' || e.kind === 'purchaseCash') && inD(e)).map(e => ({ n: name(e), a: Number(e.amount) || 0 }));
     const galla = (Number(d.sale) || 0) + (Number(d.collection) || 0) + (Number(d.opening) || 0) - (Number(d.expense) || 0) - (Number(d.payment) || 0) - (Number(d.change) || 0);
     const sig = [d.sale, d.collection, d.expense, d.payment, d.opening, d.change, W.length, A.length].join('|');
-    return { d, W, A, galla, sig };
+    return { d, W, A, galla, sig, rows, name };   // v2.9: rows / name = tasveerein (hrPics)
+  }
+  // ---------- 📷 v2.9 (9 Dec, malik: 'pdf ma bills ki tasveerin or samana ki tasveerian bi ani chahie'): ghante wali PDF ke aakhir mein '📷 Tasveerein' —
+  //   AAJ ki entry (Wasooli / Akhrajat / Saman / Payment…) ya aaj ke purchase bill (appPurchases) ki tasveer, SIRF pichhli dafa ke baad wali (st.hrPicAt).
+  //   entryPhotos/<id> {photos | billPhotos | goodsPhotos} — chhota namoona (_t) aur reminder (n-) nahi. Ek PDF mein 24 tak (naye pehle), baqi ki ginti.
+  //   Tasveerein hon = PDF (hisaab + tasveerein) wa-media\bp-*.pdf se (Firestore 1 MB se bari) · na hon = pehle jaisi tasveer. AI nahi.
+  const HR_PICS = 24, PH_KEYS = [['billPhotos', 'Bill'], ['goodsPhotos', 'Samaan'], ['photos', 'Tasveer']];
+  const KIND_NM = { collection: 'Wasooli', credit: 'Saman diya', borrow: 'Saman liya', payment: 'Payment di', expense: 'Kharcha', purchaseCash: 'Cash khareed' };
+  const tmOf = ms => { const x = new Date(Number(ms) || 0), h = x.getHours(); return `${((h + 11) % 12) + 1}:${pad2(x.getMinutes())} ${h < 12 ? 'am' : 'pm'}`; };
+  async function hrPics(day, x, since) {
+    const out = []; let n = 0;
+    let sn; try { sn = await biz.collection('entryPhotos').where('at', '>=', since).get(); } catch (e) { log('📷 tasveerein parh na saka: ' + e.message); return { list: [], more: 0, err: 1 }; }
+    const byId = new Map(x.rows.map(r => [String(r.id), r])), pur = {};
+    const pIds = sn.docs.map(d => d.id).filter(id => !byId.has(id) && /^p[a-z0-9]{6,}$/i.test(id));
+    for (let i = 0; i < pIds.length; i += 100) { try { const a = await biz.firestore.getAll(...pIds.slice(i, i + 100).map(id => biz.collection('appPurchases').doc(id))); a.forEach(d => { if (d.exists) pur[d.id] = d.data() || {}; }); } catch (e) { log('📷 purchase bill: ' + e.message); } }
+    const seen = new Set();
+    for (const d of sn.docs) {
+      const id = d.id, v = d.data() || {};
+      if (/_t$/.test(id) || /^n-/.test(id)) continue;
+      let head = '', line2 = '';
+      const r = byId.get(id), pb = pur[id];
+      if (r) {
+        if (r.deleted || r.date !== day || !['entry', 'dayPhoto'].includes(r.type)) continue;
+        head = r.type === 'dayPhoto' ? 'Din ki tasveer' : x.name(r);
+        line2 = [r.type === 'dayPhoto' ? '' : (KIND_NM[r.kind] || String(r.kind || '')), Number(r.amount) ? rs((Number(r.amount) || 0) / 100) : ''].filter(Boolean).join(' - ');
+      } else if (pb) {
+        if (String(pb.date || '') !== day && dayOf(new Date(Number(pb.createdAt) || 0)) !== day) continue;
+        head = String(pb.partyName || 'Purchase bill').replace(/\s+/g, ' ').trim().slice(0, 40);
+        line2 = ['Purchase bill', Number(pb.total) ? rs(pb.total) : ''].filter(Boolean).join(' - ');
+      } else continue;
+      for (const [k, lab] of PH_KEYS) {
+        for (const u of (Array.isArray(v[k]) ? v[k] : []).slice(0, 3)) {
+          const m = /^data:image\/jpe?g;base64,(.+)$/i.exec(String(u || '')); if (!m) continue;
+          const key = m[1].slice(0, 80) + m[1].length; if (seen.has(key)) continue; seen.add(key);
+          let b; try { b = Buffer.from(m[1], 'base64'); } catch { continue; }
+          if (!b.length || b.length > 2500000) continue;
+          n++; out.push({ at: Number(v.at) || 0, b, cap: [`${lab} - ${head}`, [line2, tmOf(v.at)].filter(Boolean).join(' - ')] });
+        }
+      }
+    }
+    out.sort((a, b) => b.at - a.at);
+    return { list: out.slice(0, HR_PICS), more: Math.max(0, n - HR_PICS) };
+  }
+  function bpClean() {   // v2.9: wa-media ki purani ghante wali PDF (2 din+) mita do
+    try { const D = path.join(DIR, 'wa-media'); for (const f of fs.readdirSync(D)) { if (!/^bp-[A-Za-z0-9_-]+\.pdf$/.test(f)) continue; const fp = path.join(D, f); try { if (Date.now() - fs.statSync(fp).mtimeMs > 2 * 864e5) fs.unlinkSync(fp); } catch {} } } catch {}
   }
   function hrParts(day, x, t) {
     const P = v => rs((Number(v) || 0) / 100), d = x.d, akh = (Number(d.expense) || 0) + (Number(d.payment) || 0), h = t.getHours(), tm = `${((h + 11) % 12) + 1}:${pad2(t.getMinutes())} ${h < 12 ? 'am' : 'pm'}`;
@@ -510,14 +554,26 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
   }
   async function hrSend(why, force) {
     const t = now(), day = dayOf(t), st = readSt();
-    const x = await hrData(day);
-    if (!force && st.hrSig === day + '#' + x.sig) { log('📸 ghante ki tasveer: kuch nahi badla — nahi bheji'); try { await access.doc('reportWa').set({ hAt: Date.now(), hSame: 1, hWhy: String(why || '') }, { merge: true }); } catch {} return 0; }
-    const p = hrParts(day, x, t), img = await hrImg(p.spec), id = `rp-${day}-q-${Date.now().toString(36)}`;
-    const f = img ? { txt: p.cap, pt: p.full, im: img } : rpFields(p.full, { cap: rpCap(p.cap), spec: p.pdf, fn: p.fn });
+    const x = await hrData(day), q0 = Date.now(), since = Math.max(Number(st.hrPicAt) || 0, new Date(day + 'T00:00:00').getTime());
+    const P = PL ? await hrPics(day, x, since) : { list: [], more: 0 };
+    if (!force && st.hrSig === day + '#' + x.sig && !P.list.length) { log('📸 ghante ki tasveer: kuch nahi badla — nahi bheji'); try { await access.doc('reportWa').set({ hAt: Date.now(), hSame: 1, hWhy: String(why || '') }, { merge: true }); } catch {} return 0; }
+    const p = hrParts(day, x, t), id = `rp-${day}-q-${Date.now().toString(36)}`;
+    let f = null, img = null, np = 0;
+    if (P.list.length) {   // v2.9: 📷 tasveerein = PDF (hisaab + tasveerein), file wa-media\bp-*.pdf
+      try {
+        const spec = { ...p.pdf, blocks: [...p.pdf.blocks, { pics: P.list, title: `TASVEEREIN (${P.list.length}${P.more ? ' - aur ' + P.more + ' app mein' : ''})  -  ${tmOf(since)} ke baad` }] };
+        const buf = PL.make(spec), D = path.join(DIR, 'wa-media'), fnm = `bp-${id}.pdf`;
+        fs.mkdirSync(D, { recursive: true }); fs.writeFileSync(path.join(D, fnm), buf); bpClean();
+        np = P.list.length;
+        f = { txt: rpCap(p.cap, `📷 ${np} tasveer${P.more ? ' (+' + P.more + ' aur)' : ''} — bill / samaan`), pt: p.full, pf: fnm, fn: p.fn };
+        log(`📷 ghante ki PDF: ${np} tasveerein · ${Math.round(buf.length / 1024)} KB`);
+      } catch (e) { log('📷 tasveer wali PDF nahi bani: ' + e.message); f = null; }
+    }
+    if (!f) { img = await hrImg(p.spec); f = img ? { txt: p.cap, pt: p.full, im: img } : rpFields(p.full, { cap: rpCap(p.cap), spec: p.pdf, fn: p.fn }); }
     await biz.collection('waOut').doc(id).create({ st: 'new', at: Date.now(), to: await waTo(), nm: 'Malik', kind: 'rem', eid: id, ...f });
-    st.hrSig = day + '#' + x.sig; saveSt(st);
-    try { await access.doc('reportWa').set({ hAt: Date.now(), hSame: 0, hImg: img ? 1 : 0, hWhy: String(why || ''), hErr: '' }, { merge: true }); } catch {}
-    log(`📸 Daily Sale ${img ? 'tasveer' : 'PDF / likhai (tasveer nahi bani)'} WhatsApp par (${why})`);
+    st.hrSig = day + '#' + x.sig; if (P.list.length || !P.err) st.hrPicAt = q0; saveSt(st);
+    try { await access.doc('reportWa').set({ hAt: Date.now(), hSame: 0, hImg: img ? 1 : 0, hPic: np, hWhy: String(why || ''), hErr: '' }, { merge: true }); } catch {}
+    log(`📸 Daily Sale ${np ? 'PDF + ' + np + ' tasveer' : img ? 'tasveer' : 'PDF / likhai (tasveer nahi bani)'} WhatsApp par (${why})`);
     return 1;
   }
   const hrDue = (cfg, t, st) => { if (cfg.hrOn === false || cfg.waOn === false) return ''; const mm = t.getHours() * 60 + t.getMinutes(), m = v => { const [h, mi] = String(v || '').split(':').map(Number); return Number.isFinite(h) ? h * 60 + (mi || 0) : -1; }, a = m(cfg.hrFrom || '10:00'), b = m(cfg.hrTo || '21:00');
