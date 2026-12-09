@@ -17,9 +17,13 @@
 // v2.458.0 (malik 9 Dec: '15-20 second lagte hain — milliseconds mein' · plan OK): ⏱ har bill ka waqt — phone ki ghari se kul (scan → ✓) +
 //   PC ke hisse (vPost doc: rxl / rx · qw · ms · pms, PC vpost v2.1) → '⏱ 18.2 s = bheja 0.4 · PC tak 15 · POS 1.2 · wapas 1.6' (sab se bara hissa mota);
 //   posted chip par '⚡1.8s', patti par '⚡ aam N s' (aaj ke aakhri 10). ⚙️ PC ne pakra = doc ka pk == at (PC kaam shuru). Sirf isi phone ke bheje bill (sentAt).
+// v1.3 (app v2.463.0, malik 9 Dec 2026 ki photo: 'click karne se bill post nahi hona chahiye — bill likhne par hi post ho' + OK): ⋮ ke laal
+//   (un-posted) bill par click = sirf khulta hai (number · raqam · PC + 'likh kar / scan kar ke post karein'), post KABHI nahi; chip se 'tap = post'
+//   hata; atke bill ka '↻ Dobara' button hata (atka bill khud 30 s mein dobara jata hai; dobara likhna / scan bhi chalta hai). Post SIRF number likh
+//   kar (Enter / 1.2 s) ya scanner / 📷 camera se. Is screen par click se post wala koi naya button mat banao.
 // AI nahi.
 let C = null, offs = [], tm = [], cam = null;
-const S = { day: '', Q: [], J: new Map(), B: [], pc: null, jz: null, menu: false, jzOpen: false, open: '', flash: '', flashCls: '', flashT: 0, idle: 0, lastCode: new Map(), pulse: '', pT: 0 };
+const S = { day: '', Q: [], J: new Map(), B: [], pc: null, jz: null, menu: false, jzOpen: false, open: '', upOpen: '', flash: '', flashCls: '', flashT: 0, idle: 0, lastCode: new Map(), pulse: '', pT: 0 };
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const p2 = n => String(n).padStart(2, '0'), dk = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 const rs = n => new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 }).format(Math.round(Number(n) || 0));
@@ -86,7 +90,7 @@ export function vpOpen() {
     inp.addEventListener('input', onInput);
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const v = dig(inp.value); inp.value = ''; clearTimeout(S.idle); if (S.junk) { S.junk = false; clearTimeout(S.junkT); return; } if (v) submit(v, 'k'); } });
   }
-  S.day = dk(new Date()); S.Q = load(); S.J = new Map(); S.menu = false; S.jzOpen = false; S.open = ''; S.flash = '';
+  S.day = dk(new Date()); S.Q = load(); S.J = new Map(); S.menu = false; S.jzOpen = false; S.open = ''; S.upOpen = ''; S.flash = '';
   startListen();
   paint();
   if (!d.open) d.showModal();
@@ -257,8 +261,7 @@ function onClick(e) {
   if (a === 'menu') { S.menu = !S.menu; S.jzOpen = false; paint(); return; }
   if (a === 'cam') { if (cam) camStop(); else camStart(); paint(); return; }
   if (a === 'chip') { S.open = S.open === t.dataset.k ? '' : t.dataset.k; paint(); return; }
-  if (a === 'up') { const b = S.B.find(x => String(x.id) === t.dataset.id); if (b) { S.menu = false; submit(dig(b.no), 'm'); } return; }
-  if (a === 'retry') { const it = S.Q.find(x => x.k === t.dataset.k); if (it) { if (it.id) retry(it, true); else send(it); flash(`↻ #${it.k} dobara bheja`); paint(); } return; }
+  if (a === 'up') { const id = String(t.dataset.id || ''); S.upOpen = S.upOpen === id ? '' : id; paint(); return; }   // v1.3: click = sirf khule, post KABHI nahi
   if (a === 'del') { S.Q = S.Q.filter(x => x.k !== t.dataset.k); S.open = ''; save(); paint(); return; }
   if (a === 'clean') { const n0 = S.Q.length; S.Q = S.Q.filter(x => { const s = stOf(x); return s !== 'po' && s !== 'cx'; }); save(); flash(`🧹 ${n0 - S.Q.length} posted / cancel list se hataye`); paint(); return; }
   if (a === 'jz') { S.jzOpen = !S.jzOpen; if (S.jzOpen && !S.jzOff) { try { S.jzOff = C.cloud.vpJaanch(x => { S.jz = x; paint(); }); offs.push(() => { try { S.jzOff && S.jzOff(); } catch {} S.jzOff = null; }); } catch {} } paint(); return; }
@@ -326,10 +329,9 @@ function chipHTML(it) {
 function detHTML(it) {
   const st = stOf(it), b = billOf(it), j = it.id ? S.J.get(it.id) : null;
   const why = j && j.why ? j.why : it.le ? it.le : st === 'nt' ? 'Net nahi — net aate hi khud chala jayega' : st === 'pc' ? 'PC ne abhi jawab nahi diya — PC on hote hi khud' : st === 'dp' ? 'Yeh bill doosre phone se bheja ja chuka hai' : '';
-  const can = st === 'er' || st === 'nf' || st === 'hd' || (st === 'er' && !it.id);
   return `<div class="vp-det"><p><b>#${esc(it.k)}</b>${b ? ` · Rs ${rs(b.t)}${b.cr ? ' · udhaar' : ''}${b.p && !/counter/i.test(b.p) ? ' · ' + esc(b.p) : ''}${b.pc ? ' · 💻 ' + esc(b.pc) : ''}` : ''}</p>
     <p class="vp-dw">${LAB[st] || st}${why ? ' — ' + esc(why) : ''}</p><p class="vp-dm">Scan ${hm(it.at)}${it.re ? ` · ${it.re} dafa dobara` : ''}${it.other ? ' · doosre phone se' : ''}</p>${tmLine(it)}
-    <div class="vp-acts">${can ? `<button type="button" data-vp="retry" data-k="${esc(it.k)}">↻ Dobara</button>` : ''}<button type="button" data-vp="del" data-k="${esc(it.k)}">✕ List se hatao</button></div></div>`;
+    <div class="vp-acts"><button type="button" data-vp="del" data-k="${esc(it.k)}">✕ List se hatao</button></div></div>`;
 }
 function poChipHTML(b, mine) {
   const k = strip(b.no), t = mine ? tmOf(S.Q.find(x => x.k === k)) : null;
@@ -350,7 +352,14 @@ function menuHTML() {
   const un = S.B.filter(b => Number(b.ps) === 1 && !b.x).sort((a, b) => (b.tm || 0) - (a.tm || 0));
   const jz = S.jzOpen ? jzHTML() : '';
   return `${C.owner() ? spHTML() : ''}<div class="vp-mh"><b>🔴 Aaj ke un-posted <em>${un.length}</em></b>${C.owner() ? '<button type="button" data-vp="jz">🩺 POS jaanch</button>' : ''}<button type="button" data-vp="clean">🧹 Posted list se hatao</button>${C.owner() ? `<button type="button" data-vp="pic">🖼 Tasveer ${picOk() ? 'badlo' : 'lagao'}</button>${picOk() ? '<button type="button" data-vp="picx">✕ Tasveer hatao</button>' : ''}` : ''}</div>${jz}
-    <div class="vp-grid">${un.length ? un.map(b => `<button type="button" class="vp-c un sm" data-vp="up" data-id="${esc(b.id)}"><span class="vp-no">#${esc(strip(b.no))}</span><b class="vp-rs"><i>Rs</i>${rs(b.t)}</b><small class="vp-st">${b.pc ? '💻 ' + esc(b.pc) : 'tap = post'}</small></button>`).join('') : '<p class="vp-none">Koi un-posted bill nahi ✓</p>'}</div>`;
+    <div class="vp-grid">${un.length ? un.map(upChipHTML).join('') : '<p class="vp-none">Koi un-posted bill nahi ✓</p>'}</div>`;
+}
+// v1.3: ⋮ ka laal (un-posted) bill — click par sirf tafseel; post sirf number likh kar / scan kar ke.
+function upChipHTML(b) {
+  const id = String(b.id), on = S.upOpen === id, no = strip(b.no);
+  const chip = `<button type="button" class="vp-c un sm${on ? ' open' : ''}" data-vp="up" data-id="${esc(id)}"><span class="vp-no">#${esc(no)}</span><b class="vp-rs"><i>Rs</i>${rs(b.t)}</b><small class="vp-st">${b.pc ? '💻 ' + esc(b.pc) : b.ct ? hm(b.ct) : 'un-posted'}</small></button>`;
+  if (!on) return chip;
+  return chip + `<div class="vp-det"><p><b>#${esc(no)}</b> · Rs ${rs(b.t)}${b.cr ? ' · udhaar' : ''}${b.p && !/counter/i.test(b.p) ? ' · ' + esc(b.p) : ''}${b.pc ? ' · 💻 ' + esc(b.pc) : ''}${b.ct ? ' · ' + hm(b.ct) : ''}</p><p class="vp-dw">✍️ Post karne ke liye upar bill number likhein ya scan karein — click se post nahi hota</p></div>`;
 }
 // 👤 Cash kis ke naam (sirf malik): POS ki SalePerson list (PC vPostPc.sp — sirf naam). Udhaar / commission bill par PC bill ka apna SPID rakhta hai.
 function spList() { try { return (S.pc && Array.isArray(S.pc.sp) ? S.pc.sp : []).map(x => { try { return JSON.parse(x); } catch { return null; } }).filter(x => Array.isArray(x) && x[0] > 0); } catch { return []; } }
