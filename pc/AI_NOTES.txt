@@ -7255,3 +7255,9 @@ Malik: 'jo videos upar bani thi (TikTok: Blue Khata POS Rs 40,000 / Garments POS
 - Sirf local folder — Firestore / rules / internet ka koi naya darwaza nahi. Claude device bridge (device_commit_files / device_stage_files) se likhta / uthata hai.
 - Awaaz BANI HUI (ur-PK Uzma / Asad), kisi asal insaan ki naqal nahi. Captions Urdu harf (TikTok dekhne walon ke liye), video par burnt-in.
 - Upload: Claude in Chrome (malik ke Chrome se TikTok) — file_upload ki hadd 3.8 MB fi call.
+
+
+=== v2.471.0 (2026-12-09) — 🎬 vid-voice v1.1 (PC wa-parchi v2.51) ===
+- v1.0 ki pehli koshish: PC par har jumla 'Connect Error' — msedge-tts 1.3.4 ke paas Microsoft ka naya Sec-MS-GEC token nahi (Edge TTS ab is ke baghair websocket nahi kholta).
+- v1.1: vid-voice apna folder C:\khata-sync\vv-mods (pehle package.json, phir 'npm install msedge-tts@2.1.1' exec se — kabhi C:\khata-sync mein nahi) ; package na ho to in\ ki files wahin rehti hain, install ke baad khud.
+- DHYAN (malik ke OK par): wa-parchi ka purana ttsMp3 (factory video awaaz fac-voice + Mubeen ki parchi wali voice note) ab bhi msedge-tts 1.3.4 (wa-mods) par hai — wohi Connect Error ka shak; theek karna ho to ttsMp3 ko bhi vv-mods wala package do.
