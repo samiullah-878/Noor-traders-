@@ -9834,3 +9834,10 @@ html body #dialogBody .sd-back{justify-self:start;width:auto!important;min-heigh
 html body #dialogBody .sd-none{font-size:13px;color:#5b6885;padding:8px 4px;margin:0}
 html.dk body #dialogBody :is(.sd-row,.sd-nm,.sd-back,.sd-more>button){background:var(--glass)!important;border-color:var(--line)!important;color:var(--ink)!important}
 html.dk body #dialogBody .sd-tx b{color:var(--ink)}
+/* v2.467.0: 🖨 Bill check — sab un-check bill ek click mein print (search ke andar daayein gol button, alag qatar nahi) */
+html body #dialogBody .bc-q .bc-prt{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:3px;height:32px!important;min-height:32px!important;min-width:32px;padding:0 9px!important;margin:0 -4px 0 2px;border-radius:999px!important;border:1px solid #c9d6ee!important;background:linear-gradient(180deg,#fff,#eef3fc)!important;color:#1a2d53!important;font-size:15px!important;font-weight:800;line-height:1;white-space:nowrap;box-shadow:0 1px 2px rgba(20,40,80,.08)}
+html body #dialogBody .bc-q .bc-prt i{font-style:normal;font-size:11px;font-weight:800;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#e8590c;color:#fff;display:inline-flex;align-items:center;justify-content:center}
+html body #dialogBody .bc-q .bc-prt.run{background:linear-gradient(180deg,#fff7e6,#ffe8bf)!important;border-color:#f2c26b!important;font-size:12px!important}
+html body #dialogBody .bc-q .bc-prt.run i{background:#b26a00}
+html body #dialogBody .bc-q .bc-prt.bad{background:linear-gradient(180deg,#fff,#fde8e8)!important;border-color:#f0a8a8!important}
+html body #dialogBody .bc-top .bc-q:has(.bc-prt){flex:1 1 170px}html body #dialogBody .bc-q:has(.bc-prt) input{min-width:64px}html body #dialogBody .bc-top:has(.bc-prt) .rk-pill{max-width:50%}
