@@ -5,7 +5,7 @@
 //   App mein AI nahi (AI PC par, Gemini). Naya rule nahi (blueAccess sirf malik).
 let C = null, D = {}, stops = [], V = 'all', OPEN = '', DR = null, SV = { st: '', t: '' }, svT = null;
 const PRICE = { in: 1.5, out: 7.5, rs: 280 };   // ANDAZA: Gemini Flash $ fi 10 lakh token (input / output) · Rs fi $
-const KI = { parchi: ['🧾', 'Parchi'], shikayat: ['📣', 'Shikayat'], sawal: ['❓', 'Sawal'], paisa: ['💰', 'Rate / paisa'], aam: ['💬', 'Aam baat'], hadd: ['⛔', 'Hadd'], '': ['⏳', 'AI dekh raha…'] };
+const KI = { parchi: ['🧾', 'Parchi'], shikayat: ['📣', 'Shikayat'], sawal: ['❓', 'Sawal'], haal: ['📦', 'Order ka haal'], paisa: ['💰', 'Rate / paisa'], aam: ['💬', 'Aam baat'], hadd: ['⛔', 'Hadd'], '': ['⏳', 'AI dekh raha…'] };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const tms = v => !v ? 0 : typeof v === 'number' ? v : v.toMillis ? v.toMillis() : v.seconds ? v.seconds * 1000 : Number(v) || 0;
 const ago = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 60 ? 'abhi' : s < 3600 ? Math.round(s / 60) + ' min pehle' : s < 86400 ? Math.round(s / 3600) + ' ghante pehle' : Math.round(s / 86400) + ' din pehle'; };
@@ -107,7 +107,7 @@ function setHTML() {
     ${tg('pa', '🧾', 'Parchi khud print', 'Tasveer = A4 print (gahak ka number upar) · likhi / voice = parchi order · Mubeen + gahak ko paigham (Print auto)')}
     ${tg('sk', '📣', 'Shikayat ka alert', 'Aap + Mubeen ko WhatsApp (dukan ke number se) + 📣 list')}
     ${tg('vo', '🎙', 'Voice note sunna', 'AI voice sun kar likhai banaye (4 min tak)')}
-    ${tg('jw', '💬', 'Jawab — aap ke number se', 'Sirf dukan ki maloomat wale sawal + shikayat ki rasid. Rate / stock / udhaar ka jawab KABHI nahi. Pehla hafta BAND rakhein.')}
+    ${tg('jw', '💬', 'Jawab — aap ke number se', 'Sirf dukan ki maloomat wale sawal + shikayat ki rasid + 📦 order ka haal (Print auto list se). Rate / stock / udhaar ka jawab KABHI nahi. Pehla hafta BAND rakhein.')}
   </div>
   <h4 class="wxa-h">📥 AI ki roz ki hadd (bill ki hadd)</h4><div class="wxa-chs">${[100, 200, 300, 500, 1000].map(v => ch('hm', v)).join('')}</div>
   <small class="wxa-mut">Hadd ke baad us din paigham AI ko nahi jate. "ok / shukriya / 👍" jaise chhote paigham pehle hi AI ko nahi jate.</small>
@@ -134,7 +134,7 @@ function onClick(e) {
     if (d.wxaV) { V = d.wxaV; OPEN = ''; paint(); return; }
     if (d.wxaTg) {
       const k = d.wxaTg, v = !cur()[k];
-      if (k === 'jw' && v && !confirm('💬 Jawab ON karein?\n\nAI aap ke apne WhatsApp number se jawab dega — sirf dukan ki maloomat wale sawal + shikayat ki rasid, 6–18 sec ruk kar, "auto jawab" likh kar. Aap ne khud jawab de diya to AI chup.\n\nNumber band hone ka thora khatra hai (WhatsApp ka sarkari raasta nahi).')) return;
+      if (k === 'jw' && v && !confirm('💬 Jawab ON karein?\n\nAI aap ke apne WhatsApp number se jawab dega — sirf dukan ki maloomat wale sawal + shikayat ki rasid + order ka haal, 6–18 sec ruk kar, "auto jawab" likh kar. Aap ne khud jawab de diya to AI chup.\n\nNumber band hone ka thora khatra hai (WhatsApp ka sarkari raasta nahi).')) return;
       save({ [k]: v }, true); return;
     }
     if (d.wxaN) { save({ [d.wxaN]: Number(d.v) }, true); return; }

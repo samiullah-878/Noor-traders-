@@ -13,7 +13,7 @@
 //   · aaj ki list (kiosk + app) hzDay/<din> — sirf code, naam, kaam, waqt (number nahi)
 // AI: sirf kaam ki tasveer jaanchne mein (Gemini, blueAccess/aiConfig — key kabhi log mein nahi). Hazri / warning / faisla = qaide, AI nahi.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const VER = '1.7';   // v1.7 (9 Dec 2026, malik: 'upar Hazri par click = scan se hazri · Checkout ka button · ek dafa dabaya to chalta rahe'): kiosk ka chuna tareeqa hzScan.m ('in' = sirf hazri, 'co' = seedhi chhutti — jaldi bhi, bina sawal, scan wale ke naam se early:1 okBy) · na ho = purana Auto   // v1.6 (6 Dec 2026): bharose wala scanner (hzSet.ts) = selfie link nahi   // v1.5 (5 Dec 2026): hzCmd 'att' (calendar se hazri) · kaam ka link / ⏳ duty khatam ke baad nahi   // v1.4 (5 Dec 2026, malik: 'tasveerein zyada bhi lag sakein · kaam ki pic malik ko bhejo'): kaam ki tasveerein 5 -> 10 (MAXP)
+const VER = '1.8';   // v1.8 (9 Dec 2026, malik: 'larkon ko paigham — 9 baje tak dukan pohancho warna shaam ko late · kal late / nahi aaye + time par walon ko shukriya · subah 8 baje'): subahTick — hzSet.sb / sbt (default ON, 08:00), pichhla kaam ka din hazri ke 'month' se (L / A / P), haal blueAccess/hzSb   // v1.7 (9 Dec 2026, malik: 'upar Hazri par click = scan se hazri · Checkout ka button · ek dafa dabaya to chalta rahe'): kiosk ka chuna tareeqa hzScan.m ('in' = sirf hazri, 'co' = seedhi chhutti — jaldi bhi, bina sawal, scan wale ke naam se early:1 okBy) · na ho = purana Auto   // v1.6 (6 Dec 2026): bharose wala scanner (hzSet.ts) = selfie link nahi   // v1.5 (5 Dec 2026): hzCmd 'att' (calendar se hazri) · kaam ka link / ⏳ duty khatam ke baad nahi   // v1.4 (5 Dec 2026, malik: 'tasveerein zyada bhi lag sakein · kaam ki pic malik ko bhejo'): kaam ki tasveerein 5 -> 10 (MAXP)
 const MAXP = 10;
 // v1.3 (1 Dec 2026, malik: 'kaam wale reminder ki tasveer mein multiple pics lagayi ja sakein · sab larkon ki selfie bhi saath mein aaye · card print par bhi'):
 //   · kaam: link se 5 tak tasveerein (hzUp/<token> {im, n} + hzUp/<token>/p/<1..4>) -> Gemini sab ek saath -> hzKaamLog {im, pn} + hzKaamLog/<id>/p/<i>
@@ -42,7 +42,8 @@ const dur = m => m >= 60 ? `${Math.floor(m / 60)} gh ${m % 60} min` : `${m} min`
 const first = n => String(n || '').trim().split(/\s+/)[0].slice(0, 20);
 const toOf = o => { const r = {}; if (o && typeof o === 'object') for (const k of Object.keys(o).slice(0, 80)) { const a = Number(k), b = Number(o[k]); if (a > 0 && b > 0 && a !== b && a < 1000 && b < 1000) r[a] = b; } return r; };
 const cfgOf = d => { d = d || {}; return { co: minOf(d.co) != null ? String(d.co) : '19:00', lm: Math.min(240, Math.max(15, Number(d.lm) || 60)), wh: Math.min(10, Math.max(1, Number(d.wh) || 3)),
-  sf: d.sf !== false, wa: d.wa !== false, wn: d.wn !== false, sm: Math.min(120, Math.max(10, Number(d.sm) || 30)), to: toOf(d.to), kh: d.kh !== false, ts: Array.isArray(d.ts) ? d.ts.map(x => String(x).toLowerCase().trim()).filter(Boolean).slice(0, 12) : null }; };
+  sf: d.sf !== false, wa: d.wa !== false, wn: d.wn !== false, sm: Math.min(120, Math.max(10, Number(d.sm) || 30)), to: toOf(d.to), kh: d.kh !== false, ts: Array.isArray(d.ts) ? d.ts.map(x => String(x).toLowerCase().trim()).filter(Boolean).slice(0, 12) : null,
+  sb: d.sb !== false, sbt: minOf(d.sbt) != null ? String(d.sbt) : '08:00' }; };
 const ROTI_MAX = 6;   // malik: '6 dafa se zyada late = khate par ghair zimmedar'
 // 📒 khata (app / kh-wa jaisa hisaab, raqam PAISA): + = hum ne lene hain (larke ke zimme), − = dene hain
 const KH_FROM = '2026-09-20', khBill = e => (Array.isArray(e.posBillIds) && e.posBillIds.length > 0) || !!e.posBill;
@@ -443,6 +444,7 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
       }
     }
     await rotiTick().catch(e => log('⚠️ hz roti: ' + e.message));
+    await subahTick().catch(e => log('⚠️ hz subah: ' + e.message));
     await publish().catch(e => log('⚠️ hzDay: ' + e.message));
     await monTick().catch(e => log('⚠️ hzMon: ' + e.message));
     await khRefresh().catch(e => log('⚠️ hz khata: ' + e.message));
@@ -479,6 +481,46 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
     }
     try { fs.writeFileSync(picFile, JSON.stringify(PIC)); } catch {}
     if (got) log(`🙂 hazri tasveerein: ${got} badli`);
+  }
+
+  // ---------- 🌅 v1.8: subah ka paigham (malik 9 Dec: '9 baje tak dukan par pohancho warna shaam ko late' — sirf kal late / nahi aaye + time par walon ko shukriya) ----------
+  //   hzSet.sb (default ON) · sbt (default 08:00) · din mein EK dafa (PC der se khula = 3 ghante tak) · pichhla KAAM ka din = jis din koi larka aaya (7 din tak peeche)
+  //   L = late wala · A = nahi aaya · P = shukriya · H / C / O / B = kuch nahi · aaj chhutti / off / band = us larke ko nahi · us ki duty shuru ho chuki = nahi
+  //   paigham larke ke apne number par (bina mobile = route) kind 'hz' · haal blueAccess/hzSb {d, ref, l, a, p, sk, at} (app Hazri ⏰). AI nahi.
+  const WDN = ['Itwaar', 'Peer', 'Mangal', 'Budh', 'Jumeraat', 'Juma', 'Hafta'];
+  const dShift = (day, n) => { const [y, m, d] = String(day).split('-').map(Number); return dayOf(new Date(y, m - 1, d + n, 12)); };
+  const dutyStart = (day, own, c) => { const fri = new Date(day + 'T12:00:00').getDay() === 5, ok = v => minOf(v) != null ? minOf(v) : null; own = own || {}; c = c || {};
+    return (fri ? (ok(own.fs) ?? (ok(own.s) == null ? ok(c.fs) : null)) : null) ?? ok(own.s) ?? (fri ? ok(c.fs) : null) ?? ok(c.s); };
+  let sbTry = 0;
+  async function subahTick() {
+    if (!cfg.sb) return;
+    const S = st0(), t = nowMin(), at = minOf(cfg.sbt) ?? 480, d0 = today();
+    if (S.sb || t < at || t >= at + 180 || Date.now() - sbTry < 10 * 60000) return;
+    const MON = {}, mon = async ym => { if (!(ym in MON)) { const r = await call({ a: 'month', ym }); MON[ym] = r && r.ok && r.g ? r.g : null; } return MON[ym]; };
+    const cur = await mon(d0.slice(0, 7)); if (!cur) { sbTry = Date.now(); log('🌅 subah paigham: hazri ka mahina nahi mila — 10 min baad dobara'); return; }
+    const chOf = (g, p, day) => { const x = ((g && g.rows) || []).find(r => String(r.p || '') === p); return x ? String(x.d || '')[Number(day.slice(8)) - 1] || '-' : '-'; };
+    let ref = '', rg = null;
+    for (let i = 1; i <= 7 && !ref; i++) { const dd = dShift(d0, -i), g = await mon(dd.slice(0, 7)); if (!g) continue; if ((g.rows || []).some(x => 'PLH'.includes(String(x.d || '')[Number(dd.slice(8)) - 1] || '-'))) { ref = dd; rg = g; } }
+    S.sb = Date.now(); stSave();
+    const res = { d: d0, ref, l: [], a: [], p: [], sk: [], at: Date.now() };
+    const done = async () => { try { await BA.doc('hzSb').set(res); } catch (e) { log('⚠️ hzSb: ' + e.message); } log(`🌅 subah paigham (${ref || 'koi din nahi'}): ⏰ ${res.l.length} late · 🔴 ${res.a.length} nahi aaye · ✅ ${res.p.length} shukriya${res.sk.length ? ' · chhoda ' + res.sk.length : ''}`); };
+    if (!ref) { res.sk.push('pichhle 7 din mein koi kaam ka din nahi'); return done(); }
+    if (!cfg.wa) { res.sk.push('📲 Larke ko WhatsApp BAND'); return done(); }
+    const c = await codesGet(), lbl = ref === dShift(d0, -1) ? 'kal' : `${WDN[new Date(ref + 'T12:00:00').getDay()]} (${Number(ref.slice(8))} tareekh) ko`;
+    for (const x of (rg.rows || [])) {
+      const p = String(x.p || ''), code = Number(c.m[p]); if (!p || !code || (c.x && c.x[p])) continue;
+      const nm = first(c.nm[p] || x.n) || 'Beta', ch = chOf(rg, p, ref); if (!'LAP'.includes(ch)) continue;
+      const tc = chOf(cur, p, d0); if ('COB'.includes(tc)) { res.sk.push(`${code} aaj ${tc === 'C' ? 'chhutti' : tc === 'O' ? 'off' : 'dukan band'}`); continue; }
+      const st = dutyStart(d0, x.own, cur.cfg), stT = st != null ? t12(st) : '9:00 am';
+      if (st != null && t >= st) { res.sk.push(`${code} duty shuru ho chuki`); continue; }
+      const T = new Map((Array.isArray(x.t) ? x.t : []).map(y => [Number(y[0]), y])), y = T.get(Number(ref.slice(8))) || [];
+      let txt;
+      if (ch === 'L') { const lm = Number(y[4]) || 0; txt = `⏰ *${nm}* — ${lbl} aap ${lm ? dur(lm) + ' ' : ''}late aaye the${y[1] ? ' (' + t12(y[1]) + ')' : ''}.\nAaj *${stT}* tak dukan par pohanch jayein — warna shaam ko der tak rukna parega.`; res.l.push(code); }
+      else if (ch === 'A') { txt = `🔴 *${nm}* — ${lbl} aap dukan nahi aaye the.\nAaj *${stT}* tak dukan par pohanch jayein — warna shaam ko der tak rukna parega. Na aa sakein to pehle bata dein.`; res.a.push(code); }
+      else { txt = `✅ *${nm}* — shabash! ${lbl.charAt(0).toUpperCase() + lbl.slice(1)} aap waqt par aaye the. Aaj bhi *${stT}* tak pohanch jayein. Shukriya 🙏`; res.p.push(code); }
+      try { await toLarka(`hzsb-${d0}-${code}`, p, txt); } catch (e) { res.sk.push(`${code} nahi gaya: ${String(e.message || e).slice(0, 60)}`); }
+    }
+    await done();
   }
 
   // ---------- 📅 mahine ki hazri (larkon ke khate ka calendar / report) ----------
@@ -645,6 +687,6 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
     try { const q = await HL.where('exp', '<', lim).limit(300).get(); for (const x of q.docs) await x.ref.delete(); } catch (e) { log('⚠️ hzLink saaf: ' + e.message); }
     try { const q = await HC.where('at', '<', lim).limit(300).get(); for (const x of q.docs) await x.ref.delete(); } catch (e) { log('⚠️ hzCmd saaf: ' + e.message); }
   }
-  return { tick: async () => { await tick(); await clean(); }, told, homeDecide, outDecided, route, rotiStart, rotiStop, rotiAns, ver: VER, _: { decide, publish, scanOne, upOne, aiCheck, st0, cmdOne, monPull, khSnap, rotiTick } };
+  return { tick: async () => { await tick(); await clean(); }, told, homeDecide, outDecided, route, rotiStart, rotiStop, rotiAns, ver: VER, _: { decide, publish, scanOne, upOne, aiCheck, st0, cmdOne, monPull, khSnap, rotiTick, subahTick } };
 }
 module.exports = makeCard; module.exports.decide = decide; module.exports.QR_RE = QR_RE; module.exports.VER = VER;

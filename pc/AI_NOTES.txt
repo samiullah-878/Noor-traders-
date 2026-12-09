@@ -7274,3 +7274,26 @@ Malik: 'jo videos upar bani thi (TikTok: Blue Khata POS Rs 40,000 / Garments POS
 - Data (sab blueAccess — sirf malik, rules nahi badle): waAi {on, pa, sk, vo, jw, hm, jm, skip[], ilm} · waAiLog {j: aakhri 80 JSON, st, at, me} · waAiSk {j: aakhri 60} · waAiDone {m: {wid: at}} (app ✓ hal).
 - App: wa-ai.js (WhatsApp Parchi ⋮ -> 🤖 WhatsApp AI, sirf malik) — patti (juda / PC chup / band) + chips (aaj · jawab · ~Rs andaza $1.5/$7.5 Rs 280) + 2 line paigham (tap = voice likhai / list / jawab / kya kiya / ✓ hal / 💬 Chat kholo / 🚫 chhoro) + ⚙️ (toggles, hadd chips, dukan ki maloomat, chhoro list). View chips data-mn (⋮). Prefix wxa- / data-wxa- (purchase.js mein data-wai-root pehle se hai — TAKRAO, isi liye wai nahi).
 - AI: Gemini (PC par, sirf yahan). Asal WhatsApp / Gemini par azmaya nahi — node test (naqli Gemini: parchi / voice 404 fallback / shikayat / jawab / own chup / paisa / hadd / band / purana) PASS + headless Chrome screen.
+
+=== v2.473.0 (2026-12-09) — 📦 WhatsApp AI: order ka haal + 🤖 shaam ka khulasa + 🌅 larkon ko subah 8 baje paigham (PC wa-parchi v2.53 + wa-ai v1.1 + hz-card v1.8 + raat-report v3.0) ===
+Malik: '3-4' (AI mein order ka haal + shaam ka khulasa) + 'SB larko KO shop wala ... 9 bjha tak dukan pr pohnch jao worna sham ma phier late ho Jao ga ... Jo log kal time SE aiya Jo late aiya'.
+Sawal ke jawab: waqt = Subah 8 baje · kis ko = kal late + kal na aane wale + time par walon ko shukriya · plan 3 + 4 = OK.
+1) 📦 Order ka haal (pc/wa-ai.js v1.1): naya t 'haal' ('mera saman kahan / kab tayyar / bill bana?' — raqam NAHI, wo 'paisa').
+   wa-parchi H.trOf(phone) = Print auto list (TR.par) mein us number ki 8 ghante ki aakhri parchi {st, at}:
+   sent = 'parchi mil gayi, saman jald tayyar' · start = 'saman tayyar ho raha hai' · done = 'bill ban gaya, saman tayyar'.
+   Jawab WAHI reply() se (💬 Jawab ON ho to; BAND = app mein 'jawab hota'). List mein na mile = sirf app ('aap dekhein'). Waqt / raqam ka wada KABHI nahi.
+   ST.k = aaj har qism ki ginti (waAiLog.st.k). App 📦 Order ka haal rang neela (k-haal).
+2) 🤖 Shaam ka khulasa (pc/raat-report.js v3.0): roz wali Daily Sale report (likhai + PDF) ke aakhir mein 'WhatsApp AI (aap ka number)':
+   kitne paigham · parchi · shikayat (baqi) · rate / paisa (naam) · order ka haal · jawab gaye / band · baqi shikayatein (5).
+   Data blueAccess/waAiLog (st.d == din) + waAiSk + waAiDone. Alag paigham NAHI. Setting reportConfig.waA (WhatsApp Parchi ⋮ 📲 Reports mein
+   '🤖 WhatsApp AI ka khulasa', default ON) · cloud.setReportConfig mein waA. Kisi aur number ne 'reports' maanga = yeh hissa nahi (sirf malik).
+3) 🌅 Subah ka paigham (pc/hz-card.js v1.8 subahTick): hzSet.sb (default ON) + sbt (default 08:00) · din mein EK dafa (PC der se khula = 3 ghante tak).
+   Pichhla KAAM ka din = jis din koi larka aaya (7 din peeche tak — Itwaar band ho to Hafta) — hazri bluein 'month' ke harf se:
+   L = '⏰ kal aap N min late aaye the (waqt). Aaj <duty shuru> tak dukan par pohanch jayein — warna shaam ko der tak rukna parega.'
+   A = '🔴 kal aap dukan nahi aaye the. Aaj ... Na aa sakein to pehle bata dein.' · P = '✅ shabash! ... Shukriya'. H / C / O / B = kuch nahi.
+   Aaj chhutti / off / band (C O B) = us ko nahi · us ki duty shuru ho chuki = nahi · 📲 Larke ko WhatsApp BAND = kisi ko nahi.
+   Duty ka waqt = larke ki apni > dukan ki (Juma ko Juma wali) — hz-cal dutyOf jaisa. Paigham kind 'hz' (bina mobile = route).
+   Haal blueAccess/hzSb {d, ref, l, a, p, sk, at} -> app Hazri ⋮ ⏰ Duty + qaide '🌅 Subah ka paigham' (toggle + waqt + aakhri haal line).
+   hz-wa v1.11 + wa-out v1.53 sirf dobara shuru ke liye chhuye.
+Test: wa-ai naqli (haal start / list mein nahi / ginti) PASS · hz-card naqli (late / nahi aaye / shukriya / chhutti / duty shuru / Peer = Hafta / Juma 9:30) PASS ·
+raat-report waiRead / waiLines / waiBlocks PASS. Asal WhatsApp / hazri par azmaya nahi. AI: sirf purana Gemini (haal pehchanna); subah paigham + khulasa qaide se.

@@ -1,5 +1,5 @@
 // =========================================================
-//  wa-ai.js  v1.0 (2026-12-09) — 🤖 MALIK KE APNE WHATSAPP PAR AI (wa-parchi.js ke andar chalta hai, alag service nahi)
+//  wa-ai.js  v1.1 (2026-12-09) — 🤖 MALIK KE APNE WHATSAPP PAR AI (wa-parchi.js ke andar chalta hai, alag service nahi)
 //  Malik (9 Dec): "WhatsApp par AI — voice sune, shikayat dekhe, parchi khud print + number, gahak ko paigham · mera PERSONAL number ·
 //    jawab sirf us ko jis ne pehle likha (bohat SMS aate hain) · bill ka khayal". Plan par OK ("Ha bana do bhai").
 //
@@ -16,11 +16,14 @@
 //  Setting blueAccess/waAi (app WhatsApp Parchi ⋮ → 🤖 WhatsApp AI, sirf malik) · nateeja blueAccess/waAiLog (aakhri 80 + aaj ki ginti / tokens)
 //    + waAiSk (shikayatein, aakhri 60) · ✓ hal = app blueAccess/waAiDone. Roz ki hadd (AI paigham) = bill ki hadd.
 //  AI = Gemini (malik ki key blueAccess/aiConfig) — SIRF yahan; baqi har faisla qaide se.
+//  v1.1 (9 Dec, malik: '3-4' — order ka haal + shaam ka khulasa): 📦 haal = 'mera saman kahan / kab / bill bana?' → Print auto list (8 ghante) se haal
+//    (⏳ parchi mili · ▶️ Mubeen ne start · ✅ bill ban gaya — raqam KABHI nahi) · list mein nahi = sirf app · jawab WAHI reply() (💬 Jawab ON ho to).
+//    ST.k = aaj har qism ki ginti → raat-report shaam ki Daily Sale report mein '🤖 WhatsApp AI' hissa.
 // =========================================================
 'use strict';
-const VER = '1.0';
+const VER = '1.1';
 const FRESH = 10 * 60000, FB_MODEL = 'gemini-3.8-flash', SIGN = '\n\n_— Noor Traders · 🤖 auto jawab_';
-const KINDS = ['parchi', 'shikayat', 'sawal', 'paisa', 'aam'];
+const KINDS = ['parchi', 'shikayat', 'sawal', 'haal', 'paisa', 'aam'];
 const SMALL_RE = /^(ok+|okay|oky|okk|k|kk|theek|thik|theek hai|thik hai|ji|jee|g|haan|han|hmm+|acha|achha|accha|shukriya|shukria|thanks?|thank you|thx|ty|jazakallah|jazak allah|ameen|aameen|walaikum ?salam|wa ?alaikum ?(us)? ?salam|salam|assalam ?o? ?alaikum|aoa|ok ji|ji ok|done|good|nice|sahi|bilkul)[\s.!?]*$/i;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clamp = (v, a, b, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 ? Math.max(a, Math.min(b, n)) : d; };
@@ -45,6 +48,7 @@ t = one of:
  "parchi"   = an ORDER: photo of a handwritten / printed shopping list, a typed list of items to buy, or a voice note listing items / asking the shop to prepare or send items.
  "shikayat" = a COMPLAINT about the shop: wrong / missing / damaged / expired item, wrong or high bill, late / missing delivery, bad behaviour of shop staff.
  "sawal"    = a general QUESTION to the shop: opening time, is the shop open, location / address, delivery area, how to order. NOT prices.
+ "haal"     = asking about the STATUS of an order / parchi ALREADY sent to the shop: is it ready, when will it come, has it been started or sent, was the bill made. NOT the bill amount or prices (that is "paisa").
  "paisa"    = prices / rates, stock ("ye cheez hai?"), payment, bank transfer, udhaar / balance / khata, discount, money return, bill amount.
  "aam"      = everything else: greetings, thanks, personal or family talk, forwarded videos / news / religious messages, photos of people / places / documents, screenshots.
  A photo is "parchi" ONLY if it clearly shows a list of things to buy. When unsure, do NOT choose "parchi".
@@ -84,16 +88,16 @@ module.exports = function make({ BA, log, H, opt = {} }) {
 
   // ---------- 📜 nateeja app ko (blueAccess/waAiLog + waAiSk) — poora doc, ek waqt ek ----------
   let LOG = [], SK = [];
-  const ST = { d: dayOf(), n: 0, j: 0, ti: 0, to: 0, x: 0 };
-  const stDay = () => { const d = dayOf(); if (ST.d !== d) Object.assign(ST, { d, n: 0, j: 0, ti: 0, to: 0, x: 0 }); };
+  const ST = { d: dayOf(), n: 0, j: 0, ti: 0, to: 0, x: 0, k: {} };
+  const stDay = () => { const d = dayOf(); if (ST.d !== d) Object.assign(ST, { d, n: 0, j: 0, ti: 0, to: 0, x: 0, k: {} }); };
   let wq = Promise.resolve(), saveT = null, skT = null;
-  const saveLog = () => { clearTimeout(saveT); saveT = setTimeout(() => { const snap = { j: JSON.stringify(LOG.slice(0, 80)), st: { ...ST }, at: Date.now(), ver: VER, me: H.me(), jw: CF.jw, on: CF.on };
+  const saveLog = () => { clearTimeout(saveT); saveT = setTimeout(() => { const snap = { j: JSON.stringify(LOG.slice(0, 80)), st: { ...ST, k: { ...ST.k } }, at: Date.now(), ver: VER, me: H.me(), jw: CF.jw, on: CF.on };
     wq = wq.then(() => BA.doc('waAiLog').set(snap)).catch(e => log('⚠️ waAiLog likha nahi: ' + e.message)); }, 1200); };
   const saveSk = () => { clearTimeout(skT); skT = setTimeout(() => { const snap = { j: JSON.stringify(SK.slice(0, 60)), at: Date.now() };
     wq = wq.then(() => BA.doc('waAiSk').set(snap)).catch(e => log('⚠️ waAiSk likha nahi: ' + e.message)); }, 800); };
   (async () => {
     try { const s = await BA.doc('waAiLog').get(); const d = (s.exists && s.data()) || {}; const L = JSON.parse(d.j || '[]'); if (Array.isArray(L)) LOG = L.concat(LOG).slice(0, 80);
-      if (d.st && d.st.d === dayOf()) for (const k of ['n', 'j', 'ti', 'to', 'x']) ST[k] = Math.max(ST[k], Number(d.st[k]) || 0); } catch {}
+      if (d.st && d.st.d === dayOf()) { for (const k of ['n', 'j', 'ti', 'to', 'x']) ST[k] = Math.max(ST[k], Number(d.st[k]) || 0); const K = d.st.k || {}; for (const t of KINDS) if (Number(K[t]) > (ST.k[t] || 0)) ST.k[t] = Number(K[t]); } } catch {}
     try { const s = await BA.doc('waAiSk').get(); const L = JSON.parse(((s.exists && s.data()) || {}).j || '[]'); if (Array.isArray(L)) SK = L.concat(SK).slice(0, 60); } catch {}
     saveLog();   // app ko foran pata chale PC par AI chal raha hai
   })();
@@ -190,6 +194,7 @@ module.exports = function make({ BA, log, H, opt = {} }) {
       } else parts = [{ text: prompt('txt', CF.ilm) + '\nMessage:\n' + H.txtOf(J.c).slice(0, 3000) }];
       const R = await gem(parts);
       Object.assign(e, { k: R.t, s: R.s, q: R.q, l: R.l });
+      stDay(); ST.k[R.t] = (ST.k[R.t] || 0) + 1;   // v1.1: shaam ke khulase ke liye
       log(`🤖 ${H.phPretty(J.from)} (${J.kind}) = ${R.t} · ${R.s.slice(0, 60)} · ${Date.now() - t0} ms`);
       rec(e);
       await act(J, e, R, im, buf, g);
@@ -226,6 +231,16 @@ module.exports = function make({ BA, log, H, opt = {} }) {
     if (R.t === 'sawal') {
       if (R.r) { rec(e); reply(J, e, R.r); }
       else e.d.push(CF.ilm ? '❓ dukan ki maloomat mein jawab nahi — aap dekhein' : '❓ dukan ki maloomat khali (⚙️) — aap dekhein');
+      return;
+    }
+    if (R.t === 'haal') {   // v1.1: 📦 order ka haal — sirf Print auto list se (raqam / waqt ka wada KABHI nahi)
+      const t = H.trOf ? H.trOf(J.from) : null;
+      if (!t) { e.d.push('📦 order ka haal pochha — Print auto list mein is number ki parchi nahi (8 ghante) — aap dekhein'); return; }
+      const txt = t.st === 'done' ? 'Assalam o Alaikum. Aap ka bill ban gaya hai — saman tayyar hai ✅'
+        : t.st === 'start' ? 'Assalam o Alaikum. Aap ka saman tayyar ho raha hai — thori der mein ✅'
+        : 'Assalam o Alaikum. Aap ki parchi mil gayi hai — saman jald tayyar ho jayega 🙏';
+      e.d.push(`📦 haal: ${t.st === 'done' ? '✅ bill ban gaya' : t.st === 'start' ? '▶️ Mubeen ne start kiya' : '⏳ abhi start nahi hua'} (${H.tstr(t.at)} ki parchi)`);
+      rec(e); reply(J, e, txt);
       return;
     }
     if (R.t === 'paisa') { e.d.push('💰 rate / paisa — AI jawab nahi deta, aap dekhein'); return; }

@@ -23,7 +23,7 @@ const os = require('os');
 const net = require('net');
 const path = require('path');
 
-const VER = '2.9';   // 2026-12-09 (v2.9): 📷 ghante wali Daily Sale PDF mein bill / samaan ki tasveerein (us ghante ki nayi; hon to PDF, warna tasveer) + wa-a4.ps1 'Rd' alias ki ghalti theek   // 2026-12-06 (v2.8): 📸 har ghante Daily Sale ke hisaab ki TASVEER malik ke WhatsApp par (hrSend — wa-a4.ps1 -Mode daily; tasveer na bane = PDF; kuch na badla = nahi) · reportConfig hrOn / hrFrom / hrTo, waOnly 'q' = abhi · 2026-12-02 (v2.7): 📄 WhatsApp ki har report PDF mein (pdf-lines — lines wali table) + chhota caption; reply 'print' = poori likhai thermal (pt) · (v2.6): 🧹 Chhoot / Discount khata (app v2.425.0 Khata zero) udhaar report mein NAHI
+const VER = '3.0';   // 2026-12-09 (v3.0): 🤖 shaam ki Daily Sale report mein 'WhatsApp AI' hissa (malik ke number par aaj kitni parchi / shikayat / paisa / haal · baqi shikayatein) — reportConfig.waA, data blueAccess/waAiLog (wa-ai v1.1 st.k) + waAiSk + waAiDone   // 2026-12-09 (v2.9): 📷 ghante wali Daily Sale PDF mein bill / samaan ki tasveerein (us ghante ki nayi; hon to PDF, warna tasveer) + wa-a4.ps1 'Rd' alias ki ghalti theek   // 2026-12-06 (v2.8): 📸 har ghante Daily Sale ke hisaab ki TASVEER malik ke WhatsApp par (hrSend — wa-a4.ps1 -Mode daily; tasveer na bane = PDF; kuch na badla = nahi) · reportConfig hrOn / hrFrom / hrTo, waOnly 'q' = abhi · 2026-12-02 (v2.7): 📄 WhatsApp ki har report PDF mein (pdf-lines — lines wali table) + chhota caption; reply 'print' = poori likhai thermal (pt) · (v2.6): 🧹 Chhoot / Discount khata (app v2.425.0 Khata zero) udhaar report mein NAHI
 // (pehle) 2026-11-17 (v2.5): closing cash / farq HATA (malik: 'closing cash ki ab zaroorat nahi') -> Aaj ka change + Galle mein hona
 // v1.9 (14 Nov, malik ki screenshot: '✕ Report nahi bani: Invalid column name COGS'): POS ke dbo.Sale mein COGS ka khana HAI HI NAHI — har report isi par girti thi.
 //   Ab colOf() pehle sys.columns dekhta hai (asal naam, bari / chhoti likhai); na ho = NULL -> nafa line ke khareed rate se (pehle se bana hisaab).
@@ -579,17 +579,39 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
   const hrDue = (cfg, t, st) => { if (cfg.hrOn === false || cfg.waOn === false) return ''; const mm = t.getHours() * 60 + t.getMinutes(), m = v => { const [h, mi] = String(v || '').split(':').map(Number); return Number.isFinite(h) ? h * 60 + (mi || 0) : -1; }, a = m(cfg.hrFrom || '10:00'), b = m(cfg.hrTo || '21:00');
     if (a < 0 || b < 0 || mm < a || mm > b + 12 || t.getMinutes() > 12) return ''; const key = dayOf(t) + '-' + pad2(t.getHours()); return st.hrKey === key ? '' : key; };
   // v1.5: 📲 malik ke WhatsApp par (waOut → wa-out, dukan ka Business number). Raqam khata = paisa (÷100), POS = rupay.
+  // ---------- 🤖 v3.0: WhatsApp AI ka khulasa (malik 9 Dec: '3-4' — shaam ki report mein, alag paigham nahi) ----------
+  async function waiRead(day) {
+    const g = async n => { try { const x = await access.doc(n).get(); return (x.exists && x.data()) || {}; } catch { return {}; } };
+    const d = await g('waAiLog'), st = d.st && d.st.d === day ? d.st : null; if (!st || !(Number(st.n) > 0)) return null;
+    const jp = v => { try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+    const isDay = x => { const t = Number(x && x.at) || 0; return t > 0 && dayOf(new Date(t)) === day; };
+    const L = jp(d.j).filter(isDay), K = {}; for (const x of L) if (x.k) K[x.k] = (K[x.k] || 0) + 1;
+    const k = st.k && typeof st.k === 'object' ? st.k : K, n = v => Number(v) || 0;
+    const dn = ((await g('waAiDone')).m) || {}, wk = w => String(w || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80);
+    const SK = jp((await g('waAiSk')).j).filter(isDay), open = SK.filter(x => !dn[wk(x.w)]);
+    const ph = v => String(v || '').replace(/^(\d{4})(\d{5,})$/, '$1-$2'), who = x => String(x.nm || '').trim().slice(0, 24) || ph(x.ph);
+    return { n: n(st.n), pa: n(k.parchi), sk: Math.max(n(k.shikayat), SK.length), sko: open.length, py: n(k.paisa), hl: n(k.haal), sw: n(k.sawal), j: n(st.j), jw: d.jw === true, x: n(st.x),
+      skL: open.slice(0, 5).map(x => [who(x), String(x.s || '').slice(0, 70)]), pyL: [...new Set(L.filter(x => x.k === 'paisa').map(who))].slice(0, 6) };
+  }
+  function waiLines(a) {
+    return [`🤖 *WhatsApp AI* (aap ka number): ${a.n} paigham`, `🧾 parchi ${a.pa} · 📣 shikayat ${a.sk}${a.sko ? ' (' + a.sko + ' baqi)' : ''} · 💰 rate / paisa ${a.py} · 📦 haal ${a.hl}`,
+      a.jw ? `💬 jawab gaye: ${a.j}` : '💬 jawab BAND', ...a.skL.map(([w, t]) => `📣 baqi — ${w}: ${t}`), a.pyL.length ? `💰 aap dekhein: ${a.pyL.join(', ')}` : '', a.x ? `⛔ roz ki hadd poori (${a.x} paigham AI ko nahi gaye)` : ''].filter(Boolean);
+  }
+  function waiBlocks(a) {
+    return [{ h: 'WhatsApp AI (aap ka number)' }, { cols: KV, rows: [['AI ko paigham', String(a.n)], ['Parchi (print)', String(a.pa)], ['Shikayat', a.sk + (a.sko ? ` (${a.sko} baqi)` : '')], ['Rate / paisa (aap dekhein)', String(a.py)], ['Order ka haal', String(a.hl)], ['Jawab gaye', a.jw ? String(a.j) : 'BAND']] },
+      ...(a.skL.length ? [{ h: 'Shikayat baqi' }, { cols: [{ h: 'Kis ki', w: 16 }, { h: 'Kya', w: 26 }], rows: a.skL }] : [])];
+  }
   function waTexts(r, cfg) {
     const dt = new Date(r.day + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), t = new Date(r.at), tm = `${pad2(t.getHours())}:${pad2(t.getMinutes())}`, P = v => rs((Number(v) || 0) / 100), out = [];
     if (cfg.waD !== false) { const k = r.khata;
       const galla = k ? (Number(k.sale) || 0) + (Number(k.collection) || 0) + (Number(k.opening) || 0) - (Number(k.expense) || 0) - (Number(k.payment) || 0) - (Number(k.change) || 0) : 0;
       out.push(['d', k ? [`📒 *Daily Sale — ${dt}* (${tm} tak)`, `Sale: ${P(k.sale)}`, `Wasooli: ${P(k.collection)}`, `Akhrajat: ${P((Number(k.expense) || 0) + (Number(k.payment) || 0))}`, `Kal ka change: ${P(k.opening)}`,
         `Aaj ka change: ${P(k.change)}`, `Galle mein hona: ${P(galla)}`,
-        `Udhaar diya: ${P(k.credit)}`, '', `🖥 POS sale: ${rs(r.sale.total)} · ${r.sale.n} bill`, `cash ${rs(r.sale.cash)} · udhaar ${rs(r.sale.credit)}`].filter((x, i, A) => x !== '' || A[i + 1]).join('\n') : `📒 *Daily Sale — ${dt}*\nKhata nahi parha ja saka`,
+        `Udhaar diya: ${P(k.credit)}`, '', `🖥 POS sale: ${rs(r.sale.total)} · ${r.sale.n} bill`, `cash ${rs(r.sale.cash)} · udhaar ${rs(r.sale.credit)}`, ...(r.wai ? ['', ...waiLines(r.wai)] : [])].filter((x, i, A) => x !== '' || A[i + 1]).join('\n') : `📒 *Daily Sale — ${dt}*\nKhata nahi parha ja saka`,
         k ? { cap: rpCap(`📒 *Daily Sale — ${dt}* (${tm} tak)`, `Sale: ${P(k.sale)} · Galle mein hona: ${P(galla)}`), fn: `Daily-Sale-${r.day}.pdf`,
           spec: { title: 'NOOR TRADERS - DAILY SALE', sub: [`${dLong(r.day)}   -   ${tm} tak`], blocks: [
             { cols: KV, rows: [['Sale', P(k.sale)], ['Wasooli', P(k.collection)], ['Akhrajat', P((Number(k.expense) || 0) + (Number(k.payment) || 0))], ['Kal ka change', P(k.opening)], ['Aaj ka change', P(k.change)], ['Galle mein hona', P(galla)], ['Udhaar diya', P(k.credit)]], bold: i => i === 5 },
-            { h: 'POS' }, { cols: KV, rows: [['POS sale', rs(r.sale.total)], ['Bill', String(r.sale.n || 0)], ['Cash', rs(r.sale.cash)], ['Udhaar', rs(r.sale.credit)]] }] } } : null]); }
+            { h: 'POS' }, { cols: KV, rows: [['POS sale', rs(r.sale.total)], ['Bill', String(r.sale.n || 0)], ['Cash', rs(r.sale.cash)], ['Udhaar', rs(r.sale.credit)]] }, ...(r.wai ? waiBlocks(r.wai) : [])] } } : null]); }
     if (cfg.waL !== false) { const L = r.larka || [], sum = L.reduce((a, x) => a + (Number(x.t) || 0), 0), bills = L.reduce((a, x) => a + (Number(x.c) || 0), 0);
       out.push(['l', [`👦 *Larka-wise — ${dt}* (${tm} tak)`, ...(L.length ? L.map((x, i) => `${i + 1}. ${x.n} — ${rs(x.t)} · ${x.c} bill`) : ['Aaj kisi larke ke naam bill nahi'])].join('\n'),
         L.length ? { cap: rpCap(`👦 *Larka-wise — ${dt}* (${tm} tak)`, `${L.length} larke · kul ${rs(sum)} · ${bills} bill`), fn: `Larka-wise-${r.day}.pdf`,
@@ -609,6 +631,7 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
     let n = 0;
     if (cfg.waOn !== false) {
       const to = await waTo(), stamp = Date.now().toString(36);
+      if (cfg.waD !== false && cfg.waA !== false && (!WA_FOR || WA_FOR.slice(-10) === String(to || '').replace(/\D/g, '').slice(-10))) { try { r.wai = await waiRead(r.day); } catch (e) { log('🤖 WhatsApp AI khulasa: ' + e.message); } }   // v3.0: sirf malik ki apni report mein
       for (const [k, txt, x] of waTexts(r, cfg)) { const id = `rp-${r.day}-${k}-${stamp}`, f = rpFields(txt, x); try { await biz.collection('waOut').doc(id).create({ st: 'new', at: Date.now(), to, nm: 'Malik', kind: 'rem', eid: id, ...f }); n++; } catch (e) { log('waOut: ' + e.message); }
         if (k === 'h' && !WA_FOR) { const mb = await waMb(); if (mb && mb !== to) { try { await biz.collection('waOut').doc(id + 'm').create({ st: 'new', at: Date.now(), to: mb, nm: 'Mubeen', kind: 'rem', eid: id + 'm', ...f }); } catch (e) { log('waOut Mubeen: ' + e.message); } } } }
     }

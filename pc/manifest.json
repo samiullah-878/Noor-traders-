@@ -1,6 +1,6 @@
 {
- "version": "2026-12-09.9",
- "note": "🤖 wa-parchi v2.52 + wa-ai.js v1.0 — malik ke apne WhatsApp par AI (parchi khud print · shikayat alert · voice · jawab default band)",
+ "version": "2026-12-09.10",
+ "note": "📦 wa-ai v1.1 (order ka haal) + raat-report v3.0 (shaam ki report mein WhatsApp AI) + hz-card v1.8 (🌅 subah 8 baje larkon ko paigham)",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "320384b7df414b86e4594f69c6555ba92263397f1b472883324e2cf84f6482d3",
@@ -56,11 +56,11 @@
   "urdu-shape.js": "ebe13a89fa07b6cc827dcc8b30d527ffb4db214e8fd06bc7934e8535deaa7441",
   "nt-posui.js": "4f1a7356befb70f9aa55402e689b9fa4e7835081d9efb6784c6176421f328568",
   "purchase-parchi.js": "1419eaf3a9e156080c3cd65808534ef601ac4f9cf5e425818060a04c7bebd9aa",
-  "raat-report.js": "4b10332ceaba1836663656979419ada3711292ac12cd079d08770c453456e143",
+  "raat-report.js": "78f1bf569f9a7989873fc24158aea248800b909dad6de7c43d7f07c2db804b09",
   "report-auto.bat": "867f58bc2fee20409d1682975ebaa305d5cf287a3dad6e1cd3e4f08708130af8",
   "kh-wa.js": "99e2306609242619da84a138fc4396ddabb7e635ecd89a1b747f5e4ba1a1abd0",
-  "hz-wa.js": "ceef4d8082f94eb00f480561092235bb6c9c83a907ccabd997135b56b4da7a2a",
-  "hz-card.js": "90b7aee9add3d4e692fb49ae40e6013023af926d9504f65ae722b5c19fff2d2f",
+  "hz-wa.js": "4ce28a92a1d5670263009853f17c1b763436181f100b88aee65044b0837edc12",
+  "hz-card.js": "9bf6ef3f97d47ebc6e90b9e20d9a8877f51698f8744ac8f5a888e3fa147261f6",
   "net-mode.js": "c5d8742b7ac90bec457bd6ab91fbf9ba392c754fe5394d41387547dd5c912ce8",
   "zinda.js": "1dcba0e483f4de6399913bb619938cdd98c933c0aa1f7bd1669aa88a212f2baa",
   "bank-parchi.js": "b79e74836c832a48846460e1938346ff561da401bb591cf3d9946af3adb5e80f",
@@ -98,14 +98,14 @@
   "gate-pass-auto.bat": "346f3aaa8be4f1923775d6d9ca364dbc12f7089ba50e90a68c750f98a0f4d751",
   "a4-print.js": "66e12d9bf79be08adb6f3df73891e2322820fbf465f35e8a76dcf21331ce66fc",
   "a4-print-auto.bat": "c306dc288a3ab7390fb51fac96175893a7fae3ac93b5e2e26c296621c78ec269",
-  "wa-parchi.js": "6a90dd4eac9640a07f226f786908634f7519d68c9fd064820692ec435adbf73a",
+  "wa-parchi.js": "f011096addca6e76af822b44cf8deaed073f5c70f4ad08dc2b12aab545b88a9e",
   "wa-parchi-auto.bat": "0d07e04e51af91a216b5f48e5b22d7e6bcdb0657e493a89ca4a6408dc8439c93",
   "wa-a4.ps1": "a3cb4977297cc149c6708aa6cefac05319966a5c7b529d6bad49d4ae3aa15fb5",
   "dhoond.mjs": "967ba20504d1f0cfd9fb7c126800cd7767213989693d3516741983375fd4a4b3",
   "pos-jaanch.js": "fb67fcb4b1650b83ccdb2ab04a0ddb2d6e66842aa14618264647f5d3804f27e4",
   "rate-change.js": "e5d58b728036384f668180074a0d5cf1b29ddfcd9ed74af91eacade705bea16b",
   "rate-change-auto.bat": "d7200a332dba717aaceb9126e0d03b70efddc262832bd4e6f1ae57070c0b40f9",
-  "wa-out.js": "20a425357e349bb4d3513638aa4b19775571898d44ebf73327b50606f3359f62",
+  "wa-out.js": "abfb57cd62992cde28eb8deda290f194a453a7668d0a1540d0ca5f0dd3f3d3ae",
   "wa-out-auto.bat": "0e360898f98b844136dbe917ab27295ac020c0e79d59a2ec40e39c5e5aefde66",
   "bill-clip.js": "cbcae55fd214eff83b71bec424960abe17d62e5ca542f8f98655b30a8a78fe91",
   "bill-clip-auto.bat": "c6fa1db0ce55a1617105ee4fb3bc63978dd6741cbbf79694b720d8bf6265e8ce",
@@ -132,7 +132,7 @@
   "admin-wa.js": "7639f57977c0afb94cf4756388aad8a182cdd0b2c2e8258c74165d8060cc234d",
   "vpost.js": "e644685e600f946d67a39345a27f606730e34d296ec988ab26acab8b38d228ac",
   "phone-rep.js": "f054744f396518234762161f6d5ec3c15b8af093aae6cc241ed5cd0e01a0fa26",
-  "wa-ai.js": "8334e341023337599c2013696c18a5b3733334eae94d96a1766c610798754f34"
+  "wa-ai.js": "023a6bfc91a57e0394809e26bd05c898eeba87d0f6ee263be872c6601b6fc195"
  },
  "services": [
   {

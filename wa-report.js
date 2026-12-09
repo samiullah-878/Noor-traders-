@@ -52,7 +52,7 @@ function html() {
   return `<p class="rw-pc ${pcOk ? 'ok' : 'bad'}">${pcOk ? '🟢 Shop PC zinda' : '🔴 Shop PC chup' + (pcAl ? ' — ' + esc(ago(pcAl)) : '')} · bhejne wala: dukan ka WhatsApp Business number</p>
     <button type="button" class="rw-tg rw-main${on ? ' is-in' : ''}" data-rw-on="1"><b>${on ? '🟢 Roz khud bhejo: ON' : '⚪ Roz khud bhejo: BAND'}</b><small>${on ? 'har roz ' + esc(t12(tm)) + ' par' : 'sirf "Abhi bhejo" se'}</small></button>
     <p class="rw-h">Kaun si reports</p>
-    ${tg('waD', '📒', 'Daily Sale ka hisaab', 'sale · wasooli · akhrajat · closing · farq')}${tg('waL', '👦', 'Larka-wise', 'har larke ki sale + bill')}${tg('waP', '💰', 'Profit (dukan)', 'sale · nafa · % · top 5 items')}${tg('waH', '👥', 'Hazri (larke)', 'aaye · late · nahi aaye · bahar · check-out')}
+    ${tg('waD', '📒', 'Daily Sale ka hisaab', 'sale · wasooli · akhrajat · closing · farq')}${tg('waL', '👦', 'Larka-wise', 'har larke ki sale + bill')}${tg('waP', '💰', 'Profit (dukan)', 'sale · nafa · % · top 5 items')}${tg('waH', '👥', 'Hazri (larke)', 'aaye · late · nahi aaye · bahar · check-out')}${tg('waA', '🤖', 'WhatsApp AI ka khulasa', 'Daily Sale ke saath · aap ke number par parchi · shikayat · rate / paisa · order ka haal')}
     <p class="rw-h">Waqt</p>
     <div class="rw-tm">${TIMES.map(t => `<button type="button" data-rw-tm="${t}" class="${t === tm ? 'is-in' : ''}">${t12(t)}</button>`).join('')}<input type="time" id="rwTime" value="${esc(tm)}" aria-label="Apna waqt"></div>
     <small class="rw-note">Report us waqt TAK ka hisaab hoti hai. Poore din ka chahiye to raat ko "Abhi bhejo" dabayein ya waqt 8:45 pm rakhein (PC 9 baje band hota hai).</small>

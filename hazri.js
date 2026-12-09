@@ -15,13 +15,15 @@
 //   khate ke upar mahine ka calendar · report sab larkon ki · roti WhatsApp se'): ⏰ duty = hzCmd 'sched' (PC -> hazri bluein) · data hzMon/<ym> (PC) ·
 //   📲 hzSet.to ['2:3'] (code 2 ke paigham code 3 ke phone par) · 📒 Khate = party.hzc (app.js hzKhataNew / hzKhataLink) · 📊 report + PDF. Calendar khud hz-cal.js.
 
+// v2.473.0 (9 Dec, malik: 'larkon ko paigham — 9 baje tak dukan pohancho warna shaam ko late · kal late / nahi aaye + time par walon ko shukriya · subah 8 baje'):
+//   ⏰ Duty + qaide mein '🌅 Subah ka paigham' (hzSet.sb / sbt) + aakhri haal blueAccess/hzSb (PC hz-card v1.8 subahTick). AI nahi.
 // v2.421.0 (1 Dec, malik: 'auto print card sab ka bhi aur akela akela ka bhi'): Cards par 🖨 Print (tick wale) + har line ka 🖨 (ek card) = A4 safha JPEG
 //   (8 card, PDF jaisa naap, 200 dpi) -> WAHI cloud.a4Queue (k 'card') -> PC a4-print dukan ka A4 printer · haal watchA4Job (#hzPrs). AI nahi.
 
 // v2.426.0 (1 Dec raat, malik: 'kaam wale reminder ki tasveer mein multiple pics · sab larkon ki selfie bhi saath mein aaye · card print par bhi' +
 //   'Larkon ke khate mein naam sahi se nahi aa raha'): 🙂 hzPic/<code> (hazri app ki profile tasveer, PC hz-card v1.3) -> list / scan / cards / khate mein gol
 //   tasveer + card (PDF / print) par baayein tasveer · 📋 kaam: 5 tak tasveerein (hzKaamLog.pn + /p, kholne par) · khate: mashware neeche apni line mein. AI nahi.
-import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.472.0';
+import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.473.0';
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -497,7 +499,8 @@ const dutyTxt = o => o ? `${t12(o.s)}–${t12(o.e)}${o.fs || o.fe ? ` · Juma ${
 // ---------- ⏰ duty + qaide (sirf malik) ----------
 async function setLoad() {
   setErr = '';
-  try { const d = await cloud.getHzBA('hzSet'); set = { co: '19:00', lm: 60, wh: 3, sm: 30, sf: true, wa: true, wn: true, kh: true, ...d }; set.toL = Array.isArray(d.to) ? d.to.filter(x => /^\d{1,3}:\d{1,3}$/.test(String(x))) : [];
+  try { const d = await cloud.getHzBA('hzSet'); set = { co: '19:00', lm: 60, wh: 3, sm: 30, sf: true, wa: true, wn: true, kh: true, sb: true, sbt: '08:00', ...d };
+    try { sbSt = await cloud.getHzBA('hzSb'); } catch { sbSt = null; } set.toL = Array.isArray(d.to) ? d.to.filter(x => /^\d{1,3}:\d{1,3}$/.test(String(x))) : [];
     set.apL = Array.isArray(d.ap) ? d.ap.map(String).filter(x => /^(mk|mb|\d{1,3})$/.test(x)) : (Number(d.mg) > 0 ? [String(Number(d.mg))] : []);
     set.tsL = Array.isArray(d.ts) ? d.ts.map(x => String(x).toLowerCase().slice(0, 40)).filter(Boolean) : null; }
   catch (e) { setErr = String(e.message || e); set = null; }
@@ -557,13 +560,23 @@ function setHTML() {
     <div class="gn-row"><span class="gn-lb">⚠️ Phir warning (na bataya)</span>${chips('wh', [2, 3, 4, 6], v => v + ' ghante')}</div>
     <div class="gn-row"><span class="gn-lb">🤳 Selfie ka waqt</span>${chips('sm', [15, 30, 60], v => v + ' min')}</div>
     <div class="gn-row">${tg('sf', '🤳 Selfie link')}${tg('wa', '📲 Larke ko WhatsApp')}${tg('wn', '⚠️ Warning')}${tg('kh', '📒 Link par khata')}</div>
+    <h4 class="hz-h">🌅 Subah ka paigham</h4>
+    <div class="gn-row">${tg('sb', '🌅 Subah paigham larkon ko')}<span class="gn-lb">Waqt</span><input type="time" class="gn-in" data-hz-sbt="1" value="${esc(set.sbt || '08:00')}"></div>
+    <p class="gn-mut">Pichhle kaam ke din jo <b>late</b> aaye ya <b>nahi aaye</b> — un ko "aaj duty ke waqt tak pohanch jayein, warna shaam ko der tak rukna parega" · jo <b>waqt par</b> aaye un ko shukriya. Aaj chhutti / off wale ko nahi. Din mein ek dafa (📲 Larke ko WhatsApp ON ho).</p>
+    ${sbLine()}
     <div class="gn-row"><span class="gn-lb">🏠 Duty khatam na likhi ho to chhutti</span><input type="time" class="gn-in" data-hz-co="1" value="${esc(set.co || '19:00')}"></div>
     <div class="gn-row"><button type="button" class="gn-save is-in" data-hz-save="1">💾 Qaide save</button><span class="gn-mut">🍽 Roti: Mubeen / aap Business number par <b>roti 30</b> likhein (band: <b>roti band</b>).</span></div>`;
 }
 async function setSave() {
-  const co = document.querySelector('#hzDlg [data-hz-co]')?.value || set.co;
-  try { await cloud.setHzBA('hzSet', { co, lm: Number(set.lm) || 60, wh: Number(set.wh) || 3, sm: Number(set.sm) || 30, sf: set.sf !== false, wa: set.wa !== false, wn: set.wn !== false, kh: set.kh !== false }); set.co = co; notice('✅ Save ho gaya'); }
+  const co = document.querySelector('#hzDlg [data-hz-co]')?.value || set.co, sbt = document.querySelector('#hzDlg [data-hz-sbt]')?.value || set.sbt || '08:00';
+  try { await cloud.setHzBA('hzSet', { co, sb: set.sb !== false, sbt, lm: Number(set.lm) || 60, wh: Number(set.wh) || 3, sm: Number(set.sm) || 30, sf: set.sf !== false, wa: set.wa !== false, wn: set.wn !== false, kh: set.kh !== false }); set.co = co; set.sbt = sbt; notice('✅ Save ho gaya'); }
   catch (e) { notice('Save nahi hua: ' + (e?.message || e)); }
+}
+let sbSt = null;   // v2.473.0: 🌅 subah paigham ka aakhri haal (PC hz-card v1.8 -> blueAccess/hzSb)
+function sbLine() {
+  const x = sbSt; if (!x || !x.d) return '<p class="gn-mut">🌅 Abhi tak koi subah paigham nahi gaya.</p>';
+  const L = a => Array.isArray(a) && a.length ? a.join(', ') : '—', when = x.at ? new Date(Number(x.at)).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true }) : '';
+  return `<p class="gn-mut hz-pat">🌅 ${esc(x.d)} ${esc(when)} · ${x.ref ? 'din ' + esc(x.ref) : 'koi din nahi'} · ⏰ late: <b>${esc(L(x.l))}</b> · 🔴 nahi aaye: <b>${esc(L(x.a))}</b> · ✅ shukriya: <b>${Array.isArray(x.p) ? x.p.length : 0}</b>${Array.isArray(x.sk) && x.sk.length ? ' · chhoda: ' + esc(x.sk.slice(0, 6).join(' · ')) : ''}</p>`;
 }
 const apOpts = L => [['mk', '👑 Malik'], ['mb', '👤 Mubeen']].concat(L.map(y => [String(y.c), `${y.c} ${y.n}`]));
 const tsOpts = () => [...new Set(['Malik'].concat(stNames || []).concat((set?.tsL || []).map(x => (stNames || []).find(n => n.toLowerCase() === x) || x)))];
@@ -861,6 +874,8 @@ function onInput(e) {
   if (t.dataset.hzQ) { q = t.value; paintBody(); return; }
   if (t.dataset.hzKhq) { khQ = t.value; paintBody(); return; }
   if (t.dataset.hzDu) { du = { ...(du || {}), [t.dataset.hzDu]: t.value }; return; }
+  if (t.dataset.hzSbt && set) { set.sbt = t.value; return; }
+  if (t.dataset.hzCo && set) { set.co = t.value; return; }
   if (t.dataset.hzDof) { duOwn = { ...(duOwn || {}), [t.dataset.hzDof]: t.value }; return; }
   if (t.dataset.hzKf && kForm) { kForm[t.dataset.hzKf] = t.value; if (t.dataset.hzKf === 'q') paintBody(); }
 }
