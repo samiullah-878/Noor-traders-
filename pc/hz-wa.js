@@ -8,8 +8,10 @@
 //   · likhna = hazri app ka Cloud Function `bluein` (chaabi blueAccess/hazriKey) — PC hazri ke Firebase ko seedha kabhi nahi chhoota
 //   · jawab: usi chat mein seedha (socket) · malik + Mubeen ko waOut se (to: number). Manzoori = us paigham par reply 1 (haan) / 2 (nahi) — waOut doc `hq`.
 // wa-out.js sirf bulata hai (handle / own / tick). AI nahi.
+// v1.8 (9 Dec, malik: 'sab mulazimo ke number par un ke card ki photo — PC'): hzSend a 'cards' {ps} — har larke ki card tasveer blueAccess/hzcw-<phone>
+//   (app ne banayi, wahi id) -> us ke APNE number par (putL: bina mobile = doosre larke ka phone) waOut kind 'hz' {im, txt} -> hzcw doc mita. Hataya larka nahi.
 const fs = require('fs'), path = require('path');
-const VER = '1.7';
+const VER = '1.8';
 // v1.5 (6 Dec 2026, malik: 'code mein bahar jane ka code — 1-100 bathroom 5 minute · pehli do dafa wala khatam · manager ke number par jaye, number hazri mein chunein ·
 //   reply par ijazat ka form larke ke number par · 2 = ijazat nahi di · sab larkon ko codes bhej do'): '<code>-<wajah code>' (OUTC) = seedhi request (wajah ka sawal nahi) ·
 //   FREE 0 = har request par ijazat · blueAccess/hzSet.mg (larke ka code) = manager: bahar jane ki request / khabar SIRF us ke number par (na ho = malik + Mubeen) ·
@@ -341,6 +343,24 @@ function makeHz({ biz, log, put, dir, who, norm, now }) {
         const ap = await approvers(), mb = ap.find(a => a.n === 'Mubeen');
         if (!mb) { st = 'x'; r = 'Mubeen ka number nahi mila (WhatsApp Parchi ki setting mein lagayein)'; }
         else { await put(`hzsl-${String(d.id).replace(/[^a-zA-Z0-9]/g, '').slice(0, 20)}`, { to: mb.p, nm: mb.n, kind: 'rem', txt: '📷 *Card scan (hazri)*\n\nIs link par dabayein — Blue Khata seedha card scan (camera) par khulega:\n' + SCAN_URL + '\n\nAap ke phone se scan = hazri seedhi pakki (larke ko selfie nahi lagani).\nLink save kar lein — roz yehi chalega.' }); r = 'Link Mubeen ko bhej diya'; }
+      } else if (d.a === 'cards') {   // v1.8: 🪪 card ki tasveer larke ke apne number par
+        const ps = Array.isArray(d.ps) ? d.ps.map(String).slice(0, 80) : [], c = await codesGet(true), tag = String(d.id).replace(/[^a-zA-Z0-9]/g, '').slice(0, 16);
+        let n = 0; const bad = [];
+        for (const ph of ps) {
+          const nm = String(c.nm[ph] || ph);
+          if (!Object.prototype.hasOwnProperty.call(c.m, ph) || (c.x && c.x[ph])) { bad.push(nm + ' (larka nahi)'); continue; }
+          let x = null; try { const sn = await BA.doc('hzcw-' + ph).get(); x = sn.exists ? sn.data() || {} : null; } catch (e) { log('hz card tasveer: ' + e.message); }
+          if (!x || String(x.id || '') !== String(d.id) || typeof x.im !== 'string') { bad.push(nm + ' (tasveer nahi mili)'); continue; }
+          const buf = Buffer.from(x.im.replace(/^data:image\/[a-z]+;base64,/i, ''), 'base64');
+          if (buf.length < 2000 || buf.length > 950000) { bad.push(nm + ' (tasveer kharab)'); continue; }
+          const code = Number(c.m[ph]);
+          try { await putL(`hzcw-${tag}-${code}`, { to: ph, kind: 'hz', im: buf, txt: `🪪 *${nm}* — aap ka hazri card (code *${code}*)\n\nIs card ko dukan ke PC camera ke saamne dikhayein — hazri / bahar / chhutti isi se lagti hai.\nKisi ko forward na karein. Gum ho jaye to foran malik ko batayein.` }); n++; }
+          catch (e) { bad.push(nm + ' (' + String(e.message || e).slice(0, 30) + ')'); continue; }
+          try { await BA.doc('hzcw-' + ph).delete(); } catch {}
+        }
+        r = n ? `${n} larkon ko card WhatsApp par bhej diya${bad.length ? ' · ✕ ' + bad.slice(0, 4).join(', ') + (bad.length > 4 ? ' +' + (bad.length - 4) : '') : ''}` : 'Kisi ko nahi gaya' + (bad.length ? ': ' + bad.slice(0, 4).join(', ') : '');
+        if (!n) st = 'x';
+        log('🪪 hz cards WhatsApp: ' + n + ' / ' + ps.length);
       } else { st = 'x'; r = 'Hukum samajh nahi aaya'; }
     } catch (e) { st = 'x'; r = String(e.message || e).slice(0, 80); log('hz send: ' + e.message); }
     try { await BA.doc('hzSend').set({ st, r, done: Date.now() }, { merge: true }); } catch (e) { log('hz send jawab: ' + e.message); }
