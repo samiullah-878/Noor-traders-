@@ -4,9 +4,9 @@
 // Counter = R rate (COUNTER SALE, cash) · Wholesale = W rate ("whole sale" party, udhaar + cash ka CRV)
 // Malik rate badal sakta hai; mulazim ka rate fix (PC bhi mulazim ki sale POS ke rate se hi banata hai).
 
-import { saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload } from './pos-stock.js?v=2.461.0';
-import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.461.0';
-import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.461.0';   // v2.180.0: 👦 larka (POS SP Man) chip
+import { saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload } from './pos-stock.js?v=2.462.0';
+import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.462.0';
+import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.462.0';   // v2.180.0: 👦 larka (POS SP Man) chip
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -767,7 +767,7 @@ function qtyApply() {
   cart[i].pcs = n; cash = null; keepDraft(); rerender(); notice(`✓ ${cart[i].name} — ${n}`);
 }
 document.addEventListener('keydown', e => {
-  if (!finePtr.matches || !qtyK || !document.querySelector('[data-sale-root]') || document.querySelector('.scan-box,#dialog[open]') || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (!finePtr.matches || !qtyK || !document.querySelector('[data-sale-root]') || document.querySelector('.scan-box,#dialog[open],#vpDlg[open]') || e.ctrlKey || e.altKey || e.metaKey) return;
   const a = document.activeElement, se = $('search');
   const free = !a || a === document.body || (a === se && !se.value) || a.matches?.('button');
   if (e.key === 'Escape') { qtyK = null; qBuf = ''; document.querySelectorAll('.qty-live').forEach(x => x.classList.remove('qty-live')); return; }
