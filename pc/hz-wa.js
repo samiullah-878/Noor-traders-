@@ -10,8 +10,10 @@
 // wa-out.js sirf bulata hai (handle / own / tick). AI nahi.
 // v1.8 (9 Dec, malik: 'sab mulazimo ke number par un ke card ki photo — PC'): hzSend a 'cards' {ps} — har larke ki card tasveer blueAccess/hzcw-<phone>
 //   (app ne banayi, wahi id) -> us ke APNE number par (putL: bina mobile = doosre larke ka phone) waOut kind 'hz' {im, txt} -> hzcw doc mita. Hataya larka nahi.
+// v1.9 (9 Dec, malik: 'jo aik dafa code ho wohi rahe, baar baar change na ho'): naya code SIRF jab hzCodes server se parh liya ho (net ki ghalti = khali list
+//   = sab ko 1 se dobara number — yeh raasta band) + TRANSACTION (taza doc): jis phone ka code pehle se hai us ka number KABHI nahi likha jata, next = max(next, sab se bara + 1).
 const fs = require('fs'), path = require('path');
-const VER = '1.8';
+const VER = '1.9';
 // v1.5 (6 Dec 2026, malik: 'code mein bahar jane ka code — 1-100 bathroom 5 minute · pehli do dafa wala khatam · manager ke number par jaye, number hazri mein chunein ·
 //   reply par ijazat ka form larke ke number par · 2 = ijazat nahi di · sab larkon ko codes bhej do'): '<code>-<wajah code>' (OUTC) = seedhi request (wajah ka sawal nahi) ·
 //   FREE 0 = har request par ijazat · blueAccess/hzSet.mg (larke ka code) = manager: bahar jane ki request / khabar SIRF us ke number par (na ho = malik + Mubeen) ·
@@ -54,10 +56,12 @@ function makeHz({ biz, log, put, dir, who, norm, now }) {
   const today = () => dayOf(clock());
   const hz = () => { if (Date.now() - dayAt > 4000) { dayAt = Date.now(); try { day = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { day = null; } } return day && day.d === today() && Array.isArray(day.rows) ? day : null; };
   const rowOf = phone => { const h = hz(); return h ? h.rows.find(r => String(r.p || '') === phone) || null : null; };
+  let codesOk = false;   // v1.9: true sirf jab hzCodes server se kamyabi se parha gaya
+  const shape = d => ({ cs: Number(d.cs) || 0, cmg: String(d.cmg || ''), m: d.m && typeof d.m === 'object' ? d.m : {}, nm: d.nm && typeof d.nm === 'object' ? d.nm : {}, x: d.x && typeof d.x === 'object' ? d.x : {}, next: Number(d.next) || 1 });
   async function codesGet(force) {
     if (!force && codes && Date.now() - codesAt < 60000) return codes;
-    try { const sn = await BA.doc('hzCodes').get(), d = sn.exists ? sn.data() || {} : {}; codes = { cs: Number(d.cs) || 0, cmg: String(d.cmg || ''), m: d.m && typeof d.m === 'object' ? d.m : {}, nm: d.nm && typeof d.nm === 'object' ? d.nm : {}, x: d.x && typeof d.x === 'object' ? d.x : {}, next: Number(d.next) || 1 }; codesAt = Date.now(); }
-    catch (e) { log('hz codes: ' + e.message); if (!codes) codes = { m: {}, nm: {}, x: {}, next: 1 }; }
+    try { const sn = await BA.doc('hzCodes').get(), d = sn.exists ? sn.data() || {} : {}; codes = shape(d); codesAt = Date.now(); codesOk = true; }
+    catch (e) { log('hz codes: ' + e.message); if (!codes) { codes = { m: {}, nm: {}, x: {}, next: 1 }; codesOk = false; } }
     return codes;
   }
   // naye larke ko agla number (naam ki tarteeb se pehli dafa) · naam badle to sirf naam taza. true = koi naya code laga
@@ -66,12 +70,31 @@ function makeHz({ biz, log, put, dir, who, norm, now }) {
     const c = await codesGet(), fresh = h.rows.filter(r => r.p && !c.m[r.p]).sort((a, b) => String(a.n).localeCompare(String(b.n)));
     const ren = h.rows.filter(r => r.p && c.m[r.p] && c.nm[r.p] !== r.n), back = h.rows.filter(r => r.p && c.m[r.p] && c.x && c.x[r.p]);   // v1.4: hataya larka wapas
     if (!fresh.length && !ren.length && !back.length) return false;
-    const m = {}, nm = {}, x = {}; let next = c.next;
-    for (const r of fresh) { m[r.p] = next++; nm[r.p] = String(r.n || r.p); }
-    for (const r of ren) nm[r.p] = String(r.n || r.p);
-    for (const r of back) x[r.p] = 0;
-    try { await BA.doc('hzCodes').set(Object.assign({ m, nm, next, at: Date.now() }, back.length ? { x } : {}), { merge: true }); Object.assign(c.m, m); Object.assign(c.nm, nm); if (back.length) c.x = Object.assign({}, c.x, x); c.next = next; } catch (e) { log('hz codes likhna: ' + e.message); return false; }
-    return fresh.length > 0;
+    if (!codesOk) { log('hz codes: server se list nahi parhi — naya code abhi nahi (purane code mehfooz)'); return false; }   // v1.9
+    if (!fresh.length) {   // sirf naam / wapsi — number ko haath nahi lagta
+      const nm = {}, x = {};
+      for (const r of ren) nm[r.p] = String(r.n || r.p);
+      for (const r of back) x[r.p] = 0;
+      try { await BA.doc('hzCodes').set(Object.assign({ nm, at: Date.now() }, back.length ? { x } : {}), { merge: true }); Object.assign(c.nm, nm); if (back.length) c.x = Object.assign({}, c.x, x); } catch (e) { log('hz codes likhna: ' + e.message); }
+      return false;
+    }
+    let got = null;   // v1.9: naya number transaction mein — taza doc dekh kar, pehle wale phone ka number kabhi nahi likha jata
+    try {
+      const ref = BA.doc('hzCodes');
+      got = await (biz.firestore || biz).runTransaction(async t => {
+        const sn = await t.get(ref), d = shape(sn.exists ? sn.data() || {} : {});
+        const used = Object.values(d.m).map(Number).filter(n => n > 0), m = {}, nm = {}, x = {};
+        let next = Math.max(d.next, used.length ? Math.max(...used) + 1 : 1);
+        for (const r of fresh) { if (d.m[r.p]) continue; m[r.p] = next++; nm[r.p] = String(r.n || r.p); }
+        for (const r of h.rows) if (r.p && d.m[r.p] && d.nm[r.p] !== r.n) nm[r.p] = String(r.n || r.p);
+        for (const r of h.rows) if (r.p && d.m[r.p] && d.x[r.p]) x[r.p] = 0;
+        t.set(ref, Object.assign({ m, nm, next, at: Date.now() }, Object.keys(x).length ? { x } : {}), { merge: true });
+        return { d, m, nm, x, next };
+      });
+    } catch (e) { log('hz codes likhna: ' + e.message); return false; }
+    codes = shape(got.d); Object.assign(codes.m, got.m); Object.assign(codes.nm, got.nm); codes.x = Object.assign({}, codes.x, got.x); codes.next = got.next; codesAt = Date.now();
+    const nNew = Object.keys(got.m).length; if (nNew) log('🔢 hz: naya code ' + Object.entries(got.m).map(([p, n]) => n + ' ' + (got.nm[p] || '')).join(', '));
+    return nNew > 0;
   }
   const live = c => Object.keys(c.m).filter(p => !(c.x && c.x[p]));   // v1.4: hataye hue larke bahar
   const byCode = (c, n) => { const p = live(c).find(k => Number(c.m[k]) === n); return p ? { phone: p, code: n, name: String(c.nm[p] || p) } : null; };

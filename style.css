@@ -9800,3 +9800,37 @@ html body dialog.rld-dlg .rld-pcs button.is-in{background:linear-gradient(135deg
 .rld-kv{display:flex;flex-wrap:wrap;gap:4px}.rld-kv span{font-size:12px;padding:2px 8px;border-radius:999px;background:#eef3fc;color:#243f77;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rld-acts{margin:0;padding-left:16px;font-size:12.5px;color:#1b2b4b}.rld-acts small{display:block;color:#5a6b8c;font-size:11.5px}
 html body dialog.sr-dlg button.sr-rlb{display:inline-flex;align-items:center;gap:4px;margin:2px 0 6px;min-height:32px!important;padding:2px 12px!important;border-radius:999px!important;border:1px solid #c9d5ee!important;background:linear-gradient(180deg,#fff,#eef3fc)!important;color:#243f77!important;font-weight:800;font-size:12.5px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+/* v2.465.0: 👥 MULAZIM = PEHLE DEVICES (st-dev.js) — upar chhote chips + search, neeche har device ki patli line, tap = larke ki window */
+html body #dialogBody .sd-hid{display:none!important}
+html body #dialogBody .sd-tabs{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:0 0 2px}
+html body #dialogBody .sd-tabs::-webkit-scrollbar{display:none}
+html body #dialogBody .sd-tabs button{flex:none;width:auto!important;min-height:34px!important;padding:4px 12px!important;border-radius:999px!important;border:1.5px solid #d6deeb!important;background:linear-gradient(180deg,#fff,#f1f5fc)!important;color:#1b3058!important;font-weight:800!important;font-size:13px!important;white-space:nowrap;box-shadow:none!important}
+html body #dialogBody .sd-tabs button.is-in{background:linear-gradient(135deg,#2c5bb0,#1d3a75)!important;border-color:transparent!important;color:#fff!important}
+html body #dialogBody .sd-tabs button.sd-new{background:linear-gradient(135deg,#16a34a,#0f7a3a)!important;border-color:transparent!important;color:#fff!important}
+html body #dialogBody .sd-tabs i{font-style:normal;margin-left:4px;padding:1px 7px;border-radius:999px;background:#ffffff33;font-size:12px}
+html body #dialogBody .sd-head{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:800;color:#51607f;padding:0 4px}
+html body #dialogBody .sd-list{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+html body #dialogBody .sd-row{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid #e3e9f4;border-radius:13px;background:#fafcff;min-width:0;cursor:pointer}
+html body #dialogBody .sd-row:active{background:#eef3fc}
+html body #dialogBody .sd-row.on{border-color:#bfe3c8}
+html body #dialogBody .sd-row.orph{opacity:.75;border-style:dashed}
+html body #dialogBody .sd-ic{font-size:20px;flex:none}
+html body #dialogBody .sd-tx{flex:1;min-width:0;display:grid;gap:1px}
+html body #dialogBody .sd-tx b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#13213f}
+html body #dialogBody .sd-tx small{font-size:12px;color:#5b6885;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body #dialogBody .sd-tx u{text-decoration:none;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:#e6edfb;color:#1d3a75;margin-left:3px}
+html body #dialogBody .sd-tx u.w{background:#fff1d6;color:#7a4a00}
+html body #dialogBody .sd-go{flex:none;color:#8a97b3;font-size:20px;font-weight:900;line-height:1}
+html body #dialogBody .sd-x{flex:none;width:34px!important;min-height:32px!important;padding:0!important;border-radius:11px!important;border:1.5px solid #f1b9b9!important;background:#fff3f3!important;color:#b3261e!important;font-weight:900!important;font-size:14px!important;box-shadow:none!important}
+html body #dialogBody .sd-more{display:flex;gap:6px;flex-wrap:wrap}
+html body #dialogBody .sd-more>button{width:auto!important;min-height:32px!important;padding:3px 12px!important;border-radius:999px!important;border:1.5px dashed #c9d3e6!important;background:#fff!important;color:#41507a!important;font-weight:800!important;font-size:12.5px!important;white-space:nowrap;box-shadow:none!important}
+html body #dialogBody .sd-more>button.is-in{border-style:solid!important;border-color:#2c5bb0!important;color:#1d3a75!important;background:#eef3fc!important}
+html body #dialogBody .sd-more i{font-style:normal;margin-left:4px;padding:0 7px;border-radius:999px;background:#e6edfb;color:#1d3a75;font-size:12px}
+html body #dialogBody .sd-names{display:flex;gap:6px;flex-wrap:wrap}
+html body #dialogBody .sd-nm{width:auto!important;min-height:32px!important;padding:3px 11px!important;border-radius:11px!important;border:1px solid #e3e9f4!important;background:#fafcff!important;color:#13213f!important;font-weight:700!important;font-size:13px!important;box-shadow:none!important}
+html body #dialogBody .sd-nm.off{opacity:.7}
+html body #dialogBody .sd-one{display:grid;gap:8px}
+html body #dialogBody .sd-back{justify-self:start;width:auto!important;min-height:32px!important;padding:3px 12px!important;border-radius:999px!important;border:1.5px solid #d6deeb!important;background:#fff!important;color:#1b3058!important;font-weight:800!important;font-size:13px!important;box-shadow:none!important}
+html body #dialogBody .sd-none{font-size:13px;color:#5b6885;padding:8px 4px;margin:0}
+html.dk body #dialogBody :is(.sd-row,.sd-nm,.sd-back,.sd-more>button){background:var(--glass)!important;border-color:var(--line)!important;color:var(--ink)!important}
+html.dk body #dialogBody .sd-tx b{color:var(--ink)}

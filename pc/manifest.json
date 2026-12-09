@@ -1,5 +1,5 @@
 {
- "version": "2026-12-09.3",
+ "version": "2026-12-09.4",
  "note": "🪪 hz-wa v1.8 + wa-out v1.51 — Hazri Cards se har larke ko us ke card ki tasveer us ke apne WhatsApp number par (blueAccess/hzSend a cards)",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
@@ -59,7 +59,7 @@
   "raat-report.js": "5facbd5ba8d018d2b865f2ca07b27414476be47846497497165e04bf2f5a012d",
   "report-auto.bat": "867f58bc2fee20409d1682975ebaa305d5cf287a3dad6e1cd3e4f08708130af8",
   "kh-wa.js": "99e2306609242619da84a138fc4396ddabb7e635ecd89a1b747f5e4ba1a1abd0",
-  "hz-wa.js": "814f91e2d97dbdf3dc4e43bec1efcde86fc48e67e51141cf36834b54a2aeaf0a",
+  "hz-wa.js": "6031e1878b794ca740fd2dc59b74de6d70f6ce0d31a7cabce6d435b9cbd2635a",
   "hz-card.js": "e3522b33e3d83a1c7e55332b4a1ee1d5b82210bc5d02a78e2ac3a1bfa6295f24",
   "net-mode.js": "c5d8742b7ac90bec457bd6ab91fbf9ba392c754fe5394d41387547dd5c912ce8",
   "zinda.js": "1dcba0e483f4de6399913bb619938cdd98c933c0aa1f7bd1669aa88a212f2baa",
