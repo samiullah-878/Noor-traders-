@@ -13,7 +13,7 @@
 //   · aaj ki list (kiosk + app) hzDay/<din> — sirf code, naam, kaam, waqt (number nahi)
 // AI: sirf kaam ki tasveer jaanchne mein (Gemini, blueAccess/aiConfig — key kabhi log mein nahi). Hazri / warning / faisla = qaide, AI nahi.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const VER = '1.6';   // v1.6 (6 Dec 2026): bharose wala scanner (hzSet.ts) = selfie link nahi   // v1.5 (5 Dec 2026): hzCmd 'att' (calendar se hazri) · kaam ka link / ⏳ duty khatam ke baad nahi   // v1.4 (5 Dec 2026, malik: 'tasveerein zyada bhi lag sakein · kaam ki pic malik ko bhejo'): kaam ki tasveerein 5 -> 10 (MAXP)
+const VER = '1.7';   // v1.7 (9 Dec 2026, malik: 'upar Hazri par click = scan se hazri · Checkout ka button · ek dafa dabaya to chalta rahe'): kiosk ka chuna tareeqa hzScan.m ('in' = sirf hazri, 'co' = seedhi chhutti — jaldi bhi, bina sawal, scan wale ke naam se early:1 okBy) · na ho = purana Auto   // v1.6 (6 Dec 2026): bharose wala scanner (hzSet.ts) = selfie link nahi   // v1.5 (5 Dec 2026): hzCmd 'att' (calendar se hazri) · kaam ka link / ⏳ duty khatam ke baad nahi   // v1.4 (5 Dec 2026, malik: 'tasveerein zyada bhi lag sakein · kaam ki pic malik ko bhejo'): kaam ki tasveerein 5 -> 10 (MAXP)
 const MAXP = 10;
 // v1.3 (1 Dec 2026, malik: 'kaam wale reminder ki tasveer mein multiple pics lagayi ja sakein · sab larkon ki selfie bhi saath mein aaye · card print par bhi'):
 //   · kaam: link se 5 tak tasveerein (hzUp/<token> {im, n} + hzUp/<token>/p/<1..4>) -> Gemini sab ek saath -> hzKaamLog {im, pn} + hzKaamLog/<id>/p/<i>
@@ -166,6 +166,21 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
     const S = st0(), l = S.loc[st.phone] || (S.loc[st.phone] = {}), by = String(d.by || 'Card').slice(0, 30), base = { c: st.code, n: st.name };
     const row0 = rowOf(st.phone), what = decide(row0, l, nowMin(), coOf(row0));
     if (depth > 3) return res(ref, { ...base, st: 'x', k: 'err', r: '⚠️ Samajh nahi aaya — dobara scan karein' });
+    // v1.7: kiosk ka chuna tareeqa (hzScan.m) — 'in' = sirf hazri, 'co' = seedhi chhutti (jaldi ho tab bhi, sawal nahi)
+    const m = d.m === 'in' || d.m === 'co' ? d.m : '';
+    if (m === 'in' && what !== 'in') return res(ref, { ...base, st: 'x', k: 'had', r: '✅ Hazri pehle se lagi' + ((x) => x && minOf(x) != null ? ' — ' + t12(x) : '')(pick(l, row0 || {}, 'i')), s: 'kuch nahi badla' });
+    if (m === 'co' && what === 'in') return res(ref, { ...base, st: 'x', k: 'err', r: '✕ Aaj hazri hi nahi lagi', s: 'pehle ✅ Hazri chun kar scan karein' });
+    if (m === 'co' && (what === 'ask' || what === 'back')) {
+      const r = await call({ a: 'co', phone: st.phone, by: 'Card · ' + by, early: 1, okBy: by });
+      if (!r.ok && r.err === 'had') { l.o = String(r.t || 'had'); stSave(); return res(ref, { ...base, st: 'x', k: 'had', r: `🏠 Aaj ki chhutti pehle ho chuki — ${t12(r.t)}` }); }
+      if (!r.ok && r.err === 'noin') { l.i = null; stSave(); return res(ref, { ...base, st: 'x', k: 'err', r: '✕ Aaj hazri hi nahi lagi', s: 'pehle ✅ Hazri chun kar scan karein' }); }
+      if (!r.ok) return res(ref, { ...base, st: 'x', k: 'err', r: '⚠️ ' + errTxt(r.err) });
+      l.o = String(r.t); l.out = null; if (tr) l.of = 1; stSave(); pubSoon();
+      await res(ref, { ...base, st: 'ok', k: 'co', r: `🏠 Chhutti — ${t12(r.t)}`, s: `jaldi (duty ${t12(coOf(row0))} tak) · ${by}` + (r.in ? ` · aaye the ${t12(r.in)}` : '') });
+      const link = cfg.sf && !tr ? await linkMake(st, 'o') : '';
+      await toLarka(`hzc-o-${today()}-${st.phone.slice(-6)}`, st.phone, `🏠 *${st.name}* — chhutti ${t12(r.t)}. Khuda hafiz.` + (link ? `\n\n🤳 Chhutti ki selfie (${cfg.sm} min mein):\n${link}` : ''));
+      return;
+    }
     if (what === 'in') {
       const r = await call({ a: 'in', phones: [st.phone], by: 'Card · ' + by, via: 'card' });
       if (!r.ok) return res(ref, { ...base, st: 'x', k: 'err', r: '⚠️ ' + errTxt(r.err) });

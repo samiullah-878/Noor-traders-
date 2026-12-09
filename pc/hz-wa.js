@@ -13,7 +13,7 @@
 // v1.9 (9 Dec, malik: 'jo aik dafa code ho wohi rahe, baar baar change na ho'): naya code SIRF jab hzCodes server se parh liya ho (net ki ghalti = khali list
 //   = sab ko 1 se dobara number — yeh raasta band) + TRANSACTION (taza doc): jis phone ka code pehle se hai us ka number KABHI nahi likha jata, next = max(next, sab se bara + 1).
 const fs = require('fs'), path = require('path');
-const VER = '1.9';
+const VER = '1.10';   // v1.10 (9 Dec 2026): hz-card v1.7 (kiosk ✅ Hazri / 🏠 Checkout) — yeh file sirf dobara shuru ke liye chhui
 // v1.5 (6 Dec 2026, malik: 'code mein bahar jane ka code — 1-100 bathroom 5 minute · pehli do dafa wala khatam · manager ke number par jaye, number hazri mein chunein ·
 //   reply par ijazat ka form larke ke number par · 2 = ijazat nahi di · sab larkon ko codes bhej do'): '<code>-<wajah code>' (OUTC) = seedhi request (wajah ka sawal nahi) ·
 //   FREE 0 = har request par ijazat · blueAccess/hzSet.mg (larke ka code) = manager: bahar jane ki request / khabar SIRF us ke number par (na ho = malik + Mubeen) ·

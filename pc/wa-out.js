@@ -1,4 +1,5 @@
 // =========================================================
+// v1.53 (9 Dec): hz-card v1.7 (kiosk ✅ Hazri / 🏠 Checkout chips) — yeh file sirf dobara shuru ke liye chhui.
 // v1.52 (9 Dec, malik: 'pdf ma bills ki tasveerin or saman ki tasveerian bi'): waOut `pf` = wa-media\bp-<id>.pdf (sirf yehi naam + yehi folder, vf jaisi pabandi) —
 //   raat-report ki har ghante wali Daily Sale PDF jab us mein bill / samaan ki tasveerein hon (Firestore doc 1 MB se bari ho sakti hai). Bara PDF = lamba waqt (MB ke hisaab se).
 // v1.51 (9 Dec): hz-wa v1.8 (🪪 Cards se har larke ko us ke card ki tasveer) — yeh file sirf dobara shuru ke liye chhui.

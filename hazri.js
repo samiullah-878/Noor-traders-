@@ -1,4 +1,6 @@
 // hazri.js — 👥 HAZRI (v2.416.0, 2026-11-30)
+// v2.467.0 (9 Dec, malik: 'upar Hazri par click karein to scan se hazri lag jaye · Checkout ka button · ek dafa dabaya to chalta rahe jitne card scan karein'):
+//   📷 Card scan ke upar 3 chips 🔄 Auto (purana) · ✅ Hazri · 🏠 Checkout = K.mode (phone yaad 'sam-hz-km') -> hzScan.m ('in' | 'co') -> PC hz-card v1.7. AI nahi.
 // v2.464.0 (9 Dec, malik: 'sab mulazimo ke number par un ke card ki photo bhejne ka chip — PC · default mulazim on'): 🪪 Cards mein '📲 WhatsApp (N)' (tick wale —
 //   default sab ☑) + har line ka 📲 (sirf woh ek). Card ki tasveer WAHI drawCard (print jaisi) -> blueAccess/hzcw-<phone> {id, p, c, n, im} (malik likhe) ->
 //   blueAccess/hzSend {a 'cards', ps} -> PC hz-wa v1.8 har larke ke APNE number par (bina mobile = route) waOut {im, txt} -> hzcw mita deta hai. AI nahi.
@@ -135,15 +137,23 @@ function listHTML() {
 }
 
 // ---------- 📷 kiosk ----------
-const K = { on: false, stream: null, det: null, timer: 0, res: [], last: new Map(), facing: 'environment', cams: [], camI: -1, err: '', audio: null };
+const K = { mode: (() => { try { const v = localStorage.getItem('sam-hz-km') || ''; return v === 'in' || v === 'co' ? v : ''; } catch { return ''; } })(), on: false, stream: null, det: null, timer: 0, res: [], last: new Map(), facing: 'environment', cams: [], camI: -1, err: '', audio: null };
 function kioskHTML() {
-  return `<div class="hz-kio">${patKiosk()}
+  return `<div class="hz-kio" data-km="${K.mode}">${patKiosk()}${modeHTML()}
     <div class="hz-cam${K.err ? ' none' : ''}"><video id="hzVid" playsinline muted autoplay></video><div class="hz-aim"></div>${K.err ? `<div class="hz-camerr">${esc(K.err)}</div>` : ''}
       <button type="button" class="gn-chip hz-flip" data-hz-flip="1" title="Doosra camera">🔄</button></div>
     <label class="hz-usb"><span>⌨️</span><input id="hzUsb" data-hz-usb="1" placeholder="USB scanner — yahan click kar ke scan" autocomplete="off" spellcheck="false"></label>
     <div class="hz-res" id="hzRes">${resHTML()}</div></div>`;
 }
 function patKiosk() { const R = day?.rows || []; return `<div class="gn-pat" id="hzKPat"><span class="gn-k">✅ ${R.filter(r => r.i).length} aaye</span><span class="gn-k">🚶 ${R.filter(r => r.out && !r.o).length} bahar</span><span class="gn-k">⏰ chhutti = duty khatam</span><span class="gn-mut">card camera ke saamne · ek ke baad ek</span></div>`; }
+const KM = [['', '🔄 Auto', 'm-a'], ['in', '✅ Hazri', 'm-in'], ['co', '🏠 Checkout', 'm-co']];
+function modeHTML() { return `<div class="hz-mode" id="hzMode">${KM.map(([k, n, c]) => `<button type="button" class="${c}${K.mode === k ? ' is-in' : ''}" data-hz-km="${k}" aria-pressed="${K.mode === k}">${n}</button>`).join('')}</div>`; }
+function kmSet(v) {   // v2.467.0: ek dafa chuna = har scan isi tareeqe se (jab tak badla na jaye) — camera / list dobara nahi banti
+  K.mode = v === 'in' || v === 'co' ? v : ''; try { localStorage.setItem('sam-hz-km', K.mode); } catch {}
+  const m = $('hzMode'); if (m) m.outerHTML = modeHTML();
+  const k = document.querySelector('#hzDlg .hz-kio'); if (k) k.dataset.km = K.mode;
+  if (isPc()) $('hzUsb')?.focus();
+}
 function paintKioskPat() { const p = $('hzKPat'); if (p) p.outerHTML = patKiosk(); }
 function resHTML() {
   if (!K.res.length) return '<div class="hz-hint">🪪 Card ka QR camera ke saamne karein — awaaz aayegi, naam yahan aayega.</div>';
@@ -199,13 +209,19 @@ async function onCode(text) {
   if (!/^NT1\|\d{1,3}\|[A-Za-z0-9]{6,20}$/.test(text)) { beep(false); K.res.unshift({ id: 'bad' + Date.now(), at: Date.now(), st: 'x', n: 'Yeh card nahi', r: '✕ Yeh Noor Traders ka hazri card nahi' }); trim(); paintRes(); return; }
   const c = Number(text.split('|')[1]), row = (day?.rows || []).find(r => Number(r.c) === c);
   const id = DEV + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
-  const R = { id, c, n: row ? row.n : 'Code ' + c, at: Date.now(), st: 'wt', r: '⏳ bhej rahe…' };
+  const m = K.mode, mt = m === 'in' ? ' (✅ Hazri)' : m === 'co' ? ' (🏠 Checkout)' : '';
+  const R = { id, c, n: row ? row.n : 'Code ' + c, at: Date.now(), st: 'wt', r: '⏳ bhej rahe…' + mt };
   beep(true); K.res.unshift(R); trim(); paintRes();
-  try { await cloud.hzScanAdd(id, { q: text, by: String(whoF() || '').slice(0, 30), dev: DEV }); R.r = '⏳ PC jaanch raha…'; paintRes(); }
+  const sd = { q: text, by: String(whoF() || '').slice(0, 30), dev: DEV };
+  try {
+    try { await cloud.hzScanAdd(id, { ...sd, m }); }
+    catch (e1) { if (!m || !/permission/i.test(String(e1.message || e1))) throw e1; await cloud.hzScanAdd(id, sd); R.s = R.sw = '⚠️ Naye rules abhi nahi lage — yeh scan 🔄 Auto se gaya (5 min baad dobara azmayein)'; }   // rules der se lagti hain
+    R.r = '⏳ PC jaanch raha…' + mt; paintRes();
+  }
   catch (e) { R.st = 'x'; R.r = '✕ ' + (/permission/i.test(String(e.message || e)) ? 'Ijazat nahi (malik se 👥 Hazri ON karwayein)' : String(e.message || e)); paintRes(); return; }
   R.un = cloud.listenHzScan(id, d => {
     if (!d || d.st === 'new' || (d.st === 'go' && R.st === 'go')) return;
-    const was = R.st; Object.assign(R, { st: d.st, r: d.r || R.r, s: d.s || '', o: d.o || '', n: d.n || R.n, c: d.c ?? R.c, k: d.k || '' });
+    const was = R.st; Object.assign(R, { st: d.st, r: d.r || R.r, s: [d.s, R.sw].filter(Boolean).join(' · '), o: d.o || '', n: d.n || R.n, c: d.c ?? R.c, k: d.k || '' });
     if (was !== d.st) beep(d.st === 'x' ? false : d.st === 'ask' ? 'ask' : true);
     paintRes();
     if (d.st === 'ok' || d.st === 'x') setTimeout(() => { try { R.un?.(); } catch {} R.un = null; }, 1500);
@@ -789,6 +805,7 @@ function onClick(e) {
   let b;
   if ((b = g('[data-hz-v]'))) { go(b.dataset.hzV); return; }
   if (g('[data-hz-help]')) { help = !help; menu = false; if (view === 'list') paint(); else paintBody(); return; }
+  if ((b = g('[data-hz-km]'))) { kmSet(b.dataset.hzKm); return; }
   if ((b = g('[data-hz-w]'))) { const [id, w] = b.dataset.hzW.split('|'); pick(id, w); return; }
   if (g('[data-hz-flip]')) { kioskStop(); K.camI = K.cams.length > 1 ? (K.camI + 1) % K.cams.length : -1; K.facing = K.facing === 'user' ? 'environment' : 'user'; paint(); kioskStart(); return; }
   if (g('[data-hz-pdf]')) { cardsPdf(); return; }

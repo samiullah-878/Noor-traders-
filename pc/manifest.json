@@ -1,6 +1,6 @@
 {
- "version": "2026-12-09.5",
- "note": "📷 raat-report v2.9 + pdf-lines v1.1 + wa-out v1.52 — ghante wali Daily Sale PDF mein bill / samaan ki tasveerein · wa-a4.ps1 Rd alias theek (daily + gahak tasveer)",
+ "version": "2026-12-09.6",
+ "note": "📷 hz-card v1.7 (+ hz-wa v1.10, wa-out v1.53) — Card scan kiosk ke ✅ Hazri / 🏠 Checkout chips (hzScan.m)",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "320384b7df414b86e4594f69c6555ba92263397f1b472883324e2cf84f6482d3",
@@ -59,8 +59,8 @@
   "raat-report.js": "4b10332ceaba1836663656979419ada3711292ac12cd079d08770c453456e143",
   "report-auto.bat": "867f58bc2fee20409d1682975ebaa305d5cf287a3dad6e1cd3e4f08708130af8",
   "kh-wa.js": "99e2306609242619da84a138fc4396ddabb7e635ecd89a1b747f5e4ba1a1abd0",
-  "hz-wa.js": "6031e1878b794ca740fd2dc59b74de6d70f6ce0d31a7cabce6d435b9cbd2635a",
-  "hz-card.js": "e3522b33e3d83a1c7e55332b4a1ee1d5b82210bc5d02a78e2ac3a1bfa6295f24",
+  "hz-wa.js": "ceef4d8082f94eb00f480561092235bb6c9c83a907ccabd997135b56b4da7a2a",
+  "hz-card.js": "90b7aee9add3d4e692fb49ae40e6013023af926d9504f65ae722b5c19fff2d2f",
   "net-mode.js": "c5d8742b7ac90bec457bd6ab91fbf9ba392c754fe5394d41387547dd5c912ce8",
   "zinda.js": "1dcba0e483f4de6399913bb619938cdd98c933c0aa1f7bd1669aa88a212f2baa",
   "bank-parchi.js": "b79e74836c832a48846460e1938346ff561da401bb591cf3d9946af3adb5e80f",
@@ -105,7 +105,7 @@
   "pos-jaanch.js": "fb67fcb4b1650b83ccdb2ab04a0ddb2d6e66842aa14618264647f5d3804f27e4",
   "rate-change.js": "e5d58b728036384f668180074a0d5cf1b29ddfcd9ed74af91eacade705bea16b",
   "rate-change-auto.bat": "d7200a332dba717aaceb9126e0d03b70efddc262832bd4e6f1ae57070c0b40f9",
-  "wa-out.js": "c6b67ea640c4bbd0513245b49557e0b5d262e4cc7439525b8388808e15a901ac",
+  "wa-out.js": "20a425357e349bb4d3513638aa4b19775571898d44ebf73327b50606f3359f62",
   "wa-out-auto.bat": "0e360898f98b844136dbe917ab27295ac020c0e79d59a2ec40e39c5e5aefde66",
   "bill-clip.js": "cbcae55fd214eff83b71bec424960abe17d62e5ca542f8f98655b30a8a78fe91",
   "bill-clip-auto.bat": "c6fa1db0ce55a1617105ee4fb3bc63978dd6741cbbf79694b720d8bf6265e8ce",
