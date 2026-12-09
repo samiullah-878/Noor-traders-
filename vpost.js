@@ -1,4 +1,7 @@
 // vpost.js — v1.0 (app v2.453.0, 8 Dec 2026): 📌 VOUCHER POSTING
+// v1.1 (app v2.460.0, 9 Dec 2026, malik: 'full size · lafz bare · ~20 bill screen par · amount bari, number chhota · un-posted RED, posted BLUE'):
+//   khirki PC par bhi poori screen (inset 0) · chip = upar chhota #number, beech mein BARI raqam (Rs chhota), neeche waqt · PC (>=1000px) 5 khane
+//   (1366x768 par 20+ bill), phone par ek qatar mein 2 · rang ULTA sirf is screen par: scan hue / un-posted LAAL, posted NEELA (Bills screen wahi).
 // malik: "voucher posting ki screen — bill ka number likhein / scan karein to bina pooche bohat speed se post · koi bill post na ho to us ka
 //   number upar likha rahe, net aate hi post · 8 hindse se lamba number khud screen se saaf (agla scan na ruke) · rang aaj ke bill jaise
 //   (neela un-posted, laal posted) · ⋮ ke andar un-posted bills · neeche posted · ek bill do dafa likha jaye to bhi error nahi, kaam chalta rahe".
@@ -278,13 +281,13 @@ function shellHTML() {
     <div id="vpPat" class="vp-pat"></div>
     <div id="vpCam" class="vp-cam" hidden><video id="vpVid" playsinline muted></video><i class="vp-aim"></i></div>
     <div id="vpMenu" class="vp-menu" hidden></div>
-    <div class="vp-body"><div class="vp-sec"><h4 id="vpTopH"></h4><div id="vpTop" class="vp-grid"></div></div>
-      <div class="vp-sec"><h4 id="vpPoH"></h4><div id="vpPo" class="vp-grid vp-pg"></div></div></div>`;
+    <div class="vp-body"><div class="vp-sec"><h4 id="vpTopH" class="vp-hr"></h4><div id="vpTop" class="vp-grid"></div></div>
+      <div class="vp-sec"><h4 id="vpPoH" class="vp-hb"></h4><div id="vpPo" class="vp-grid vp-pg"></div></div></div>`;
 }
 function chipHTML(it) {
   const st = stOf(it), b = billOf(it), j = it.id ? S.J.get(it.id) : null, t = b ? b.t : j ? j.t : null;
   const cls = st === 'er' || st === 'nf' ? 'fl' : st === 'cx' ? 'cx' : st === 'nt' || st === 'pc' || st === 'hd' ? 'wt' : 'un';
-  return `<button type="button" class="vp-c ${cls}${S.pulse === it.k ? ' vp-new' : ''}${S.open === it.k ? ' open' : ''}" data-vp="chip" data-k="${esc(it.k)}"><span class="vp-no">#${esc(it.k)}</span>${t != null ? `<b class="vp-rs">${rs(t)}</b>` : ''}<small class="vp-st">${LAB[st] || st}</small></button>`;
+  return `<button type="button" class="vp-c ${cls}${S.pulse === it.k ? ' vp-new' : ''}${S.open === it.k ? ' open' : ''}" data-vp="chip" data-k="${esc(it.k)}"><span class="vp-no">#${esc(it.k)}</span>${t != null ? `<b class="vp-rs"><i>Rs</i>${rs(t)}</b>` : ''}<small class="vp-st">${LAB[st] || st}</small></button>`;
 }
 function detHTML(it) {
   const st = stOf(it), b = billOf(it), j = it.id ? S.J.get(it.id) : null;
@@ -296,7 +299,7 @@ function detHTML(it) {
 }
 function poChipHTML(b, mine) {
   const k = strip(b.no), t = mine ? tmOf(S.Q.find(x => x.k === k)) : null;
-  return `<button type="button" class="vp-c po${mine ? ' vp-mine' : ''}${S.pulse === k ? ' vp-new' : ''}${S.open === 'p' + k ? ' open' : ''}" data-vp="chip" data-k="p${esc(k)}"><span class="vp-no">#${esc(k)}</span><b class="vp-rs">${rs(b.t)}</b><small class="vp-st">✓ ${b.pt ? hm(b.pt) : 'Posted'}${t ? ` · <i class="vp-fast${t.tot > 5000 ? ' slow' : ''}">⚡${sec(t.tot)}s</i>` : mine ? ' · 📌' : ''}</small></button>`;
+  return `<button type="button" class="vp-c po${mine ? ' vp-mine' : ''}${S.pulse === k ? ' vp-new' : ''}${S.open === 'p' + k ? ' open' : ''}" data-vp="chip" data-k="p${esc(k)}"><span class="vp-no">#${esc(k)}</span><b class="vp-rs"><i>Rs</i>${rs(b.t)}</b><small class="vp-st">✓ ${b.pt ? hm(b.pt) : 'Posted'}${t ? ` · <i class="vp-fast${t.tot > 5000 ? ' slow' : ''}">⚡${sec(t.tot)}s</i>` : mine ? ' · 📌' : ''}</small></button>`;
 }
 function poDetHTML(b) { const k = strip(b.no), it = S.Q.find(x => x.k === k); return `<div class="vp-det"><p><b>#${esc(k)}</b> · Rs ${rs(b.t)}${b.cr ? ' · udhaar' : ''}${b.p && !/counter/i.test(b.p) ? ' · ' + esc(b.p) : ''}</p><p class="vp-dm">${b.pt ? 'Post ' + hm(b.pt) : 'Posted'}${b.pc ? ' · 💻 ' + esc(b.pc) : ''}${b.by ? ' · 👤 ' + esc(b.by) : ''}</p>${it ? tmLine(it) : ''}</div>`; }
 function patHTML() {
@@ -307,13 +310,13 @@ function patHTML() {
   else if (!pc.on) pcl = '<span class="vp-p wt">⏸ POS mein posting abhi BAND</span>';
   else pcl = '<span class="vp-p ok">🟢 Scan = POS mein foran post</span>';
   const av = avgTm();
-  return `${pcl}<span class="vp-p">⏳ ${top} baqi</span>${av ? `<span class="vp-p ${av > 5000 ? 'wt' : 'ok'}">⚡ aam ${sec(av)} s</span>` : ''}<span class="vp-p red">✓ ${po} posted aaj</span>`;
+  return `${pcl}<span class="vp-p red">⏳ ${top} baqi</span>${av ? `<span class="vp-p ${av > 5000 ? 'wt' : 'ok'}">⚡ aam ${sec(av)} s</span>` : ''}<span class="vp-p blu">✓ ${po} posted aaj</span>`;
 }
 function menuHTML() {
   const un = S.B.filter(b => Number(b.ps) === 1 && !b.x).sort((a, b) => (b.tm || 0) - (a.tm || 0));
   const jz = S.jzOpen ? jzHTML() : '';
-  return `${C.owner() ? spHTML() : ''}<div class="vp-mh"><b>🔵 Aaj ke un-posted <em>${un.length}</em></b>${C.owner() ? '<button type="button" data-vp="jz">🩺 POS jaanch</button>' : ''}<button type="button" data-vp="clean">🧹 Posted list se hatao</button></div>${jz}
-    <div class="vp-grid">${un.length ? un.map(b => `<button type="button" class="vp-c un sm" data-vp="up" data-id="${esc(b.id)}"><span class="vp-no">#${esc(strip(b.no))}</span><b class="vp-rs">${rs(b.t)}</b><small class="vp-st">${b.pc ? '💻 ' + esc(b.pc) : 'tap = post'}</small></button>`).join('') : '<p class="vp-none">Koi un-posted bill nahi ✓</p>'}</div>`;
+  return `${C.owner() ? spHTML() : ''}<div class="vp-mh"><b>🔴 Aaj ke un-posted <em>${un.length}</em></b>${C.owner() ? '<button type="button" data-vp="jz">🩺 POS jaanch</button>' : ''}<button type="button" data-vp="clean">🧹 Posted list se hatao</button></div>${jz}
+    <div class="vp-grid">${un.length ? un.map(b => `<button type="button" class="vp-c un sm" data-vp="up" data-id="${esc(b.id)}"><span class="vp-no">#${esc(strip(b.no))}</span><b class="vp-rs"><i>Rs</i>${rs(b.t)}</b><small class="vp-st">${b.pc ? '💻 ' + esc(b.pc) : 'tap = post'}</small></button>`).join('') : '<p class="vp-none">Koi un-posted bill nahi ✓</p>'}</div>`;
 }
 // 👤 Cash kis ke naam (sirf malik): POS ki SalePerson list (PC vPostPc.sp — sirf naam). Udhaar / commission bill par PC bill ka apna SPID rakhta hai.
 function spList() { try { return (S.pc && Array.isArray(S.pc.sp) ? S.pc.sp : []).map(x => { try { return JSON.parse(x); } catch { return null; } }).filter(x => Array.isArray(x) && x[0] > 0); } catch { return []; } }
@@ -356,13 +359,12 @@ function injectCss() {
 dialog.vp-dlg{position:fixed;inset:0;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0;border:0;padding:0;background:#f4f7fc;color:#1b2b4b;overflow:hidden}
 dialog.vp-dlg[open]{display:flex;flex-direction:column}
 dialog.vp-dlg::backdrop{background:rgba(8,16,40,.5)}
-@media (min-width:900px){dialog.vp-dlg{inset:3% 8%;border-radius:20px;box-shadow:0 24px 60px rgba(10,20,50,.35)}}
 html body dialog#vpDlg .vp-hd{display:flex;align-items:center;gap:7px;padding:9px 10px;background:linear-gradient(135deg,#0f2a63,#1e44b0);color:#fff;flex:none}
 html body dialog#vpDlg .vp-tt{font-size:14px;font-weight:800;white-space:nowrap}
 @media (max-width:560px){html body dialog#vpDlg .vp-tt span{display:none}}
 html body dialog#vpDlg .vp-ib{flex:none;width:36px;height:36px;min-height:36px!important;padding:0!important;border-radius:999px!important;border:1px solid #ffffff55!important;background:#ffffff1f!important;color:#fff!important;font-size:17px;font-weight:900;position:relative;box-shadow:none!important}
 html body dialog#vpDlg .vp-ib.is-in{background:#ffd54a!important;color:#1b2b4b!important;border-color:#ffd54a!important}
-html body dialog#vpDlg .vp-ib em{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#2f6be0;color:#fff;font:800 10.5px/18px system-ui;font-style:normal;border:1.5px solid #fff}
+html body dialog#vpDlg .vp-ib em{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#d32f2f;color:#fff;font:800 10.5px/18px system-ui;font-style:normal;border:1.5px solid #fff}
 html body dialog#vpDlg .vp-q{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:5px;height:38px;padding:0 10px;border-radius:999px;background:#fff;border:1.5px solid #c9d8f3}
 html body dialog#vpDlg .vp-q span{font-size:14px}
 html body dialog#vpDlg .vp-q input{flex:1;min-width:0;height:34px!important;min-height:34px!important;border:0!important;outline:0!important;background:transparent!important;color:#0f2a63!important;font-size:18px!important;font-weight:800;letter-spacing:1px;padding:0!important;box-shadow:none!important}
@@ -376,6 +378,7 @@ html body dialog#vpDlg .vp-p.bad{background:#fdecec;border-color:#f3b4b4;color:#
 html body dialog#vpDlg .vp-p.wt{background:#fff7e6;border-color:#f0d9a8;color:#9a6200}
 html body dialog#vpDlg .vp-p.ok{background:#e8f6ec;border-color:#b5dfc2;color:#1b7a3d}
 html body dialog#vpDlg .vp-p.red{background:#fdecec;border-color:#ef9a9a;color:#c62828}
+html body dialog#vpDlg .vp-p.blu{background:#e9f1ff;border-color:#90b4f0;color:#1e4fb0}
 html body dialog#vpDlg .vp-cam{flex:none;position:relative;height:150px;background:#000;overflow:hidden}
 html body dialog#vpDlg .vp-cam video{width:100%;height:100%;object-fit:cover}
 html body dialog#vpDlg .vp-aim{position:absolute;left:12%;right:12%;top:50%;height:2px;background:#ff3b3b;box-shadow:0 0 8px #ff3b3b}
@@ -385,27 +388,31 @@ html body dialog#vpDlg button.vp-sp{height:32px;min-height:32px!important;paddin
 html body dialog#vpDlg button.vp-sp.is-in{border-color:#2f6be0!important;background:linear-gradient(#3d7bf0,#2a5fd0)!important;color:#fff!important}
 html body dialog#vpDlg .vp-menu{flex:none;max-height:46vh;overflow:auto;padding:8px 10px;background:#eef3fc;border-bottom:1px solid #c9d8f3}
 html body dialog#vpDlg .vp-mh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px}
-html body dialog#vpDlg .vp-mh b{flex:1 1 auto;font-size:13px;color:#1e5bb8}
+html body dialog#vpDlg .vp-mh b{flex:1 1 auto;font-size:13px;color:#c62828}
 html body dialog#vpDlg .vp-mh em,html body dialog#vpDlg h4 em{font-style:normal;padding:0 7px;border-radius:999px;background:#fff;border:1px solid currentColor;font-size:11px;margin-left:4px}
 html body dialog#vpDlg .vp-mh button,html body dialog#vpDlg .vp-acts button{height:32px;min-height:32px!important;padding:0 12px!important;border-radius:999px!important;font-size:12px;font-weight:800;white-space:nowrap;border:1px solid #c9d8f3!important;background:linear-gradient(180deg,#fff,#eef3fc)!important;color:#1e44b0!important;box-shadow:none!important}
 html body dialog#vpDlg .vp-body{flex:1 1 auto;overflow:auto;padding:8px 10px 18px;display:flex;flex-direction:column;gap:12px}
-html body dialog#vpDlg h4{margin:0 0 6px;font-size:12.5px;font-weight:800;color:#3b4a66}
-html body dialog#vpDlg .vp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(122px,100%),1fr));gap:7px;align-items:start}
-html body dialog#vpDlg .vp-pg{grid-template-columns:repeat(auto-fill,minmax(min(132px,100%),1fr))}
-html body dialog#vpDlg button.vp-c{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;width:100%;height:auto;min-height:54px!important;padding:7px 10px!important;border-radius:14px!important;text-align:left;border:1.5px solid #90b4f0!important;background:linear-gradient(180deg,#fff,#e9f1ff)!important;color:#1e5bb8!important;box-shadow:0 1px 3px rgba(20,40,80,.08)!important;cursor:pointer;position:relative}
-html body dialog#vpDlg button.vp-c .vp-no{font-size:17px;font-weight:900;letter-spacing:.3px;line-height:1.15}
-html body dialog#vpDlg button.vp-c .vp-rs{font-size:12.5px;font-weight:800;line-height:1.2;white-space:nowrap}
+html body dialog#vpDlg h4{margin:0 0 6px;font-size:13.5px;font-weight:800;color:#3b4a66}
+html body dialog#vpDlg h4.vp-hr{color:#c62828}
+html body dialog#vpDlg h4.vp-hb{color:#1e4fb0}
+html body dialog#vpDlg .vp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:8px;align-items:start}
+@media (min-width:1000px){html body dialog#vpDlg .vp-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}html body dialog#vpDlg .vp-body{padding:12px 16px 22px}html body dialog#vpDlg .vp-tt{font-size:17px}html body dialog#vpDlg .vp-p{font-size:13px;padding:4px 12px}html body dialog#vpDlg .vp-q{height:44px}html body dialog#vpDlg .vp-q input{font-size:22px!important}html body dialog#vpDlg h4{font-size:15px}}
+html body dialog#vpDlg button.vp-c{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;width:100%;height:auto;min-height:62px!important;padding:7px 11px!important;border-radius:14px!important;text-align:left;border:1.5px solid #ef9a9a!important;background:linear-gradient(180deg,#fff,#fdecec)!important;color:#c62828!important;box-shadow:0 1px 3px rgba(20,40,80,.08)!important;cursor:pointer;position:relative}
+html body dialog#vpDlg button.vp-c .vp-no{font-size:12.5px;font-weight:800;letter-spacing:.3px;line-height:1.2;opacity:.85}
+html body dialog#vpDlg button.vp-c .vp-rs{font-size:23px;font-weight:900;line-height:1.15;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+html body dialog#vpDlg button.vp-c .vp-rs i{font-style:normal;font-size:.5em;font-weight:800;margin-right:3px;opacity:.75}
+@media (min-width:1000px){html body dialog#vpDlg button.vp-c{min-height:76px!important;padding:8px 14px!important}html body dialog#vpDlg button.vp-c .vp-no{font-size:14px}html body dialog#vpDlg button.vp-c .vp-rs{font-size:29px}html body dialog#vpDlg button.vp-c .vp-st{font-size:12px!important}}
 html body dialog#vpDlg button.vp-c .vp-st{font-size:10.5px;font-weight:800;opacity:.9;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-html body dialog#vpDlg button.vp-c.wt{border-color:#f0d9a8!important;background:linear-gradient(180deg,#fff,#fff7e6)!important}
 html body dialog#vpDlg button.vp-c.wt .vp-st{color:#9a6200}
 html body dialog#vpDlg button.vp-c.fl{border-color:#c62828!important;border-style:dashed!important}
 html body dialog#vpDlg button.vp-c.fl .vp-st{color:#c62828}
 html body dialog#vpDlg button.vp-c.cx{opacity:.6}
 html body dialog#vpDlg button.vp-c.cx .vp-rs{text-decoration:line-through}
-html body dialog#vpDlg button.vp-c.po{border-color:#ef9a9a!important;background:linear-gradient(180deg,#fff,#fdecec)!important;color:#c62828!important}
+html body dialog#vpDlg button.vp-c.po{border-color:#90b4f0!important;background:linear-gradient(180deg,#fff,#e6efff)!important;color:#1e4fb0!important}
 html body dialog#vpDlg button.vp-c.po.vp-mine{border-width:2px!important}
-html body dialog#vpDlg button.vp-c.sm{min-height:46px!important}
-html body dialog#vpDlg button.vp-c.open{box-shadow:0 0 0 3px rgba(30,91,184,.25)!important}
+html body dialog#vpDlg button.vp-c.sm{min-height:54px!important}
+html body dialog#vpDlg button.vp-c.open{box-shadow:0 0 0 3px rgba(198,40,40,.25)!important}
+html body dialog#vpDlg button.vp-c.po.open{box-shadow:0 0 0 3px rgba(30,79,176,.28)!important}
 html body dialog#vpDlg button.vp-c.vp-new{animation:vpPop .45s cubic-bezier(.2,1.4,.4,1) both}
 html body dialog#vpDlg button.vp-c.vp-new::after{content:"";position:absolute;inset:-1.5px;border-radius:inherit;pointer-events:none;border:3px solid #f5b400;box-shadow:0 0 14px rgba(245,180,0,.55);animation:vpGlow 1.6s ease-out both}
 @keyframes vpPop{0%{transform:scale(.88)}60%{transform:scale(1.05)}100%{transform:none}}
