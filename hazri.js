@@ -1,5 +1,5 @@
 // hazri.js — 👥 HAZRI (v2.416.0, 2026-11-30)
-// v2.467.0 (9 Dec, malik: 'upar Hazri par click karein to scan se hazri lag jaye · Checkout ka button · ek dafa dabaya to chalta rahe jitne card scan karein'):
+// v2.468.0 (9 Dec, malik: 'upar Hazri par click karein to scan se hazri lag jaye · Checkout ka button · ek dafa dabaya to chalta rahe jitne card scan karein'):
 //   📷 Card scan ke upar 3 chips 🔄 Auto (purana) · ✅ Hazri · 🏠 Checkout = K.mode (phone yaad 'sam-hz-km') -> hzScan.m ('in' | 'co') -> PC hz-card v1.7. AI nahi.
 // v2.464.0 (9 Dec, malik: 'sab mulazimo ke number par un ke card ki photo bhejne ka chip — PC · default mulazim on'): 🪪 Cards mein '📲 WhatsApp (N)' (tick wale —
 //   default sab ☑) + har line ka 📲 (sirf woh ek). Card ki tasveer WAHI drawCard (print jaisi) -> blueAccess/hzcw-<phone> {id, p, c, n, im} (malik likhe) ->
@@ -21,7 +21,7 @@
 // v2.426.0 (1 Dec raat, malik: 'kaam wale reminder ki tasveer mein multiple pics · sab larkon ki selfie bhi saath mein aaye · card print par bhi' +
 //   'Larkon ke khate mein naam sahi se nahi aa raha'): 🙂 hzPic/<code> (hazri app ki profile tasveer, PC hz-card v1.3) -> list / scan / cards / khate mein gol
 //   tasveer + card (PDF / print) par baayein tasveer · 📋 kaam: 5 tak tasveerein (hzKaamLog.pn + /p, kholne par) · khate: mashware neeche apni line mein. AI nahi.
-import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.467.0';
+import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.468.0';
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -148,7 +148,7 @@ function kioskHTML() {
 function patKiosk() { const R = day?.rows || []; return `<div class="gn-pat" id="hzKPat"><span class="gn-k">✅ ${R.filter(r => r.i).length} aaye</span><span class="gn-k">🚶 ${R.filter(r => r.out && !r.o).length} bahar</span><span class="gn-k">⏰ chhutti = duty khatam</span><span class="gn-mut">card camera ke saamne · ek ke baad ek</span></div>`; }
 const KM = [['', '🔄 Auto', 'm-a'], ['in', '✅ Hazri', 'm-in'], ['co', '🏠 Checkout', 'm-co']];
 function modeHTML() { return `<div class="hz-mode" id="hzMode">${KM.map(([k, n, c]) => `<button type="button" class="${c}${K.mode === k ? ' is-in' : ''}" data-hz-km="${k}" aria-pressed="${K.mode === k}">${n}</button>`).join('')}</div>`; }
-function kmSet(v) {   // v2.467.0: ek dafa chuna = har scan isi tareeqe se (jab tak badla na jaye) — camera / list dobara nahi banti
+function kmSet(v) {   // v2.468.0: ek dafa chuna = har scan isi tareeqe se (jab tak badla na jaye) — camera / list dobara nahi banti
   K.mode = v === 'in' || v === 'co' ? v : ''; try { localStorage.setItem('sam-hz-km', K.mode); } catch {}
   const m = $('hzMode'); if (m) m.outerHTML = modeHTML();
   const k = document.querySelector('#hzDlg .hz-kio'); if (k) k.dataset.km = K.mode;
