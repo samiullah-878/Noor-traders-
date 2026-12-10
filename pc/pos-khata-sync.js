@@ -1,5 +1,6 @@
 // 2026-12-02: th-drv v1.2 (transfer note ki table qatar) + urdu-names v1.9 + nt-parchi v1.4 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // 2026-12-02 (v2.430.0): th-drv v1.3 (purchase parchi ki table qatar PRow) + urdu-names v2.0 + nt-parchi v1.5 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
+// 2026-12-10 (ad): 💼 Dasti payment ki list (app v2.474.0) — listSlip t 'd' = dastiSlip: [ ] / [x] tick, aakhri entry, tick ka waqt + likha, Font A.
 // 2026-12-10 (ac): 🖨 khata parchi (khataSlip v2) ki table BARI likhai — Font A 42 akshar + moti (malik: "Fonts", namoona B ka OK); kaghaz utna hi, raqam kabhi nahi katti.
 // 2026-12-08 (ab, v2.456.0): 📲 gahak ka number har shakal mein (`waPh`): 92-300…, +92 300…, 0092…, 92-0300…, Urdu hindse, ek khane mein do number = pehla; bahar ka sirf + / 00 ke saath (wa-out okPh jaisa). Adhoora number = log mein ek dafa.
 // 2026-12-08 (aa): 📸 gahak ko TASVEER wali parchi (wa-a4.ps1 -Mode gahak) — har Customer khata jis par mobile ho (tick nahi), ⋮ se band = p.waOff.
@@ -2076,7 +2077,43 @@ function txtSlip(J) {
 }
 // 2026-11-23 (y): 🖨 KHATON KI LIST (app v2.359.0 khata-list.js) — J {k:'list', t:'c'|'s', R:[[naam, 'DD-MM-YY', aakhri entry ki raqam PAISA, baqaya PAISA (+ lena / − dena)]]}.
 //   Har khata 2 line: naam (mota) + baqaya (mota, daayein) · neeche patli line: aakhri entry ki tareekh + raqam. Aakhir mein Kul lene / dene. Kharcha / bank khate app hi nahi bhejti.
+// 2026-12-10 (ad): 💼 DASTI PAYMENT LIST (app v2.474.0 dasti-chk.js) — J {k:'list', t:'d', R:[[naam, 'DD-MM-YY' aakhri entry, us ki raqam PAISA,
+//   baqaya PAISA (+ lena / − dena), tick 0|1, tick ka waqt, kis ne, likha]]} — app ki list ki tarteeb. Sab Font A (42 akshar; chhoti Font B nahi — khataSlip ka sabaq).
+function dastiSlip(J) {
+  const W = 42, ESC = '\x1b', GS = '\x1d', C = ESC + 'a\x01', L = ESC + 'a\x00';
+  const bold = t => ESC + 'E\x01' + t + ESC + 'E\x00', big2 = t => ESC + '!\x38' + t + ESC + '!\x00';
+  const n = v => ((Number(v) || 0) / 100).toLocaleString('en-US', { maximumFractionDigits: 0 });
+  const fit = (t, w) => { t = ascii(t); return t.length > w ? t.slice(0, w) : t + ' '.repeat(w - t.length); };
+  const rowW = (w, l, r) => { l = String(l); r = String(r); return (l + ' '.repeat(Math.max(1, w - l.length - r.length))).slice(0, w - r.length) + r; };
+  const rows = (Array.isArray(J.R) ? J.R : []).filter(r => Array.isArray(r)).slice(0, 1500), hr = '-'.repeat(W);
+  const out = [ESC + '@', C + bold('NOOR TRADERS') + '  ' + SHOP_PHONE];
+  if (UR.isOn() && UR.dateLine) { try { const d = new Date(Date.now() + 5 * 3600000).toISOString().slice(0, 10), dl = UR.dateLine(d, 56); if (dl) out.push(dl); } catch {} }
+  out.push(C + big2('DASTI PAYMENT'));
+  if (UR.isOn()) { try { out.push(UR.line('دستی ادائیگی', 44, 1)); } catch {} }
+  const tkN = rows.filter(r => Number(r[4]) === 1).length;
+  out.push(L + rowW(W, rows.length + ' khate | L = lena', 'Tick ' + tkN), L + printStamp(new Date()), hr);
+  let i = 0, len = 0, den = 0;
+  for (const r of rows) {
+    const b = Number(r[3]) || 0, tk = Number(r[4]) === 1; if (b > 0) len += b; else den += -b;
+    const am = 'Rs.' + n(Math.abs(b)) + (b > 0 ? ' L' : b < 0 ? ' D' : '');
+    out.push(L + bold(fit((tk ? '[x] ' : '[ ] ') + (++i) + '. ' + (ascii(r[0]) || '?'), Math.max(8, W - am.length - 1)) + ' ' + am));
+    out.push(L + '    ' + (r[1] ? 'aakhri ' + ascii(r[1]) + '  Rs.' + n(r[2]) : 'koi entry nahi'));
+    if (tk) {
+      const raw = String(r[7] || ''), nt = ascii(raw), who = ascii(r[6]);
+      const head = 'OK ' + ascii(r[5]) + (who ? ' ' + who : '') + (nt ? ':' : '');
+      for (const t of wrap(head + (nt ? ' ' + nt : ''), W - 4).slice(0, 3)) out.push(L + bold('    ' + t));   // wrap shuru ki jagah kha jata hai — baad mein lagao
+      if (!nt && raw.trim() && UR.isOn()) { try { out.push(UR.line(raw.trim().slice(0, 60), 30, 0)); } catch {} }   // Urdu mein likha ho
+    }
+  }
+  out.push(hr);
+  if (len) out.push(L + bold(rowW(W, 'KUL LENE HAIN', 'Rs.' + n(len))));
+  if (den) out.push(L + bold(rowW(W, 'KUL DENE HAIN', 'Rs.' + n(den))));
+  out.push(L + bold(rowW(W, 'Tick', tkN + ' / ' + rows.length)), '');
+  out.push(GS + 'V\x42\x00');
+  return out.join('\r\n');
+}
 function listSlip(J) {
+  if (J && J.t === 'd') return dastiSlip(J);   // (ad) 💼 dasti payment
   const W = 42, WB = 56, ESC = '\x1b', GS = '\x1d', C = ESC + 'a\x01', L = ESC + 'a\x00';
   const sm = t => ESC + '!\x01' + t + ESC + '!\x00', bold = t => ESC + 'E\x01' + t + ESC + 'E\x00', big2 = t => ESC + '!\x38' + t + ESC + '!\x00';
   const B1 = ESC + 'E\x01', B0 = ESC + 'E\x00';

@@ -11422,3 +11422,31 @@ Namoona A (abhi) / B (bari) mono + asal th-drv C# se bana kar dikhaya — malik 
 - Khanon ke naam chhote: SAMAN DIYA (UDHAR) -> UDHAR DIYA, BANK MEIN JAMA -> BANK JAMA, baqi bracket hata kar 12 akshar (kata hua "(UDHA" nahi). Kul ki line par "Kul" jab jagah ho.
 - Purana PC wala L/R raasta (bina J.A) nahi chhera. Daily / khaton ki list / stock ledger abhi chhoti likhai mein — malik pasand kare to isi tarah.
 - AI nahi.
+
+==========================================================================
+v2.474.0 (2026-12-10) — 💼 DASTI PAYMENT = KHATA LIST JAISI PATLI LIST + ☑ TICK + 🖨 THERMAL / A4  (rules 2.131, PC pos-khata-sync ad)
+==========================================================================
+Malik: "dasti payment wale khaton par checks lagne ka option · un ki last transaction date print par bhi · thermal print plus A4 print ·
+  default mulazim on (jis ko bhi khaton ki access ho) · poora check box system — tick lagaya to wo poora yellow, upar us ka time likh diya ·
+  baqi khanon ka bhi likh sakta hai" -> namoona 1 -> "tick wala mein thori changing" + "baqi khata jaisi screen · ek line mein ·
+  tick lagne par jo likhein us ko baad mein edit / clear bhi kar sake · print par bhi aaye" -> namoona 2 -> "Ok".
+- Naya module dasti-chk.js (app.js renderFinanceView ka dasti hissa `dcRender(ctx)` bulata hai; Due screen wahi purani):
+  * #summary = patli patti "Rs … lene · N khate" + chip "✓ n / N" (#dcCnt).
+  * Har khata 2 patli lines: ☐ (26px) · naam (bold, …) · baqaya daayein (lena laal / dena hara) / "🕒 Aakhri DD-MM · Rs" (aakhri entry, khata-list jaisa hisaab).
+  * ☐ dabao = tick (waqt + kis ne) + qatar POORI PEELI + foran likhne ka khana (zaroori nahi; Enter / bahar dabao = save, Esc = chhoro).
+  * Tick wali qatar ki teesri line: "✓ 5:32 pm · Mubeen" (kal / DD-MM bhi) + "📝 likha" + ✏️ (badlo) + ✕ (likhai saaf, tick rehta). ✓ dobara = tick hata (likha ho to sawal).
+  * Naam par tap = khata khulta (WAHI data-party). Purane card ke button (Wasooli / Reminder / Transfer / Dasti se nikalein) row se hate — khate ke andar hain.
+  * ⋮ (data-mn, phone par header ⋮): 🖨 Thermal · 🖨 A4 · ↕ Tarteeb (naam -> zyada lene -> tick upar, sam-dc-sort) · 👁 Rs 0 chhupao / dikhao (sam-dc-z) · ✕ Sab tick saaf (sirf malik).
+- Data: dastiChk/main {m: {<partyId>: {t ms, b naam, n likha (120)}}, at} — sab phones par ek, listener sirf jab Dasti screen khule. Tick tab tak jab tak hataya na jaye.
+  Sirf app ka nishan — khata / baqaya / POS par KOI asar nahi. cloud: listenDastiChk / setDastiChk (updateDoc FieldPath('m', pid); doc na ho = setDoc merge) / clearDastiChk (sirf malik).
+- Rules 2.131: read malik / realStaff; create / update sirf {m, at}, m <= 2000; mulazim ek likhai mein SIRF EK khata (m.diff(..).affectedKeys().size() <= 1; create m.size() <= 1); delete malik.
+- Likhte waqt app ki list dobara bane to likhai na mite: draft D + `was` (focus tha to microtask mein wapas); paintRow(pid, force) — background paint (server / save) edit wali qatar KABHI nahi chhoota
+  (pehle save ke jawab par qatar dobara ban kar focus chheen leta tha = bahar dabane par likhai save nahi hoti — headless test mein pakra).
+- 🖨 Thermal = WAHI khataPrints j {k:'list', t:'d', R:[[naam, 'DD-MM-YY', aakhri raqam PAISA, baqaya PAISA, tick 0|1, waqt, kis ne, likha]]} (list ki tarteeb, Rs 0 chhupe = nahi)
+  -> PC pos-khata-sync ad `dastiSlip` (listSlip t 'd'): NOOR TRADERS + Urdu tareekh + DASTI PAYMENT (big2) + Urdu "دستی ادائیگی" · "[x] 1. Naam   Rs.19,720 L" (moti) ·
+  "    aakhri 08-12-26  Rs.4,000" · tick wali par "    OK 5:32pm Mubeen: likha" (moti, 3 line tak; Urdu mein likha = UR.line) · KUL LENE / DENE · Tick n / N. Sab Font A.
+- 🖨 A4 = canvas 1240x1754 (150 dpi): ☐ box (tick par ✓) | # | Naam | Baqaya | Aakhri entry | ✓ Waqt · likha; tick wali qatar peeli; aakhir KUL LENE + Tick n/N
+  -> WAHI cloud.a4Queue (k 'dast') + watchA4Job; pehle blueAccess/a4Pc (stock ledger jaisa: PC chup / printer nahi = saaf paigham). 6+ safhe = sawal.
+- CAPs (Settings → Mulazim, default ON): kh.dtick (☑ tick + likhai) · kh.dprint (🖨 thermal + A4). View v:dasti pehle jaisa.
+- sw.js ASSETS mein dasti-chk.js. Test: headless Chrome (naqli cloud) — tick / likhna / app ka dobara render beech mein / bahar dabao save / ✕ / untick / thermal payload / A4 safha / tarteeb / Rs 0 / sab saaf;
+  mono (th-drv) se thermal parchi ka namoona. Asal phone / printer par azmaya nahi. AI NAHI.
