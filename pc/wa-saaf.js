@@ -1,62 +1,220 @@
 // =========================================================
-//  wa-saaf.js  v1.0 (2026-12-11) — 🧹 HISTORY SAAF ka PC hissa (wa-parchi.js ke andar chalta hai, alag service nahi)
-//  Malik (11 Dec): "WhatsApp se auto jis contact ko select karo us ki chats, calls aur phone calls delete kar sako · WhatsApp ki chats bhi PC se
-//    is tile par aa jayein · chat PC bhi delete kar sakta hai ya phone par MacroDroid" + plan par OK ("Ya bana de").
-//  Do kaam (SIRF malik ke apne WhatsApp ka socket — Mubeen ka print phone / Business number kabhi nahi):
-//   1) 💬 list: malik ke WhatsApp ki har 1:1 chat ka AAKHRI paigham ka pata (key id + fromMe + waqt) + number + naam (gahak ka pushName) —
-//      PC ki apni file wa-chats.json (300 tak) — PAIGHAM KI LIKHAI KABHI NAHI. Aakhri 40 (sirf jin ka number maloom) Firestore
-//      waChatPh/<chaabi> {t: 'number TAB naam TAB waqt' lines, at} — chaabi = blueAccess/awazKey.k (malik ke phone ka MacroDroid wohi jaanta hai,
-//      rules: phone sirf apna doc GET). Badla ho to 30 s baad, warna har 5 min (at = phone ko pata chale PC zinda hai) — sirf jab WhatsApp juda ho.
-//   2) 🧹 hukum: phone ka '🧹 History saaf' waDel/<hd…> {k, ph, at, st 'new'} likhta hai -> yahan us number ki har chat (PN / LID) par
-//      Baileys chatModify({ delete: true, lastMessages: [aakhri paigham] }) = WhatsApp ka apna 'Delete chat' (malik ke phone se bhi khud gayab).
-//      Jawab usi doc mein {st ok | nf (chat PC ko maloom nahi — phone khud screen se karega) | err | old, n, why, done} + k MITA (chaabi doc mein na rahe).
-//      10 min purana hukum = 'old'. Ek hukum ek dafa (seen).
-//  AI nahi. Asal WhatsApp par azmaya nahi — pehli dafa ka nateeja malik ke phone ke toast / waDel doc se.
+//  wa-saaf.js  v2.0 (2026-12-11) — 🧹 WHATSAPP SAAF ka PC hissa (wa-parchi.js ke andar chalta hai, alag service nahi)
+//  v1.0 (11 Dec raat): phone ke '🧹 History saaf' ki chats ki list (waChatPh) + 'Delete chat' ka hukum (waDel).
+//  v2.0 (11 Dec 01:21, malik): "WhatsApp chat history aur calls PC se delete hon · delete se PEHLE PC sab data meri Drive mein save kare — tasveerein
+//    waghera, ek PDF — upar naam, neeche chats, reply, har cheez · PC contacts ko pehchane: aaj hataya, 3 din baad wohi insaan = usi folder mein ·
+//    mobile wala MacroDroid na hataye · Blue Khata mein screen: sirf naam, checkbox · password · sab chat walon ke naam tile mein ·
+//    hati hui chat wale se dobara jur sakoon · khali line (0318…) bhi hate" + "Ha, password protected".
+//  SIRF malik ke APNE WhatsApp ka socket (Mubeen ka print phone / Business number kabhi nahi). Group / status kabhi nahi (socket hi ignore karta hai).
+//  1) 💾 COPY: har 1:1 paigham (aaya + gaya, phone se bheja bhi) PC ki file wa-saaf\m\<number>\log.jsonl — likhai, reply (kis paigham ka), forward,
+//     hataya / badla, reaction; tasveer / awaz / file / video (30 MB tak; hotspot par 2 MB tak) usi folder mein. WhatsApp call (aayi) bhi.
+//     Yeh SIRF PC + malik ki Google Drive mein — Firestore / app mein sirf naam, number, ginti.
+//  2) 📜 PURANI CHAT (azmaish): hatane se pehle phone se pichhli chat maangta hai (Baileys fetchMessageHistory, 50 x 6) — mile to PDF mein.
+//  3) 📄 BACKUP: HTML (WhatsApp jaisa: upar naam + number, din-war, reply ka dabba, tasveer andar) -> Edge headless se PDF ->
+//     wa-saaf\pdf\<naam number>\ + Google Drive (Drive for Desktop) 'Blue Khata Backup\WhatsApp chats\<naam number>\' (+ '… files' mein awaz / video /
+//     file / tasveer asal). Number se pehchan: wohi banda dobara = USI folder. Hatayi chat wale ki nayi baat = har 10 min 'Chat … se (chalu).pdf' usi folder
+//     mein khud. Hotspot par Drive copy WiFi aane tak ruki. PDF na bane = HTML (backup phir bhi). Backup na bane = chat NAHI hatti.
+//  4) 🧹 HATANA: Baileys chatModify delete (WhatsApp ka apna 'Delete chat' — phone se bhi poori line gayab, khali line bhi). WhatsApp CALLS ka
+//     tareeqa Baileys mein nahi (andaze ka hukum WhatsApp ki sync bigaar sakta) — calls NAHI hatti, malik ko saaf bataya.
+//  5) Hukum: app 🧹 WhatsApp saaf -> blueAccess/waSaafJob {id, ps:[number], st new} · phone tile -> waDel/<hd…> (chaabi, 18 ghante tak — PC band ho to
+//     subah). Jawab: blueAccess/waSaaf.jb (app) / waDel {st wk|ok|err|old, why, pdf} (phone). Ek waqt ek kaam (qatar).
+//  6) App ki list: blueAccess/waSaaf {j: JSON [[key, num, naam, aakhri ms, paigham, media]], ar: hataye hue, op, dr, ed, at} · phone: waChatPh/<chaabi>
+//     (200 log). AI nahi. Asal WhatsApp / Edge par azmaya nahi — pehli dafa ka nateeja app ki screen se.
 // =========================================================
 'use strict';
-const fs = require('fs'), path = require('path');
-const VER = '1.0';
-const KEEP = 300, SHOW = 40, BEAT = 5 * 60000, DEBOUNCE = 30000, FRESH = 10 * 60000;
+const fs = require('fs'), path = require('path'), os = require('os'), { execFile } = require('child_process'), { pathToFileURL } = require('url');
+const VER = '2.0';
+const KEEP = 400, SHOW = 200, BEAT = 5 * 60000, DEBOUNCE = 30000, FRESH = 18 * 3600000;
+const MAX_MEDIA = 30 * 1048576, HS_MAX = 2 * 1048576, DISK_MAX = 8 * 1073741824;
+const NM = (() => { try { return require('./net-mode.js'); } catch { return { hs: () => false }; } })();
+const MSGK = ['t', 'i', 's', 'v', 'a', 'd', 'l', 'c', 'p', 'o', 'call'];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const numOf = v => Number(v && typeof v === 'object' ? (v.toNumber ? v.toNumber() : v.low) : v) || 0;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const safeId = s => String(s || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60);
+const fname = s => String(s || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 60);
+const two = n => String(n).padStart(2, '0');
+const pk = ms => new Date(ms + 5 * 3600000);   // Pakistan waqt (DST nahi)
+const DAYS = ['Itwaar', 'Peer', 'Mangal', 'Budh', 'Jumeraat', 'Jumma', 'Hafta'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const tmOf = ms => { const d = pk(ms); let h = d.getUTCHours(); const ap = h < 12 ? 'am' : 'pm'; h = h % 12 || 12; return `${h}:${two(d.getUTCMinutes())} ${ap}`; };
+const dayOf = ms => { const d = pk(ms); return `${DAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+const dmy = ms => { const d = pk(ms); return `${two(d.getUTCDate())}-${two(d.getUTCMonth() + 1)}-${d.getUTCFullYear()}`; };
+const dkey = ms => { const d = pk(ms); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
+const prettyPh = p => /^03\d{9}$/.test(p) ? p.slice(0, 4) + ' ' + p.slice(4) : (/^\d{10,15}$/.test(p) ? '+' + p : String(p || ''));
+const mmss = s => { s = Math.round(Number(s) || 0); return s > 0 ? `${Math.floor(s / 60)}:${two(s % 60)}` : ''; };
 
 module.exports = function makeSaaf({ biz, BA, log, H }) {
-  // H: { dir, sock(), open(), chatPh(m, s), normPh, okPh, badJid(jid), norm(msg), ts(m), within(p, ms, what), FieldValue }
+  // H: { dir, sock(), open(), chatPh(m, s), normPh, okPh, badJid(jid), norm(msg), ts(m), within(p, ms, what), FieldValue, dl(m, s), pnOf(jid, s), lidOf(pnJid, s) }
   const FILE = path.join(H.dir, 'wa-chats.json');
-  let C = {};   // jid -> { i: key id, f: 1|0 fromMe, t: sec, p: number ('03…' / bahar ka), n: naam }
+  const ROOT = path.join(H.dir, 'wa-saaf'), MD = path.join(ROOT, 'm'), OUT = path.join(ROOT, 'pdf'), WORK = path.join(ROOT, 'work'), STF = path.join(ROOT, 'st.json');
+  for (const d of [MD, OUT, WORK]) { try { fs.mkdirSync(d, { recursive: true }); } catch {} }
+  let C = {};   // jid -> { i: key id, f: 1|0 fromMe, t: sec, p: number, n: naam }
   try { C = JSON.parse(fs.readFileSync(FILE, 'utf8')) || {}; } catch { C = {}; }
-  let dirty = false, saveT = null, pubT = null, lastPub = 0, lastSig = '', KEY = '';
+  let ST = { arch: {}, pend: [], jobs: [], sz: 0 };   // arch: key -> { f: folder, nm, n: kitni dafa, at, last, ap: chalu pdf ka waqt, cur: chalu pdf naam, from }
+  try { ST = Object.assign(ST, JSON.parse(fs.readFileSync(STF, 'utf8')) || {}); } catch {}
+  let dirty = false, saveT = null, pubT = null, lastPub = 0, lastSig = '', KEY = '', appT = null, appSig = '', JB = null;
   const save = () => { if (saveT) return; saveT = setTimeout(() => { saveT = null; try { fs.writeFileSync(FILE + '.tmp', JSON.stringify(C)); fs.renameSync(FILE + '.tmp', FILE); } catch (e) { log('⚠️ wa-chats.json: ' + e.message); } }, 5000); };
+  const saveST = () => { try { fs.writeFileSync(STF + '.tmp', JSON.stringify(ST)); fs.renameSync(STF + '.tmp', STF); } catch (e) { log('⚠️ wa-saaf st: ' + e.message); } };
   const trim = () => { const ks = Object.keys(C); if (ks.length <= KEEP) return; ks.sort((a, b) => (C[b].t || 0) - (C[a].t || 0)).slice(KEEP).forEach(k => delete C[k]); };
   const SKIP = ['protocolMessage', 'reactionMessage', 'senderKeyDistributionMessage', 'messageContextInfo', 'pollUpdateMessage', 'keepInChatMessage', 'pinInChatMessage'];
+  const keyOf = (p, jid) => (p && H.okPh(p)) ? p : ('j' + String(jid || '').split('@')[0].split(':')[0].replace(/\D/g, '').slice(0, 20));
+  const okKey = k => /^(\d{10,15}|j\d{5,20})$/.test(String(k || ''));
 
-  // 1) har paigham (malik ke socket ka) — sirf pata yaad, likhai nahi
-  async function note(m, s) {
+  // ---------- 💾 copy (log.jsonl) ----------
+  const IDS = new Map(), CNT = new Map();   // key -> Set(u) · key -> { n, md, t, nm }
+  const logF = key => path.join(MD, key, 'log.jsonl');
+  function readRecs(key) { const out = []; try { for (const ln of fs.readFileSync(logF(key), 'utf8').split('\n')) { if (!ln) continue; try { out.push(JSON.parse(ln)); } catch {} } } catch {} return out; }
+  function idsOf(key) { let s = IDS.get(key); if (s) return s; s = new Set(); for (const r of readRecs(key)) if (r.u) s.add(r.u); IDS.set(key, s); return s; }
+  function cntOf(key) { let c = CNT.get(key); if (!c) { c = { n: 0, md: 0, t: 0, nm: '' }; CNT.set(key, c); } return c; }
+  function append(key, r) {
+    if (!okKey(key)) return false;
+    const ids = idsOf(key);
+    if (r.u) { if (ids.has(r.u)) return false; ids.add(r.u); }
+    try { fs.mkdirSync(path.join(MD, key), { recursive: true }); fs.appendFileSync(logF(key), JSON.stringify(r) + '\n'); } catch (e) { log('⚠️ saaf copy: ' + e.message); return false; }
+    const c = cntOf(key);
+    if (MSGK.includes(r.k)) { c.n++; if (r.t * 1000 > c.t) c.t = r.t * 1000; if (['i', 's', 'v', 'a', 'd'].includes(r.k)) c.md++; }
+    if (r.nm && !c.nm) c.nm = r.nm;
+    appSoon();
+    return true;
+  }
+  (function scan() {   // shuru: har chat ki ginti (app ki list)
+    let ks = []; try { ks = fs.readdirSync(MD).filter(okKey); } catch {}
+    for (const k of ks) { const c = cntOf(k); for (const r of readRecs(k)) { if (MSGK.includes(r.k)) { c.n++; if (r.t * 1000 > c.t) c.t = r.t * 1000; if (['i', 's', 'v', 'a', 'd'].includes(r.k)) c.md++; } if (r.nm && !c.nm) c.nm = r.nm; } }
+  })();
+
+  const txtOf = c => String((c && (c.conversation || (c.extendedTextMessage && c.extendedTextMessage.text))) || '');
+  function vcardInfo(vc) { const tel = (String(vc || '').match(/TEL[^:]*:([+\d \-()]+)/g) || []).map(x => x.split(':').pop().trim()).slice(0, 3); return tel.join(', '); }
+  // WhatsApp ka paigham -> chhota record (likhai 4000 tak)
+  function parseMsg(c) {
+    if (!c) return null;
+    if (c.protocolMessage) {
+      const p = c.protocolMessage, ty = numOf(p.type);
+      if (ty === 0 && p.key && p.key.id) return { k: 'x', to: String(p.key.id) };   // 🚫 sab ke liye hataya
+      if (ty === 14 && p.key && p.key.id && p.editedMessage) { const e = H.norm(p.editedMessage) || {}; return { k: 'e', to: String(p.key.id), x: (txtOf(e) || (e.imageMessage && e.imageMessage.caption) || '').slice(0, 4000) }; }
+      return null;
+    }
+    if (c.reactionMessage) { const r = c.reactionMessage; return r.key && r.key.id ? { k: 'r', to: String(r.key.id), x: String(r.text || '').slice(0, 12) } : null; }
+    if (c.conversation != null || c.extendedTextMessage) return { k: 't', x: txtOf(c).slice(0, 4000), ci: c.extendedTextMessage && c.extendedTextMessage.contextInfo };
+    if (c.imageMessage) { const o = c.imageMessage; return { k: 'i', x: String(o.caption || '').slice(0, 2000), ci: o.contextInfo, mt: o.mimetype, sz: numOf(o.fileLength), med: o }; }
+    if (c.stickerMessage) { const o = c.stickerMessage; return { k: 's', ci: o.contextInfo, mt: o.mimetype, sz: numOf(o.fileLength), med: o }; }
+    if (c.videoMessage || c.ptvMessage) { const o = c.videoMessage || c.ptvMessage; return { k: 'v', x: String(o.caption || '').slice(0, 2000), ci: o.contextInfo, mt: o.mimetype, sz: numOf(o.fileLength), d: numOf(o.seconds), th: o.jpegThumbnail, med: o }; }
+    if (c.audioMessage) { const o = c.audioMessage; return { k: 'a', ci: o.contextInfo, mt: o.mimetype, sz: numOf(o.fileLength), d: numOf(o.seconds), pt: o.ptt ? 1 : 0, med: o }; }
+    if (c.documentMessage) { const o = c.documentMessage; return { k: 'd', x: String(o.caption || '').slice(0, 2000), fn: String(o.fileName || o.title || 'file').slice(0, 120), ci: o.contextInfo, mt: o.mimetype, sz: numOf(o.fileLength), th: o.jpegThumbnail, med: o }; }
+    if (c.locationMessage || c.liveLocationMessage) { const o = c.locationMessage || c.liveLocationMessage; return { k: 'l', x: [o.name, o.address].filter(Boolean).join(' · ').slice(0, 300), la: Number(o.degreesLatitude) || 0, lo: Number(o.degreesLongitude) || 0, ci: o.contextInfo }; }
+    if (c.contactMessage) { const o = c.contactMessage; return { k: 'c', x: [o.displayName, vcardInfo(o.vcard)].filter(Boolean).join(' — ').slice(0, 300), ci: o.contextInfo }; }
+    if (c.contactsArrayMessage) { const o = c.contactsArrayMessage; return { k: 'c', x: ((o.contacts || []).map(x => [x.displayName, vcardInfo(x.vcard)].filter(Boolean).join(' — '))).join(' | ').slice(0, 600) }; }
+    const pl = c.pollCreationMessage || c.pollCreationMessageV2 || c.pollCreationMessageV3;
+    if (pl) return { k: 'p', x: (String(pl.name || '') + ' — ' + (pl.options || []).map(o => o.optionName).filter(Boolean).join(' / ')).slice(0, 600) };
+    const ty = Object.keys(c).filter(x => !SKIP.includes(x))[0];
+    return ty ? { k: 'o', x: ty.replace(/Message$/, '') } : null;
+  }
+  function snip(c) { const p = parseMsg(H.norm(c) || c); if (!p) return ''; const L = { i: '📷 Tasveer', s: '🙂 Sticker', v: '🎬 Video', a: '🎤 Awaz', d: '📄 ' + (p.fn || 'File'), l: '📍 Location', c: '👤 Contact', p: '📊 Poll' }; return ((L[p.k] ? L[p.k] + (p.x ? ' · ' : '') : '') + (p.x || '')).slice(0, 160); }
+
+  // ---------- 📥 media (ek ek kar ke, intake nahi rukta) ----------
+  const MQ = []; let mqRun = false;
+  const extOf = (k, mt, fn) => {
+    const m = String(mt || '').toLowerCase();
+    if (k === 'd') { const e = String(fn || '').match(/\.([A-Za-z0-9]{1,6})$/); if (e) return e[1].toLowerCase(); }
+    if (/png/.test(m)) return 'png'; if (/webp/.test(m)) return 'webp'; if (/gif/.test(m)) return 'gif'; if (/jpe?g/.test(m)) return 'jpg';
+    if (/ogg|opus/.test(m)) return 'ogg'; if (/mpeg|mp3/.test(m)) return 'mp3'; if (/audio\/(mp4|aac|m4a)/.test(m)) return 'm4a'; if (/amr/.test(m)) return 'amr';
+    if (/video\/mp4|mp4/.test(m)) return 'mp4'; if (/3gp/.test(m)) return '3gp'; if (/pdf/.test(m)) return 'pdf';
+    return { i: 'jpg', s: 'webp', a: 'ogg', v: 'mp4', d: 'bin' }[k] || 'bin';
+  };
+  function mqAdd(key, rid, p, m) { MQ.push({ key, rid, p, m }); if (MQ.length > 300) MQ.shift(); kick(); }
+  async function kick() {
+    if (mqRun) return; mqRun = true;
+    try {
+      while (MQ.length) {
+        const j = MQ.shift(), s = H.sock();
+        let er = '';
+        if (!s || !H.open()) er = 'WhatsApp juda nahi tha';
+        else if (j.p.sz > MAX_MEDIA) er = 'bari file (' + Math.round(j.p.sz / 1048576) + ' MB) — sirf naam';
+        else if (NM.hs() && j.p.sz > HS_MAX) er = 'hotspot par bari file nahi li';
+        else if ((ST.sz || 0) > DISK_MAX) er = 'PC par jagah ki hadd (8 GB) — file nahi li';
+        if (!er) {
+          try {
+            const buf = await H.dl(j.m, s);
+            if (!buf || !buf.length) throw Error('khali');
+            const fn = safeId(j.rid) + '.' + extOf(j.p.k, j.p.mt, j.p.fn);
+            fs.writeFileSync(path.join(MD, j.key, fn), buf); ST.sz = (ST.sz || 0) + buf.length;
+            append(j.key, { k: '_m', to: j.rid, m: fn, u: '_m:' + j.rid });
+            continue;
+          } catch (e) { er = 'download nahi hui: ' + String((e && e.message) || e).slice(0, 80); }
+        }
+        append(j.key, { k: '_m', to: j.rid, er, u: '_m:' + j.rid });
+      }
+    } finally { mqRun = false; }
+  }
+  const mqIdle = async ms => { const end = Date.now() + ms; while ((MQ.length || mqRun) && Date.now() < end) await sleep(500); };
+
+  // 1) har paigham (malik ke socket ka) — pata (list) + poori copy
+  async function note(m, s, hist) {
     try {
       const k = (m && m.key) || {}, jid = k.remoteJid || '';
       if (!jid || !k.id || H.badJid(jid) || !m.message) return;
       if (!/@(s\.whatsapp\.net|lid)$/.test(jid)) return;
       const c = H.norm(m.message) || {}, types = Object.keys(c).filter(x => !SKIP.includes(x));
-      if (!types.length) return;
       const t = Math.round((H.ts(m) || Date.now()) / 1000);
       const old = C[jid];
-      if (old && old.t > t) return;   // purana (history) — naya hi rakho
       let p = old && old.p ? old.p : '';
       if (!p) { try { p = H.normPh(await H.chatPh(m, s) || ''); } catch {} }
       if (p && !H.okPh(p)) p = '';
       let n = old && old.n ? old.n : '';
       if (!k.fromMe && m.pushName) n = String(m.pushName).replace(/[\t\n\r|"\\{}<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
-      C[jid] = { i: String(k.id), f: k.fromMe ? 1 : 0, t, p, n };
-      trim(); save(); dirty = true; pubSoon();
+      if (types.length && (!old || old.t <= t)) { C[jid] = { i: String(k.id), f: k.fromMe ? 1 : 0, t, p, n }; trim(); save(); dirty = true; pubSoon(); }
+      // 💾 copy
+      const pr = parseMsg(c); if (!pr) return;
+      const key = keyOf(p, jid), id = String(k.id);
+      const r = { u: id, id, j: jid, f: k.fromMe ? 1 : 0, t, k: pr.k };
+      if (pr.x) r.x = pr.x; if (pr.to) r.to = pr.to; if (pr.d) r.d = pr.d; if (pr.fn) r.fn = pr.fn; if (pr.pt) r.pt = 1;
+      if (pr.la || pr.lo) { r.la = pr.la; r.lo = pr.lo; }
+      if (!k.fromMe && n) r.nm = n;
+      if (hist) r.h = 1;
+      const ci = pr.ci || null;
+      if (ci && ci.stanzaId && ci.quotedMessage) r.q = { id: String(ci.stanzaId), x: snip(ci.quotedMessage), me: ci.participant ? (H.normPh(ci.participant) !== H.normPh(jid) ? 1 : 0) : 0 };
+      if (ci && ci.isForwarded) r.fw = 1;
+      if (!append(key, r)) return;
+      if (pr.th && pr.th.length) { try { const tf = safeId(id) + '_t.jpg'; fs.writeFileSync(path.join(MD, key, tf), Buffer.from(pr.th)); append(key, { k: '_t', to: id, m: tf, u: '_t:' + id }); } catch {} }
+      if (pr.med) mqAdd(key, id, pr, m);
     } catch (e) { log('⚠️ saaf note: ' + e.message); }
+  }
+  // 📞 WhatsApp call (aayi) — PC ko sirf aane wali calls ka pata chalta hai
+  async function callNote(c, s) {
+    try {
+      if (!c || c.isGroup || !c.id) return;
+      const jid = String(c.chatId || c.from || ''); if (!/@(s\.whatsapp\.net|lid)$/.test(jid)) return;
+      let p = ''; try { p = H.normPh(await H.pnOf(jid, s) || ''); } catch {}
+      if (p && !H.okPh(p)) p = '';
+      const key = keyOf(p, jid), t = Math.round((c.date ? new Date(c.date).getTime() : Date.now()) / 1000), st = String(c.status || '');
+      if (st === 'offer') append(key, { u: 'call:' + c.id, id: String(c.id), j: jid, f: 0, t, k: 'call', v: c.isVideo ? 1 : 0 });
+      else if (['accept', 'reject', 'timeout', 'terminate'].includes(st)) append(key, { u: 'cs:' + c.id + ':' + st, k: '_c', to: String(c.id), st, t });
+    } catch (e) { log('⚠️ saaf call: ' + e.message); }
+  }
+  // 📜 purani chat (on-demand) ka jawab
+  let HW = null;
+  async function hist(ev, s) {
+    try {
+      const L = (ev && ev.messages) || []; let hit = 0;
+      for (const m of L) { const j = m && m.key && m.key.remoteJid; if (HW && j && HW.jids.has(j)) hit++; await note(m, s, true); }
+      if (HW && hit) { const w = HW; setTimeout(() => w.res(hit), 1500); }
+    } catch (e) { log('⚠️ saaf purani chat: ' + e.message); }
+  }
+  function attach(s, live) {
+    try {
+      s.ev.on('call', arr => { if (live()) for (const c of arr || []) callNote(c, s); });
+      s.ev.on('messaging-history.set', ev => { if (live()) hist(ev, s); });
+    } catch (e) { log('⚠️ saaf attach: ' + e.message); }
   }
 
   // Firestore waChatPh/<chaabi> — phone ki list + PC zinda ka nishan
   function lines() {
     const by = new Map();
-    for (const [jid, e] of Object.entries(C)) { if (!e.p) continue; const o = by.get(e.p); if (!o || e.t > o.t) by.set(e.p, { ...e, n: e.n || (o && o.n) || '' }); else if (!o.n && e.n) o.n = e.n; }
+    for (const [, e] of Object.entries(C)) { if (!e.p) continue; const o = by.get(e.p); if (!o || e.t > o.t) by.set(e.p, { ...e, n: e.n || (o && o.n) || '' }); else if (!o.n && e.n) o.n = e.n; }
     return [...by.values()].sort((a, b) => b.t - a.t).slice(0, SHOW).map(e => `${e.p}\t${e.n || ''}\t${e.t * 1000}`).join('\n');
   }
   function pubSoon() { if (pubT) return; pubT = setTimeout(() => { pubT = null; pub(false).catch(() => {}); }, DEBOUNCE); }
   async function pub(beat) {
+    appSoon();
     if (!KEY || !H.open()) return;
     const t = lines(), sig = t;
     if (!beat && sig === lastSig && Date.now() - lastPub < BEAT) return;
@@ -64,46 +222,314 @@ module.exports = function makeSaaf({ biz, BA, log, H }) {
     try { await H.within(biz.collection('waChatPh').doc(KEY).set({ t, at: Date.now(), v: VER }), 20000, 'waChatPh'); }
     catch (e) { log('⚠️ waChatPh likha nahi: ' + e.message); }
   }
-  setInterval(() => { if (H.open() && Date.now() - lastPub >= BEAT - 5000) pub(true).catch(() => {}); }, 60000);
+  // 📱 app ki list: blueAccess/waSaaf (sirf malik parhta hai — blueAccess)
+  function rows() {
+    const R = new Map();
+    for (const [jid, e] of Object.entries(C)) { const k = keyOf(e.p, jid); const o = R.get(k) || { k, p: e.p || '', nm: '', t: 0 }; if (e.n && !o.nm) o.nm = e.n; if (e.t * 1000 > o.t) o.t = e.t * 1000; R.set(k, o); }
+    for (const [k, c] of CNT) { if (!c.n) continue; const o = R.get(k) || { k, p: /^\d/.test(k) ? k : '', nm: '', t: 0 }; if (c.nm && !o.nm) o.nm = c.nm; if (c.t > o.t) o.t = c.t; R.set(k, o); }
+    return [...R.values()].sort((a, b) => b.t - a.t).slice(0, KEEP).map(o => { const c = CNT.get(o.k) || {}; return [o.k, o.p, o.nm || (ST.arch[o.k] && ST.arch[o.k].nm) || '', o.t, c.n || 0, c.md || 0]; });
+  }
+  function archRows() { return Object.entries(ST.arch).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, 300).map(([k, a]) => [k, /^\d/.test(k) ? k : '', a.nm || '', a.at || 0, a.n || 1, a.f || '', a.last || '', a.cur || '']); }
+  function appSoon(now) { if (appT) { if (!now) return; clearTimeout(appT); } appT = setTimeout(() => { appT = null; appPub().catch(() => {}); }, now ? 300 : DEBOUNCE); }
+  async function appPub() {
+    const j = JSON.stringify(rows()), ar = JSON.stringify(archRows()), dr = driveRoot() ? 1 : 0, ed = edgeExe() ? 1 : 0, op = H.open() ? 1 : 0;
+    const sig = [j, ar, dr, ed, op, (ST.pend || []).length].join('|');
+    if (sig === appSig && Date.now() - (appPub.at || 0) < BEAT) return;
+    appSig = sig; appPub.at = Date.now();
+    try { await H.within(BA.doc('waSaaf').set({ j, ar, dr, ed, op, hs: NM.hs() ? 1 : 0, pd: (ST.pend || []).length, at: Date.now(), v: VER }, { mergeFields: ['j', 'ar', 'dr', 'ed', 'op', 'hs', 'pd', 'at', 'v'] }), 20000, 'waSaaf'); }
+    catch (e) { log('⚠️ waSaaf likha nahi: ' + e.message); }
+  }
+  async function jbPub() { if (!JB) return; try { await H.within(BA.doc('waSaaf').set({ jb: JB, at: Date.now() }, { mergeFields: ['jb', 'at'] }), 20000, 'waSaaf jb'); } catch (e) { log('⚠️ waSaaf jb: ' + e.message); } }
+  setInterval(() => { if (H.open() && Date.now() - lastPub >= BEAT - 5000) pub(true).catch(() => {}); else appSoon(); }, 60000);
   BA.doc('awazKey').onSnapshot(s => {
     const k = String(((s.exists && s.data()) || {}).k || '').trim();
     if (k && /^[A-Za-z0-9]{24,}$/.test(k)) { if (k !== KEY) { KEY = k; pub(true).catch(() => {}); } } else KEY = '';
   }, e => log('⚠️ awazKey: ' + e.message));
 
-  // 2) 🧹 hukum
+  // ---------- 📄 backup: HTML -> PDF -> Drive ----------
+  const cfgLocal = () => { try { return JSON.parse(fs.readFileSync(path.join(H.dir, 'local-config.json'), 'utf8')) || {}; } catch { return {}; } };
+  function driveRoot() {   // auto-backup.js wala Drive for Desktop folder
+    const c = cfgLocal();
+    const cands = [c.driveFolder, path.join(os.homedir(), 'My Drive'), path.join(os.homedir(), 'Google Drive'), 'G:\\My Drive', 'H:\\My Drive', 'I:\\My Drive'].filter(Boolean);
+    try { for (const d of fs.readdirSync(os.homedir())) if (/drive/i.test(d)) cands.push(path.join(os.homedir(), d)); } catch {}
+    for (const d of cands) { try { if (fs.statSync(d).isDirectory()) return path.join(d, 'Blue Khata Backup', 'WhatsApp chats'); } catch {} }
+    return '';
+  }
+  function edgeExe() {
+    const c = cfgLocal().edgePath, pf = process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', pf2 = process.env.ProgramFiles || 'C:\\Program Files', la = process.env.LOCALAPPDATA || '';
+    const L = [c, path.join(pf, 'Microsoft', 'Edge', 'Application', 'msedge.exe'), path.join(pf2, 'Microsoft', 'Edge', 'Application', 'msedge.exe'), la && path.join(la, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+      path.join(pf2, 'Google', 'Chrome', 'Application', 'chrome.exe'), path.join(pf, 'Google', 'Chrome', 'Application', 'chrome.exe'), la && path.join(la, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+      '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
+    for (const p of L) { try { if (fs.statSync(p).isFile()) return p; } catch {} }
+    return '';
+  }
+  function edgePdf(html, out) {
+    return new Promise(res => {
+      const exe = edgeExe(); if (!exe) return res({ ok: false, why: 'Edge / Chrome nahi mila' });
+      try { fs.unlinkSync(out); } catch {}
+      const args = ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--mute-audio',
+        '--user-data-dir=' + path.join(ROOT, 'edge'), '--no-pdf-header-footer', '--print-to-pdf-no-header', '--print-to-pdf=' + out, '--allow-file-access-from-files',
+        '--run-all-compositor-stages-before-draw', '--virtual-time-budget=20000'];
+      if (process.platform !== 'win32' && process.getuid && process.getuid() === 0) args.push('--no-sandbox');
+      args.push(pathToFileURL(html).href);
+      const ch = execFile(exe, args, { timeout: 180000, windowsHide: true }, err => {
+        let sz = 0; try { sz = fs.statSync(out).size; } catch {}
+        if (sz > 800) return res({ ok: true, sz });
+        res({ ok: false, why: err ? String(err.message || err).slice(0, 120) : 'PDF khali' });
+      });
+      try { os.setPriority(ch.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {}
+    });
+  }
+  function copyDir(src, dst) { fs.mkdirSync(dst, { recursive: true }); for (const f of fs.readdirSync(src)) { const a = path.join(src, f), b = path.join(dst, f); if (fs.statSync(a).isDirectory()) copyDir(a, b); else fs.copyFileSync(a, b); } }
+  const nmOf = key => { const a = ST.arch[key] || {}; let n = ''; for (const e of Object.values(C)) if (keyOf(e.p, '') === key && e.n) { n = e.n; break; } return n || (CNT.get(key) || {}).nm || a.nm || ''; };
+  function folderOf(key, nm) {
+    const a = ST.arch[key]; if (a && a.f) return a.f;
+    const tail = /^\d/.test(key) ? prettyPh(key) : key;
+    const dr = driveRoot();
+    try { if (dr) for (const f of fs.readdirSync(dr)) if (f.endsWith(tail)) return f; } catch {}
+    try { for (const f of fs.readdirSync(OUT)) if (f.endsWith(tail)) return f; } catch {}
+    return fname((fname(nm) ? fname(nm) + ' ' : '') + tail) || tail;
+  }
+  // records -> WhatsApp jaisa HTML (pre = media ka raasta)
+  function fold(recs) {
+    const M = new Map(), list = [], late = [];
+    for (const r of recs) {
+      if (MSGK.includes(r.k)) { if (M.has(r.id)) continue; const o = { ...r, re: [] }; M.set(r.id, o); list.push(o); }
+      else late.push(r);
+    }
+    for (const r of late) {
+      const o = M.get(r.to); if (!o) continue;
+      if (r.k === '_m') { if (r.m) o.m = r.m; if (r.er) o.er = r.er; }
+      else if (r.k === '_t') o.th = r.m;
+      else if (r.k === 'x') o.del = 1;
+      else if (r.k === 'e') { o.x = r.x; o.ed = 1; }
+      else if (r.k === 'r') { if (r.x) o.re.push(r.x); }
+      else if (r.k === '_c') { if (r.st === 'accept') o.ac = r.t; else if (r.st === 'terminate') o.end = r.t; else if (r.st === 'reject' || r.st === 'timeout') o.miss = 1; }
+    }
+    return list.sort((a, b) => a.t - b.t);
+  }
+  const CSS = `@page{size:A4;margin:11mm 9mm}*{box-sizing:border-box}
+body{font-family:'Segoe UI','Segoe UI Emoji','Noto Color Emoji',Arial,sans-serif;font-size:11pt;color:#111;background:#efeae2;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.hd{background:#075e54;color:#fff;padding:12px 16px;border-radius:10px;margin-bottom:10px}.hd h1{margin:0;font-size:22pt;line-height:1.2;unicode-bidi:plaintext}
+.hd .ph{font-size:13pt;margin-top:2px}.hd .mt{font-size:9.5pt;opacity:.92;margin-top:6px;line-height:1.45}
+.nt{font-size:9.5pt;color:#5a4a00;background:#fff4c2;border-radius:8px;padding:6px 10px;margin:6px 0}
+.day{text-align:center;margin:12px 0 5px;break-after:avoid}.day span{background:#e1f3fb;color:#334;font-size:9pt;font-weight:600;padding:3px 12px;border-radius:8px}
+.m{display:flex;margin:3px 0;break-inside:avoid;page-break-inside:avoid}.m.me{justify-content:flex-end}
+.b{max-width:78%;background:#fff;border-radius:9px;padding:5px 9px 3px;box-shadow:0 1px 0 rgba(0,0,0,.13)}.me .b{background:#d9fdd3}
+.q{border-left:3px solid #06cf9c;background:rgba(0,0,0,.05);border-radius:5px;padding:3px 7px;margin-bottom:4px;font-size:9.5pt;color:#444;unicode-bidi:plaintext}
+.q b{display:block;color:#06855f;font-size:8.5pt}.me .q{border-left-color:#53bdeb}.me .q b{color:#1f7aa8}
+.x{white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext}.t{text-align:right;font-size:7.8pt;color:#667;margin-top:2px;white-space:nowrap}
+.fw{font-size:8.3pt;color:#888;font-style:italic;margin-bottom:2px}.del{color:#888;font-style:italic}.f{font-size:9.5pt;color:#334}.er{font-size:8.5pt;color:#a33}
+img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bottom:3px}img.s{display:block;width:30mm}img.th{display:block;max-width:60mm;border-radius:6px;opacity:.9}
+.re{font-size:10pt;margin-top:1px}.call{background:#fff;color:#334}.ft{text-align:center;font-size:8pt;color:#778;margin-top:14px}`;
+  function build(key, recs, meta, pre) {
+    const L = fold(recs), byId = new Map(L.map(o => [o.id, o]));
+    const nm = meta.nm, ph = /^\d/.test(key) ? prettyPh(key) : '';
+    const first = L.length ? L[0].t * 1000 : 0, last = L.length ? L[L.length - 1].t * 1000 : 0;
+    const nImg = L.filter(o => o.k === 'i' && o.m).length, nMed = L.filter(o => o.m && o.k !== 'i').length;
+    const media = f => esc(pre + f);
+    let h = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(nm || ph)}</title><style>${CSS}</style></head><body>`;
+    h += `<div class="hd"><h1 dir="auto">${esc(nm || ph || 'WhatsApp chat')}</h1>${ph && nm ? `<div class="ph">${esc(ph)}</div>` : ''}
+      <div class="mt">💬 ${L.length} paigham${nImg ? ` · 📷 ${nImg} tasveer` : ''}${nMed ? ` · 📎 ${nMed} file / awaz / video` : ''}${first ? `<br>📅 ${esc(dayOf(first))} — ${esc(dayOf(last))}` : ''}<br>🧾 Backup: ${esc(dayOf(Date.now()) + ' ' + tmOf(Date.now()))} · Blue Khata PC (malik ka WhatsApp)</div></div>`;
+    if (meta.note) h += `<div class="nt">${esc(meta.note)}</div>`;
+    let dk = 0;
+    for (const o of L) {
+      const ms = o.t * 1000, d = dkey(ms);
+      if (d !== dk) { dk = d; h += `<div class="day"><span>${esc(dayOf(ms))}</span></div>`; }
+      let b = '';
+      if (o.fw) b += '<div class="fw">↪ Forward kiya hua</div>';
+      if (o.q) { const qo = byId.get(o.q.id), me = qo ? !!qo.f : !!o.q.me; b += `<div class="q"><b>↩ ${me ? 'Aap' : esc(nm || 'Woh')}</b>${esc((qo && (qo.x || ({ i: '📷 Tasveer', a: '🎤 Awaz', v: '🎬 Video', s: '🙂 Sticker', d: '📄 ' + (qo.fn || 'File') })[qo.k])) || o.q.x || '…')}</div>`; }
+      if (o.del) b += '<div class="del">🚫 Yeh paigham hata diya gaya</div>';
+      else if (o.k === 't') b += `<div class="x" dir="auto">${esc(o.x || '')}</div>`;
+      else if (o.k === 'i') b += (o.m ? `<img class="i" src="${media(o.m)}">` : `<div class="f">📷 Tasveer${o.er ? ` <span class="er">(${esc(o.er)})</span>` : ''}</div>`) + (o.x ? `<div class="x" dir="auto">${esc(o.x)}</div>` : '');
+      else if (o.k === 's') b += o.m ? `<img class="s" src="${media(o.m)}">` : '<div class="f">🙂 Sticker</div>';
+      else if (o.k === 'v') b += (o.th ? `<img class="th" src="${media(o.th)}">` : '') + `<div class="f">🎬 Video${o.d ? ' ' + mmss(o.d) : ''}${o.m ? ` — file: ${esc(o.m)} (isi folder ke 'files' mein)` : (o.er ? ` <span class="er">(${esc(o.er)})</span>` : '')}</div>` + (o.x ? `<div class="x" dir="auto">${esc(o.x)}</div>` : '');
+      else if (o.k === 'a') b += `<div class="f">🎤 ${o.pt ? 'Awaz ka paigham' : 'Audio'}${o.d ? ' ' + mmss(o.d) : ''}${o.m ? ` — file: ${esc(o.m)} (isi folder ke 'files' mein)` : (o.er ? ` <span class="er">(${esc(o.er)})</span>` : '')}</div>`;
+      else if (o.k === 'd') b += (o.th ? `<img class="th" src="${media(o.th)}">` : '') + `<div class="f">📄 ${esc(o.fn || 'File')}${o.m ? ` — file: ${esc(o.m)}` : (o.er ? ` <span class="er">(${esc(o.er)})</span>` : '')}</div>` + (o.x ? `<div class="x" dir="auto">${esc(o.x)}</div>` : '');
+      else if (o.k === 'l') b += `<div class="f">📍 Location ${o.la || o.lo ? esc(o.la.toFixed(5) + ', ' + o.lo.toFixed(5)) : ''}${o.x ? '<br>' + esc(o.x) : ''}</div>`;
+      else if (o.k === 'c') b += `<div class="f">👤 Contact: ${esc(o.x || '')}</div>`;
+      else if (o.k === 'p') b += `<div class="f">📊 Poll: ${esc(o.x || '')}</div>`;
+      else if (o.k === 'call') b += `<div class="f">📞 WhatsApp ${o.v ? 'video' : 'voice'} call aayi${o.miss ? ' — utha nahi' : (o.ac && o.end && o.end > o.ac ? ' — baat ' + mmss(o.end - o.ac) : '')}</div>`;
+      else b += `<div class="f">▫️ ${esc(o.x || 'paigham')}</div>`;
+      if (o.re && o.re.length) b += `<div class="re">${esc(o.re.slice(-3).join(' '))}</div>`;
+      b += `<div class="t">${esc(tmOf(ms))}${o.ed ? ' · badla hua' : ''}</div>`;
+      h += `<div class="m${o.f ? ' me' : ''}"><div class="b${o.k === 'call' ? ' call' : ''}">${b}</div></div>`;
+    }
+    if (!L.length) h += '<div class="nt">Is chat ka koi paigham PC ke paas nahi tha.</div>';
+    h += `<div class="ft">Blue Khata · WhatsApp saaf · ${esc(nm || '')} ${esc(ph)}</div></body></html>`;
+    return { html: h, first, last, n: L.length };
+  }
+  // ek chat ka backup: PC (wa-saaf\pdf\<folder>) + Drive. live = 'chalu' (hatayi chat wale ki nayi baat)
+  async function backup(key, recs, meta, live) {
+    const nm = meta.nm || nmOf(key), folder = folderOf(key, nm);
+    const B = build(key, recs, { nm, note: meta.note }, '');
+    if (!B.n) return { ok: true, empty: 1, folder };
+    const base = live ? `Chat ${dmy(B.first)} se (chalu)` : `Chat ${dmy(B.first)} se ${dmy(B.last)}`;
+    const dir = path.join(MD, key), html = path.join(dir, '_chat.html');
+    fs.writeFileSync(html, B.html);
+    const tmp = path.join(WORK, key + '-' + Date.now() + '.pdf');
+    const P = await edgePdf(html, tmp);
+    const od = path.join(OUT, folder); fs.mkdirSync(od, { recursive: true });
+    const files = fs.readdirSync(dir).filter(f => f !== 'log.jsonl' && f !== '_chat.html' && !/_t\.jpg$/.test(f));
+    const fd = path.join(od, base + ' files');
+    if (files.length) { fs.mkdirSync(fd, { recursive: true }); for (const f of files) fs.copyFileSync(path.join(dir, f), path.join(fd, f)); }
+    let out = '';
+    if (P.ok) { out = base + '.pdf'; fs.copyFileSync(tmp, path.join(od, out)); try { fs.unlinkSync(tmp); } catch {} }
+    else { out = base + '.html'; const B2 = build(key, recs, { nm, note: meta.note }, encodeURIComponent(base + ' files') + '/'); fs.writeFileSync(path.join(od, out), B2.html); log(`⚠️ 🧹 PDF nahi bani (${P.why}) — HTML backup`); }
+    try { fs.unlinkSync(html); } catch {}
+    // purana 'chalu' wala hatao (final ban gaya / naya chalu)
+    const a = ST.arch[key];
+    if (a && a.cur && a.cur !== out) for (const r of [od, driveRoot() && path.join(driveRoot(), folder)].filter(Boolean)) { try { fs.unlinkSync(path.join(r, a.cur)); } catch {} try { fs.rmSync(path.join(r, a.cur.replace(/\.(pdf|html)$/, '') + ' files'), { recursive: true, force: true }); } catch {} }
+    // Drive
+    const dr = driveRoot(); let drv = 'nahi';
+    if (dr) {
+      const item = { src: od, dst: path.join(dr, folder), names: [out, files.length ? base + ' files' : ''].filter(Boolean) };
+      if (NM.hs()) { ST.pend = (ST.pend || []).filter(p => !(p.src === item.src && p.names.join() === item.names.join())); ST.pend.push(item); drv = 'baad'; }
+      else { try { flushOne(item); drv = 'ha'; } catch (e) { ST.pend = (ST.pend || []).concat([item]); drv = 'baad'; log('⚠️ 🧹 Drive copy: ' + e.message); } }
+      saveST();
+    }
+    return { ok: true, pdf: out, pdfOk: P.ok, why: P.ok ? '' : P.why, folder, n: B.n, drv, first: B.first, last: B.last };
+  }
+  function flushOne(it) { fs.mkdirSync(it.dst, { recursive: true }); for (const n of it.names) { const a = path.join(it.src, n), b = path.join(it.dst, n); if (fs.statSync(a).isDirectory()) copyDir(a, b); else fs.copyFileSync(a, b); } }
+  setInterval(() => {
+    if (!(ST.pend || []).length || NM.hs() || !driveRoot()) return;
+    const keep = [];
+    for (const it of ST.pend) { try { flushOne(it); } catch (e) { keep.push(it); } }
+    if (keep.length !== ST.pend.length) { log(`☁️ 🧹 Drive copy: ${ST.pend.length - keep.length} ho gayi`); ST.pend = keep; saveST(); appSoon(true); }
+  }, 120000);
+
+  // ---------- 🧹 ek chat: purani mangwao -> backup -> hatao ----------
+  async function waitOpen(ms) { const end = Date.now() + ms; while (Date.now() < end) { const s = H.sock(); if (s && H.open()) return s; await sleep(3000); } return null; }
+  async function jidsOf(key, s) {
+    const J = new Set(Object.entries(C).filter(([j, e]) => keyOf(e.p, j) === key).map(([j]) => j));
+    for (const r of readRecs(key)) if (r.j) J.add(r.j);
+    if (/^\d/.test(key)) {
+      const pn = (/^03\d{9}$/.test(key) ? '92' + key.slice(1) : key) + '@s.whatsapp.net'; J.add(pn);
+      try { const l = await H.lidOf(pn, s); if (l && /@lid$/.test(l)) J.add(String(l).split(':')[0].replace(/@lid$/, '') + '@lid'); } catch {}
+    }
+    return [...J].filter(j => /@(s\.whatsapp\.net|lid)$/.test(j));
+  }
+  function oldestOf(key, jids) {
+    let o = null;
+    for (const r of readRecs(key)) if (MSGK.includes(r.k) && r.k !== 'call' && r.id && r.j && (!o || r.t < o.t)) o = { jid: r.j, id: r.id, f: r.f, t: r.t };
+    if (!o) for (const j of jids) { const e = C[j]; if (e && e.i && (!o || e.t < o.t)) o = { jid: j, id: e.i, f: e.f, t: e.t }; }
+    return o;
+  }
+  async function fetchMore(key, jids, s) {
+    if (typeof s.fetchMessageHistory !== 'function') return { n: 0, why: 'is Baileys mein nahi' };
+    let got = 0, why = '';
+    for (let round = 0; round < 6; round++) {
+      const o = oldestOf(key, jids); if (!o) { why = 'koi paigham PC ke paas nahi'; break; }
+      const before = (CNT.get(key) || {}).n || 0;
+      const wait = new Promise(res => { HW = { res, jids: new Set(jids) }; setTimeout(() => res(0), 25000); });
+      try { await H.within(s.fetchMessageHistory(50, { remoteJid: o.jid, fromMe: !!o.f, id: o.id }, o.t * 1000), 15000, 'purani chat'); }
+      catch (e) { HW = null; why = String((e && e.message) || e).slice(0, 80); break; }
+      const hit = await wait; HW = null;
+      await sleep(1500);
+      const added = ((CNT.get(key) || {}).n || 0) - before;
+      got += Math.max(0, added);
+      if (!hit || added <= 0) { if (!got) why = 'phone ne purani chat nahi di'; break; }
+    }
+    return { n: got, why };
+  }
+  function lastOf(key, jid) {
+    const e = C[jid]; if (e && e.i) return [{ key: { remoteJid: jid, fromMe: !!e.f, id: e.i }, messageTimestamp: e.t }];
+    let o = null; for (const r of readRecs(key)) if (r.j === jid && r.id && MSGK.includes(r.k) && r.k !== 'call' && (!o || r.t >= o.t)) o = r;
+    if (o) return [{ key: { remoteJid: jid, fromMe: !!o.f, id: o.id }, messageTimestamp: o.t }];
+    return { lastMessageTimestamp: Math.floor(Date.now() / 1000) };   // khali chat (sirf line) — azmaish
+  }
+  async function saafOne(key) {
+    if (!okKey(key)) return { st: 'err', why: 'number ghalat' };
+    const s = await waitOpen(180000); if (!s) return { st: 'err', why: 'malik ka WhatsApp PC se juda nahi' };
+    const jids = await jidsOf(key, s);
+    if (!jids.length) return { st: 'err', why: 'is number ki chat ka pata nahi' };
+    const nm = nmOf(key);
+    let F = { n: 0, why: '' }; try { F = await fetchMore(key, jids, s); } catch (e) { F.why = e.message; }
+    await mqIdle(90000);
+    const recs = readRecs(key), c = CNT.get(key) || {};
+    const note = F.n ? `📜 Purani chat phone se mangwai — ${F.n} paigham mile.` : (c.n ? `📜 PC is chat ko ${dayOf((recs.find(r => MSGK.includes(r.k)) || { t: Date.now() / 1000 }).t * 1000)} se dekh raha tha; is se pehle ki chat phone se nahi mili (${F.why || '—'}).` : '');
+    let bk = { ok: true, empty: 1 };
+    try { bk = await backup(key, recs, { nm, note }, false); } catch (e) { return { st: 'err', why: 'backup nahi bana: ' + e.message }; }
+    if (!bk.ok) return { st: 'err', why: 'backup nahi bana' };
+    let ok = 0, why = '';
+    for (const jid of jids) {
+      try { await H.within(s.chatModify({ delete: true, lastMessages: lastOf(key, jid) }, jid), 25000, 'chat hatana'); ok++; }
+      catch (er) { why = String((er && er.message) || er).slice(0, 120); log(`⚠️ 🧹 ${jid.split('@')[1]}: ${why}`); }
+    }
+    if (!ok) return { st: 'err', why: why || 'chat nahi hati', pdf: bk.pdf || '' };
+    for (const j of jids) delete C[j];
+    for (const [j, e] of Object.entries(C)) if (keyOf(e.p, j) === key) delete C[j];
+    save();
+    try { fs.rmSync(path.join(MD, key), { recursive: true, force: true }); } catch {}
+    IDS.delete(key); CNT.delete(key);
+    const a = ST.arch[key] || {};
+    ST.arch[key] = { f: bk.folder || a.f || '', nm: nm || a.nm || '', n: (a.n || 0) + 1, at: Date.now(), last: bk.pdf || a.last || '', ap: 0, cur: '' };
+    saveST(); pub(false).catch(() => {}); appSoon(true);
+    log(`🧹 ${key}: ${ok}/${jids.length} chat hatai · backup ${bk.empty ? 'khali (koi paigham nahi)' : bk.pdf + ' (' + bk.n + ' paigham, Drive: ' + bk.drv + ')'}`);
+    return { st: 'ok', n: ok, pdf: bk.pdf || '', m: bk.n || 0, drv: bk.drv || '', why: bk.pdfOk === false ? 'PDF nahi bani — HTML backup' : '' };
+  }
+  // 📂 hatayi chat wale ki nayi baat — usi folder mein khud (har 10 min, ek ek kar ke)
+  setInterval(async () => {
+    try {
+      if (Q.busy) return;
+      for (const [key, a] of Object.entries(ST.arch)) {
+        const c = CNT.get(key); if (!c || !c.n || !c.t) continue;
+        if (c.t <= (a.ap || 0) || Date.now() - c.t < 10 * 60000) continue;
+        const bk = await backup(key, readRecs(key), { nm: nmOf(key) || a.nm, note: `🔁 ${a.nm || key} ki chat ${dayOf(a.at)} ko hatai gayi thi — yeh us ke baad ki nayi baat hai (khud).` }, true);
+        a.ap = Date.now(); if (bk.pdf) a.cur = bk.pdf; saveST(); appSoon(true);
+        log(`🔁 🧹 ${key}: nayi baat usi folder mein (${bk.pdf || 'khali'})`);
+        break;
+      }
+    } catch (e) { log('⚠️ 🧹 chalu backup: ' + e.message); }
+  }, 10 * 60000);
+
+  // ---------- 🧹 hukum: app (waSaafJob) + phone (waDel) — ek qatar ----------
+  const Q = { p: Promise.resolve(), busy: 0 };
+  const enq = fn => { Q.busy++; Q.p = Q.p.then(fn).catch(e => log('⚠️ 🧹 kaam: ' + e.message)).finally(() => { Q.busy--; }); return Q.p; };
+  BA.doc('waSaafJob').onSnapshot(snap => {
+    const d = (snap.exists && snap.data()) || {}, id = String(d.id || '');
+    if (d.st !== 'new' || !id || (ST.jobs || []).includes(id)) return;
+    ST.jobs = (ST.jobs || []).concat([id]).slice(-60); saveST();
+    if (d.a === 'pub') { snap.ref.set({ st: 'done', done: Date.now() }, { merge: true }).catch(() => {}); appSig = ''; appSoon(true); return; }
+    const ps = (Array.isArray(d.ps) ? d.ps : []).map(String).filter(okKey).slice(0, 50);
+    enq(async () => {
+      JB = { id, st: 'wk', at: Date.now(), n: ps.length, r: {} };
+      for (const k of ps) JB.r[k] = ['q'];
+      await snap.ref.set({ st: 'wk', pk: Date.now() }, { merge: true }).catch(() => {});
+      await jbPub();
+      for (const k of ps) {
+        JB.r[k] = ['wk']; await jbPub();
+        let r; try { r = await saafOne(k); } catch (e) { r = { st: 'err', why: e.message }; }
+        JB.r[k] = [r.st, String(r.why || '').slice(0, 140), String(r.pdf || ''), r.m || 0, r.drv || ''];
+        await jbPub();
+      }
+      JB.st = 'ok'; JB.done = Date.now(); await jbPub();
+      await snap.ref.set({ st: 'done', done: Date.now() }, { merge: true }).catch(() => {});
+    });
+  }, e => log('⚠️ waSaafJob: ' + e.message));
+
   const seen = new Set(), DEL = biz.collection('waDel');
   async function answer(ref, d) { try { await H.within(ref.set({ ...d, k: H.FieldValue.delete(), done: Date.now() }, { merge: true }), 20000, 'waDel jawab'); } catch (e) { log('⚠️ waDel jawab: ' + e.message); } }
   async function doDel(doc) {
     const d = doc.data() || {}, ref = doc.ref;
     const made = doc.createTime ? doc.createTime.toMillis() : Number(d.at) || 0;
     if (!KEY || String(d.k || '') !== KEY) { await answer(ref, { st: 'err', why: 'chaabi nahi mili' }); return; }
-    if (Date.now() - made > FRESH) { await answer(ref, { st: 'old', why: 'hukum 10 min purana' }); return; }
+    if (Date.now() - made > FRESH) { await answer(ref, { st: 'old', why: 'hukum 18 ghante purana' }); return; }
     const want = H.normPh(String(d.ph || ''));
-    if (!want) { await answer(ref, { st: 'err', why: 'number ghalat' }); return; }
-    const s = H.sock();
-    if (!s || !H.open()) { await answer(ref, { st: 'err', why: 'malik ka WhatsApp PC se juda nahi' }); return; }
-    const hits = Object.entries(C).filter(([, e]) => e.p && H.normPh(e.p) === want);
-    if (!hits.length) { log(`🧹 ${want}: chat PC ko maloom nahi — phone screen se karega`); await answer(ref, { st: 'nf', n: 0 }); return; }
-    let ok = 0, why = '';
-    for (const [jid, e] of hits) {
-      try {
-        await H.within(s.chatModify({ delete: true, lastMessages: [{ key: { remoteJid: jid, fromMe: !!e.f, id: e.i }, messageTimestamp: e.t }] }, jid), 25000, 'chat hatana');
-        delete C[jid]; ok++;
-      } catch (er) { why = String((er && er.message) || er).slice(0, 120); log(`⚠️ 🧹 ${jid.split('@')[1]}: ${why}`); }
-    }
-    save(); pub(false).catch(() => {});
-    log(`🧹 ${want}: ${ok}/${hits.length} chat hatai`);
-    await answer(ref, ok ? { st: 'ok', n: ok } : { st: 'err', n: 0, why: why || 'nahi hui' });
+    if (!want || !okKey(want)) { await answer(ref, { st: 'err', why: 'number ghalat' }); return; }
+    try { await H.within(ref.set({ st: 'wk', pk: Date.now() }, { merge: true }), 20000, 'waDel wk'); } catch {}
+    let r; try { r = await saafOne(want); } catch (e) { r = { st: 'err', why: e.message }; }
+    await answer(ref, { st: r.st, why: String(r.why || '').slice(0, 140), pdf: String(r.pdf || ''), n: r.n || 0 });
   }
-  let q = Promise.resolve();
   DEL.where('st', '==', 'new').onSnapshot(snap => {
     for (const ch of snap.docChanges()) {
       if (ch.type === 'removed' || seen.has(ch.doc.id)) continue;
       seen.add(ch.doc.id); if (seen.size > 500) seen.delete(seen.values().next().value);
-      const doc = ch.doc; q = q.then(() => doDel(doc)).catch(e => log('⚠️ 🧹 hukum: ' + e.message));
+      const doc = ch.doc; enq(() => doDel(doc));
     }
   }, e => log('⚠️ waDel: ' + e.message));
 
-  log(`🧹 wa-saaf v${VER} — ${Object.keys(C).length} chats yaad`);
-  return { note, VER, _t: { lines, C: () => C } };
+  appSoon();
+  log(`🧹 wa-saaf v${VER} — ${Object.keys(C).length} chats yaad · ${CNT.size} ki copy · ${Object.keys(ST.arch).length} hatayi · Drive ${driveRoot() ? '✅' : '✕'} · Edge ${edgeExe() ? '✅' : '✕'}`);
+  return { note, attach, VER, _t: { lines, rows, archRows, build, fold, parseMsg, backup, saafOne, edgePdf, C: () => C, ST: () => ST, CNT: () => CNT, keyOf } };
 };

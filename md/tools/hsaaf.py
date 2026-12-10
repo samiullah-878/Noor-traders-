@@ -8,11 +8,10 @@
 #     📞 phone calls: Java (CallLog ke wohi number, aakhri 10 hindse) — pehle / baad ki ginti = hsP; MacroDroid ko WRITE_CALL_LOG na ho = hsQ 0 + toast mein ilaaj
 #        (MacroDroid ka ClearCallLogAction NAHI — m_contact ki shakal maloom nahi, ghalti = poori history saaf).
 #     📄 Call diary: NT Awaz/Calls ki har csv se us number / us saved naam ki lines (hsD) + cnList / 📌 pakke (dlP) se bhi.
-#     💬 WhatsApp chat: PC zinda (waChatPh.at 12 min ke andar) = hukum waDel/<hd…> (chaabi ntK) -> PC Baileys deleteChat (phone se bhi khud gayab) —
-#        16 s tak jawab dekho (hsX 1 ok · 2 PC ko chat nahi maloom · 3 PC ghalti · 4 jawab nahi · 5 PC band · 6 hukum nahi gaya) ->
-#        ok na ho = phone khud: chat kholo -> ⋮ More options -> More -> Clear chat -> Clear chat (hsU 1..4 = kahan tak pohancha, 9 = ho gaya).
-#     🟢 WhatsApp calls: WhatsApp -> Calls tab -> us naam / '+92 3xx xxxxxxx' par lamba dabao -> Delete (10 dafa tak; har dafa screen gin kar —
-#        ginti na ghate = ruk jao, hsV = kitni hatin, hsY = 1 na mila · 2 ruk gaya).
+#     💬 WhatsApp chat (v129, malik 11 Dec 01:21: 'chat + calls PC se · mobile wala MacroDroid na hataye · pehle meri Drive mein PDF'): SIRF PC —
+#        hukum waDel/<hd…> (chaabi ntK) HAMESHA (PC band ho to PC on hote hi, 18 ghante) -> PC wa-saaf v2.0: purani chat phone se + PDF Drive + deleteChat.
+#        PC zinda (hsF) ho to 16 s jawab dekho (hsX 1 ok · 7 PC kar raha (wk) · 3 ghalti · 8 / 4 line mein · 6 hukum nahi gaya). Screen dabana HATA.
+#     🟢 WhatsApp calls: PC / phone dono se HATA (WhatsApp ka tareeqa band — screen dabana malik ne mana kiya) — toast mein 'haath se'.
 #   Globals (SIRF phone mein; md/ PUBLIC — naam / number yahan KABHI nahi): hsM naqsha · hsN / hsW / hsK / hsS / hsT / hsR chuna banda · hsI / hsB hukum ·
 #     hindse report ke liye hsC (kitni dafa khula) · hsF (PC zinda 1/0) · hsP · hsD · hsX · hsU · hsV · hsY · hsE (ghalti ka qadam).
 #   Popup ke dauran sbAsk / shAsk = abhi + 100 (raat / sehat wale macro MacroDroid ka popup band na karein), baad mein purani qeemat.
@@ -24,7 +23,7 @@ from calls import DIR
 from dial import HELP as DHELP
 D = os.path.dirname(os.path.abspath(__file__))
 T1, T2 = 112233445572001, 112233445572002
-MAXR = 25
+MAXR = 150   # v129 (malik: 'sab log jin ke saath chats hoti hain') — PC 200 bhejta hai
 
 def _fns(src):   # Java tukde naam ke saath (dial.HELP + apne) — har script ko sirf zaroorat wale (macro chhota)
     out, cur, name = {}, [], None
@@ -157,7 +156,7 @@ try {
     long ms = Long.parseLong(e[2]);
     if (ms > 0) { long df = (now - ms) / 60000L; ago = df < 1 ? "abhi" : (df < 60 ? df + " min" : (df < 1440 ? (df / 60) + " gh" : (df / 1440) + " din")); }
     n++;
-    String key = "c" + (n < 10 ? "0" : "") + n;
+    String key = "c" + (n < 10 ? "00" : (n < 100 ? "0" : "")) + n;
     js.append(Q + key + Q + ":" + Q + e[3] + " " + clean(who) + (ago.length() > 0 ? "   " + ago : "") + Q + ",");
     mp.append(key + TB + e[0].replace(TB, " ") + TB + e[1].replace(TB, " ") + NL);
   }
@@ -310,27 +309,11 @@ JGET = H(*BASE) + r'''try {
 
 # PC ka jawab (lv st) -> hsX
 JST = H(*BASE) + r'''String s = ev("lv=st").trim();
-int x = s.equals("ok") ? 1 : (s.equals("nf") ? 2 : ((s.equals("err") || s.equals("old")) ? 3 : 4));
+int x = s.equals("ok") ? 1 : (s.equals("wk") ? 7 : (s.equals("nf") ? 2 : ((s.equals("err") || s.equals("old")) ? 3 : 4)));
 si("hsX", x); ss("hsB", "");
 return String.valueOf(x);'''
 
-WAOPEN = H(*BASE, 'wachat') + r'''try { return wachat(ev("v=hsW").trim()); } catch (Throwable e) { return "x"; }'''
-
-# screen ki likhai (lv ds) mein hsT kitni dafa (poori barabar). cm 'a' = gino aur yaad (hsA) · 'b' = gino, ghati to "y" warna "n"
-CNT = H(*BASE) + r'''try {
-  String ds = ev("lv=ds"); String t = ev("v=hsT").trim().toLowerCase(); if (t.length() == 0) return "n";
-  java.util.regex.Matcher m = java.util.regex.Pattern.compile("(['" + String.valueOf((char) 34) + "])((?:(?!\\1).)*)\\1\\s*:\\s*(['" + String.valueOf((char) 34) + "])((?:(?!\\3).)*)\\3").matcher(ds);
-  int n = 0;
-  while (m.find()) {
-    String v = m.group(4); StringBuilder sb = new StringBuilder();
-    for (int i = 0; i < v.length(); i++) { char ch = v.charAt(i); if (Character.getType(ch) == Character.FORMAT) continue; sb.append(((int) ch == 160) ? ' ' : ch); }
-    if (sb.toString().trim().toLowerCase().equals(t)) n++;
-  }
-  if (ev("lv=cm").trim().equals("a")) { si("hsA", n); return n > 0 ? "y" : "n"; }
-  int a = num("v=hsA"); si("hsA", n);
-  return n < a ? "y" : "n";
-} catch (Throwable e) { si("hsE", 12); return "n"; }'''
-
+# (v129: WAOPEN / CNT — screen dabana HATA; malik: 'mobile wala MacroDroid na hataye')
 SUM = H(*BASE) + r'''String op = ev("lv=op").trim(); StringBuilder o = new StringBuilder("🧹 ");
 o.append(ev("v=hsS").trim());
 if (op.equals("k1") || op.equals("k2")) {
@@ -340,16 +323,16 @@ if (op.equals("k1") || op.equals("k2")) {
   o.append("\n📄 Call diary: ").append(num("v=hsD")).append(" lines");
 }
 if (op.equals("k1") || op.equals("k3")) {
-  int x = num("v=hsX"), u = num("v=hsU");
-  o.append("\n💬 WhatsApp chat: ").append(x == 1 ? "✅ hat gayi (PC se)" : (u >= 9 ? "✅ saaf ki (screen se)" : "⚠️ nahi hui — haath se kar lein"));
-}
-if (op.equals("k1") || op.equals("k4")) {
-  int v = num("v=hsV"), y = num("v=hsY");
-  o.append("\n🟢 WhatsApp calls: ").append(v).append(" hatin").append(v == 0 && y == 2 ? " — ⚠️ nahi hat saki, haath se" : (v == 0 ? " (koi nahi mili)" : ""));
+  int x = num("v=hsX");
+  o.append("\n💬 WhatsApp chat: ").append(x == 1 ? "✅ PC ne pehle Drive mein PDF bana kar hata di"
+    : (x == 7 ? "⏳ PC kar raha hai (purani chat + PDF + hatana, 1-2 min) — nateeja Blue Khata → 🧹 WhatsApp saaf"
+    : (x == 8 || x == 4 ? "⏳ PC ke paas line mein — PC on hote hi khud (Blue Khata → 🧹 WhatsApp saaf)"
+    : (x == 3 ? "⚠️ PC: nahi hui — Blue Khata → 🧹 WhatsApp saaf mein wajah" : "⚠️ hukum nahi gaya (net / link) — Blue Khata → 🧹 WhatsApp saaf se karein"))));
+  o.append("\n🟢 WhatsApp calls: PC nahi hata sakta — Calls tab se haath se");
 }
 return o.toString();'''
 
-for _j in (LST, ACT, NRM, SRCH, CLJ, DIARY, JURL, JDEL, JGET, JST, WAOPEN, CNT, SUM):
+for _j in (LST, ACT, NRM, SRCH, CLJ, DIARY, JURL, JDEL, JGET, JST, SUM):
     _bad = [m.start() for m in re.finditer(r'\{(?![\s"])', _j)]
     assert not _bad, ('magic text jaisa {', [_j[i:i + 24] for i in _bad])
 
@@ -396,22 +379,21 @@ def readAll(): return [sv("ds", ""), java(CLR, "rj"), parse("rj", "sc"),
                         "includeOverlays": False, "includeWithoutText": False, "forceScreenRefresh": True},
                        {"m_classType": "JsonOutputAction", "m_SIGUID": 0, "dictionaryKeys": {"keys": []}, "dictionaryVarName": "sc", "stringVarName": "ds"}]
 # MacroDroid ka apna ClearCallLogAction JAAN BOOJH KAR nahi — m_contact (Contact) ki shakal maloom nahi; ghalat field = POORI call history saaf ho sakti thi.
-HEAD = "<b><big>🧹 History saaf</big></b><br><small>Kis ki history hatani hai? 📞 SIM · 🟢 WhatsApp call · 💬 WhatsApp chat (PC se)</small>"
-OPTJ = json.dumps({"k1": "🧹 Sab — phone calls · WhatsApp chat · WhatsApp calls · Call diary", "k2": "📞 Sirf phone calls (+ Call diary)",
-                   "k3": "💬 Sirf WhatsApp chat", "k4": "🟢 Sirf WhatsApp calls", "z": "✕ Band"}, ensure_ascii=False)
+HEAD = "<b><big>🧹 History saaf</big></b><br><small>Kis ki history hatani hai? 📞 SIM calls (phone) · 💬 WhatsApp chat (PC — pehle Drive mein PDF)</small>"
+OPTJ = json.dumps({"k1": "🧹 Sab — phone calls · Call diary · WhatsApp chat (PC, pehle Drive mein PDF)", "k2": "📞 Sirf phone calls (+ Call diary)",
+                   "k3": "💬 Sirf WhatsApp chat (PC, pehle Drive mein PDF)", "z": "✕ Band"}, ensure_ascii=False)
 CFJ = json.dumps({"h1": "🧹 Haan, hamesha ke liye hatao", "z": "✕ Nahi"}, ensure_ascii=False)
 CFM = ("<b><big>⚠️ {v=hsS}</big></b><br>Yeh history hamesha ke liye hat jayegi — <b>wapas nahi aayegi</b>.<br>"
-       "<small>WhatsApp wala hissa chalte waqt 15-20 second screen ko haath mat lagayein. Saamne wale ke phone aur WhatsApp ki Google Drive backup mein phir bhi rahegi.</small>")
+       "<small>WhatsApp chat: PC pehle poori chat ki PDF aap ki Google Drive mein banayega, phir hatayega (PC band ho to PC on hote hi). WhatsApp calls PC nahi hata sakta. Saamne wale ke phone mein phir bhi rahegi.</small>")
 
-chat = [   # 💬 WhatsApp chat: pehle PC, ok na ho to screen se
-    sint("hsX", 5), sint("hsU", 0),
-    iff([geq("hsF", 1)]),
-      sint("hsX", 6),
-      java(JDEL, "dq"),
-      iff([strne("dq", "", True)]),
-        ls("hc", 0), PATCH,
-        iff(ok2xx()),
-          sint("hsX", 4), java(JGET, "gq"), sv("st", ""),
+chat = [   # 💬 WhatsApp chat: SIRF PC (v129, malik: 'mobile wala MacroDroid na hataye') — PC pehle Drive mein PDF, phir deleteChat. PC band = hukum line mein (18 ghante)
+    sint("hsX", 6),
+    java(JDEL, "dq"),
+    iff([strne("dq", "", True)]),
+      ls("hc", 0), PATCH,
+      iff(ok2xx()),
+        sint("hsX", 8), java(JGET, "gq"), sv("st", ""),
+        iff([geq("hsF", 1)]),
           LOOP(8),
             PAUSE(2000),
             ls("hc", 0), http("{lv=gq}", "qr", "hc"),
@@ -423,64 +405,8 @@ chat = [   # 💬 WhatsApp chat: pehle PC, ok na ho to screen se
           java(JST, "rx"),
         END,
       END,
-      sv("rx", ""), {"m_classType": "SetVariableAction", "m_SIGUID": 0, "m_variable": {"m_name": "hsB", "m_type": 2, "isLocalVar": False}, "m_newStringValue": ""},
     END,
-    iff([{"m_classType": "MacroDroidVariableConstraint", "m_SIGUID": 0, "m_variable": {"m_name": "hsX", "m_type": 1, "isLocalVar": False}, "m_intValue": 1, "m_intNotEqual": True}]),
-      java(WAOPEN, "rw"), PAUSE(3500),
-      iff([WA]),
-        sint("hsU", 1), click("More options"), PAUSE(1200),
-        check("More", "b1"),
-        iff([bl("b1", True)]),
-          sint("hsU", 2), click("More", exact=True), PAUSE(1200),
-          check("Clear chat", "b2"),
-          iff([bl("b2", True)]),
-            sint("hsU", 3), click("Clear chat"), PAUSE(1500),
-            check("Clear chat", "b3"),
-            iff([bl("b3", True)]),
-              sint("hsU", 4), click("Clear chat"), PAUSE(1500),
-              check("Clear chat", "b4"),
-              iff([bl("b4", True)]), click("CLEAR CHAT"), PAUSE(1500), check("Clear chat", "b4"), END,
-              iff([bl("b4", False)]), sint("hsU", 9), END,
-            END,
-          END,
-        END,
-        BACK, PAUSE(800),
-      END,
-    END,
-]
-
-calls = [   # 🟢 WhatsApp calls: Calls tab -> lamba dabao -> Delete, har dafa screen gin kar
-    sint("hsV", 0), sint("hsY", 0),
-    {"m_classType": "LaunchActivityAction", "m_SIGUID": 0, "option": 0, "m_packageToLaunch": "com.whatsapp", "m_applicationName": "WhatsApp",
-     "m_startNew": False, "m_excludeFromRecents": False, "launchByPackageName": ""},
-    PAUSE(2500),
-    LOOP(3),
-      check("Calls", "b5"),
-      iff([bl("b5", True)]), BREAK, END,
-      iff([WA]), BACK, PAUSE(1000), END,
-    ENDLOOP,
-    iff([WA]),
-      click("Calls", exact=True), PAUSE(1800),
-      sv("cm", "a"), *readAll(), java(CNT, "r1"),
-      iff([streq("r1", "n", True)]), sint("hsY", 1), END,
-      LOOP(10),
-        iff([streq("r1", "n", True)]), BREAK, END,
-        iff([WA]), click("{v=hsT}", exact=True, long=True), END,
-        PAUSE(1100),
-        iff([WA]), click("Delete"), END,
-        PAUSE(1100),
-        check("Delete", "b6"),
-        iff([bl("b6", True), WA]), click("Delete", exact=True), PAUSE(1000), END,
-        PAUSE(800),
-        sv("cm", "b"), *readAll(), java(CNT, "r2"),
-        iff([streq("r2", "y", True)]),
-          expr("hsV", "{v=hsV}+1"),
-        ELSE,
-          sint("hsY", 2), BREAK,
-        END,
-        sv("cm", "a"), *readAll(), java(CNT, "r1"),
-      ENDLOOP,
-    END,
+    sv("rx", ""), {"m_classType": "SetVariableAction", "m_SIGUID": 0, "m_variable": {"m_name": "hsB", "m_type": 2, "isLocalVar": False}, "m_newStringValue": ""},
 ]
 
 acts = [
@@ -529,7 +455,7 @@ acts = [
       sv("rk", ""), sv("rj", OPTJ), parse("rj", "rc"),
       dlg("rc", "<b><big>🧹 {v=hsS}</big></b><br><small>Kya hatana hai?</small>"),
       sv("op", "{lv=rk}"),
-      any_("k1", "k2", "k3", "k4"),
+      any_("k1", "k2", "k3"),
         sv("rk", ""), sv("rj", CFJ), parse("rj", "rd"),
         dlg("rd", CFM),
         iff([streq("rk", "h1", True)]),
@@ -543,8 +469,6 @@ acts = [
             java(DIARY, "c2"),
           END,
           any_("k1", "k3"), *chat, END,
-          any_("k1", "k4"), *calls, END,
-          any_("k1", "k3", "k4"), HOME, END,
           java(SUM, "sm"),
           {"m_classType": "ToastAction", "m_SIGUID": 0, "m_messageText": "{lv=sm}", "m_duration": 1, "m_position": 1, "m_backgroundColor": -14606047,
            "m_textColor": -1, "useTextOnly": True, "cancelPrevious": True},
@@ -560,7 +484,7 @@ GV = [var("hsM", 2), var("hsN", 2), var("hsW", 2), var("hsK", 2), var("hsS", 2),
       var("ntU", 2), var("ntK", 2), var("cnList", 2), var("dlP", 2), var("sbAsk"), var("shAsk")]
 HS = {"macroExportVersion": 1, "macro": {
     "m_name": "🧹 History saaf",
-    "m_description": "Tile 6 / shortcut / kinare ki patti: kisi bande ki phone calls · WhatsApp chat · WhatsApp calls · Call diary ki lines hatao (list = Call diary + PC ki WhatsApp chats + naam / number likh kar). Chat pehle PC se, na ho to screen se. Wapas nahi aata. AI nahi.",
+    "m_description": "Tile 6 / shortcut / kinare ki patti: kisi bande ki phone calls · Call diary ki lines (phone par) + WhatsApp chat (PC — pehle Google Drive mein PDF, phir hatata hai; PC band = PC on hote hi) hatao. List = Call diary + PC ki WhatsApp chats (150) + naam / number likh kar. Screen dabana nahi. WhatsApp calls nahi. Wapas nahi aata. AI nahi.",
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
     "localVariables": [lvar("oA"), lvar("oS"), lvar("hc"), lvar("rk", 2), lvar("a1", 2), lvar("rr", 2), lvar("op", 2), lvar("rj", 2), lvar("nu", 2),
                        lvar("qu", 2), lvar("qr", 2), lvar("pt", 2), lvar("pa", 2), lvar("dq", 2), lvar("gq", 2), lvar("st", 2), lvar("rx", 2), lvar("rw", 2),

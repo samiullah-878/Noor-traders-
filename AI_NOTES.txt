@@ -11498,3 +11498,39 @@ Malik: Purchase screen ke upar discount aur mazdoori ke chhote chips, sab items 
 - purchase.js: disc (naya) + xOpen, xChipHTML, xSync; xtraApply X = xtra - disc (raqam ke hisaab se, l.xs minus bhi); draft mein disc; resets; PC POS header mein Disc / Mazd; ⋮ box mein Discount; jBillTotals - disc.
 - style.css: .pp-xbox / .pp-xchip / .pp-xdrop.
 - PC scripts, rules: nahi badle. Browser mein azmaya nahi (sirf node --check). AI nahi.
+
+=== v2.478.0 (11 Dec 2026 raat) — 🧹 WHATSAPP SAAF: pehle Drive mein PDF, phir PC chat hataye (md pkg v129 + PC wa-parchi v2.56 / wa-saaf.js v2.0, rules nahi badle) ===
+Malik (01:21): "WhatsApp chat history aur calls PC se delete hon · delete se PEHLE PC sab data meri Drive mein save kare — tasveerein waghera, ek PDF,
+  upar naam, neeche chats, reply, har cheez · PC contacts pehchane — aaj hataya, 3 din baad wohi insaan = usi folder mein · ek chip · mobile wala
+  MacroDroid na hataye · Blue Khata mein screen: sirf WhatsApp chats ke naam (poori chat nahi), checkbox · sab chat walon ke naam tile mein ·
+  hati chat wale se dobara jur sakoon · khali line (0318…) bhi delete" + plan par "Ha, password protected rakhna".
+PC pc/wa-saaf.js v2.0 (wa-parchi ke andar, SIRF malik ka apna socket):
+- 💾 har 1:1 paigham (aaya + gaya, phone se bheja bhi) wa-saaf\m\<number>\log.jsonl: likhai (4000), reply (q: kis paigham ka), forward, hataya (x),
+  badla (e), reaction (r), location, contact, poll; tasveer / awaz / file / sticker / video usi folder (30 MB tak, hotspot par 2 MB, PC par kul 8 GB hadd);
+  video ka chhota thumbnail. WhatsApp call (aayi — PC sirf aane wali jaanta hai) 'call' event se. Dohra nahi (u = message id). App / Firestore mein
+  PAIGHAM KABHI nahi — sirf PC + malik ki Drive.
+- 📜 hatane se pehle purani chat phone se (fetchMessageHistory 50 x 6, ON_DEMAND) — is liye main socket ka shouldSyncHistoryMessage ab SIRF
+  ON_DEMAND maanta hai (baqi history pehle jaisi band). Azmaish: na mile to PDF mein 'is se pehle ki chat phone se nahi mili'.
+- 📄 HTML (WhatsApp jaisa — upar naam + number + ginti + tareekhen, din-war, Aap daayein hara, reply ka dabba, tasveer andar, Urdu dir=auto, emoji)
+  -> Edge headless (--print-to-pdf, apna user-data-dir wa-saaf\edge, below-normal) -> wa-saaf\pdf\<naam number>\'Chat <dd-mm-yyyy> se <dd-mm-yyyy>.pdf'
+  + '… files' (asal tasveer / awaz / file) -> Drive for Desktop 'Blue Khata Backup\WhatsApp chats\<naam number>\' (auto-backup jaisa folder dhoondna;
+  hotspot = ST.pend, WiFi par har 2 min). PDF na bane = HTML (files/ ke raaste ke saath). Backup na bane = chat NAHI hatti.
+- 🧹 Baileys chatModify delete har jid (PN + LID) — aakhri paigham ka pata, na ho to {lastMessageTimestamp: abhi} (khali line — azmaish).
+  WhatsApp CALLS ka tareeqa nahi: proto mein DeleteIndividualCallLogAction hai magar Baileys index nahi jaanta — andaze ka patch WhatsApp ki sync
+  bigaar sakta tha, is liye NAHI kiya (malik ko bataya).
+- 📂 wohi number dobara = usi folder (ST.arch / folder ka naam number par khatam). Hatayi chat wale ki nayi baat har 10 min 'Chat … se (chalu).pdf'
+  usi folder mein khud (agli dafa hatane par final, chalu wala hat-ta).
+- Hukum: app blueAccess/waSaafJob {id, ps, st new} (a 'pub' = sirf list taza) · phone waDel (18 ghante tak — PC band ho to subah). Ek qatar (enq).
+  Jawab: blueAccess/waSaaf.jb {id, st wk|ok, r: {key: [st, why, pdf, n, drv]}} (mergeFields — r purana mile nahi) · waDel {st wk -> ok|err}.
+- App list: blueAccess/waSaaf {j: JSON [[key, num, naam, aakhri ms, paigham, media]], ar: hataye hue, op, dr, ed, hs, pd, at} (blueAccess = sirf malik,
+  rules nahi badle) · phone waChatPh ab 200 log.
+App wa-clean.js (☰ 🧹 WhatsApp saaf, #wclNav, sirf malik): 🔒 har dafa code (blueAccess/waSaafLock {gc PBKDF2 120k 'nt-wcl|', gs}; net ki ghalti par
+  naya code banane ka raasta KABHI nahi — 🔄 Dobara), 5 ghalat = 60 s; list 2 patli lines (☐ · naam / number · waqt · 💬 · 📎 · 🔁 pehle hati),
+  search ke andar ☑ Sab, neeche '🧹 N chat hatao — pehle Drive mein PDF' (confirm), har line ⏳ / ✅ / ✕ + wajah; ⋮ = 💬 Chats / 🗂 Hataye hue
+  (Drive folder ka raasta + 💬 WhatsApp kholo = dobara baat) · 🔄 taza · 🔒 Code badlo. Back / recents: window.ntWclClose (app.js popstate + recent.js UP_CLOSE).
+  cloud.js: listenWaSaaf · setWaSaafJob · getWaSaafLock · setWaSaafLock.
+Phone md/tools/hsaaf.py (pkg v129): WhatsApp chat SIRF PC se (hukum hamesha jata hai, PC band = line mein); screen dabana (Clear chat / Calls tab) HATA
+  (malik: 'mobile wala MacroDroid na hataye'); k4 WhatsApp calls option hata; list 150 log (keys c001…); hsX 7 = PC kar raha · 8 = line mein.
+Jaanch: naqli WhatsApp + Firestore + asal Chrome — PDF bani (2 safhe, Urdu + emoji + tasveer + reply theek), Drive folder mein copy, PN + LID dono jid
+  par delete, khali chat par timestamp wala delete, phone waDel 'wk' -> 'ok'; app screen headless Chrome (tala, galat code, tick, job ka haal, hataye hue);
+  phone Java javac + stubs (LST c001.., JST wk = 7, SUM). Asal WhatsApp / Edge / Drive / phone par AZMAYA NAHI. AI NAHI.
