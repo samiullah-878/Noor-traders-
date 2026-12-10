@@ -11394,3 +11394,18 @@ Sawal ke jawab: waqt = Subah 8 baje · kis ko = kal late + kal na aane wale + ti
    hz-wa v1.11 + wa-out v1.53 sirf dobara shuru ke liye chhuye.
 Test: wa-ai naqli (haal start / list mein nahi / ginti) PASS · hz-card naqli (late / nahi aaye / shukriya / chhutti / duty shuru / Peer = Hafta / Juma 9:30) PASS ·
 raat-report waiRead / waiLines / waiBlocks PASS. Asal WhatsApp / hazri par azmaya nahi. AI: sirf purana Gemini (haal pehchanna); subah paigham + khulasa qaide se.
+
+=== PC wa-parchi v2.54 + wa-out v1.54 (2026-12-10) — 🔗 WhatsApp link tootne par khud dobara (GHALTI v2.46 / v1.40 se) ===
+Malik ne iPhone ki Linked devices + app ka PIN wala screen bheja: 'yahan dekho, already connect aa raha hai'.
+Server log (wa-parchi-log.txt) se wajah: malik ka apna WhatsApp (0345…) har rabta tootne par ('⏸ QR se nahi jura — app ke hukum ka intezar')
+ruk jata tha aur agli script restart tak chup rehta — 9 Dec 10:36 AM -> 5:26 PM, 11:18 PM -> aaj. iPhone ki 'Google Chrome (Windows)
+· yesterday 11:18 PM' = yahi PC ka link. Aaj 1:09 PM app ka '🔢 Naya PIN' dabaya gaya = PC ki chaabi (wa-auth) mit gayi -> ab ek dafa
+PIN / QR se dobara jorna parega (purana Chrome 11:18 PM wala link phone par bekaar, Log out kar sakte hain).
+Asal ghalti: v2.46 / wa-out v1.40 (1 Dec, 405 ka ilaaj) mein 'jura hai ya nahi' = state.creds.registered — magar PC wale Baileys ka naya version
+registered KABHI true nahi karta (QR ho ya PIN; validate-connection / socket.js mein yeh field hai hi nahi). QR se jura link = registered false
+-> har close = 'abhi jura hi nahi' samjha. Business number (wa-out) purane Baileys mein code se jura tha (registered true) is liye bacha raha.
+Ilaaj: linkedOf(state) = registered YA account (pairing kamyab hote hi Baileys account likhta hai; PIN maangte waqt sirf me / pairingCode,
+account nahi) — teeno socket (malik ka apna · print phone · Business number). Log ka ' — QR banega' bhi isi se (pehle har restart par jhoota).
+QAIDA: bahar ki library ka koi field (registered jaisa) haal pehchanne ke liye use karo to pehle us version ke source mein dekho ke likha bhi
+jata hai; WhatsApp 'jura / nahi jura' = account. 'WhatsApp nahi chal raha' ki shikayat = pehle wa-parchi-log / wa-out-log mein '⏸' / '🟠' line.
+App nahi badli. AI nahi.
