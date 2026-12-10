@@ -1,5 +1,6 @@
 // 2026-12-02: th-drv v1.2 (transfer note ki table qatar) + urdu-names v1.9 + nt-parchi v1.4 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // 2026-12-02 (v2.430.0): th-drv v1.3 (purchase parchi ki table qatar PRow) + urdu-names v2.0 + nt-parchi v1.5 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
+// 2026-12-10 (ac): 🖨 khata parchi (khataSlip v2) ki table BARI likhai — Font A 42 akshar + moti (malik: "Fonts", namoona B ka OK); kaghaz utna hi, raqam kabhi nahi katti.
 // 2026-12-08 (ab, v2.456.0): 📲 gahak ka number har shakal mein (`waPh`): 92-300…, +92 300…, 0092…, 92-0300…, Urdu hindse, ek khane mein do number = pehla; bahar ka sirf + / 00 ke saath (wa-out okPh jaisa). Adhoora number = log mein ek dafa.
 // 2026-12-08 (aa): 📸 gahak ko TASVEER wali parchi (wa-a4.ps1 -Mode gahak) — har Customer khata jis par mobile ho (tick nahi), ⋮ se band = p.waOff.
 // 2026-12-05 (y2): voucher parchi (receiptBig) — lakeerein moti kaali patti + Sabqa / Ab baqaya bare (malik).
@@ -1956,16 +1957,21 @@ function khataSlip(J) {
   { const st = side(Number(J.op) || 0) + ' Rs.', am = n(Math.abs(Number(J.op) || 0)); out.push(sm(segs(WB, [fit('Opening:', Math.max(1, WB - st.length - am.length)), 0], [st, 0], [am, 1]))); }
   out.push(C + bold('AB BAQAYA - ' + side(Number(J.b) || 0)), C + big2('Rs.' + n(Math.abs(Number(J.b) || 0))), L + hrB);
   if (v2) {
-    const rj = (t, w) => { t = String(t ?? '').replace(/[^\x20-\x7e]/g, ''); return t.length > w ? t.slice(-w) : ' '.repeat(w - t.length) + t; };
-    const tri = (x, y, z, bx) => sm(segs(WB, ['  ', 0], [rj(x, 16), bx], [' ', 0], [rj(y, 16), bx], [' ', 0], [rj(z, 20), 0]));
-    out.push(smb(rowW(WB, 'TAREEKH  TAFSEEL', '')), tri(ascii(J.lt).slice(0, 16), ascii(J.rt).slice(0, 16), 'BAQAYA', 0), hrB);
+    // 2026-12-10 (ac, malik: "Fonts" — table chhoti / dhundli): table ab Font A (42 akshar) + moti, chhoti likhai (Font B) nahi — line ka faasla pehle se 30 dots, kaghaz utna hi.
+    //   raqam kabhi nahi katti: khane mein na aaye = baqaya agli line daayein. Khanon ke naam chhote (UDHAR DIYA · WASOOLI · BAQAYA), kata hua "(UDHA" nahi.
+    const AW = 42, cl = t => String(t ?? '').replace(/[^\x20-\x7e]/g, '');
+    const rj = (t, w) => { t = cl(t); return t.length >= w ? t : ' '.repeat(w - t.length) + t; };
+    const lab = t => { t = ascii(t).toUpperCase(); if (/SAMAN DIYA/.test(t)) return 'UDHAR DIYA'; if (/BANK MEIN JAMA/.test(t)) return 'BANK JAMA'; return t.replace(/\s*\(.*?\)\s*/g, ' ').replace(/\s*\/\s*/g, '/').trim().slice(0, 12); };
+    const tri = (x, y, z) => { const a = rj(x, 12), b = rj(y, 12), c = rj(z, 16); if (a.length + b.length + c.length + 2 <= AW) return [segs(AW, [a, 1], [' ', 0], [b, 1], [' ', 0], [c, 1])]; return [segs(AW, [a, 1], [' ', 0], [b, 1]), segs(AW, [rj(cl(z), AW), 1])]; };
+    const kul = v => { const t = 'Kul ' + n(v); return t.length <= 12 ? t : n(v); };
+    out.push(bold('TAREEKH  TAFSEEL'), ...tri(lab(J.lt), lab(J.rt), 'BAQAYA'), hrB);
     J.A.forEach((r, i) => {
       if (!Array.isArray(r)) return;
-      out.push(sm(fit(`${i + 1}. ${ascii(r[0])}  ${ascii(r[3])}`, WB)));
+      for (const t of wrap(`${i + 1}. ${ascii(r[0])}  ${ascii(r[3])}`, AW).slice(0, 2)) out.push(bold(t));
       const bv = r[4] != null && r[4] !== '' ? n(Math.abs(Number(r[4]) || 0)) + ' ' + side(Number(r[4]) || 0) : '';
-      out.push(tri(r[1] === 1 ? n(r[2]) : '', r[1] === 2 ? n(r[2]) : '', bv, 1));
+      out.push(...tri(r[1] === 1 ? n(r[2]) : '', r[1] === 2 ? n(r[2]) : '', bv));
     });
-    out.push(hrB, tri('Kul ' + n(J.tl), 'Kul ' + n(J.tr), n(Math.abs(Number(J.b) || 0)) + ' ' + side(Number(J.b) || 0), 1), L + hrB, C + bold('AB BAQAYA - ' + side(Number(J.b) || 0) + '  Rs.' + n(Math.abs(Number(J.b) || 0))), '');
+    out.push(hrB, ...tri(kul(J.tl), kul(J.tr), n(Math.abs(Number(J.b) || 0)) + ' ' + side(Number(J.b) || 0)), L + hrB, C + bold('AB BAQAYA - ' + side(Number(J.b) || 0) + '  Rs.' + n(Math.abs(Number(J.b) || 0))), '');
     out.push(GS + 'V\x42\x00');
     return out.join('\r\n');
   }

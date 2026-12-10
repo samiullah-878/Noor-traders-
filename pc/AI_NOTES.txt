@@ -7312,3 +7312,16 @@ account nahi) — teeno socket (malik ka apna · print phone · Business number)
 QAIDA: bahar ki library ka koi field (registered jaisa) haal pehchanne ke liye use karo to pehle us version ke source mein dekho ke likha bhi
 jata hai; WhatsApp 'jura / nahi jura' = account. 'WhatsApp nahi chal raha' ki shikayat = pehle wa-parchi-log / wa-out-log mein '⏸' / '🟠' line.
 App nahi badli. AI nahi.
+
+
+============================================================
+PC pos-khata-sync ac (2026-12-10) — 🖨 KHATA PARCHI KI TABLE BARI LIKHAI
+============================================================
+Malik ne khata parchi (Kohenoor Marki Gulyana) ki photo bheji: "Fonts" — table (entries, raqam, baqaya) chhoti Font B (56 akshar, 9x17) mein thi, dhundli.
+Namoona A (abhi) / B (bari) mono + asal th-drv C# se bana kar dikhaya — malik ne B ka OK diya.
+- khataSlip v2 (J.A wala EK table) ab Font A (42 akshar, 12x24) + moti: line 1 = "N. tareekh tafseel" (wrap, 2 line tak), line 2 = baayan | daayan | baqaya (12 · 12 · 16).
+- Kaghaz utna hi: Font B ki line bhi 30 dots (ESC 2 / th-drv ls 30) leti thi — namoone ki lambai dono 906 dots.
+- Raqam kabhi nahi katti (pehle rj slice(-w) bari raqam ka shuru kaat deta): khane mein na aaye = baqaya agli line daayein.
+- Khanon ke naam chhote: SAMAN DIYA (UDHAR) -> UDHAR DIYA, BANK MEIN JAMA -> BANK JAMA, baqi bracket hata kar 12 akshar (kata hua "(UDHA" nahi). Kul ki line par "Kul" jab jagah ho.
+- Purana PC wala L/R raasta (bina J.A) nahi chhera. Daily / khaton ki list / stock ledger abhi chhoti likhai mein — malik pasand kare to isi tarah.
+- AI nahi.
