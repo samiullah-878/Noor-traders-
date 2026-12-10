@@ -11460,3 +11460,34 @@ Malik (screenshot ke saath): "Colours add karo background mein" -> do namoone (A
   `:not(.dc-y)` — tick wali qatar pehle jaisi PEELI (+ narangi patti).
 - Sirf app ka rang — print / A4 / thermal / khata / POS par asar nahi. B (rang barang) malik ne nahi chuna — maange to nth-child wali CSS.
 - Headless Chrome (asli module + style.css) mein dekha. AI NAHI.
+
+==========================================================================
+v2.476.0 (2026-12-11) — 🧹 HISTORY SAAF (md pkg v128 + PC wa-parchi v2.55 / wa-saaf.js v1.0, rules 2.132)
+==========================================================================
+Malik (11 Dec raat): "WhatsApp se auto jis contact ko select karo us ki chats, calls aur phone calls delete kar sako" ->
+  "WhatsApp wala contacts, calls wala contacts aur bina save ka number bhi us mein ho — jo hum ne pehle banaya tha (📞 Call list) wohi ·
+  WhatsApp ki chats bhi PC se is tile par · chat PC bhi delete kar sakta hai ya phone par MacroDroid" -> plan -> "Ya bana de pehla, baqi baad mein"
+  (🎵 gaane ke saaz wala kaam BAAD mein — malik ne saaz band/halka ya doosra saaz ka jawab abhi nahi diya).
+- Phone: naya macro '🧹 History saaf' (md/tools/hsaaf.py) — Quick Settings tile 6 + shortcut + 👆 Kinare ki patti ki list (a6).
+  List (ek banda ek line, aakhri 25): 📞 Call diary (SIM + WhatsApp calls, save + bina save) + 💬 PC ki WhatsApp chats (Firestore waChatPh/<chaabi>)
+  + 🔍 naam likh kar (phone ke contacts) + ✍️ number likh kar. Banda -> kya hatana (🧹 Sab · 📞 phone calls + Call diary · 💬 chat · 🟢 WhatsApp calls)
+  -> confirm 'wapas nahi aayegi' ->
+    📞 phone calls = Java CallLog (number ke aakhri 10 hindse), pehle / baad ginti = hsP; WRITE_CALL_LOG na ho = hsQ 0 + toast mein ilaaj
+       (Settings → Apps → MacroDroid → Permissions → Call logs band kar ke Allow). MacroDroid ka ClearCallLogAction JAAN BOOJH KAR NAHI
+       (m_contact ki shakal maloom nahi — ghalat field = POORI call history saaf).
+    📄 Call diary = NT Awaz/Calls ki har csv se us number / us saved naam ki lines (FolderSync Drive tak) + cnList + 📌 pakke (dlP) se.
+    💬 chat = PC zinda (waChatPh.at 12 min ke andar) to hukum waDel/<hd+28 harf> {k, ph, at, st new} -> PC 16 s mein jawab ->
+       ok = WhatsApp ka apna Delete chat (phone se bhi gayab); warna phone khud: chat kholo -> More options -> More -> Clear chat -> Clear chat
+       (khali chat list mein reh jati hai — Delete chat sirf PC wale raaste se).
+    🟢 WhatsApp calls = WhatsApp -> Calls tab -> us naam / '+92 3xx xxxxxxx' par lamba dabao -> Delete (10 tak; har dafa screen gin kar,
+       ginti na ghate = ruk jao). UI click mein {v=hsT} (magic text) — chale na chale, ghalat bande ki call nahi (poora naam barabar).
+  Aakhir mein toast (kya hata / kya nahi). Hindse phone report mein: hsC hsF hsP hsQ hsD hsX (1 PC ok · 2 PC ko chat nahi maloom · 3 PC ghalti ·
+  4 jawab nahi · 5 PC band · 6 hukum nahi gaya) hsU (1..4 screen kahan tak · 9 ho gaya) hsV (WhatsApp calls hatin) hsY (1 na mili · 2 ruk gaya) hsE.
+- PC: pc/wa-saaf.js (wa-parchi ke andar, SIRF malik ke apne WhatsApp ka socket): har 1:1 paigham ka sirf PATA (key id + fromMe + waqt + number +
+  gahak ka pushName) — likhai KABHI nahi — wa-chats.json (300); aakhri 40 (number wale) -> waChatPh/<blueAccess/awazKey.k> {t, at, v} (badla = 30 s,
+  warna har 5 min, sirf WhatsApp juda ho). waDel hukum -> us number ki har chat (PN / LID) par Baileys chatModify({delete, lastMessages}) ->
+  usi doc {st ok | nf | err | old, n, why, done} + k MITA. Sirf wo chats jin ka koi paigham PC ke chalte aaya — purani chat = 'nf' -> phone screen se.
+- Rules 2.132: waChatPh/<k> get (24+), likhna malik / PC · waDel/<id> create sirf id 'hd' + 20-60 harf + {k == awazKey, ph hindse, at int, st new},
+  get apna id, baqi malik.
+- Test: Java (javac + stubs) se list / number / CallLog / Call diary / hukum / ginti / toast; Node naqli Firestore se wa-saaf (list, LID, purana / dohra
+  hukum, ghalat chaabi, Baileys deleteChat ki shakal — Baileys 7.0.0-rc14 ka source dekh kar). Asal phone / WhatsApp par AZMAYA NAHI. AI NAHI.

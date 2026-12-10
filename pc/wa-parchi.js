@@ -100,7 +100,7 @@ const { execFile, exec } = require('child_process');
 const { pathToFileURL } = require('url');
 const UR = require('./urdu-names.js');
 
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47820, VER = '2.54';   // v2.54 (10 Dec, GHALTI): malik ka apna WhatsApp har rabta tootne par ruk jata tha ('QR se nahi jura') — linkedOf   // v2.53 (9 Dec): 🤖 wa-ai v1.1 — 📦 order ka haal (H.trOf = Print auto list se) + shaam ka khulasa   // v2.52 (9 Dec, malik: 'WhatsApp par AI — mera personal number · voice · shikayat · parchi khud print'): wa-ai.js v1.0 — gahak ke AAYE paigham Gemini (handleMsg → WAI.take), parchi = A4 + Print auto, shikayat = alert, jawab default BAND.   // v2.51 (9 Dec): vid-voice v1.1 — msedge-tts 2.1.1 apne folder vv-mods mein (1.3.4 = Microsoft 'Connect Error').   // v2.50 (9 Dec, malik: 'videos mein Urdu awaaz + captions'): vid-voice.js — Claude ka likha jumla C:\khata-sync\vid-voice\in se Edge ki bani hui Urdu awaaz -> out mp3 (sirf local folder).   // v2.49 (2 Dec, malik: gahak ki 2 tasveerein ek saath — album — par reply 'Auto print' se kuch nahi hua): album par reply print / auto print = har tasveer A4 + Print auto (albNote / albDo).   // v2.48 (1 Dec raat): kh-wa v1.18 — 'reports' 9 = Stock report.   // v2.47 (1 Dec raat): zinda v1.2 — toota sunne wala hissa / atka rabta = chalti parchi poori kar ke khud dobara ·   // v2.46 (1 Dec): WhatsApp ne 5:19 se purana version 405 se rok diya — version ab WhatsApp Web se seedha (pickVer) + 405 par dobara, malik + print phone dono. v2.45 (29 Nov, malik: 'gahak ki chat mein parchi par reply auto print likhein to auto ho jaye'): replyAuto — reply 'auto print' = A4 + Print auto list (gahak ka number chat se)
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47820, VER = '2.55';   // v2.55 (11 Dec, malik: 'jis contact ko select karo us ki chats / calls delete' + 'bana de'): 🧹 wa-saaf.js — malik ke WhatsApp ki chats ka pata (number + naam + waqt, likhai nahi) -> waChatPh/<chaabi> (phone ki list) + waDel hukum = Baileys deleteChat   // v2.54 (10 Dec, GHALTI): malik ka apna WhatsApp har rabta tootne par ruk jata tha ('QR se nahi jura') — linkedOf   // v2.53 (9 Dec): 🤖 wa-ai v1.1 — 📦 order ka haal (H.trOf = Print auto list se) + shaam ka khulasa   // v2.52 (9 Dec, malik: 'WhatsApp par AI — mera personal number · voice · shikayat · parchi khud print'): wa-ai.js v1.0 — gahak ke AAYE paigham Gemini (handleMsg → WAI.take), parchi = A4 + Print auto, shikayat = alert, jawab default BAND.   // v2.51 (9 Dec): vid-voice v1.1 — msedge-tts 2.1.1 apne folder vv-mods mein (1.3.4 = Microsoft 'Connect Error').   // v2.50 (9 Dec, malik: 'videos mein Urdu awaaz + captions'): vid-voice.js — Claude ka likha jumla C:\khata-sync\vid-voice\in se Edge ki bani hui Urdu awaaz -> out mp3 (sirf local folder).   // v2.49 (2 Dec, malik: gahak ki 2 tasveerein ek saath — album — par reply 'Auto print' se kuch nahi hua): album par reply print / auto print = har tasveer A4 + Print auto (albNote / albDo).   // v2.48 (1 Dec raat): kh-wa v1.18 — 'reports' 9 = Stock report.   // v2.47 (1 Dec raat): zinda v1.2 — toota sunne wala hissa / atka rabta = chalti parchi poori kar ke khud dobara ·   // v2.46 (1 Dec): WhatsApp ne 5:19 se purana version 405 se rok diya — version ab WhatsApp Web se seedha (pickVer) + 405 par dobara, malik + print phone dono. v2.45 (29 Nov, malik: 'gahak ki chat mein parchi par reply auto print likhein to auto ho jaye'): replyAuto — reply 'auto print' = A4 + Print auto list (gahak ka number chat se)
 //     // v2.41 (19 Nov): kh-wa v1.12 (📹 live) — sirf version (doctor dobara chalaye) ·   // v2.40 (19 Nov): 🎬 fac-voice.js — factory video ki Urdu awaaz (factory/vq_*, ttsMp3 mein voice) ·   // v2.39 (19 Nov): 🔢 malik ka apna link PIN se bhi (waCmd do 'code' + ph → requestPairingCode, waLink st 'code') — QR ke saath · v2.38 (18 Nov): kh-wa v1.11 (🎥 'video 138841' malik ki apni chat se bhi) — is file mein sirf version (doctor dobara chalaye)
 // v2.44 (20 Nov): sirf kh-wa v1.15 ke liye dobara shuru — is file ka kaam wahi.
 // v2.43 (20 Nov): sirf kh-wa v1.14 (waqt ka naya parser) ke liye dobara shuru — is file ka kaam wahi.
@@ -1599,7 +1599,8 @@ async function start(ZINDA) {
   }
   // ---------- 📨 paigham ----------
   let msgQ = Promise.resolve();
-  const intake = (m, s) => { albNote(m); msgQ = msgQ.then(() => handleMsg(m, s)).catch(e => log('⚠️ paigham: ' + (e && e.message))); };   // v2.49: album ki tasveer FORAN yaad (qatar se pehle — reply ka intezar qatar na roke)
+  let SAAF = null;   // v2.55: 🧹 History saaf (wa-saaf.js) — malik ke WhatsApp ki chats ka sirf pata (likhai nahi)
+  const intake = (m, s) => { albNote(m); if (SAAF) SAAF.note(m, s); msgQ = msgQ.then(() => handleMsg(m, s)).catch(e => log('⚠️ paigham: ' + (e && e.message))); };   // v2.49: album ki tasveer FORAN yaad (qatar se pehle — reply ka intezar qatar na roke)
   const tsOf = m => { const t = m.messageTimestamp; const n = Number(t && typeof t === 'object' ? (t.toNumber ? t.toNumber() : t.low) : t); return n > 0 ? n * 1000 : 0; };
   async function senderPh(m, s) {
     const k = m.key || {};
@@ -2430,6 +2431,14 @@ async function start(ZINDA) {
       send: async (jid, text, q) => { if (!sock || L.st !== 'open') throw Error('aap ka WhatsApp PC se juda nahi'); await within(sock.sendMessage(jid, { text }, q ? { quoted: q } : {}), 30000, 'jawab bhejna'); },
     } });
   } catch (e) { WAI = null; log('⚠️ wa-ai.js nahi chala: ' + e.message); }
+
+  // ---------- 🧹 v2.55: History saaf (wa-saaf.js) — phone ke '🧹 History saaf' ki WhatsApp chats ki list + 'Delete chat' ka hukum ----------
+  try {
+    SAAF = require('./wa-saaf.js')({ biz, BA, log, H: {
+      dir: DIR, sock: () => sock, open: () => !!sock && L.st === 'open', chatPh, normPh, okPh, badJid, norm: x => B.normalizeMessageContent(x), ts: tsOf, within,
+      FieldValue: require('firebase-admin/firestore').FieldValue,
+    } });
+  } catch (e) { SAAF = null; log('⚠️ wa-saaf.js nahi chala: ' + e.message); }
 
   // ---------- 🔗 app ke hukum (relink / logout) — ek dafa, sirf taza (server waqt) ----------
   BA.doc('waCmd').onSnapshot(s => {

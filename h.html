@@ -38,7 +38,7 @@ h1{margin:0 0 6px;font-size:22px}p{margin:6px 0;line-height:1.5;opacity:.92}
 <div id="kh" class="card kh" hidden></div>
 </div>
 <script type="module">
-import { firebaseConfig as F, BUSINESS_ID } from './config.js?v=2.475.0';
+import { firebaseConfig as F, BUSINESS_ID } from './config.js?v=2.476.0';
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const tok = (location.hash || '').slice(1).replace(/[^A-Za-z0-9]/g, '');
