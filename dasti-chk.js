@@ -1,4 +1,4 @@
-// dasti-chk.js v1.0 (app v2.474.0, 10 Dec 2026) — 💼 DASTI PAYMENT: khata list jaisi patli list + ☑ tick + note + 🖨 thermal / A4
+// dasti-chk.js v1.1 (app v2.475.0: qatar ka background rang baqaye se — malik ne namoona A chuna) · v1.0 (app v2.474.0, 10 Dec 2026) — 💼 DASTI PAYMENT: khata list jaisi patli list + ☑ tick + note + 🖨 thermal / A4
 // Malik: "dasti payment wale khaton par checks lagne ka option · un ki last transaction date print par bhi · thermal print plus A4 print · default mulazim on
 //   (jis ko bhi khaton ki access ho) · poora check box system — tick lagaya to wo poora yellow, upar us ka time likh diya · baqi khanon ka bhi likh sakta hai"
 //   + "baqi khata jaisi screen · ek line mein · tick lagne par jo likhein us ko baad mein edit / clear bhi kar sake · print par bhi aaye" (namoona 2 ka OK).
@@ -6,7 +6,7 @@
 //   (ek ek ✓ dobara dabao, ya malik ka ⋮ "Sab tick saaf"). Sirf app ka nishan — khata / baqaya / POS par KOI asar nahi.
 // Print: thermal = WAHI khataPrints (j {k:'list', t:'d'}) -> PC pos-khata-sync listSlip (dasti) · A4 = canvas JPEG -> WAHI cloud.a4Queue (k 'dast').
 // CAPs kh.dtick (tick + likhna) · kh.dprint (print) — dono default ON. AI NAHI.
-import { money } from './model.js?v=2.474.0';
+import { money } from './model.js?v=2.475.0';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const A = s => String(s ?? '').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
@@ -61,7 +61,8 @@ function boot() {
 
 function rowHTML(r) {
   const p = r.p, v = val(p.id), b = r.b, can = C.canTick, ed = E === p.id && can;
-  const bq = `<span class="dc-bq ${b > 0 ? 'ln' : b < 0 ? 'dn' : 'zr'}">${esc(money(Math.abs(b)))}${b < 0 ? ' <small>dena</small>' : ''}</span>`;
+  const rk = b >= 100 ? 'ln' : b <= -100 ? 'dn' : 'zr';   // v1.1: qatar ka rang bhi isi se (lena laal · dena hara · Rs 0 grey)
+  const bq = `<span class="dc-bq ${rk}">${esc(money(Math.abs(b)))}${rk === 'dn' ? ' <small>dena</small>' : ''}</span>`;
   const le = r.e ? `🕒 Aakhri ${esc(dmy(r.e.date))} · ${esc(money(r.e.amount))}` : '🕒 koi entry nahi';
   const st = P[p.id] === 'w' ? ' <i>⏳</i>' : P[p.id] === 'x' ? ' <i class="x">✕</i>' : '';
   let l3 = '';
@@ -71,7 +72,7 @@ function rowHTML(r) {
   } else if (v) {
     l3 = `<div class="dc-l3"><span class="dc-tk">✓ ${esc(tkTime(v.t))}${v.b ? ' · ' + esc(v.b) : ''}${st}</span>${v.n ? `<span class="dc-nt">📝 ${esc(v.n)}</span>` : '<span class="dc-nt dc-nt0"></span>'}${can ? `<button type="button" class="dc-mb" data-dc-ed="${esc(p.id)}" title="Likhai badlein">✏️</button>${v.n ? `<button type="button" class="dc-mb" data-dc-cl="${esc(p.id)}" title="Likhai saaf">✕</button>` : ''}` : ''}</div>`;
   }
-  return `<div class="dc-r${v ? ' dc-y' : ''}" data-dc-row="${esc(p.id)}">${can ? `<button type="button" class="dc-ck${v ? ' on' : ''}" data-dc-ck="${esc(p.id)}" aria-label="${v ? 'Tick hatayein' : 'Tick lagayein'}">${v ? '✓' : ''}</button>` : `<span class="dc-ck dc-ro${v ? ' on' : ''}">${v ? '✓' : ''}</span>`}<button type="button" class="party dc-mid" data-party="${esc(p.id)}"><span class="dc-l1"><b>${esc(p.name)}</b>${bq}</span><span class="dc-l2">${le}</span></button>${l3}</div>`;
+  return `<div class="dc-r dc-${rk}${v ? ' dc-y' : ''}" data-dc-row="${esc(p.id)}">${can ? `<button type="button" class="dc-ck${v ? ' on' : ''}" data-dc-ck="${esc(p.id)}" aria-label="${v ? 'Tick hatayein' : 'Tick lagayein'}">${v ? '✓' : ''}</button>` : `<span class="dc-ck dc-ro${v ? ' on' : ''}">${v ? '✓' : ''}</span>`}<button type="button" class="party dc-mid" data-party="${esc(p.id)}"><span class="dc-l1"><b>${esc(p.name)}</b>${bq}</span><span class="dc-l2">${le}</span></button>${l3}</div>`;
 }
 
 let lastRows = new Map();

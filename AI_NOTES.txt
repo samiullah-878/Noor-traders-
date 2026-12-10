@@ -11450,3 +11450,13 @@ Malik: "dasti payment wale khaton par checks lagne ka option · un ki last trans
 - CAPs (Settings → Mulazim, default ON): kh.dtick (☑ tick + likhai) · kh.dprint (🖨 thermal + A4). View v:dasti pehle jaisa.
 - sw.js ASSETS mein dasti-chk.js. Test: headless Chrome (naqli cloud) — tick / likhna / app ka dobara render beech mein / bahar dabao save / ✕ / untick / thermal payload / A4 safha / tarteeb / Rs 0 / sab saaf;
   mono (th-drv) se thermal parchi ka namoona. Asal phone / printer par azmaya nahi. AI NAHI.
+
+==========================================================================
+v2.475.0 (2026-12-10) — 💼 DASTI PAYMENT: QATAR KA BACKGROUND RANG (dasti-chk.js v1.1)
+==========================================================================
+Malik (screenshot ke saath): "Colours add karo background mein" -> do namoone (A baqaye se · B rang barang) -> "Ok" (A).
+- Har qatar par class dc-ln / dc-dn / dc-zr (rk: baqaya >= Rs 1 lena · <= -Rs 1 dena · warna Rs 0) — wahi rk baqaye ki likhai ka rang bhi.
+- style.css: lena = halka laal gradient + baayein 4px laal patti · dena = halka hara + hari patti · Rs 0 = halka grey + grey patti; rgba (dark theme par bhi theek);
+  `:not(.dc-y)` — tick wali qatar pehle jaisi PEELI (+ narangi patti).
+- Sirf app ka rang — print / A4 / thermal / khata / POS par asar nahi. B (rang barang) malik ne nahi chuna — maange to nth-child wali CSS.
+- Headless Chrome (asli module + style.css) mein dekha. AI NAHI.

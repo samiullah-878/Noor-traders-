@@ -9920,3 +9920,9 @@ html body #list .dc-edit small{flex:none;font-size:11px;color:#7a4f00;white-spac
 html.dk body #list .dc-list{background:var(--glass)!important;color:var(--ink)!important}
 html.dk body #list .dc-l2{color:var(--ink2,#a9b1c0)}html.dk body #list .dc-y .dc-l2{color:#6b4b00}
 html.dk body #summary>.dc-sum{background:var(--glass)!important;color:var(--ink)!important}
+
+/* v2.475.0: 💼 Dasti payment ki qatar ka background = baqaya (malik: 'colours add karo background mein' -> namoona A): lena halka laal · dena halka hara · Rs 0 halka grey + baayein patli patti; tick = peela (wahi). rgba = dark theme par bhi theek. */
+html body #list .dc-r.dc-ln:not(.dc-y){background:linear-gradient(90deg,rgba(229,72,77,.15),rgba(229,72,77,.04))!important;box-shadow:inset 4px 0 #e5484d}
+html body #list .dc-r.dc-dn:not(.dc-y){background:linear-gradient(90deg,rgba(22,163,74,.15),rgba(22,163,74,.04))!important;box-shadow:inset 4px 0 #16a34a}
+html body #list .dc-r.dc-zr:not(.dc-y){background:linear-gradient(90deg,rgba(120,130,150,.13),rgba(120,130,150,.03))!important;box-shadow:inset 4px 0 #a0a8b8}
+html body #list .dc-r.dc-y{box-shadow:inset 4px 0 #d99200}
