@@ -11491,3 +11491,10 @@ Malik (11 Dec raat): "WhatsApp se auto jis contact ko select karo us ki chats, c
   get apna id, baqi malik.
 - Test: Java (javac + stubs) se list / number / CallLog / Call diary / hukum / ginti / toast; Node naqli Firestore se wa-saaf (list, LID, purana / dohra
   hukum, ghalat chaabi, Baileys deleteChat ki shakal — Baileys 7.0.0-rc14 ka source dekh kar). Asal phone / WhatsApp par AZMAYA NAHI. AI NAHI.
+
+
+=== v2.477.0 (11 Dec 2026) — Purchase: Discount + Mazdoori chips ===
+Malik: Purchase screen ke upar discount aur mazdoori ke chhote chips, sab items par taqseem.
+- purchase.js: disc (naya) + xOpen, xChipHTML, xSync; xtraApply X = xtra - disc (raqam ke hisaab se, l.xs minus bhi); draft mein disc; resets; PC POS header mein Disc / Mazd; ⋮ box mein Discount; jBillTotals - disc.
+- style.css: .pp-xbox / .pp-xchip / .pp-xdrop.
+- PC scripts, rules: nahi badle. Browser mein azmaya nahi (sirf node --check). AI nahi.
