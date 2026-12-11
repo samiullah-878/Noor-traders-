@@ -34,10 +34,20 @@
 //    📞 WhatsApp CALL hatana: Baileys mein tareeqa nahi — malik phone par ek call haath se delete kare, PC WhatsApp ki list mein us ka asal
 //       hukum (deleteIndividualCallLog: list + index + version) dekh kar yaad rakhta hai (ST.cl), phir hatai chat wale ki calls bhi khud. Seekhne
 //       tak calls nahi hatti (app mein saaf). WhatsApp ne mana nahi kiya = tareeqa band (ST.cl.bad), andhe ho kar dobara nahi.
+//  v2.3 (11 Dec, malik ki 🧹 screenshot: 'Yaha pr Puri chat a skti ha · Kiya ma yaha SE bi chat Kar skta ho' -> plan OK): 💬 APP MEIN CHAT + JAWAB.
+//    Purana faisla ('paigham kabhi app mein nahi') malik ke OK se badla — magar sirf jab malik khud chat KHOLE, aur band karte hi mit jaye:
+//    app -> blueAccess/waSaafCv {k, n, hb, old, md, mi, mdAt} (sirf malik) -> PC isi chat ke aakhri n (20-400) paigham fold kar ke
+//    blueAccess/waSaafCh {k, j: JSON, tot, sh, op, ow} (tasveer ka chhota namoona _t base64, 300 KB tak; poora doc 880 KB tak) — nayi baat aate hi
+//    khud dobara (append / status). Band (k '') / app 20 min chup (hb) = PC Ch + Mf mita deta hai. ⬆ 'pehle ke' = n barhao; 📜 phone se purani =
+//    WAHI fetchMore (qatar mein). 📷 / 🎤 / 🎬 / 📄 dabane par EK file blueAccess/waSaafMf {b Bytes, mt} (900 KB tak, sirf usi chat ke folder ki).
+//    ✍️ JAWAB: app -> blueAccess/waSaafTx.q.<id> {k, x, at} -> PC (apni qatar, saaf kaam ke peeche NAHI) malik ke socket se sendMessage (sirf likhai,
+//    2000 harf, sirf usi chat ka jid) -> r.<id> {st wk|ok|err, mid, why} + q mita. 5 min se purana hukum = NAHI bheja (raat ka paigham subah
+//    achanak na jaye). PC ne bhejna shuru kiya (ST.txs) aur dobara chala = dobara NAHI (dohra paigham kabhi nahi). Log mein likhai KABHI nahi.
+//    ✓✓: malik ke paigham ka messages.update status (3 pohancha / 4 parha) STS mein -> view ka s. AI nahi.
 // =========================================================
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), { execFile } = require('child_process'), { pathToFileURL } = require('url');
-const VER = '2.2';
+const VER = '2.3';
 const KEEP = 400, SHOW = 200, BEAT = 5 * 60000, DEBOUNCE = 30000, FRESH = 18 * 3600000;
 const MAX_MEDIA = 30 * 1048576, HS_MAX = 2 * 1048576, DISK_MAX = 8 * 1073741824;
 const NM = (() => { try { return require('./net-mode.js'); } catch { return { hs: () => false }; } })();
@@ -68,6 +78,7 @@ module.exports = function makeSaaf({ biz, BA, log, H }) {
   let ST = { arch: {}, pend: [], jobs: [], sz: 0 };   // arch: key -> { f: folder, nm, n: kitni dafa, at, last, ap: chalu pdf ka waqt, cur: chalu pdf naam, from }
   try { ST = Object.assign(ST, JSON.parse(fs.readFileSync(STF, 'utf8')) || {}); } catch {}
   let dirty = false, saveT = null, pubT = null, lastPub = 0, lastSig = '', KEY = '', appT = null, appSig = '', JB = null;
+  const CV = { k: '', n: 60, hb: 0, op: -1, sig: '', T: null, ids: new Set(), mdDone: 0, oldDone: 0, ow: '' }, STS = new Map();   // v2.3: 💬 app mein khuli chat · malik ke paigham ka ✓✓
   const save = () => { if (saveT) return; saveT = setTimeout(() => { saveT = null; try { fs.writeFileSync(FILE + '.tmp', JSON.stringify(C)); fs.renameSync(FILE + '.tmp', FILE); } catch (e) { log('⚠️ wa-chats.json: ' + e.message); } }, 5000); };
   const saveST = () => { try { fs.writeFileSync(STF + '.tmp', JSON.stringify(ST)); fs.renameSync(STF + '.tmp', STF); } catch (e) { log('⚠️ wa-saaf st: ' + e.message); } };
   const trim = () => { const ks = Object.keys(C); if (ks.length <= KEEP) return; ks.sort((a, b) => (C[b].t || 0) - (C[a].t || 0)).slice(KEEP).forEach(k => delete C[k]); };
@@ -90,6 +101,7 @@ module.exports = function makeSaaf({ biz, BA, log, H }) {
     if (MSGK.includes(r.k)) { c.n++; if (r.t * 1000 > c.t) c.t = r.t * 1000; if (['i', 's', 'v', 'a', 'd'].includes(r.k)) c.md++; }
     if (r.nm && !c.nm) c.nm = r.nm;
     appSoon();
+    if (CV.k === key) cvSoon(700);   // v2.3: khuli chat foran taza
     return true;
   }
   function recount(k) { const c = cntOf(k); c.n = 0; c.md = 0; c.t = 0; for (const r of readRecs(k)) { if (MSGK.includes(r.k)) { c.n++; if (r.t * 1000 > c.t) c.t = r.t * 1000; if (['i', 's', 'v', 'a', 'd'].includes(r.k)) c.md++; } if (r.nm && !c.nm) c.nm = r.nm; } return c; }
@@ -111,7 +123,7 @@ module.exports = function makeSaaf({ biz, BA, log, H }) {
     }
     if (c.reactionMessage) { const r = c.reactionMessage; return r.key && r.key.id ? { k: 'r', to: String(r.key.id), x: String(r.text || '').slice(0, 12) } : null; }
     if (c.conversation != null || c.extendedTextMessage) return { k: 't', x: txtOf(c).slice(0, 4000), ci: c.extendedTextMessage && c.extendedTextMessage.contextInfo };
-    if (c.imageMessage) { const o = c.imageMessage; return { k: 'i', x: String(o.caption || '').slice(0, 2000), ci: o.contextInfo, mt: o.mimetype, sz: numOf(o.fileLength), med: o }; }
+    if (c.imageMessage) { const o = c.imageMessage; return { k: 'i', x: String(o.caption || '').slice(0, 2000), ci: o.contextInfo, mt: o.mimetype, sz: numOf(o.fileLength), th: o.jpegThumbnail, med: o }; }   // v2.3: th = app ki chat mein chhota namoona
     if (c.stickerMessage) { const o = c.stickerMessage; return { k: 's', ci: o.contextInfo, mt: o.mimetype, sz: numOf(o.fileLength), med: o }; }
     if (c.videoMessage || c.ptvMessage) { const o = c.videoMessage || c.ptvMessage; return { k: 'v', x: String(o.caption || '').slice(0, 2000), ci: o.contextInfo, mt: o.mimetype, sz: numOf(o.fileLength), d: numOf(o.seconds), th: o.jpegThumbnail, med: o }; }
     if (c.audioMessage) { const o = c.audioMessage; return { k: 'a', ci: o.contextInfo, mt: o.mimetype, sz: numOf(o.fileLength), d: numOf(o.seconds), pt: o.ptt ? 1 : 0, med: o }; }
@@ -269,6 +281,7 @@ module.exports = function makeSaaf({ biz, BA, log, H }) {
         if (!live()) return;
         for (const u of arr || []) {
           const st = Number(u && u.update && u.update.status);
+          if (st >= 2 && u.key && u.key.fromMe === true && u.key.id) { const id = String(u.key.id); if (st > (STS.get(id) || 0)) { STS.set(id, st); if (STS.size > 3000) STS.delete(STS.keys().next().value); if (CV.ids.has(id)) cvSoon(1500); } continue; }   // v2.3: ✓✓
           if (!(st >= 4) || !u.key || u.key.fromMe !== false || !u.key.remoteJid) continue;
           RS.n++; RS.at = Date.now();
           ghostRead(String(u.key.remoteJid), numOf(u.update.messageTimestamp), s);
@@ -740,7 +753,146 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
     }
   }, e => log('⚠️ waDel: ' + e.message));
 
+  // ---------- 💬 v2.3: app mein chat dekhna + jawab (malik ka apna WhatsApp) ----------
+  // Sab blueAccess mein (sirf malik). Chat sirf khulne par Firestore mein, band / 20 min chup = mit jati hai. AI nahi.
+  const CVD = BA.doc('waSaafCv'), CHD = BA.doc('waSaafCh'), MFD = BA.doc('waSaafMf'), TXD = BA.doc('waSaafTx');
+  const CV_MAX = 400, CV_BYTES = 880000, TH_BUDGET = 300000, CV_STALE = 20 * 60000, TX_FRESH = 5 * 60000, MF_MAX = 900 * 1024;
+  const LBL = { i: '📷 Tasveer', s: '🙂 Sticker', v: '🎬 Video', a: '🎤 Awaz', d: '📄 File', l: '📍 Location', c: '👤 Contact', p: '📊 Poll', call: '📞 Call' };
+  function cvView(key, n) {
+    const L = fold(readRecs(key)), byId = new Map(L.map(o => [o.id, o]));
+    const sl = L.slice(-Math.max(1, Math.min(n || 60, CV_MAX)));
+    const out = sl.map(o => {
+      const v = { i: String(o.id || ''), f: o.f ? 1 : 0, t: Number(o.t) || 0, k: o.k };
+      if (o.x) v.x = String(o.x).slice(0, 3000);
+      if (o.q) { const qo = byId.get(o.q.id); v.q = { me: qo ? (qo.f ? 1 : 0) : (o.q.me ? 1 : 0), x: String((qo && (qo.x || (qo.k === 'd' ? '📄 ' + (qo.fn || 'File') : LBL[qo.k]))) || o.q.x || '…').slice(0, 140) }; }
+      if (o.fw) v.fw = 1; if (o.del) v.del = 1; if (o.ed) v.ed = 1;
+      if (o.re && o.re.length) v.re = o.re.slice(-3).join(' ');
+      if (o.d) v.d = o.d; if (o.fn) v.fn = String(o.fn).slice(0, 120); if (o.pt) v.pt = 1;
+      if (o.la || o.lo) { v.la = Number(o.la) || 0; v.lo = Number(o.lo) || 0; }
+      if (o.m) v.m = o.m; else if (o.er) v.er = String(o.er).slice(0, 80);
+      if (o.k === 'call') { v.v = o.v ? 1 : 0; if (o.miss) v.ms = 1; else if (o.ac && o.end && o.end > o.ac) v.bt = o.end - o.ac; }
+      const st = o.f ? STS.get(v.i) : 0; if (st) v.s = st;
+      v._th = o.th || (o.k === 's' && o.m ? o.m : '');
+      return v;
+    });
+    // chhota namoona (tasveer / video / file ka _t · sticker ka webp) — naye paigham pehle, 300 KB tak
+    let budget = TH_BUDGET;
+    for (let i = out.length - 1; i >= 0; i--) {
+      const v = out[i], f = v._th; delete v._th;
+      if (!f || budget <= 0 || !/^[A-Za-z0-9_-]{1,64}\.(jpg|webp)$/.test(f)) continue;
+      try { const b = fs.readFileSync(path.join(MD, key, f)); if (b.length > 20000) continue; const s64 = b.toString('base64'); if (s64.length > budget) continue; budget -= s64.length; v.th = s64; if (/\.webp$/.test(f)) v.tt = 'w'; } catch {}
+    }
+    let o2 = out, j = JSON.stringify(o2);
+    while (o2.length > 10 && Buffer.byteLength(j) > CV_BYTES) { o2 = o2.slice(10); j = JSON.stringify(o2); }
+    return { j, tot: L.length, sh: o2.length, ids: o2.map(v => v.i) };
+  }
+  function cvSoon(ms) { if (!CV.k) return; if (CV.T) { if (ms) return; clearTimeout(CV.T); } CV.T = setTimeout(() => { CV.T = null; cvPub().catch(e => log('⚠️ 💬 chat bheji nahi: ' + e.message)); }, ms || 0); }
+  async function cvPub() {
+    const key = CV.k; if (!key) return;
+    const V = cvView(key, CV.n), op = H.open() ? 1 : 0;
+    const sig = [key, V.j, op, CV.ow, V.tot].join('|');
+    CV.ids = new Set(V.ids); CV.op = op;
+    if (sig === CV.sig) return;
+    await H.within(CHD.set({ k: key, j: V.j, tot: V.tot, sh: V.sh, op, ow: CV.ow || '', nm: nmOf(key) || '', at: Date.now(), v: VER }), 25000, 'chat bhejna');
+    if (CV.k === key) CV.sig = sig;
+  }
+  async function cvGone(why) {
+    const had = CV.k; CV.k = ''; CV.sig = ''; CV.ids = new Set(); CV.ow = ''; if (CV.T) { clearTimeout(CV.T); CV.T = null; }
+    try { await H.within(CHD.delete(), 20000, 'chat mitana'); } catch {}
+    try { await H.within(MFD.delete(), 20000, 'file mitana'); } catch {}
+    if (CV.k) { CV.sig = ''; cvSoon(0); }   // beech mein nayi chat khul gayi — mitane ke baad dobara likho
+    if (had) log(`💬 app wali chat band (${why}) — Firestore se mit gayi`);
+  }
+  async function cvApply(d) {
+    d = d || {};
+    const k = okKey(d.k) ? String(d.k) : '', hb = Math.max(Number(d.hb) || 0, Number(d.at) || 0);
+    if (!k || Date.now() - hb > CV_STALE) { if (CV.k || !cvApply.init) { cvApply.init = 1; await cvGone(!k ? 'app ne band ki' : 'app 20 min chup'); } return; }
+    cvApply.init = 1; CV.hb = hb;
+    const n = Math.max(20, Math.min(CV_MAX, Number(d.n) || 60));
+    if (k !== CV.k) { CV.k = k; CV.n = n; CV.sig = ''; CV.ow = ''; CV.mdDone = Number(d.mdAt) || 0; CV.oldDone = Number(d.old) || 0; CV.rf = Number(d.rf) || 0; log(`💬 app mein chat khuli: ${k}`); cvSoon(0); }
+    else if (n !== CV.n) { CV.n = n; cvSoon(0); }
+    if ((Number(d.rf) || 0) > (CV.rf || 0)) { CV.rf = Number(d.rf); CV.sig = ''; cvSoon(0); }   // app: 'dobara lao' / 12 s mein chat nahi aayi
+    const oa = Number(d.old) || 0;
+    if (oa > CV.oldDone) {
+      CV.oldDone = oa; CV.ow = '⏳ Phone se purani chat mangwa rahe hain (line mein)…'; cvSoon(0);
+      enq(async () => {
+        if (CV.k !== k) return;
+        const s = await waitOpen(30000);
+        let r = { n: 0, why: 'aap ka WhatsApp PC se juda nahi' };
+        if (s) { CV.ow = '⏳ Phone se purani chat aa rahi hai…'; cvSoon(0); try { r = await fetchMore(k, await jidsOf(k, s), s); } catch (e) { r = { n: 0, why: String(e.message || e).slice(0, 80) }; } }
+        if (CV.k !== k) return;
+        CV.ow = r.n ? `✅ ${r.n} purane paigham phone se aaye` : `✕ Purani chat nahi aayi — ${r.why || 'phone ne nahi di'}`;
+        cvSoon(0);
+      });
+    }
+    const ma = Number(d.mdAt) || 0;
+    if (ma > CV.mdDone) { CV.mdDone = ma; mfSend(k, String(d.md || ''), String(d.mi || ''), ma).catch(e => log('⚠️ 💬 file: ' + e.message)); }
+  }
+  const MT = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', ogg: 'audio/ogg', mp3: 'audio/mpeg', m4a: 'audio/mp4', amr: 'audio/amr', mp4: 'video/mp4', '3gp': 'video/3gpp', pdf: 'application/pdf' };
+  async function mfSend(key, m, mi, at) {
+    const put = o => H.within(MFD.set({ k: key, m, mi, at: Date.now(), rq: at, ...o }), 25000, 'file bhejna');
+    if (!/^[A-Za-z0-9_-]{1,64}\.[A-Za-z0-9]{1,6}$/.test(m) || path.basename(m) !== m) return put({ er: 'file ka naam ghalat' });
+    const f = path.join(MD, key, m);
+    let sz = 0; try { sz = fs.statSync(f).size; } catch { return put({ er: 'file PC par nahi mili' }); }
+    if (sz > MF_MAX) return put({ er: `bari file (${Math.round(sz / 1024)} KB) — PC / Drive ki PDF mein` });
+    const ext = (m.split('.').pop() || '').toLowerCase();
+    return put({ b: fs.readFileSync(f), mt: MT[ext] || 'application/octet-stream', sz });
+  }
+  // ✍️ jawab — apni qatar (🧹 hatane ka kaam is ko nahi rokta), ek ek kar ke
+  const TXS = new Set(); let TXP = Promise.resolve(), TXR = {};
+  async function sendJid(key, s) {
+    let best = null;
+    for (const r of readRecs(key)) if (r.j && MSGK.includes(r.k) && r.k !== 'call' && /@(s\.whatsapp\.net|lid)$/.test(r.j) && (!best || r.t >= best.t)) best = r;
+    for (const [j, e] of Object.entries(C)) if (keyOf(e.p, j) === key && e.i && (!best || e.t > best.t)) best = { j, t: e.t };
+    if (best) return best.j;
+    const J = await jidsOf(key, s);
+    return J.find(j => /@s\.whatsapp\.net$/.test(j)) || J[0] || '';
+  }
+  async function txAns(id, res) {
+    const up = { ['q.' + id]: H.FieldValue.delete(), ['r.' + id]: { ...res, at: Date.now() } };
+    for (const [rid, r] of Object.entries(TXR)) if (rid !== id && r && Number(r.at) && Date.now() - Number(r.at) > 2 * 3600000) up['r.' + rid] = H.FieldValue.delete();
+    try { await H.within(TXD.update(up), 20000, 'jawab'); } catch (e) { log('⚠️ 💬 jawab likha nahi: ' + e.message); }
+  }
+  async function txOne(id, o) {
+    const key = String(o.k || ''), x = String(o.x || '').replace(/\r/g, '').trim(), at = Number(o.at) || 0;
+    if ((ST.txs || []).includes(id)) return txAns(id, { st: 'err', why: 'PC dobara chala — pata nahi paigham gaya ya nahi, WhatsApp mein dekh lein (dobara nahi bheja)' });
+    if (!okKey(key)) return txAns(id, { st: 'err', why: 'number ghalat' });
+    if (!x) return txAns(id, { st: 'err', why: 'khali paigham' });
+    if (x.length > 2000) return txAns(id, { st: 'err', why: '2000 harf se lamba' });
+    const age = Date.now() - at;
+    if (!at || age > TX_FRESH) return txAns(id, { st: 'err', why: `PC ko ${Math.max(1, Math.round(age / 60000))} min der se mila — NAHI bheja, dobara likhein` });
+    const s = H.sock(); if (!s || !H.open()) return txAns(id, { st: 'err', why: 'aap ka WhatsApp PC se juda nahi' });
+    const jid = await sendJid(key, s); if (!jid) return txAns(id, { st: 'err', why: 'is chat ka WhatsApp pata nahi mila' });
+    try { await H.within(TXD.update({ ['r.' + id]: { st: 'wk', at: Date.now() } }), 15000, 'wk'); } catch {}
+    ST.txs = (ST.txs || []).concat([id]).slice(-200); saveST();   // bhejne se PEHLE yaad — PC gire to dobara nahi
+    let res;
+    try { res = await H.within(s.sendMessage(jid, { text: x }), 30000, 'WhatsApp ko bhejna'); }
+    catch (e) { const m = String((e && e.message) || e); return txAns(id, { st: 'err', why: /sec mein nahi hua/.test(m) ? 'WhatsApp ka jawab 30 s mein nahi aaya — shayad chala gaya ho, WhatsApp mein dekh kar hi dobara bhejein' : 'WhatsApp ne nahi liya: ' + m.slice(0, 100) }); }
+    const mid = String((res && res.key && res.key.id) || '');
+    if (res && res.key) { try { await note(res, s); } catch {} }
+    log(`💬 app se paigham gaya -> ${key} (${x.length} harf)`);   // likhai log mein KABHI nahi
+    await txAns(id, { st: 'ok', mid });
+    await sleep(1200);
+  }
+  function txApply(d) {
+    d = d || {}; TXR = (d.r && typeof d.r === 'object') ? d.r : {};
+    const q = (d.q && typeof d.q === 'object') ? d.q : {};
+    for (const [id, o] of Object.entries(q)) {
+      if (!/^[A-Za-z0-9]{6,40}$/.test(id) || TXS.has(id) || (TXR[id] && TXR[id].st && TXR[id].st !== 'wk')) continue;
+      TXS.add(id); if (TXS.size > 500) TXS.delete(TXS.values().next().value);
+      TXP = TXP.then(() => txOne(id, o || {})).catch(e => log('⚠️ 💬 bhejna: ' + e.message));
+    }
+  }
+  CVD.onSnapshot(sn => { cvApply(sn.exists ? sn.data() : {}).catch(e => log('⚠️ 💬 ' + e.message)); }, e => log('⚠️ waSaafCv: ' + e.message));
+  TXD.onSnapshot(sn => txApply(sn.exists ? sn.data() : {}), e => log('⚠️ waSaafTx: ' + e.message));
+  // poll bhi (sunne wala chup ho jaye to bhi) + chup app ki chat mitao + WhatsApp juda / toota = taza
+  setInterval(() => {
+    CVD.get().then(sn => cvApply(sn.exists ? sn.data() : {})).catch(() => {});
+    TXD.get().then(sn => txApply(sn.exists ? sn.data() : {})).catch(() => {});
+    if (CV.k && (H.open() ? 1 : 0) !== CV.op) cvSoon(0);
+  }, 20000);
+
   appSoon();
   log(`🧹 wa-saaf v${VER} — ${Object.keys(C).length} chats yaad · ${CNT.size} ki copy · ${Object.keys(ST.arch).length} hatayi · Drive ${driveRoot() ? '✅' : '✕'} · Edge ${edgeExe() ? '✅' : '✕'}`);
-  return { note, attach, VER, pubNow: () => appSoon(true), _t: { hist, qLoad, MQ: () => MQ, lines, rows, archRows, build, fold, parseMsg, backup, saafOne, edgePdf, C: () => C, ST: () => ST, CNT: () => CNT, keyOf } };
+  return { note, attach, VER, pubNow: () => appSoon(true), _t: { hist, qLoad, MQ: () => MQ, lines, rows, archRows, build, fold, parseMsg, backup, saafOne, edgePdf, C: () => C, ST: () => ST, CNT: () => CNT, keyOf, cvView, cvApply, txApply, txOne, mfSend, sendJid, CV: () => CV, STS } };
 };

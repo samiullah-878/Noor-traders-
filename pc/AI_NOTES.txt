@@ -7583,3 +7583,15 @@ bacha.js: evName Z + failHTML '🔒 5 min lock ×N'.
 Jaanch: /tmp/jt simulator S36–S44 naye (lock, 4 s dedupe, 25 s nayi khirki, lock ke dauran khola / app kholi = dobara lock, call = nahi, 5 min baad khula, har minute khirki band, loop = lock, andaze par lock nahi) + purane 62 = 77 PASS.
 Phone par AZMAYA NAHI. Xiaomi par macro import ke baad accessibility 'Not working' ho sakti hai (3 Dec) — 'kuch nahi ruk raha' = pehle accessibility OFF -> ON.
 Sabaq: rok ka faisla sirf ek trigger par nahi — jaldi jaldi dabane se trigger chook jata hai; ginti + lock + lock ke dauran har trigger par dobara.
+
+===== v2.484.0 · 11 Dec 2026 · 💬 WhatsApp saaf: poori chat app mein + yahan se jawab (PC wa-saaf v2.3, wa-parchi v2.59) =====
+Malik (🧹 screenshot): 'Yaha pr Puri chat a skti ha / Kiya ma yaha SE bi chat Kar skta ho' -> plan -> 'Ok'.
+App wa-clean.js v1.3: list mein naam dabao = chat (☐ = chunna, pehle poori line chunti thi). Chat screen: WhatsApp jaise bubbles, din ki patti, reply ka dabba, ✓ / ✓✓ / neela ✓✓, '⬆ Pehle ke', '📜 Phone se purane (azmaish)', ⋮ (WhatsApp mein kholo, PC se dobara lao), neeche khana + ➤.
+ - Firestore (sab blueAccess, sirf malik): waSaafCv (app ka hukum) · waSaafCh (PC ki chat, band par mitti) · waSaafMf (ek file) · waSaafTx (q = bhejna, r = jawab).
+ - cloud.js: setWaSaafCv(p, fresh) · listenWaSaafCh / Mf / Tx · waSaafSend(id, k, x) · waSaafUnsend(ids) · clearWaSaafView().
+ - App 12 s mein chat na aaye = rf (PC dobara likhe); 24 s = '⚪ PC ne chat nahi bheji'. Jawab 5 min mein PC na le = app khud ✕ + q mita.
+PC wa-saaf v2.3: cvView (fold + 400 tak + _t namoona + 880 KB), cvApply (listener + har 20 s poll), cvGone (Ch + Mf mita; beech mein nayi chat khuli to dobara likho), mfSend (sirf MD/<key>/<naam> regex), txOne (apni TXP qatar, ST.txs, 5 min, jid = aakhri record / C), STS (fromMe status 2-4).
+imageMessage ka jpegThumbnail ab bhi _t file (pehle sirf video / file) — app ka chhota namoona.
+Jaanch: /tmp/wst naqli Firestore + socket (21 PASS: kholna, nayi baat, file, ghalat naam mana, bhejna, q mita, log mein likhai nahi, 5 min purana nahi, dohra nahi, juda nahi, neela ✓✓, band = mita, 20 min chup, rf, 880 KB). /tmp/wct Chrome 400 px (32 PASS + 3 screenshot).
+Asal WhatsApp par AZMAYA NAHI: Baileys ka fromMe status (2/3/4) asal mein aata hai ya nahi, @lid jid par bhejna — pehle din malik ki screenshot se.
+Hadd: PC band (raat 9) = chat / jawab nahi. Sirf likhai jati hai (tasveer / awaz bhejna nahi). WhatsApp saaf ki hatai chat (Hataye hue) yahan nahi khulti.
