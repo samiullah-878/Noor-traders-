@@ -11567,3 +11567,54 @@ Jaanch: wa-saaf naqli socket (INITIAL_BOOTSTRAP: 3 chat naam + LID number, group
   Buffer bacha), PDF + delete); sehat ka hissa naqli ghari se (12:00 theek, 12:30 laal, paigham = hara, 5 cip, raat 11 = kuch nahi); app headless
   Chrome (laal line, khali list). Asal WhatsApp par AZMAYA NAHI — malik ke PIN se dobara jorne ke baad PC log mein '📜 🧹 WhatsApp ki haal ki chats
   aayin' dekhna. AI NAHI.
+
+=== v2.480.0 (11 Dec 2026 dopahar 1 baje) — 🔑 CHAT 'HATI' MAGAR PHONE PAR WAHIN (GHALTI) + 👻 SNAPCHAT JAISA + 📞 CALL HATANA SEEKHNA (PC wa-parchi v2.58 + wa-keysafe v1.0 nayi + wa-saaf v2.2, app wa-clean v1.2, rules nahi badle) ===
+Malik 12:51 (2 screenshot): WhatsApp saaf ne '✅ 1 chat hat gayi — PDF Drive mein' + Hataye hue mein us contact ka naam likha, magar WhatsApp mein us ki chat (voice notes
+  12:07–12:49) wahin — 'Ye chat Nahi htyiiii us ne'. Phir: 'Tm ghltiya BHT Kar rha ho … mehrbani kro' -> plan -> 'Ok'. Phir: 'SMS read na kiya ho to? Snapchat
+  jaisa — jaise hi SMS parh le usi time hat jaye … calls bhi agar ki hon usi WhatsApp chat ki' -> plan -> 'Ok'.
+WAJAH (PC ke wa-baileys-log.txt + wa-auth folder ki file list, device bridge se):
+  - 12:47 nayi jori ke foran baad Baileys: 'failed to find key "AAAAABdI" / "AAAAABeQ" / "AAAAABem" … to decode mutation' (critical_block, regular,
+    regular_high, regular_low…). Chabi files 12:47:14 ko ban chuki thin (AAAAABeQ bhi) phir bhi 'nahi mili' — Baileys useMultiFileAuthState file naam =
+    'app-state-sync-key-<base64 id>.json'; id mein chhote + bare harf (eQ / eq, eM / em, dI / di) — WINDOWS (NTFS) ke liye EK file: do chabiyan ek file
+    par saath saath likhi gayin (alag mutex — naam ka string alag) = file kharab / ghalat chabi.
+  - Is liye WhatsApp ki list (regular_high, jahan 'Delete chat' hota hai) kabhi poori nahi parhi gayi; Baileys ne list ko v0 (khali hash) maan kar hukum
+    banaya aur bheja (version 0 -> 1), PC ne bina jaanche 'hatai' likh diya — phone ne yeh hukum nahi mana.
+  - Andaza (pakka nahi): WhatsApp ka jawab error tha ya phone ne MAC na milne par chhor diya — dono surat mein jhoota ✅.
+ILAAJ:
+  1) pc/wa-keysafe.js (NAYA, wa-parchi ke andar, sirf malik ka apna socket): state.keys par parda — 'app-state-sync-key' ki file ab
+     'app-state-sync-key-x<hex>.json' (sirf 0-9 a-f, kabhi nahi takrati). Purani base64 files par bharosa nahi. Gum chabi = phone se maango:
+     protocolMessage APP_STATE_SYNC_KEY_REQUEST (type 7) peer paigham apne device 0 ko (WhatsApp Web / whatsmeow wala tareeqa; Baileys ki
+     sendPeerDataOperationMessage jaisi relayMessage + category peer + meta appdata). Ek chabi 10 min mein ek dafa, hukum 30 s mein ek dafa.
+     Chabiyan aayein = myAppStateKeyId sab se NAYI (timestamp) chabi (Baileys jawab ki AAKHRI chabi ko naya samajh leta hai — purani ho sakti) +
+     Baileys ki ruki lists khud + hamari probe (5 lists ek ek kar ke). Ek dafa (wa-keysafe.json v1): purani lists ke 'app-state-sync-version' mitaye
+     (12:50 ka ghalat hukum local list ko ghalat hash par chhor gaya tha). wa-parchi main socket: appStateMacVerification { patch, snapshot } ON
+     (Baileys default OFF tha — ghalat hash chup-chaap chalta rehta); MAC fail = ready() list ka version mita kar 'abhi nahi'.
+     logWrap: Baileys logger — 'synced X to vN' / 'restored … snapshot' = ✅, 'blocked on missing key' / 'failed to sync' / 'LTHash' = ✕ (har list),
+     'unprocessable update' (debug) = anjaan kaam -> wa-saaf (📞). frames: iq result > sync > collection type 'error' = hukum nahi mana.
+  2) wa-saaf v2.2 saafOne: (a) PEHLE H.ks.ready('regular_high') — list taza + apni chabi + koi gum nahi + v > 0, warna { wait } 'abhi nahi' + wajah
+     (app mein bhi), chabi aate hi khud (onKeys -> retryKick). (b) har jid par watch -> chatModify -> 1.2 s -> WhatsApp ka error = ✕ + list reset.
+     (c) baad mein dobara ready — na mile = vf 0 + redo list. ST.arch[k].vf (✅ phone se hati) / rd (dobara hategi). Ek dafa: aaj hati sab chats
+     (bina jaanch) = ST.redo (wohi ek contact) — chabiyan theek hote hi khud dobara (note: '🔁 pehli dafa nahi hati thi').
+  3) 👻 SNAPCHAT: app ka chip -> blueAccess/waSaafGh {g: [number]} (sirf malik, setDoc poora list). PC: messages.update status >= 4 + key.fromMe
+     false = malik ne phone par parha (read-self receipt), ya chats.update unreadCount 0 (markChatAsRead) SIRF 1-2 chat ki ho aur abhi snapshot /
+     probe nahi chal raha (warna poori list ke 'parhi hui' se sab hat jatin). 2 s -> qatar -> saafOne(ghost, cut = parhne ka waqt): purani chat
+     mangwana nahi, file ka 20 s tak intezar, PDF naam mein waqt (din mein kai dafa — purani par likh na jaye), chatModify lastMessages = cut se
+     pehle ka aakhri paigham; PC ki copy mein cut ke baad wale (na-parhe) paigham + un ki files bachti hain. RS (parh liya ki khabar) app ko — agar
+     WhatsApp yeh khabar PC ko na bheje to app mein '⏳ "parh liya" ki khabar abhi nahi aayi'.
+  4) 📞 CALL: Baileys mein call-log hatane ka hukum nahi (proto mein SyncActionValue.deleteIndividualCallLog {peerJid, isIncoming} hai magar index /
+     list / version maloom nahi — andaze ka hukum WhatsApp ki sync bigaar sakta). Malik phone par EK call haath se delete kare -> phone ka hukum
+     PC ki list mein aata hai -> Baileys 'unprocessable update' -> list ka naam (probe ke dauran ya 30 s mein akela server_sync) -> ST.cl {coll, idx
+     template ['deleteIndividualCallLog','{j}','{in:1}'], act, ver, lid}. Purani snapshot mein pehle se hon to probe se khud. Phir har hatai chat
+     ke contact par appPatch (aayi + gayi = isIncoming true / false). WhatsApp ka error = ST.cl.bad (band, andhe ho kar dobara nahi). Index mein call
+     ka apna number ho = 'abhi nahi' (why). App: menu note + har hati chat par '📞 N call'.
+  5) App wa-clean v1.2: har chat par 👻 chip (gol 32px; on = jamni, row halka jamni, naam se pehle 👻, upar), confirm, ⏳ jab tak save. Status (chhoti):
+     🔑 'PC chabiyan le raha hai (N baqi)' / 3 min se phone chup = laal 'Pin se jorein' · 🔁 N chat dobara hategi · 👻 N Snapchat + parh-liya khabar ·
+     Hataye hue: '✅ phone se hati' / '⏳ phone par nahi hati — dobara hategi' + 👻 N + 📞 N call. cloud listenWaSaafGh / setWaSaafGh.
+Jaanch: /tmp/kst/t1.js (asli Baileys useMultiFileAuthState: eQ / eq do alag x-file, gum chabi ka proto encode/decode type 7 + keyId, peer, nayi chabi
+  timestamp se, logger haal, anjaan kaam + list naam, 409 pakra, ready v0 / chabi gum / tayyar), t2.js (wa-saaf + keysafe naqli socket: chabi gum =
+  hukum nahi, chabi aate hi 👻 + redo khud, cut M2 (M3 bacha), PDF naam waqt, 📞 seekha + LID se parha = number ki chat + calls aayi/gayi, 409 = ✕
+  + list reset, app doc), t3.js (MAC fail = ruko + reset, purana version ek dafa mita); wa-clean headless Chrome (👻 chip, status, arch). SAB PASS.
+  ASAL WhatsApp par AZMAYA NAHI: (1) phone APP_STATE_SYNC_KEY_REQUEST ka jawab deta hai ya nahi (na de = 3 min baad app mein laal 'Pin se jorein' —
+  nayi jori ab pakke naam se chabiyan rakhegi), (2) read-self receipt PC ko aata hai ya nahi, (3) call ka index. PC log ke '🔑' / '🧹' / '👻' / '📞'
+  lines se pakka karo — malik ko 'ho gaya' tab kaho.
+QAIDA: Windows par 'id = file naam' (base64, chhote-bare harf) kabhi nahi — hex / hash. 'Ho gaya' tabhi jab saamne wale ka jawab dekha. AI NAHI.
