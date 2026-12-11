@@ -1,6 +1,6 @@
 {
- "version": "2026-12-11.6",
- "note": "⚡ wa-parchi v2.60 + wa-saaf v2.4 — 🧹 WhatsApp saaf ki chat tez: chhota pehla load, nayi baat sirf chhoti file (waSaafChN), HD tasveer khud (wsi-), list khuli = upar ki 15 chats pehle se (wsp-), bhejna bina intezar · 🔒 sig-quiet.js (wa-parchi + wa-out v1.55): log mein WhatsApp ki khufia chabiyan nahi · auto-backup v2.7: chat wali docs backup mein nahi",
+ "version": "2026-12-12.1",
+ "note": "v2.486.0: WhatsApp saaf — chat tez hatti hai (purani chat 1 x 8 s, sirf isi chat ki files 20 s) + har qadam app ko · 👻 Har dafa (check box) — parhne ke 10 s baad / awaz sunne ke baad · wa-saaf v2.5, wa-parchi v2.61",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "320384b7df414b86e4594f69c6555ba92263397f1b472883324e2cf84f6482d3",
@@ -98,7 +98,7 @@
   "gate-pass-auto.bat": "346f3aaa8be4f1923775d6d9ca364dbc12f7089ba50e90a68c750f98a0f4d751",
   "a4-print.js": "66e12d9bf79be08adb6f3df73891e2322820fbf465f35e8a76dcf21331ce66fc",
   "a4-print-auto.bat": "c306dc288a3ab7390fb51fac96175893a7fae3ac93b5e2e26c296621c78ec269",
-  "wa-parchi.js": "f65381d5b5c5a12935b173db195258529e903f82fc7a2d1b4f6988cab48c273d",
+  "wa-parchi.js": "fecb035c68928820a425a4db75841d3798d66f5498371b5a1cafaee97c1b8b3a",
   "wa-parchi-auto.bat": "0d07e04e51af91a216b5f48e5b22d7e6bcdb0657e493a89ca4a6408dc8439c93",
   "wa-a4.ps1": "a3cb4977297cc149c6708aa6cefac05319966a5c7b529d6bad49d4ae3aa15fb5",
   "dhoond.mjs": "967ba20504d1f0cfd9fb7c126800cd7767213989693d3516741983375fd4a4b3",
@@ -133,7 +133,7 @@
   "vpost.js": "e644685e600f946d67a39345a27f606730e34d296ec988ab26acab8b38d228ac",
   "phone-rep.js": "f054744f396518234762161f6d5ec3c15b8af093aae6cc241ed5cd0e01a0fa26",
   "wa-ai.js": "023a6bfc91a57e0394809e26bd05c898eeba87d0f6ee263be872c6601b6fc195",
-  "wa-saaf.js": "2f9811f6d8d3c98fcb566496c4dec7b50457a48d8b8122c9fcf949666e0e9fc1",
+  "wa-saaf.js": "5de4be005d4196384bd89d6c2122aa475b6b64c4617e073dda9c4d4ace74a7cf",
   "wa-keysafe.js": "a12f5570a8f3443f52f760f748d54253c307f1967815cea1bb9e6b0bcb7da5ae",
   "sig-quiet.js": "312db3aaad976fb4221e137cd067bff65d5ed305685084be723c8e191bf2be86"
  },

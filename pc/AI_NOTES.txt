@@ -7610,3 +7610,29 @@ sig-quiet.js: console.log / info / warn / error / debug lapet — 'Closing sessi
 auto-backup v2.7: blueAccess backup filter mein ^waSaaf(Ch|ChN|Mf|Tx|Cv)$ + ^ws[pi]- nahi.
 Jaanch: /tmp/wst/test24.js naqli Firestore + socket (33 PASS: purani wsx shuru par mit, ChN 150 ms mein sirf naya, Ch foran dobara nahi, HD wsi doc, tap wali file, bhejna 250 ms, ✓✓ ChN, band = Ch / ChN / Mf / HD mit, list khuli = wsp sirf likhai + naam, nayi baat = sirf us chat ka doc, chat band list khuli = bachi, list band = sab mit, 20 min purana lo = nahi, bara doc 880 KB). /tmp/wct24 Chrome (25 PASS + screenshot: HD 240px saaf).
 Asal WhatsApp / phone par AZMAYA NAHI. Hadd: PC band (raat 9) = kuch nahi. HD sirf khuli chat ki (pehle se wali 15 mein sirf likhai). 900 KB se bari tasveer = namoona + tap.
+
+===== v2.486.0 · 12 Dec 2026 raat · ⚡ WhatsApp saaf: chat jaldi hatti hai + ☐ '👻 Har dafa' (PC wa-saaf v2.5, wa-parchi v2.61) =====
+Malik: 'chat hatata howa time BHT lagta ha · check box ma aik option — har dafa chat ko hatana, jaise hi me sun lo foran hat jaiye' + OK.
+Der ki wajah (code se): saafOne pehle fetchMore 6 x (15 s hukum + 25 s intezar) — phone aksar purani chat nahi deta = har chat par 25 s+ zaya;
+phir mqIdle(90 s + 4 s fi file) = POORI media qatar (doosri chats ki files bhi) ka intezar. 11 Dec ka asal log: ek chat ~40 s.
+PC wa-saaf v2.5:
+ - fetchMore(key, jids, s, {rounds, wait}) — hatate waqt {rounds:1, wait:8000}; 📜 'phone se purane' (chat view) pehle jaisa 6 x 25 s.
+ - dlOne(j, s) (kick + chatMedia dono) · chatMedia(key, ms, hist): qLoad + MQ se isi chat ki files nikal kar 3 ek saath, ms tak (aam 20 s,
+   👻 15 s); jo reh jayein = j.dead + _m er 'waqt kam — file nahi li' (PDF mein naam) + PDF note '⏱ N file waqt par nahi aayi'.
+   j.dead = deri se khatam hone wali download kuch nahi likhti (hatai chat ka folder dobara nahi banta). kick ki chalti file MQ.cur.
+ - saafOne(key, {step}) — qadam: 📲 jurne ka intezar · 🔑 WhatsApp se jaanch · 📜 phone se purani chat · 📷 is chat ki tasveerein · 📄 PDF ban rahi ·
+   🧹 WhatsApp se hata raha · ✔️ pakki jaanch; result.sec. Job loop: JB.r[k] = ['wk', qadam] (jbSoon 250 ms) -> aakhir r[7] = second.
+   Log: '⏱ N s (files a/b)'.
+ - 👻: GH_TXT 10 s (pehle 2 s) · ghostSoon (300 ms) -> ghostPlan: chat ke AAYE awaz paigham (k 'a', !f, t <= cut) — suna (PL map) = due
+   max(parhna + 10 s, suna + lambai + 3 s); na suna (wv) = parhna + 3 min. s.ws.on('CB:receipt') type 'played-self' (chat = recipient || from)
+   -> ghostPlayed (Baileys rc14 STATUS_MAP mein 'played-self' NAHI — messages.update nahi aata; 'played' = saamne wale ne humara suna = nahi).
+   RS.pl / RS.pn + rs.w = [[key, due, wv, q]] app ko (sig mein). ghostGo ke baad nayi parhai = ghostPlan dobara.
+App wa-clean v1.5: footer ☐ '👻 Har dafa' (.wcl-ah, S.ah) — go() ke confirm mein '👻 AAGE BHI…', job ke baad setWaSaafGh([...G, ...ps]),
+ S.ah wapas false. jsHTML 'wk' = PC ka qadam, 'ok' = '· N s'. ghTxt(k): 🧹 hat rahi / 🎤 N awaz suni nahi / ⏳ parh li — thori der mein
+ (line 2 ke shuru mein — warna '…' mein chhup jata). Upar patli line: '👻 N har dafa — parhne ke 10 s baad · 🎤 sunne ke baad · khabar: ✅/⏳ parhi ✅/⏳ suni'.
+Jaanch: /tmp/wst25/test25.js (naqli Firestore + socket + asal Chrome PDF): aam chat job se 12 s (qadam app tak), purani chat 1 dafa,
+ doosri chat ki 10 x 5 s files ka intezar nahi, ek 25 s wali file = 30 s mein hati (files 3/4) + baad mein folder dobara nahi bana,
+ 👻 likhai 10.5 s, awaz: suni nahi = 3 min, suni = suni + 4 s + 3 s (12.2 s), 'played' (doosre ka) = kuch nahi, 👻 ke bahar wali chat nahi hati — SAB PASS.
+ /tmp/wct25 Chrome (16 PASS + screenshot): chip ☐/☑, ek line patti, hukum + Gh list, qadam, '12 s', 👻 line ki haalat.
+Asal WhatsApp / phone par AZMAYA NAHI: 'played-self' phone se PC tak aata hai ya nahi pakka nahi — na aaye to awaz wali chat parhne ke 3 min baad
+ hategi (app ki upar line 'khabar: ⏳ suni' rahegi). AI nahi.
