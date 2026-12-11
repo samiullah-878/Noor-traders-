@@ -117,7 +117,7 @@ export function summarize(docs, now = Date.now()) {
   const T = out.days[today]; if (T) { out.mins = T.mins; out.ev = T.ev; out.used = Math.max(out.used, T.used); for (const k of AK) out[k] = T[k]; }
   return out;
 }
-const evName = { W: 'Waqt se bahar app kholi', B: 'Band app kholi', S: 'YouTube Shorts', U: 'Uninstall ki koshish', X: 'Time khatam', M: 'Settings mein MacroDroid', P: 'Ghalat PIN', K: '🔑 PIN se khola', F: '🚫 Rok fail (app band nahi hui)', E: '❓ Saamne ki app ka naam nahi mila', L: '🔒 Screen lock ki (Home ke baad bhi app band nahi hui)', A: '🛠 Accessibility khud ON ki', V: '📺 Chhoti khirki (YouTube minimise) band ki' };
+const evName = { W: 'Waqt se bahar app kholi', B: 'Band app kholi', S: 'YouTube Shorts', U: 'Uninstall ki koshish', X: 'Time khatam', M: 'Settings mein MacroDroid', P: 'Ghalat PIN', K: '🔑 PIN se khola', F: '🚫 Rok fail (app band nahi hui)', E: '❓ Saamne ki app ka naam nahi mila', L: '🔒 Screen lock ki (Home ke baad bhi app band nahi hui)', A: '🛠 Accessibility khud ON ki', V: '📺 Chhoti khirki (YouTube minimise) band ki', Q: '📺 Har app ki chhoti khirki ki ijazat band ki (Shizuku)' };
 const AMI_NM = { tk: '🎵 TikTok', fb: '📘 Facebook', yt: '▶️ YouTube' };
 const evApp = pk => AMI_NM[pk] || appName(pk);
 
@@ -253,12 +253,13 @@ function pipHTML(S) { const V = (S?.ev || []).filter(e => e.k === 'V'); return V
 // v2.469.0 (macro v10): phone ka haal — Usage access (asal app) + MacroDroid accessibility (Not working = 3 Dec wala masla). Sirf taza (10 min) data par.
 function haalHTML(S) {
   const L = S?.live; if (!L || !L.h || now() - L.t > 600) return '';
-  const m = /a(\d)w(\d)u(\d)(?:n(\d))?/.exec(L.h); if (!m) return '';
+  const m = /a(\d)w(\d)u(\d)(?:n(\d))?(?:p(\d))?/.exec(L.h); if (!m) return '';
   const out = [];
   if (m[3] === '0') out.push('⚠️ <b>Usage access nahi</b> — game pakarna kamzor. Bache ke phone par: Settings → Apps → Special app access → <b>Usage access → MacroDroid ON</b>.');
   if (m[1] !== '1') out.push(m[2] === '1' ? '🛠 MacroDroid accessibility band thi — phone <b>khud ON</b> kar raha hai.'
     : '⚠️ <b>MacroDroid accessibility ' + (m[1] === '2' ? '"Not working"' : 'band') + '</b> — phone par Settings → Accessibility → MacroDroid + MacroDroid UI Interaction <b>OFF → ON</b>.' + (m[3] === '1' ? ' (Rok phir bhi chalti hai — game par screen lock.)' : ''));
   if (m[4] === '0') out.push('🔔 <b>Notification access nahi</b> — chhoti khirki mein chalti video pakarna kamzor. Bache ke phone par: Settings → Apps → Special app access → <b>Notification access → MacroDroid ON</b>.');   // v2.481.0 macro v11
+  if (m[5] === '1') out.push('📺 <b>YouTube ki chhoti khirki ki ijazat ON</b> — macro khud band kar deta hai; pakka: bache ke phone par Settings → Apps → Special app access → <b>Picture-in-picture → YouTube OFF</b>.');   // v2.482.0 macro v12
   return out.length ? `<div class="kd-ev">${out.join('<br>')}</div>` : '';
 }
 // 🔄 macro ka version / update ka haal (phone ke aakhri data se)

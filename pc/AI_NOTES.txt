@@ -7545,3 +7545,29 @@ PHONE PAR AZMAYA NAHI: (1) HyperOS / MIUI par chhoti khirki ka event 2 aata hai 
   (3) MacroDroid ko notification access hai ya nahi (card ki 🔔 line). Card par '📺 Chhoti khirki band' / 'Abhi: YouTube' dekho.
 Ami ka macro NAHI badla (av.txt 7) — wo bhi B.live_acts / ACC_J leta hai; agli dafa build_ami chale to n aur PiP khud aa jayenge (be-zarar).
 QAIDA: bachon ke phone par kisi app ko band karne ka naya raasta = Home se pehle stopx() (chalti video + Home = chhoti khirki). AI NAHI.
+
+=== v2.482.0 (11 Dec 2026 shaam 5 baje) — 🔑 BACHON KA MACRO v12: TIME KHATAM WALI APP PAR PIN + 📺 CHHOTI KHIRKI HAMESHA BAND ===
+Malik (bache ke phone ki photo, '⏰ Time khatam ho gaya hai' popup 16:27): 'time jis app ka khatam ho us app ko MacroDroid wala password auto lag
+jaye, bina password khula hi na' -> plan OK. Beech mein: 'picture in picture mode auto off ho jaye kisi bhi' -> plan OK (dono ek saath v12).
+Kya bana (bacha/build_macro.py, VER 12, kv.txt 12):
+ 1) pin_ask(sayX, popX, ask, sayW) — ⑥ ki 'Aaj band' aur 'time khatam' shaakhon mein stopx + Home ke baad. Sirf T_APP (bacha khud khole) + pinH laga +
+    pk systemui / android / MacroDroid nahi: pinB chal raha = '⏳ 5 dafa ghalat' · pinA chal raha (sawal pehle se khula) = sirf band · warna
+    po = pk, awaaz, pinA = now+120, PROMPT (paigham: 'Time khatam / Aaj band — Kholne ke liye Papa ka PIN likhein') -> PIN_J (wahi SHA-256 'ntbk:'+PIN).
+    Sahi: pinU +600, pinX 0, pq '' (recheck nahi), '🔓 10 minute khula', log K, OPEN_J (launch intent + NEW_TASK, po se). Cancel 'e': purana paigham.
+    Ghalat: pinX+1, awaaz, '❌ Ghalat PIN', log P, 5 = pinB +600. Aakhir mein pq 'r' = EK recheck. T_MIN / loop / PIN nahi = pehle jaisa.
+ 2) ⑧c loop: PIN ka sawal khula (pa > 0) ho to '⏰ Time khatam' tairta paigham nahi (sawal ke upar aa jata) — Home wahi.
+ 3) ⑥p chhoti khirki: har T_APP (screen on, call nahi) -> 3 s ruko -> pinA khula ho to nahi -> PIPF_J (30 min ke UsageEvents: event 2 PAUSED
+    ke baad 1 / 23 / 24 nahi aaya, 2.5 s+ purana, homes / ✅ allow / systemui / MacroDroid nahi; screen band = saaf) -> mile to 'ntbk.fgk' = v:pkg,
+    fp = pkg, stopx (PIPX: pause + bari) + Home. Time baqi ho tab bhi. Log V (stopx, minute mein ek).
+ 4) Shizuku (SHIZ_ON) ho to roz ek dafa (pd = aaj) ShellScript: har package ki appops PICTURE_IN_PICTURE ignore (whatsapp / dialer / contacts /
+    maps / meet / duo / telecom chhor kar) + log Q. Bachon ke phone par Shizuku setup mein nahi — aam taur par yeh nahi chalega.
+ 5) ACC_J: '...n?p?' — p1 = YouTube ki chhoti khirki ki ijazat ON (AppOpsManager checkOpNoThrow android:picture_in_picture), p0 band, p9 pata nahi.
+ Naye local: po op pq pp (NOKEEP) + pd. Macro 706 action (v11: 591).
+App: bacha.js evName Q + haalHTML p1 line ('📺 YouTube ki chhoti khirki ki ijazat ON — Settings → Apps → Special app access → Picture-in-picture → YouTube OFF').
+Jaanch: /tmp/jt javac 82 PASS (PIPF 9, OPEN 5, ACC p) · asli BeanShell 19 PASS (PIN sahi / ghalat / cancel bhi) · simulator S1-S35 PASS
+ (S21 sahi PIN: PIPX -> HOME -> PROMPT -> OPEN, lock nahi · S22 ghalat · S23 cancel · S24 5vi = pinB · S25 ruk · S26 PIN nahi · S27 T_MIN sawal nahi ·
+ S28 Aaj band · S29 TikTok sawal nahi · S30 dohra sawal nahi · S31 Home + YouTube khirki = PIPF -> PIPX -> HOME · S32-S35) · validator VALID (mini).
+Phone par AZMAYA NAHI: OPEN_J background se app khol sakta hai ya nahi (MacroDroid ki overlay ijazat) · MIUI par sawal ki khirki · 2.5 s ki had.
+ Pehla din: card ke K (PIN se khola) / P (ghalat) / V (chhoti khirki band) dekho.
+Sabaq / qaida: phone macro mein bara helper (recheck / guard) har if-shaakh mein alag mat lagao — 1040 action ho gaye the; nateeja variable (pq) se aakhir mein ek.
+ Bachon ki 'khud khole to poochho' rok = pin_ask; app band karne ka har naya raasta = Home se pehle stopx.
