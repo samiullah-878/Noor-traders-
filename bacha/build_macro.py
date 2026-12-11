@@ -15,7 +15,7 @@ import json, os, sys, hashlib
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..', 'md', 'tools'))
 from full import to_full
-VER = 10   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchanta hai
+VER = 11   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchanta hai
 # v9 (malik 7 Dec 2026: "kuch games par rok nahi — Abdurehman ke phone par time khatam ke baad game chal rahi"): rok sirf 'app khuli' + har 60 s
 #   par tiki thi. Ab (1) time khatam / Aaj band + screen on = EK loop har 3 s saamne ki app dekhta hai (gt = dhadkan, ek waqt ek loop);
 #   (2) Home ke 2 s baad wohi app saamne = intent wala Home + phir accessibility Home + log '!F~pkg' (minute mein ek dafa) → app card par laal;
@@ -23,6 +23,8 @@ VER = 10   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchant
 # v10 (malik 9 Dec 2026: 'aaj bachon ka mobile band nahi hua' + 'MacroDroid band ho to auto on · accessibility bhi'): saamne ki app
 #   Usage access (fgset) se — ginti, rok, loop, recheck sab us par; Home ke baad bhi wohi app = screen LOCK (Device admin); unlock par bhi loop;
 #   ♿ haal (hh: a/w/u) live mein + khud ON (WRITE_SECURE_SETTINGS ho to); har 3 min ALARM wala trigger = MacroDroid mar jaye to Android jagaye.
+# v11 (malik 11 Dec 2026, photo: 'YouTube minimise ho kar use ho jati ha'): chhoti khirki (picture-in-picture) wali / peeche chalti video wali app
+#   bhi saamne gini jati hai (FG_J pz + media) — ginti + rok; rok se pehle stopx (video pause + app khol kar bari, phir Home) · log 'V' · hh mein n (notification access).
 PAGES = 'https://samiullah-878.github.io/Noor-traders-/bacha/'
 UDIR = '/storage/emulated/0/MacroDroid/NT'
 PROJ = 'note-traders-khata-7ccc1'
@@ -164,9 +166,55 @@ USE_OK = '\n'.join([
     '  android.app.AppOpsManager ao = (android.app.AppOpsManager) appContext.getSystemService("appops");',
     '  int md = ao.checkOpNoThrow("android:get_usage_stats", android.os.Process.myUid(), appContext.getPackageName());',
     '  boolean uok = md == 0 || (md == 3 && appContext.checkCallingOrSelfPermission("android.permission.PACKAGE_USAGE_STATS") == 0);'])
+# v11 (malik 11 Dec 2026, bache ke phone ki photo: 'YouTube minimise ho kar use ho jati ha'): YouTube chhoti khirki (picture-in-picture) mein
+#   'ruki' (event 2 PAUSED) hoti hai magar 'band' (23 STOPPED) nahi — purana code har ruki app hata deta tha = macro samajhta bacha Home par hai
+#   (na ginti na rok; asal mein hamara apna Home dabana chalti video ko chhoti khirki bana deta tha). Ab: ruki + band nahi + 5 s purani = dikh rahi (pz);
+#   chalti video (media session, MacroDroid ki notification access) bhi saamne gini jati hai. Tarteeb: chalti app > chalti video > chhoti khirki >
+#   ✅ app > home. Qism System property 'ntbk.fgk' (r / m / v : pkg) mein — rok (PIPX_J) usi se jaanti hai ke app khol kar bari karni hai.
+#   SDK < 29 (STOPPED event nahi) = pehle jaisa.
+LSN = '\n'.join([   # MacroDroid ki notification access (chalti video dekhne ke liye) — enabled_notification_listeners mein apna component
+    'String lsn(String en) {',
+    '  if (en == null) return "";',
+    '  String[] ps = en.split(":");',
+    '  for (int i = 0; i < ps.length; i++) if (ps[i].startsWith(appContext.getPackageName() + "/")) return ps[i];',
+    '  return "";',
+    '}'])
+PLAYING = '\n'.join([   # chalti video / gaana kis app ka (✅ / home / systemui / MacroDroid nahi) — access na ho = ""
+    'String playing(String homes, String allow) {',
+    '  try {',
+    '    String cs = lsn(android.provider.Settings.Secure.getString(appContext.getContentResolver(), "enabled_notification_listeners"));',
+    '    if (cs.length() == 0) return "";',
+    '    android.media.session.MediaSessionManager ms = (android.media.session.MediaSessionManager) appContext.getSystemService("media_session");',
+    '    java.util.List l = ms.getActiveSessions(android.content.ComponentName.unflattenFromString(cs));',
+    '    for (int i = 0; l != null && i < l.size(); i++) {',
+    '      android.media.session.MediaController mc = (android.media.session.MediaController) l.get(i);',
+    '      android.media.session.PlaybackState st = mc.getPlaybackState();',
+    '      if (st == null || st.getState() != 3) continue;',
+    '      String p = mc.getPackageName();',
+    '      if (p == null || p.equals("com.android.systemui") || p.equals("android") || p.equals("' + MD_PK + '")) continue;',
+    '      if (homes.indexOf("," + p + ",") >= 0 || allow.indexOf("," + p + ",") >= 0) continue;',
+    '      return p;',
+    '    }',
+    '  } catch (Throwable x) { }',
+    '  return "";',
+    '}'])
+PZ_PICK = '\n'.join([   # ruki magar band nahi (5 s se zyada) — sab se nayi, ✅ / home / systemui / MacroDroid nahi
+    'String pzPick(java.util.HashMap pz, String homes, String allow, long now) {',
+    '  String bp = ""; long tp = -1L;',
+    '  java.util.Iterator it = pz.keySet().iterator();',
+    '  while (it.hasNext()) {',
+    '    String k = (String) it.next(); long ts = ((Long) pz.get(k)).longValue();',
+    '    if (now - ts < 5000L) continue;',
+    '    int sl = k.indexOf("/"); String p = sl > 0 ? k.substring(0, sl) : k;',
+    '    if (p.equals("com.android.systemui") || p.equals("android") || p.equals("' + MD_PK + '")) continue;',
+    '    if (homes.indexOf("," + p + ",") >= 0 || allow.indexOf("," + p + ",") >= 0) continue;',
+    '    if (ts > tp) { tp = ts; bp = p; }',
+    '  }',
+    '  return bp;',
+    '}'])
 FG_J = "\n".join([
     'import android.app.usage.UsageStatsManager;', 'import android.app.usage.UsageEvents;', 'import android.content.Intent;', 'import android.content.pm.ResolveInfo;',
-    EV_FG,
+    EV_FG, LSN, PLAYING, PZ_PICK,
     'try {',
     USE_OK,
     '  if (!uok) return "!";',
@@ -181,20 +229,23 @@ FG_J = "\n".join([
     '  }',
     '  String allow = ev("allow");',
     '  long now = System.currentTimeMillis();',
+    '  boolean q = android.os.Build.VERSION.SDK_INT >= 29;',
     '  long[] win = new long[] { 180000L, 2700000L, 28800000L };',
     '  java.util.HashMap res = new java.util.HashMap();',
+    '  java.util.HashMap pz = new java.util.HashMap();',
     '  boolean any = false;',
     '  for (int w = 0; w < win.length && !any; w++) {',
-    '    res.clear();',
+    '    res.clear(); pz.clear();',
     '    UsageEvents ue = um.queryEvents(now - win[w], now + 1000L);',
     '    UsageEvents.Event e = new UsageEvents.Event();',
     '    while (ue.hasNextEvent()) {',
     '      ue.getNextEvent(e);',
     '      int t = e.getEventType();',
-    '      if (t == 16) { res.clear(); any = true; continue; }',
+    '      if (t == 16) { res.clear(); pz.clear(); any = true; continue; }',
     '      String k = e.getPackageName() + "/" + e.getClassName();',
-    '      if (t == 1) { res.put(k, Long.valueOf(e.getTimeStamp())); any = true; }',
-    '      else if (t == 2 || t == 23 || t == 24) res.remove(k);',
+    '      if (t == 1) { res.put(k, Long.valueOf(e.getTimeStamp())); pz.remove(k); any = true; }',
+    '      else if (t == 2) { res.remove(k); if (q) pz.put(k, Long.valueOf(e.getTimeStamp())); }',
+    '      else if (t == 23 || t == 24) { res.remove(k); pz.remove(k); }',
     '    }',
     '  }',
     '  String bn = "", ba = "", bh = ""; long tn = -1L, ta = -1L, th = -1L;',
@@ -207,11 +258,79 @@ FG_J = "\n".join([
     '    if (allow.indexOf("," + p + ",") >= 0) { if (ts > ta) { ta = ts; ba = p; } continue; }',
     '    if (ts > tn) { tn = ts; bn = p; }',
     '  }',
-    '  if (bn.length() > 0) return bn;',
+    '  if (bn.length() > 0) { System.setProperty("ntbk.fgk", "r:" + bn); return bn; }',
+    '  String mp = playing(homes, allow);',
+    '  if (mp.length() > 0) { System.setProperty("ntbk.fgk", "m:" + mp); return mp; }',
+    '  String bp = pzPick(pz, homes, allow, now);',
+    '  if (bp.length() == 0 && q) {',
+    '    boolean au = false;',
+    '    try { au = ((android.media.AudioManager) appContext.getSystemService("audio")).isMusicActive(); } catch (Throwable e5) { }',
+    '    if (au) {',
+    '      pz.clear();',
+    '      UsageEvents u2 = um.queryEvents(now - 28800000L, now + 1000L);',
+    '      UsageEvents.Event e2 = new UsageEvents.Event();',
+    '      while (u2.hasNextEvent()) {',
+    '        u2.getNextEvent(e2);',
+    '        int t2 = e2.getEventType();',
+    '        if (t2 == 16) { pz.clear(); continue; }',
+    '        String k2 = e2.getPackageName() + "/" + e2.getClassName();',
+    '        if (t2 == 2) pz.put(k2, Long.valueOf(e2.getTimeStamp()));',
+    '        else if (t2 == 1 || t2 == 23 || t2 == 24) pz.remove(k2);',
+    '      }',
+    '      bp = pzPick(pz, homes, allow, now);',
+    '    }',
+    '  }',
+    '  if (bp.length() > 0) { System.setProperty("ntbk.fgk", "v:" + bp); return bp; }',
+    '  System.setProperty("ntbk.fgk", "");',
     '  if (ba.length() > 0) return ba;',
     '  if (bh.length() > 0) return "@" + bh;',
     '  return "";',
     '} catch (Throwable x) { return "!"; }'])
+# v11 rok se pehle (fp = jis app ko band karna hai): uski chalti video pause (notification access ho to usi app ki; na ho to aam 'pause' button) +
+#   chhoti khirki / peeche chalti video ho (fgk m / v) to app khol kar BARI karo — phir caller ka Home = app band, chhoti khirki nahi banti
+#   (YouTube sirf chalti video par chhoti khirki banata hai). Jawab: m / k = pause kiya · p = khol kar bari ki · x = khol nahi saka · '' = kuch nahi.
+PIPX_J = "\n".join([
+    'import android.content.Intent;', 'import android.view.KeyEvent;',
+    EV_FG, LSN,
+    'try {',
+    '  String fp = ev("fp").trim();',
+    '  if (fp.length() == 0 || fp.startsWith("@") || fp.equals("' + MD_PK + '")) return "";',
+    '  String kd = System.getProperty("ntbk.fgk"); if (kd == null) kd = "";',
+    '  String r = "";',
+    '  boolean ls = false;',
+    '  try {',
+    '    String cs = lsn(android.provider.Settings.Secure.getString(appContext.getContentResolver(), "enabled_notification_listeners"));',
+    '    if (cs.length() > 0) {',
+    '      android.media.session.MediaSessionManager ms = (android.media.session.MediaSessionManager) appContext.getSystemService("media_session");',
+    '      java.util.List l = ms.getActiveSessions(android.content.ComponentName.unflattenFromString(cs));',
+    '      ls = true;',
+    '      for (int i = 0; l != null && i < l.size(); i++) {',
+    '        android.media.session.MediaController mc = (android.media.session.MediaController) l.get(i);',
+    '        if (!fp.equals(mc.getPackageName())) continue;',
+    '        android.media.session.PlaybackState st = mc.getPlaybackState();',
+    '        if (st != null && (st.getState() == 3 || st.getState() == 6)) { mc.getTransportControls().pause(); r = "m"; }',
+    '      }',
+    '    }',
+    '  } catch (Throwable e1) { ls = false; }',
+    '  if (!ls) {',
+    '    try {',
+    '      android.media.AudioManager am = (android.media.AudioManager) appContext.getSystemService("audio");',
+    '      if (am.isMusicActive()) {',
+    '        long t = android.os.SystemClock.uptimeMillis();',
+    '        am.dispatchMediaKeyEvent(new KeyEvent(t, t, 0, 127, 0)); am.dispatchMediaKeyEvent(new KeyEvent(t, t, 1, 127, 0)); r = "k";',
+    '      }',
+    '    } catch (Throwable e2) { }',
+    '  }',
+    '  if (kd.equals("v:" + fp) || kd.equals("m:" + fp)) {',
+    '    try {',
+    '      if (r.length() > 0) Thread.sleep(400L);',
+    '      Intent li = appContext.getPackageManager().getLaunchIntentForPackage(fp);',
+    '      if (li == null) r = r + "x";',
+    '      else { li.addFlags(268435456); appContext.startActivity(li); Thread.sleep(1500L); r = r + "p"; }',
+    '    } catch (Throwable e3) { r = r + "x"; }',
+    '  }',
+    '  return r;',
+    '} catch (Throwable e) { return "!"; }'])
 # ♿ accessibility ka haal: a1 chal rahi · a2 ON magar 'Not working' · a0 band · w1/w0 = khud ON ki ijazat (WRITE_SECURE_SETTINGS) · u1/u0 = Usage access.
 # w1 ho aur accessibility na chal rahi ho = apni dono services hata kar dobara lagao (10 min mein ek dafa — aqT) → 'F' (macro log 'A').
 ACC_SVC = 'com.arlosoft.macrodroid/com.arlosoft.macrodroid.MacroDroidAccessibilityService:com.arlosoft.macrodroid/com.arlosoft.macrodroid.action.services.UIInteractionAccessibilityService'
@@ -247,7 +366,9 @@ ACC_J = "\n".join([
     '      fx = "F";',
     '    }',
     '  }',
-    '  return "a" + ac + "w" + (ws ? 1 : 0) + "u" + (uok ? 1 : 0) + fx;',
+    '  boolean nl = false;',   # v11: n1 = MacroDroid ki notification access (chalti video pakarne ke liye)
+    '  try { String nn = Settings.Secure.getString(cr, "enabled_notification_listeners"); nl = nn != null && nn.indexOf("' + MD_PK + '/") >= 0; } catch (Throwable e6) { }',
+    '  return "a" + ac + "w" + (ws ? 1 : 0) + "u" + (uok ? 1 : 0) + "n" + (nl ? 1 : 0) + fx;',
     '} catch (Throwable e) { return "a9"; }'])
 # 🔒 Home ke baad bhi wohi app saamne (chhoti khirki / game Home nahi manti) = screen hi band (Device admin — setup ka qadam). 'a' = admin se · '0' = nahi hua.
 LOCK_J = "\n".join([
@@ -277,6 +398,9 @@ SCR_OFF = {'m_classType': 'ScreenOnOffConstraint', 'm_SIGUID': 0, 'm_screenOn': 
 UNLOCKED = {'m_classType': 'DeviceLockedConstraint', 'm_SIGUID': 0, 'm_locked': False}
 BREAK = {'m_classType': 'BreakFromLoopAction', 'm_SIGUID': 0}
 END_LOOP = {'m_classType': 'EndLoopAction', 'm_SIGUID': 0}
+def stopx():   # v11: Home se PEHLE — fp ki chalti video pause + chhoti khirki ho to app khol kar bari (PIPX_J); chhoti khirki band hui = log 'V' (minute mein ek)
+    return [setS('pv', ''), jv_bg(PIPX_J, 'pv'),
+            iff(has('{lv=pv}', 'p')), expr('vq', '{system_time}-{lv=vz}'), iff(igt('vq', 59)), expr('vz', '{system_time}'), logE('V', '{lv=fp}'), END, END]
 def recheck():   # fp = jis app par Home dabaya; 2 s baad bhi wohi saamne = rok fail
     # v10: phir intent wala Home + accessibility Home; 1 s baad bhi wohi (Usage access se pakka) = screen LOCK ('L', minute mein ek log).
     #   Lock sirf jab us = 1 (asal app Android ke record se) — purane {fg_app_package} ke andaze par kabhi lock nahi.
@@ -328,7 +452,7 @@ PIN_LV = lambda var: [var('pinH', 2), var('pinU', 1), var('pinA', 1), var('pinB'
 
 # ---------- 🔄 khud update (bachon + Ami dono) ----------
 NOKEEP = {'resp', 'r', 'mv', 'uf', 'ufs', 'uv', 'ur', 'uc', 'nw', 'hit', 'so', 'ap', 'rc3', 'pinIn', 'pinR', 'pa', 'pb', 'pinA', 'nm', 'dw', 'd1', 'd2', 'ow',
-          'fp', 'fz', 'fq', 'gt', 'gq', 'ez', 'eq', 'fg', 'us', 'hh', 'lk', 'lq'}   # v10: fg / haal har dafa naya   # v9: gt (loop ki dhadkan) update ke baad 0 — warna naya loop shuru na ho
+          'fp', 'fz', 'fq', 'gt', 'gq', 'ez', 'eq', 'fg', 'us', 'hh', 'lk', 'lq', 'pv', 'vq'}   # v10: fg / haal har dafa naya   # v9: gt (loop ki dhadkan) update ke baad 0 — warna naya loop shuru na ho
 def jv(code, resp): return {'m_classType': 'JavaAction', 'm_SIGUID': 0, 'scriptText': code, 'blockNextAction': True,
                             'responseVariableName': resp, 'runInBackgroundThread': True}
 EV = 'String ev(String k) { try { String v = magicText.evaluateString("{" + "lv=" + k + "}"); return v == null ? "" : v; } catch (Throwable e) { return ""; } }'
@@ -508,11 +632,11 @@ KID_DANGER = ',' + ','.join([MD_PK, 'com.android.settings', 'com.miui.securityce
     'com.miui.packageinstaller', 'com.samsung.android.packageinstaller']) + ','
 A += pin_block(KID_PIN, KID_DANGER, [(MD_PK, 'MacroDroid'), ('com.android.settings', 'Settings')], say('पिन लिखो।'), say('ग़लत पिन।'))
 A += [iff(OR(trig(T_APP), trig(T_MIN)), SCR_ON, ilt('pm', 1), seq('pk', '', False)),
-        iff(has('{lv=block}', ',{lv=pk},')), setS('fp', '{lv=pk}'), HOME, say('यह ऐप बंद है। पापा से पूछो।'), pop('⛔ Ye app band hai — Papa se poochho'),
+        iff(has('{lv=block}', ',{lv=pk},')), setS('fp', '{lv=pk}'), *stopx(), HOME, say('यह ऐप बंद है। पापा से पूछो।'), pop('⛔ Ye app band hai — Papa se poochho'),
           iff(trig(T_APP)), logE('B', '{lv=pk}'), END,
           iff(has(KID_DANGER, ',{lv=pk},')), *guard(KID_DANGER), ELSE, *recheck(), END,
-        elif_(has('{lv=allow}', ',{lv=pk},', False), igt('sm', 0)), setS('fp', '{lv=pk}'), HOME, say('आज फ़ोन बंद है। पापा से पूछो।'), pop('⏸ Aaj phone band hai — Papa se poochho'), *recheck(),
-        elif_(has('{lv=allow}', ',{lv=pk},', False), ilt('left', 1)), setS('fp', '{lv=pk}'), HOME, say('टाइम ख़त्म हो गया है। अब फ़ोन रख दो।'), pop('⏰ Time khatam ho gaya hai\nAb phone rakh do 🙂'), *recheck(),
+        elif_(has('{lv=allow}', ',{lv=pk},', False), igt('sm', 0)), setS('fp', '{lv=pk}'), *stopx(), HOME, say('आज फ़ोन बंद है। पापा से पूछो।'), pop('⏸ Aaj phone band hai — Papa se poochho'), *recheck(),
+        elif_(has('{lv=allow}', ',{lv=pk},', False), ilt('left', 1)), setS('fp', '{lv=pk}'), *stopx(), HOME, say('टाइम ख़त्म हो गया है। अब फ़ोन रख दो।'), pop('⏰ Time khatam ho gaya hai\nAb phone rakh do 🙂'), *recheck(),
         END,
       END]
 # ⑦ YouTube Shorts = foran bahar
@@ -538,7 +662,7 @@ A += [iff(OR(trig(T_MIN), trig(T_UNL)), SCR_ON, ilt('pm', 1), OR(ilt('left', 1),
             iff(igt('left', 0), ilt('sm', 1)), BREAK, END,
             *fgset(),
             iff(seq('fg', '', False), has('{lv=fg}', '@', False), has('{lv=allow}', ',{lv=fg},', False), has(GSKIP, ',{lv=fg},', False)),
-              setS('fp', '{lv=fg}'), HOME, pop('⏰ Time khatam ho gaya hai\nAb phone rakh do 🙂'), *recheck(),
+              setS('fp', '{lv=fg}'), *stopx(), HOME, pop('⏰ Time khatam ho gaya hai\nAb phone rakh do 🙂'), *recheck(),
             END,
           END_LOOP,
           setI('gt', 0),
@@ -571,7 +695,7 @@ LV = [var('code', 2), var('day', 2), var('used', 1), var('cap', 1, LIM), var('li
        var('uf', 1), var('ufs', 2), var('upl', 2), var('uc', 1), var('uv', 2), var('ur', 2), var('nw', 1), var('cok', 1),
       var('so', 2), var('ap', 2), var('rc3', 1), {'m_name': 'hit', 'm_type': 0, 'isLocalVar': True, 'm_booleanValue': False}] + PIN_LV(var) + \
      [var('fp', 2), var('fz', 1), var('fq', 1), var('gt', 1), var('gq', 1), var('ez', 1), var('eq', 1)] + \
-     [var('fg', 2), var('us', 1), var('hh', 2), var('aqT', 1), var('sz', 1), var('lk', 2), var('lq', 1), var('lz', 1)]   # v9 rok ki jaanch · v10 asal app / haal / lock
+     [var('fg', 2), var('us', 1), var('hh', 2), var('aqT', 1), var('sz', 1), var('lk', 2), var('lq', 1), var('lz', 1), var('pv', 2), var('vq', 1), var('vz', 1)]   # v11 chhoti khirki   # v9 rok ki jaanch · v10 asal app / haal / lock
 # ⑨ khud update (har 3 min, sirf jab qaide aaye) — hamesha aakhir mein
 A += upd_block('bacha.json', 'kv.txt', 'Bachon ka phone', LV)
 

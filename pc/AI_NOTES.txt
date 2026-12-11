@@ -7521,3 +7521,27 @@ Jaanch: /tmp/kst/t1.js (asli Baileys useMultiFileAuthState: eQ / eq do alag x-fi
   nayi jori ab pakke naam se chabiyan rakhegi), (2) read-self receipt PC ko aata hai ya nahi, (3) call ka index. PC log ke '🔑' / '🧹' / '👻' / '📞'
   lines se pakka karo — malik ko 'ho gaya' tab kaho.
 QAIDA: Windows par 'id = file naam' (base64, chhote-bare harf) kabhi nahi — hex / hash. 'Ho gaya' tabhi jab saamne wale ka jawab dekha. AI NAHI.
+
+=== v2.481.0 (11 Dec 2026 shaam 4 baje) — 📺 BACHON KA MACRO v11: CHHOTI KHIRKI (PICTURE-IN-PICTURE) WALI YOUTUBE ===
+Malik ki photo (bache ka phone, 4:08 PM): Home screen ke upar YouTube ki chhoti khirki chal rahi — 'Bacha mobile es trha use Kar rha Hain YouTube
+minimise ho Kar use ho jati ha'. Plan diya, malik: 'Ok' (qadam 1-3; qadam 4 = PiP permission OFF malik ki marzi, ek dafa phone par).
+WAJAH (code se pakki): chhoti khirki wali activity Android UsageEvents mein ACTIVITY_PAUSED (2) hoti hai, STOPPED (23) nahi (dikh rahi hai). v10 FG_J
+  event 2 par bhi res.remove karta tha = saamne sirf launcher = fg '@home' = ginti nahi + rok nahi. Upar se: YouTube chalti video par Home dabate hi
+  KHUD chhoti khirki banata hai — hamara rok ka Home hi bache ko chhoti khirki de deta tha. Pichli dafa card ka 'Home 1:10 ghanta' bhi shayad yehi (andaza).
+BANA (bacha/build_macro.py VER 11 → bacha.macro / bacha.json / kv.txt 11; khud update 3 min, link dobara nahi):
+  FG_J: pz map (event 2 = pz mein, 1 / 23 / 24 = bahar, 16 = saaf; sirf SDK >= 29). Tarteeb: resumed non-allow (r) > chalti video (m — MacroDroid ki
+    notification listener se MediaSessionManager.getActiveSessions, state 3, non-allow / home / systemui / MacroDroid nahi) > ruki-magar-band-nahi
+    5 s se purani (v, pzPick) > ✅ app > home. pz na mile + AudioManager.isMusicActive = 8 ghante ki window dobara sirf pz ke liye (lambi chhoti khirki).
+    Qism System.setProperty('ntbk.fgk', 'r:'|'m:'|'v:' + pkg) — MacroDroid process mein PIPX_J parhta hai.
+  PIPX_J (fp): notification access ho = usi app ki chalti video transportControls.pause (m); na ho = aam pause button (KEYCODE 127, k); qism m / v =
+    launch intent (NEW_TASK, 1.5 s) = chhoti khirki bari (p), na khule x. Home / MacroDroid / doosri app par kuch nahi.
+  stopx() = setS pv + PIPX_J + (pv mein p = log 'V', vz se minute mein ek) — ⑥ ke teeno rok (band app / aaj band / time khatam) + ⑧c loop mein Home se PEHLE.
+  ACC_J: hh ab a?w?u?n? (n1 = MacroDroid notification access). LV: pv, vq, vz (pv / vq NOKEEP).
+APP bacha.js: evName V · pipHTML badge '📺 Chhoti khirki band ×N · waqt' · haalHTML regex (?:n(\d))? + n0 = '🔔 Notification access nahi … MacroDroid ON'.
+JAANCH: /tmp/jt — javac stubs (MediaSession, AudioManager, KeyEvent, Build, ComponentName, launch) Test.java 60+ PASS (PiP, aam band, 3 s taaza,
+  PiP + WhatsApp, purani PiP + awaaz, media, ✅ app ki awaaz, ruki video, game + awaaz, Android 9, screen band, YouTube allow, MacroDroid; rok mp / m /
+  kp / kx / x / home / doosri app / p); ASLI BeanShell (gradle ka bsh-2.0b6.jar, BshT.java) PASS; simulator S1-S20 PASS; mini macro validator VALID.
+PHONE PAR AZMAYA NAHI: (1) HyperOS / MIUI par chhoti khirki ka event 2 aata hai ya nahi, (2) launch intent chhoti khirki ko bari karta hai ya nahi,
+  (3) MacroDroid ko notification access hai ya nahi (card ki 🔔 line). Card par '📺 Chhoti khirki band' / 'Abhi: YouTube' dekho.
+Ami ka macro NAHI badla (av.txt 7) — wo bhi B.live_acts / ACC_J leta hai; agli dafa build_ami chale to n aur PiP khud aa jayenge (be-zarar).
+QAIDA: bachon ke phone par kisi app ko band karne ka naya raasta = Home se pehle stopx() (chalti video + Home = chhoti khirki). AI NAHI.

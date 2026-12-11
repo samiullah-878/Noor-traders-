@@ -117,7 +117,7 @@ export function summarize(docs, now = Date.now()) {
   const T = out.days[today]; if (T) { out.mins = T.mins; out.ev = T.ev; out.used = Math.max(out.used, T.used); for (const k of AK) out[k] = T[k]; }
   return out;
 }
-const evName = { W: 'Waqt se bahar app kholi', B: 'Band app kholi', S: 'YouTube Shorts', U: 'Uninstall ki koshish', X: 'Time khatam', M: 'Settings mein MacroDroid', P: 'Ghalat PIN', K: '🔑 PIN se khola', F: '🚫 Rok fail (app band nahi hui)', E: '❓ Saamne ki app ka naam nahi mila', L: '🔒 Screen lock ki (Home ke baad bhi app band nahi hui)', A: '🛠 Accessibility khud ON ki' };
+const evName = { W: 'Waqt se bahar app kholi', B: 'Band app kholi', S: 'YouTube Shorts', U: 'Uninstall ki koshish', X: 'Time khatam', M: 'Settings mein MacroDroid', P: 'Ghalat PIN', K: '🔑 PIN se khola', F: '🚫 Rok fail (app band nahi hui)', E: '❓ Saamne ki app ka naam nahi mila', L: '🔒 Screen lock ki (Home ke baad bhi app band nahi hui)', A: '🛠 Accessibility khud ON ki', V: '📺 Chhoti khirki (YouTube minimise) band ki' };
 const AMI_NM = { tk: '🎵 TikTok', fb: '📘 Facebook', yt: '▶️ YouTube' };
 const evApp = pk => AMI_NM[pk] || appName(pk);
 
@@ -248,14 +248,17 @@ function failHTML(S) {
   if (E.length) return `<i class="kd-bd r">❓ App ka naam nahi mila ×${E.length}</i>`;
   return '';
 }
+// v2.481.0 (macro v11): chhoti khirki (picture-in-picture) mein chalti video band ki = 'V'
+function pipHTML(S) { const V = (S?.ev || []).filter(e => e.k === 'V'); return V.length ? `<i class="kd-bd b">📺 Chhoti khirki band ×${V.length} · ${esc(V[V.length - 1].tm || '')}</i>` : ''; }
 // v2.469.0 (macro v10): phone ka haal — Usage access (asal app) + MacroDroid accessibility (Not working = 3 Dec wala masla). Sirf taza (10 min) data par.
 function haalHTML(S) {
   const L = S?.live; if (!L || !L.h || now() - L.t > 600) return '';
-  const m = /a(\d)w(\d)u(\d)/.exec(L.h); if (!m) return '';
+  const m = /a(\d)w(\d)u(\d)(?:n(\d))?/.exec(L.h); if (!m) return '';
   const out = [];
   if (m[3] === '0') out.push('⚠️ <b>Usage access nahi</b> — game pakarna kamzor. Bache ke phone par: Settings → Apps → Special app access → <b>Usage access → MacroDroid ON</b>.');
   if (m[1] !== '1') out.push(m[2] === '1' ? '🛠 MacroDroid accessibility band thi — phone <b>khud ON</b> kar raha hai.'
     : '⚠️ <b>MacroDroid accessibility ' + (m[1] === '2' ? '"Not working"' : 'band') + '</b> — phone par Settings → Accessibility → MacroDroid + MacroDroid UI Interaction <b>OFF → ON</b>.' + (m[3] === '1' ? ' (Rok phir bhi chalti hai — game par screen lock.)' : ''));
+  if (m[4] === '0') out.push('🔔 <b>Notification access nahi</b> — chhoti khirki mein chalti video pakarna kamzor. Bache ke phone par: Settings → Apps → Special app access → <b>Notification access → MacroDroid ON</b>.');   // v2.481.0 macro v11
   return out.length ? `<div class="kd-ev">${out.join('<br>')}</div>` : '';
 }
 // 🔄 macro ka version / update ka haal (phone ke aakhri data se)
@@ -293,7 +296,7 @@ function cardHTML(ph) {
   const last = S?.last || 0, dot = dotOf(last);
   const top = Object.entries(S?.mins || {}).sort((a, b) => b[1] - a[1]);
   const evc = {}; for (const e of S?.ev || []) if (evName[e.k]) evc[e.k] = (evc[e.k] || 0) + 1;
-  const badges = [nowHTML(S), failHTML(S), winOn(ph) ? (winOut(ph) ? `<i class="kd-bd r">⏰ Waqt band · ${esc(winL(ph))}</i>` : `<i class="kd-bd">🕐 ${esc(winL(ph))}</i>`) : '', stopOn(ph) ? '<i class="kd-bd r">⏸ Aaj band</i>' : '', addOn(ph) ? `<i class="kd-bd b">➕ ${addOn(ph)} min aaj</i>` : '', busy === ph.code ? '<i class="kd-bd">⏳ save…</i>' : '', verHTML(ph)].join('');
+  const badges = [nowHTML(S), failHTML(S), pipHTML(S), winOn(ph) ? (winOut(ph) ? `<i class="kd-bd r">⏰ Waqt band · ${esc(winL(ph))}</i>` : `<i class="kd-bd">🕐 ${esc(winL(ph))}</i>`) : '', stopOn(ph) ? '<i class="kd-bd r">⏸ Aaj band</i>' : '', addOn(ph) ? `<i class="kd-bd b">➕ ${addOn(ph)} min aaj</i>` : '', busy === ph.code ? '<i class="kd-bd">⏳ save…</i>' : '', verHTML(ph)].join('');
   let h = `<div class="kd-card${is ? ' is-in' : ''}" data-kd-open="${esc(ph.code)}">
     <div class="kd-l1"><span>${dot} <b>${esc(ph.nm || 'Phone')}</b></span><small>${S?.err ? '⚠️ ' + esc(S.err) : last ? esc(stOf(last)) + (S.bat ? ' · 🔋' + esc(S.bat) + '%' : '') : '⏳ abhi khabar nahi aayi'}</small></div>
     <div class="kd-big"><span>⏱ <b>${hm(used)}</b> dekha</span><span class="${left ? '' : 'over'}">${left ? '⏳ <b>' + hm(left) + '</b> bacha' : '⛔ <b>Time khatam</b>'}</span></div>
