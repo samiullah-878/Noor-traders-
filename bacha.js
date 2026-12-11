@@ -117,7 +117,7 @@ export function summarize(docs, now = Date.now()) {
   const T = out.days[today]; if (T) { out.mins = T.mins; out.ev = T.ev; out.used = Math.max(out.used, T.used); for (const k of AK) out[k] = T[k]; }
   return out;
 }
-const evName = { W: 'Waqt se bahar app kholi', B: 'Band app kholi', S: 'YouTube Shorts', U: 'Uninstall ki koshish', X: 'Time khatam', M: 'Settings mein MacroDroid', P: 'Ghalat PIN', K: '🔑 PIN se khola', F: '🚫 Rok fail (app band nahi hui)', E: '❓ Saamne ki app ka naam nahi mila', L: '🔒 Screen lock ki (Home ke baad bhi app band nahi hui)', A: '🛠 Accessibility khud ON ki', V: '📺 Chhoti khirki (YouTube minimise) band ki', Q: '📺 Har app ki chhoti khirki ki ijazat band ki (Shizuku)' };
+const evName = { W: 'Waqt se bahar app kholi', B: 'Band app kholi', S: 'YouTube Shorts', U: 'Uninstall ki koshish', X: 'Time khatam', M: 'Settings mein MacroDroid', P: 'Ghalat PIN', K: '🔑 PIN se khola', F: '🚫 Rok fail (app band nahi hui)', E: '❓ Saamne ki app ka naam nahi mila', L: '🔒 Screen lock ki (Home ke baad bhi app band nahi hui)', A: '🛠 Accessibility khud ON ki', V: '📺 Chhoti khirki (YouTube minimise) band ki', Q: '📺 Har app ki chhoti khirki ki ijazat band ki (Shizuku)', Z: '🔒 Baar baar khola — phone 5 minute band kiya' };
 const AMI_NM = { tk: '🎵 TikTok', fb: '📘 Facebook', yt: '▶️ YouTube' };
 const evApp = pk => AMI_NM[pk] || appName(pk);
 
@@ -243,6 +243,8 @@ function nowHTML(S) {
 // v2.450.0 (macro v9): rok fail = laal patti (aaj ki 'F' — jis app par Home nahi hua) · 'E' = macro ko saamne ki app ka naam nahi mila
 function failHTML(S) {
   const ev = S?.ev || [], F = ev.filter(e => e.k === 'F'), E = ev.filter(e => e.k === 'E'), Lk = ev.filter(e => e.k === 'L');
+  const Zk = ev.filter(e => e.k === 'Z');   // v13: band app 20 s mein 2 dafa = 5 minute lock
+  if (Zk.length) return `<i class="kd-bd r">🔒 5 min lock ×${Zk.length} · ${esc(Zk[Zk.length - 1].tm || '')}</i>`;
   if (Lk.length) return `<i class="kd-bd r">🔒 Lock ki ×${Lk.length} · ${esc(Lk[Lk.length - 1].tm || '')}</i>`;   // v10: Home na chala to screen lock — rok hui
   if (F.length) { const ap = [...new Set(F.map(e => e.pk).filter(Boolean))].slice(0, 2).map(p => appName(p).replace(/^📦 /, '')); return `<i class="kd-bd r">⚠️ Rok fail${ap.length ? ': ' + esc(ap.join(', ')) : ''} · ${esc(F[F.length - 1].tm || '')}</i>`; }
   if (E.length) return `<i class="kd-bd r">❓ App ka naam nahi mila ×${E.length}</i>`;

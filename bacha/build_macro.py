@@ -15,7 +15,7 @@ import json, os, sys, hashlib
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..', 'md', 'tools'))
 from full import to_full
-VER = 12   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchanta hai
+VER = 13   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchanta hai
 # v9 (malik 7 Dec 2026: "kuch games par rok nahi — Abdurehman ke phone par time khatam ke baad game chal rahi"): rok sirf 'app khuli' + har 60 s
 #   par tiki thi. Ab (1) time khatam / Aaj band + screen on = EK loop har 3 s saamne ki app dekhta hai (gt = dhadkan, ek waqt ek loop);
 #   (2) Home ke 2 s baad wohi app saamne = intent wala Home + phir accessibility Home + log '!F~pkg' (minute mein ek dafa) → app card par laal;
@@ -29,6 +29,11 @@ VER = 12   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchant
 #   time khatam / Aaj band + bacha KHUD app khole (T_APP) + PIN laga ho = Home ke baad wohi 🔑 PIN ka sawal (pin_ask). Sahi = wohi app khud khule
 #   (OPEN_J) + 10 min sab khula (pinU, MacroDroid PIN jaisa; lock = phir band) · ghalat = band + log P · 5 ghalat = 10 min sawal nahi · Cancel = band.
 #   Har minute / loop wali rok sirf band karti hai (sawal baar baar nahi). PIN na laga = pehle jaisa. ⛔ band apps par sawal nahi.
+# v13 (malik 11 Dec 2026: 'bacha 5-6 baar YouTube par click karta hai to MacroDroid kaam nahi karta, chhoti khirki on ho jati' ->
+#   'mobile hi lock ho jaye aur 5 minute baad on ho · picture in picture totally off rahe'): time khatam / Aaj band ke baad koi band app
+#   20 s mein 2 dafa khule (rapid: 4 s ke andar dobara = wohi khulna, nahi gina — T_APP + loop ek hi khulna do dafa na ginein) = lock5:
+#   video pause + Home + phone LOCK + kw = 5 min; is dauran phone khule / app khule / har minute = foran dobara lock (call ke dauran nahi), log Z.
+#   📺 ⑥p ab har minute + phone khulte hi bhi (pehle sirf app khulne par).
 PAGES = 'https://samiullah-878.github.io/Noor-traders-/bacha/'
 UDIR = '/storage/emulated/0/MacroDroid/NT'
 PROJ = 'note-traders-khata-7ccc1'
@@ -536,9 +541,26 @@ def pin_ask(sayX, popX, ask, sayW):   # Home ho chuka; sirf T_APP (bacha khud kh
             ELSE, sayX, popX, END,
             iff(seq('pq', 'r')), *recheck(), END]
 
+# ---------- 🔒 v13: jaldi jaldi kholna = 5 minute lock ----------
+def lockit():   # Device admin se lock, na ho = accessibility se screen band
+    return [setS('lk', '0'), jv_bg(LOCK_J, 'lk'), iff(seq('lk', '0')), SCR_LOCK, END]
+def rapid():   # kc = 20 s ki khirki mein band app kitni dafa kholi · 4 s ke andar dobara = wohi khulna (nahi gina)
+    # sirf asal khulna (T_APP) ya Usage access se pakki app (us 1) — atke purane {fg_app_package} ke andaze par ginti / lock KABHI nahi
+    return [expr('kq', '{system_time}-{lv=kl}'),
+            iff(igt('kq', 3), OR(trig(T_APP), ieq('us', 1))),
+              expr('kl', '{system_time}'),
+              expr('kq', '{system_time}-{lv=kt}'),
+              iff(igt('kq', 20)), setI('kc', 0), expr('kt', '{system_time}'), END,
+              inc('kc'),
+            END]
+def lock5():   # fp = jo app kholi · video pause + Home + 5 minute ka lock (kw) — '④c' har unlock / app / minute par dobara lock karta hai
+    return [setI('kc', 0), expr('kw', '{system_time}+300'), logE('Z', '{lv=fp}'),
+            *stopx(), HOME, say('बार बार खोला। फ़ोन पाँच मिनट के लिए बंद।'), pop('🔒 Baar baar khola — phone 5 minute ke liye band'), pause(2),
+            *lockit()]
+
 # ---------- 🔄 khud update (bachon + Ami dono) ----------
 NOKEEP = {'resp', 'r', 'mv', 'uf', 'ufs', 'uv', 'ur', 'uc', 'nw', 'hit', 'so', 'ap', 'rc3', 'pinIn', 'pinR', 'pa', 'pb', 'pinA', 'nm', 'dw', 'd1', 'd2', 'ow',
-          'fp', 'fz', 'fq', 'gt', 'gq', 'ez', 'eq', 'fg', 'us', 'hh', 'lk', 'lq', 'pv', 'vq', 'po', 'op', 'pq', 'pp'}   # v10: fg / haal har dafa naya   # v9: gt (loop ki dhadkan) update ke baad 0 — warna naya loop shuru na ho
+          'fp', 'fz', 'fq', 'gt', 'gq', 'ez', 'eq', 'fg', 'us', 'hh', 'lk', 'lq', 'pv', 'vq', 'po', 'op', 'pq', 'pp', 'kq', 'kz', 'km'}   # v10: fg / haal har dafa naya   # v9: gt (loop ki dhadkan) update ke baad 0 — warna naya loop shuru na ho
 def jv(code, resp): return {'m_classType': 'JavaAction', 'm_SIGUID': 0, 'scriptText': code, 'blockNextAction': True,
                             'responseVariableName': resp, 'runInBackgroundThread': True}
 EV = 'String ev(String k) { try { String v = magicText.evaluateString("{" + "lv=" + k + "}"); return v == null ? "" : v; } catch (Throwable e) { return ""; } }'
@@ -678,6 +700,13 @@ A += [iff(same('{lv=day}', TODAY, False)), setS('day', TODAY), setI('used', 0), 
 # ④ Aaj ka hisaab: cap = lim (+ papa ka diya zyada time, addU = kab tak — epoch, phone ki tareekh ki shakal par bharosa nahi)
 A += [expr('au', '{lv=addU}-{system_time}'), iff(igt('au', 0)), expr('cap', '{lv=lim}+{lv=add}'), ELSE, expr('cap', '{lv=lim}'), END,
       expr('pm', '{lv=pinU}-{system_time}'), expr('sm', '{lv=stop}-{system_time}'), expr('left', '{lv=cap}-{lv=used}')]
+# ④c 🔒 v13: 5 minute ka lock chal raha (kw) — phone khule / app khule / har minute = foran dobara lock (call ke dauran nahi)
+A += [expr('kz', '{lv=kw}-{system_time}'),
+      iff(OR(trig(T_UNL), trig(T_MIN), trig(T_APP)), SCR_ON, NO_CALL, igt('kz', 0)),
+        expr('km', '({lv=kz}+59)/60'),
+        pop('🔒 Phone abhi band hai — {lv=km} minute baad khulega'), pause(1),
+        *lockit(), STOP_RUN,   # lock ke baad is chakkar ka baqi kaam nahi (PIN ka sawal band screen par na aaye)
+      END]
 # ④b v2.437.0: 🕐 phone ka waqt is macro se HATA — alag droid '🕐 Bachon ka waqt' (WMACRO, neeche). Malik: 'us ka alehda droid'.
 # ⑤ Har minute: ginti + qaide lao (5 min) + data bhejo (10 min)
 A += [iff(trig(T_MIN)), inc('n'), inc('m5'), *fgset(),   # v10: fg = asal saamne wali app
@@ -720,16 +749,19 @@ A += pin_block(KID_PIN, KID_DANGER, [(MD_PK, 'MacroDroid'), ('com.android.settin
 A += [iff(OR(trig(T_APP), trig(T_MIN)), SCR_ON, ilt('pm', 1), seq('pk', '', False)),
         iff(has('{lv=block}', ',{lv=pk},')), setS('fp', '{lv=pk}'), *stopx(), HOME, say('यह ऐप बंद है। पापा से पूछो।'), pop('⛔ Ye app band hai — Papa se poochho'),
           iff(trig(T_APP)), logE('B', '{lv=pk}'), END,
+          iff(OR(ilt('left', 1), igt('sm', 0))), *rapid(), iff(igt('kc', 1)), *lock5(), END, END,   # v13
           iff(has(KID_DANGER, ',{lv=pk},')), *guard(KID_DANGER), ELSE, *recheck(), END,
-        elif_(has('{lv=allow}', ',{lv=pk},', False), igt('sm', 0)), setS('fp', '{lv=pk}'), *stopx(), HOME,   # v12: khud kholi = 🔑 PIN
-          *pin_ask(say('आज फ़ोन बंद है। पापा से पूछो।'), pop('⏸ Aaj phone band hai — Papa se poochho'), '⏸ Aaj phone band hai\nKholne ke liye Papa ka PIN likhein', say('ग़लत पिन।')),
-        elif_(has('{lv=allow}', ',{lv=pk},', False), ilt('left', 1)), setS('fp', '{lv=pk}'), *stopx(), HOME,
-          *pin_ask(say('टाइम ख़त्म हो गया है। अब फ़ोन रख दो।'), pop('⏰ Time khatam ho gaya hai\nAb phone rakh do 🙂'), '⏰ Time khatam ho gaya hai\nKholne ke liye Papa ka PIN likhein', say('ग़लत पिन।')),
+        elif_(has('{lv=allow}', ',{lv=pk},', False), igt('sm', 0)), setS('fp', '{lv=pk}'), *rapid(),   # v13: 20 s mein 2 dafa = 5 min lock
+          iff(igt('kc', 1)), *lock5(), ELSE, *stopx(), HOME,   # v12: khud kholi = 🔑 PIN
+          *pin_ask(say('आज फ़ोन बंद है। पापा से पूछो।'), pop('⏸ Aaj phone band hai — Papa se poochho'), '⏸ Aaj phone band hai\nKholne ke liye Papa ka PIN likhein', say('ग़लत पिन।')), END,
+        elif_(has('{lv=allow}', ',{lv=pk},', False), ilt('left', 1)), setS('fp', '{lv=pk}'), *rapid(),
+          iff(igt('kc', 1)), *lock5(), ELSE, *stopx(), HOME,
+          *pin_ask(say('टाइम ख़त्म हो गया है। अब फ़ोन रख दो।'), pop('⏰ Time khatam ho gaya hai\nAb phone rakh do 🙂'), '⏰ Time khatam ho gaya hai\nKholne ke liye Papa ka PIN likhein', say('ग़लत पिन।')), END,
         END,
       END]
 # ⑥p 📺 v12: chhoti khirki (picture-in-picture) hamesha band — koi app khule / Home dabe to 3 s baad dekho (PIN ka sawal khula ho to nahi)
-A += [iff(trig(T_APP), SCR_ON, NO_CALL),
-        pause(3), expr('pa', '{lv=pinA}-{system_time}'),
+A += [iff(OR(trig(T_APP), trig(T_MIN), trig(T_UNL)), SCR_ON, NO_CALL),   # v13: har minute + phone khulte hi bhi
+        iff(trig(T_APP)), pause(3), END, expr('pa', '{lv=pinA}-{system_time}'),
         iff(ilt('pa', 1)),
           setS('pp', ''), jv_bg(PIPF_J, 'pp'),
           iff(seq('pp', '', False)), setS('fp', '{lv=pp}'), *stopx(), HOME, END,
@@ -759,9 +791,10 @@ A += [iff(OR(trig(T_MIN), trig(T_UNL)), SCR_ON, ilt('pm', 1), OR(ilt('left', 1),
             iff(igt('left', 0), ilt('sm', 1)), BREAK, END,
             *fgset(),
             iff(seq('fg', '', False), has('{lv=fg}', '@', False), has('{lv=allow}', ',{lv=fg},', False), has(GSKIP, ',{lv=fg},', False)),
-              setS('fp', '{lv=fg}'), *stopx(), HOME,
+              setS('fp', '{lv=fg}'), *rapid(),   # v13: 20 s mein 2 dafa = 5 min lock
+              iff(igt('kc', 1)), *lock5(), ELSE, *stopx(), HOME,
               expr('pa', '{lv=pinA}-{system_time}'), iff(ilt('pa', 1)), pop('⏰ Time khatam ho gaya hai\nAb phone rakh do 🙂'), END,   # v12: PIN ka sawal khula = us ke upar paigham nahi
-              *recheck(),
+              *recheck(), END,
             END,
           END_LOOP,
           setI('gt', 0),
@@ -794,7 +827,7 @@ LV = [var('code', 2), var('day', 2), var('used', 1), var('cap', 1, LIM), var('li
        var('uf', 1), var('ufs', 2), var('upl', 2), var('uc', 1), var('uv', 2), var('ur', 2), var('nw', 1), var('cok', 1),
       var('so', 2), var('ap', 2), var('rc3', 1), {'m_name': 'hit', 'm_type': 0, 'isLocalVar': True, 'm_booleanValue': False}] + PIN_LV(var) + \
      [var('fp', 2), var('fz', 1), var('fq', 1), var('gt', 1), var('gq', 1), var('ez', 1), var('eq', 1)] + \
-     [var('fg', 2), var('us', 1), var('hh', 2), var('aqT', 1), var('sz', 1), var('lk', 2), var('lq', 1), var('lz', 1), var('pv', 2), var('vq', 1), var('vz', 1), var('po', 2), var('op', 2), var('pq', 2), var('pp', 2), var('pd', 2)]   # v11 chhoti khirki   # v9 rok ki jaanch · v10 asal app / haal / lock
+     [var('fg', 2), var('us', 1), var('hh', 2), var('aqT', 1), var('sz', 1), var('lk', 2), var('lq', 1), var('lz', 1), var('pv', 2), var('vq', 1), var('vz', 1), var('po', 2), var('op', 2), var('pq', 2), var('pp', 2), var('pd', 2), var('kc', 1), var('kt', 1), var('kl', 1), var('kq', 1), var('kw', 1), var('kz', 1), var('km', 1)]   # v11 chhoti khirki   # v9 rok ki jaanch · v10 asal app / haal / lock
 # ⑨ khud update (har 3 min, sirf jab qaide aaye) — hamesha aakhir mein
 A += upd_block('bacha.json', 'kv.txt', 'Bachon ka phone', LV)
 

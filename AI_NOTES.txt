@@ -11668,3 +11668,15 @@ Phone par AZMAYA NAHI: OPEN_J background se app khol sakta hai ya nahi (MacroDro
  Pehla din: card ke K (PIN se khola) / P (ghalat) / V (chhoti khirki band) dekho.
 Sabaq / qaida: phone macro mein bara helper (recheck / guard) har if-shaakh mein alag mat lagao — 1040 action ho gaye the; nateeja variable (pq) se aakhir mein ek.
  Bachon ki 'khud khole to poochho' rok = pin_ask; app band karne ka har naya raasta = Home se pehle stopx.
+
+===== v2.483.0 · 11 Dec 2026 · 🔒 Bachon ka macro v13: baar baar kholna = 5 minute lock + 📺 chhoti khirki har minute =====
+Malik: 'bacha 5-6 baar YouTube par click karta hai to MacroDroid kaam nahi karta, picture in picture on ho jata' -> 'mobile hi lock ho jaye aur 5 minute baad on ho · picture in picture totally off rahe'.
+bacha/build_macro.py VER 13 (857 action):
+ - rapid(): band app (time khatam / Aaj band) kholne ki ginti kc, 20 s ki khirki (kt), 4 s ke andar dobara = wohi khulna (kl, nahi gina); sirf T_APP ya us 1.
+ - lock5(): kc 2 = stopx + Home + LOCK_J (na ho = ScreenOff) + kw = abhi + 300 + log Z. ⛔ shaakh, Aaj band shaakh, time khatam shaakh aur ⑧c loop — chaaron mein.
+ - ④c: kw baqi + (T_UNL / T_MIN / T_APP) + screen on + call nahi = paigham (N minute) + dobara lock + STOP_RUN.
+ - ⑥p: PIPF_J ab T_MIN + T_UNL par bhi (pause 3 sirf T_APP par).
+bacha.js: evName Z + failHTML '🔒 5 min lock ×N'.
+Jaanch: /tmp/jt simulator S36–S44 naye (lock, 4 s dedupe, 25 s nayi khirki, lock ke dauran khola / app kholi = dobara lock, call = nahi, 5 min baad khula, har minute khirki band, loop = lock, andaze par lock nahi) + purane 62 = 77 PASS.
+Phone par AZMAYA NAHI. Xiaomi par macro import ke baad accessibility 'Not working' ho sakti hai (3 Dec) — 'kuch nahi ruk raha' = pehle accessibility OFF -> ON.
+Sabaq: rok ka faisla sirf ek trigger par nahi — jaldi jaldi dabane se trigger chook jata hai; ginti + lock + lock ke dauran har trigger par dobara.
