@@ -1,6 +1,6 @@
 {
- "version": "2026-12-11.5",
- "note": "💬 wa-parchi v2.59 + wa-saaf v2.3 — app ke 🧹 WhatsApp saaf mein chat kholo (sirf khulne par, band = mit jati) + yahan se jawab (malik ke apne number se, sirf likhai, 5 min se purana hukum nahi) + ✓✓",
+ "version": "2026-12-11.6",
+ "note": "⚡ wa-parchi v2.60 + wa-saaf v2.4 — 🧹 WhatsApp saaf ki chat tez: chhota pehla load, nayi baat sirf chhoti file (waSaafChN), HD tasveer khud (wsi-), list khuli = upar ki 15 chats pehle se (wsp-), bhejna bina intezar · 🔒 sig-quiet.js (wa-parchi + wa-out v1.55): log mein WhatsApp ki khufia chabiyan nahi · auto-backup v2.7: chat wali docs backup mein nahi",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "320384b7df414b86e4594f69c6555ba92263397f1b472883324e2cf84f6482d3",
@@ -49,7 +49,7 @@
   "nt-print-auto.bat": "6d2d36d3e6db49986502bdf20df2dd3fe8d2bcce6aca4b807d7b8ed9294dccce",
   "nt-parchi.js": "935204c066591890c56988c8bb3a966a5a929e2486a0872a0830ed8424be2dfd",
   "ginti-wa.js": "1219afb85f81d4394952ce32ce617906540adf3a0bd92ea493ad7964dc9281c6",
-  "auto-backup.js": "fb1ee86d23ae73b57dc9f9d2b8094dc08e3932f8b372d9330ad52797c66f75cb",
+  "auto-backup.js": "77dff669f2228bb42d001e305dcf5952ca28568b647365eb9227bb01d45a4f8f",
   "auto-backup-auto.bat": "66868d07539895c23632ee8cebaa65bab5888098fe222b6a9cdd19528c12fe84",
   "nt-scan.js": "068a8aa131976aabbb52ef3adfea13628d8c59a65dff92f0726b92236cdab5c3",
   "urdu-names.js": "c8936805c94939117142539741645c7e335ecaef535a9bd89cc28ae798db572e",
@@ -98,14 +98,14 @@
   "gate-pass-auto.bat": "346f3aaa8be4f1923775d6d9ca364dbc12f7089ba50e90a68c750f98a0f4d751",
   "a4-print.js": "66e12d9bf79be08adb6f3df73891e2322820fbf465f35e8a76dcf21331ce66fc",
   "a4-print-auto.bat": "c306dc288a3ab7390fb51fac96175893a7fae3ac93b5e2e26c296621c78ec269",
-  "wa-parchi.js": "936c2c0082d59acc081d828253c0d34ac9f2db3d1a9c986bee09284cbbcff606",
+  "wa-parchi.js": "f65381d5b5c5a12935b173db195258529e903f82fc7a2d1b4f6988cab48c273d",
   "wa-parchi-auto.bat": "0d07e04e51af91a216b5f48e5b22d7e6bcdb0657e493a89ca4a6408dc8439c93",
   "wa-a4.ps1": "a3cb4977297cc149c6708aa6cefac05319966a5c7b529d6bad49d4ae3aa15fb5",
   "dhoond.mjs": "967ba20504d1f0cfd9fb7c126800cd7767213989693d3516741983375fd4a4b3",
   "pos-jaanch.js": "fb67fcb4b1650b83ccdb2ab04a0ddb2d6e66842aa14618264647f5d3804f27e4",
   "rate-change.js": "e5d58b728036384f668180074a0d5cf1b29ddfcd9ed74af91eacade705bea16b",
   "rate-change-auto.bat": "d7200a332dba717aaceb9126e0d03b70efddc262832bd4e6f1ae57070c0b40f9",
-  "wa-out.js": "172df58875950a124091c4ec67bc2a11dbd1691e4760af8aff7e4adbcdc0bd48",
+  "wa-out.js": "5501b1d2dca84ac28ab71e925a8659c6c05a300f67dd5b1a413790ebd84768e6",
   "wa-out-auto.bat": "0e360898f98b844136dbe917ab27295ac020c0e79d59a2ec40e39c5e5aefde66",
   "bill-clip.js": "cbcae55fd214eff83b71bec424960abe17d62e5ca542f8f98655b30a8a78fe91",
   "bill-clip-auto.bat": "c6fa1db0ce55a1617105ee4fb3bc63978dd6741cbbf79694b720d8bf6265e8ce",
@@ -133,8 +133,9 @@
   "vpost.js": "e644685e600f946d67a39345a27f606730e34d296ec988ab26acab8b38d228ac",
   "phone-rep.js": "f054744f396518234762161f6d5ec3c15b8af093aae6cc241ed5cd0e01a0fa26",
   "wa-ai.js": "023a6bfc91a57e0394809e26bd05c898eeba87d0f6ee263be872c6601b6fc195",
-  "wa-saaf.js": "45209353c149954ca04015acb657bd418c8e81dc1d5983fffa05d90ac65bfb52",
-  "wa-keysafe.js": "a12f5570a8f3443f52f760f748d54253c307f1967815cea1bb9e6b0bcb7da5ae"
+  "wa-saaf.js": "2f9811f6d8d3c98fcb566496c4dec7b50457a48d8b8122c9fcf949666e0e9fc1",
+  "wa-keysafe.js": "a12f5570a8f3443f52f760f748d54253c307f1967815cea1bb9e6b0bcb7da5ae",
+  "sig-quiet.js": "312db3aaad976fb4221e137cd067bff65d5ed305685084be723c8e191bf2be86"
  },
  "services": [
   {

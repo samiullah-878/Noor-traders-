@@ -7595,3 +7595,18 @@ imageMessage ka jpegThumbnail ab bhi _t file (pehle sirf video / file) — app k
 Jaanch: /tmp/wst naqli Firestore + socket (21 PASS: kholna, nayi baat, file, ghalat naam mana, bhejna, q mita, log mein likhai nahi, 5 min purana nahi, dohra nahi, juda nahi, neela ✓✓, band = mita, 20 min chup, rf, 880 KB). /tmp/wct Chrome 400 px (32 PASS + 3 screenshot).
 Asal WhatsApp par AZMAYA NAHI: Baileys ka fromMe status (2/3/4) asal mein aata hai ya nahi, @lid jid par bhejna — pehle din malik ki screenshot se.
 Hadd: PC band (raat 9) = chat / jawab nahi. Sirf likhai jati hai (tasveer / awaz bhejna nahi). WhatsApp saaf ki hatai chat (Hataye hue) yahan nahi khulti.
+
+===== v2.485.0 · 11 Dec 2026 raat · ⚡ WhatsApp saaf: tez chat + HD tasveer + pehle se 15 chats (PC wa-saaf v2.4, wa-parchi v2.60, wa-out v1.55, sig-quiet v1.0, auto-backup v2.7) =====
+Malik: 'yahan pe tasveerein HD honi chahiye aur jo message hai un ki speed bohat zyada' + 'Dosra chats pehla SE arhi ho kholo to samnaaa hooo' + 'Kiya koi hacker es data tk pohnch skta ha' -> plan -> 'Ok'.
+PC log (C:\khata-sync\wa-parchi-log.txt, 11 Dec 10:50 pm): 4 chats khuli + 1 jawab gaya — sab chala, magar har dafa poori chat (880 KB tak, namoone samet) ek file mein.
+App wa-clean.js v1.4:
+ - sessOn (tala khulte hi): clearWaSaafView({lo}) + listenWaSaafPre (wsp==1) + listenWaSaafImg (wsi==1) + har 15 s jaanch / 3 min lo. sessOff (khirki band): sunne wale band, blob URL saaf, clearWaSaafView() lo 0.
+ - cvOpen: preUse (pehle se ho to foran, sub '⚡ pehle se — taza ho rahi'), n 40, listenWaSaafChN -> cvOnChN -> mergeTail. cvOnCh: c.real = 1 + mergeTail.
+ - HD: imgGot -> S.img (blob) -> [data-wcl-th=id] wala namoona / jagah usi jagah mxEl se badla. mdOf = tap wali (Mf) > HD > intezar. HD aane wali tasveer par 'Poori tasveer' button nahi.
+ - cvClose (‹) = clearWaSaafView({lo}) — list ki session bachi (pehle se + HD dobara kholne par foran).
+cloud.js: clearWaSaafView(o) (lo + ChN bhi mita) · listenWaSaafChN · listenWaSaafPre · listenWaSaafImg.
+PC wa-saaf v2.4: vOf / thFill (namoona 12 KB, budget 150 KB) · cvTouch / cvTail (ChN, 150 ms, 20 tak) · imgPlan / imgRun (wsi-, ek ek) · preTouch / prePub (wsp-, rows() ki top 15 jin ki copy hai) · preGone / imgGone / sweep (BA.where('wsx','==',1)) · cvHook (append se) · txOne 'wk' bina await + 0.25 s.
+sig-quiet.js: console.log / info / warn / error / debug lapet — 'Closing session' / 'Removing old closed session' / 'Session already…' waghera chhupi (sirf ginti, 30 min mein ek line); 'Session error' / 'Failed to decrypt' minute mein ek chhoti line bina object.
+auto-backup v2.7: blueAccess backup filter mein ^waSaaf(Ch|ChN|Mf|Tx|Cv)$ + ^ws[pi]- nahi.
+Jaanch: /tmp/wst/test24.js naqli Firestore + socket (33 PASS: purani wsx shuru par mit, ChN 150 ms mein sirf naya, Ch foran dobara nahi, HD wsi doc, tap wali file, bhejna 250 ms, ✓✓ ChN, band = Ch / ChN / Mf / HD mit, list khuli = wsp sirf likhai + naam, nayi baat = sirf us chat ka doc, chat band list khuli = bachi, list band = sab mit, 20 min purana lo = nahi, bara doc 880 KB). /tmp/wct24 Chrome (25 PASS + screenshot: HD 240px saaf).
+Asal WhatsApp / phone par AZMAYA NAHI. Hadd: PC band (raat 9) = kuch nahi. HD sirf khuli chat ki (pehle se wali 15 mein sirf likhai). 900 KB se bari tasveer = namoona + tap.

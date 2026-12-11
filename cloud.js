@@ -1,14 +1,14 @@
-import {cashLinkChanges} from './cash-links.js?v=2.484.0';
-import {transactTransfer,transferRestoreGroups,buildTransfer} from './account-transfer.js?v=2.484.0';
-import {snapshotRows} from './live-data.js?v=2.484.0';
+import {cashLinkChanges} from './cash-links.js?v=2.485.0';
+import {transactTransfer,transferRestoreGroups,buildTransfer} from './account-transfer.js?v=2.485.0';
+import {snapshotRows} from './live-data.js?v=2.485.0';
 let transferFail=null;   // v2.86: tez transfer ka server-se-inkaar hook
-import {validateExtraRecord,addCustodyMove,appendCashMove,cashLedger,stableRecord} from './finance-tools.js?v=2.484.0';
-import {planImport} from './import-plan.js?v=2.484.0';
+import {validateExtraRecord,addCustodyMove,appendCashMove,cashLedger,stableRecord} from './finance-tools.js?v=2.485.0';
+import {planImport} from './import-plan.js?v=2.485.0';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js';
 import * as authSDK from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js';
 import {initializeFirestore,persistentLocalCache,persistentSingleTabManager,memoryLocalCache,disableNetwork,enableNetwork,collection,query,where,doc,getDoc,getDocFromServer,getDocs,getDocsFromServer,getDocsFromCache,getDocFromCache,setDoc,deleteDoc,updateDoc,deleteField,onSnapshot,runTransaction,writeBatch,waitForPendingWrites,orderBy,limit,serverTimestamp,Bytes,FieldPath} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js';
-import {createAuthController,loginErrorMessage} from './auth-controller.js?v=2.484.0';
-import {firebaseConfig,BUSINESS_ID} from './config.js?v=2.484.0';
+import {createAuthController,loginErrorMessage} from './auth-controller.js?v=2.485.0';
+import {firebaseConfig,BUSINESS_ID} from './config.js?v=2.485.0';
 export {loginErrorMessage};
 export async function connect(callbacks){const MT=(()=>{try{return sessionStorage.getItem('sam-malik-tab')==='1'}catch{return false}})();   /* v2.105.8: 👑 MULAZIM KI TAB MEIN MALIK — alag Firebase app (naam 'blue-khata-malik'), login sirf is tab (sessionStorage), data memory mein (phone par save nahi). Mulazim ka login ('blue-khata', localStorage) bilkul nahi hilta. */
 const app=initializeApp(firebaseConfig,MT?'blue-khata-malik':'blue-khata');let auth;try{auth=authSDK.initializeAuth(app,{persistence:MT?authSDK.browserSessionPersistence:[authSDK.browserLocalPersistence,authSDK.indexedDBLocalPersistence]})}catch(e){console.warn('initializeAuth nahi chala — purana tareeqa',e);auth=authSDK.getAuth(app);try{await authSDK.setPersistence(auth,MT?authSDK.browserSessionPersistence:authSDK.browserLocalPersistence)}catch(e2){console.warn('Auth persistence nahi mili',e2)}}   /* v2.112.0: ⚡ TEZ KHULNA — getAuth() mobile par HAR dafa Google ka chhupa sign-in iframe (apis.google.com + firebaseapp.com) internet se laata tha, login ki jaanch us ke BAAD (sust net = 10+ sec, phir index.html ka 10 sec parda login page dikha deta — malik ke phone par 5-7 sec jhalak). Hum popup / redirect login nahi karte → initializeAuth bina popupRedirectResolver. Login phone ki yaad (localStorage; IndexedDB wala bhi utha leta hai). setPersistence ka await bhi nahi (wo auth ki poori tayyari ka intezar karta tha) */let db;try{db=MT?initializeFirestore(app,{localCache:memoryLocalCache()}):initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentSingleTabManager({forceOwnership:false})})})   /* v2.103.79: har tab apna live data — pehle multi-tab: ek tab hi server se leta tha, Chrome ne woh tab sula diya to PC ke SAB tab ruk jate (mobile theek). Doosra tab khud memory mode mein */}catch(e){console.warn('Offline storage nahi mili — memory mode',e);db=initializeFirestore(app,{localCache:memoryLocalCache()})}const col=collection(db,'businesses',BUSINESS_ID,'blueKhata'),ref=id=>doc(col,id),other=(name,id)=>doc(db,'businesses',BUSINESS_ID,name,id);
@@ -169,7 +169,11 @@ const api={authReady,malikTab:MT,currentUid:()=>auth.currentUser?.uid||'',
  listenWaSaafTx(cb){return onSnapshot(other('blueAccess','waSaafTx'),s=>cb(s.exists()?(s.data()||{}):{},null),e=>cb(null,e))},
  async waSaafSend(id,k,x){if(!auth.currentUser||auth.currentUser.isAnonymous)throw Error('Sirf malik');if(!/^[A-Za-z0-9]{6,40}$/.test(String(id)))throw Error('id ghalat');await setDoc(other('blueAccess','waSaafTx'),{q:{[String(id)]:{k:String(k),x:String(x).slice(0,2000),at:Date.now()}}},{merge:true})},
  async waSaafUnsend(ids){if(!auth.currentUser||auth.currentUser.isAnonymous||!ids||!ids.length)return;const a=[];for(const id of ids)if(/^[A-Za-z0-9]{6,40}$/.test(String(id)))a.push(new FieldPath('q',String(id)),deleteField());if(!a.length)return;try{await updateDoc(other('blueAccess','waSaafTx'),a[0],a[1],...a.slice(2))}catch{}},
- async clearWaSaafView(){if(!auth.currentUser||auth.currentUser.isAnonymous)return;try{await setDoc(other('blueAccess','waSaafCv'),{k:'',n:0,md:'',mi:'',at:Date.now(),hb:0})}catch{}for(const id of ['waSaafCh','waSaafMf'])try{await deleteDoc(other('blueAccess',id))}catch{}},   /* v2.478.0: 🔒 WhatsApp saaf ka code — sirf PBKDF2 hash + namak */
+ async clearWaSaafView(o){if(!auth.currentUser||auth.currentUser.isAnonymous)return;try{await setDoc(other('blueAccess','waSaafCv'),{k:'',n:0,md:'',mi:'',at:Date.now(),hb:0,lo:Number(o&&o.lo)||0})}catch{}for(const id of ['waSaafCh','waSaafChN','waSaafMf'])try{await deleteDoc(other('blueAccess',id))}catch{}},   /* v2.485.0: lo = list khuli (PC pehle se chats bhejta hai) · 0 = list band (PC sab mita deta) */
+ listenWaSaafChN(cb){return onSnapshot(other('blueAccess','waSaafChN'),s=>cb(s.exists()?(s.data()||{}):null,null),e=>cb(null,e))},   /* v2.485.0: ⚡ nayi baat / ✓✓ — sirf badle paigham */
+ listenWaSaafPre(cb){return onSnapshot(query(collection(db,'businesses',BUSINESS_ID,'blueAccess'),where('wsp','==',1)),s=>cb(s.docs.map(d=>d.data()||{}),null),e=>cb(null,e))},   /* v2.485.0: 📥 upar ki 15 chats pehle se (PC, list khuli hone tak) */
+ listenWaSaafImg(cb){return onSnapshot(query(collection(db,'businesses',BUSINESS_ID,'blueAccess'),where('wsi','==',1)),s=>cb(s.docChanges().filter(c=>c.type!=='removed').map(c=>c.doc.data()||{}),null),e=>cb(null,e))},   /* v2.485.0: 🖼 HD tasveerein (PC, list band = mit)*/
+   /* v2.478.0: 🔒 WhatsApp saaf ka code — sirf PBKDF2 hash + namak */
  async setAwazWu(u){if(!auth.currentUser||auth.currentUser.isAnonymous)throw Error('Sirf malik');await setDoc(other('blueAccess','awazKey'),{wu:String(u||''),wuAt:Date.now()},{merge:true})},
  bachaList(){return getDocs(collection(db,'businesses',BUSINESS_ID,'bachaCfg')).then(s=>s.docs.map(d=>({...d.data(),code:d.id})))},   /* v2.218.0: 👶 bachon ke phone — sirf malik (rules 2.99) */
  bachaSet(code,patch,merge=true){if(!auth.currentUser||auth.currentUser.isAnonymous)throw Error('Sirf malik');return setDoc(doc(db,'businesses',BUSINESS_ID,'bachaCfg',String(code)),patch,merge?{merge:true}:{})},
