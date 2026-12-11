@@ -1,4 +1,5 @@
 // wa-clean.js v1.0 (app v2.478.0, 11 Dec 2026) — 🧹 WHATSAPP SAAF (sirf malik, ☰)
+// v1.1 (app v2.479.0, 11 Dec 2026 12:00): 🩺 PC ki sehat (waSaaf.hl) — link jura magar paigham nahi = laal line + Pin se jorne ka raasta; khali list par bhi.
 // Malik 11 Dec 01:21: "WhatsApp chat history aur calls PC se delete hon · pehle PC sab data meri Drive mein save kare — PDF, upar naam, neeche chats,
 //   reply, tasveerein · wohi banda dobara aaye to usi folder mein · Blue Khata mein screen: sirf WhatsApp chats ke naam (poori chat nahi), checkbox ·
 //   hati hui chat wale se dobara jur sakoon" + "Ha, password protected rakhna".
@@ -137,6 +138,7 @@ function stHTML() {
   if (!D.at) out.push('<div class="wcl-st bad">⚪ PC ne abhi list nahi bheji — PC on ho to 1-2 min mein aayegi (naya update lagne ke baad).</div>');
   else if (old > 12 * 60000) out.push(`<div class="wcl-st bad">⚪ PC ${esc(ago(D.at))} se chup — jo hatayenge woh PC on hote hi hogi.</div>`);
   else if (!D.op) out.push('<div class="wcl-st bad">🔴 Aap ka WhatsApp PC se juda nahi — WhatsApp Parchi ⋮ se jorein, phir hatana chalega.</div>');
+  else if (D.hl && Number(D.hl.ok) === 0) out.push(`<div class="wcl-st bad">🔴 WhatsApp juda dikhta hai magar ${D.hl.k === 'pc' ? 'paigham PC par khul nahi rahe' : 'paigham aa hi nahi rahe'}${Number(D.hl.since) ? ' (aakhri paigham ' + esc(ago(Number(D.hl.since))) + ' pehle)' : ''} — 📲 WhatsApp Parchi Sale → ⋮ → ⚙️ WhatsApp setting → ① <b>🔢 Pin se jorein</b>. Dobara jurte hi haal ki chats yahan aa jayengi.</div>`);   // v2.479.0: 🩺 PC wa-parchi v2.57
   if (D.at && !D.dr) out.push('<div class="wcl-st bad">⚠️ PC par Google Drive ka folder nahi mila — PDF sirf PC (C:\\khata-sync\\wa-saaf\\pdf) mein bachegi.</div>');
   else if (D.pd) out.push(`<div class="wcl-st">📱 PC hotspot par — ${D.pd} backup Drive mein WiFi aate hi jayenge.</div>`);
   if (D.at && !D.ed) out.push('<div class="wcl-st">⚠️ PC par Edge nahi mila — backup PDF ki jagah HTML file banegi.</div>');
@@ -192,7 +194,7 @@ function bodyPaint() {
   } else {
     const L = d.chats.filter(o => match(o, q));
     h += `<div class="wcl-pat">💬 Chats · ${L.length}${S.sel.size ? ' · ☑ ' + S.sel.size + ' chuni' : ''} · ⋮ se badlein</div>`
-      + (L.length ? L.slice(0, 400).map(o => rowHTML(o, d.archK)).join('') : `<div class="wcl-empty">${S.D && S.D.at ? (q ? 'Koi nahi mila.' : 'PC ne abhi koi chat nahi dekhi — aap ke WhatsApp par naya paigham aate hi yahan aayegi.') : '⏳ …'}</div>`);
+      + (L.length ? L.slice(0, 400).map(o => rowHTML(o, d.archK)).join('') : `<div class="wcl-empty">${S.D && S.D.at ? (q ? 'Koi nahi mila.' : S.D.hl && Number(S.D.hl.ok) === 0 ? 'List khali — upar wali laal line ka kaam karein.' : 'PC ne abhi koi chat nahi dekhi. Naya paigham aate hi yahan aayegi — ya 📲 WhatsApp Parchi Sale → ⋮ → ⚙️ WhatsApp setting → ① 🔢 Pin se dobara jorein: phir haal ki saari chats khud aa jayengi.') : '⏳ …'}</div>`);
   }
   e.innerHTML = h;
   const sub = $('wclSub'); if (sub) sub.textContent = `${d.chats.length} chats · ${d.arch.length} hatai${S.D && S.D.at ? ' · 🖥 ' + ago(S.D.at) : ''}`;

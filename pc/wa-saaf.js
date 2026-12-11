@@ -20,13 +20,17 @@
 //     subah). Jawab: blueAccess/waSaaf.jb (app) / waDel {st wk|ok|err|old, why, pdf} (phone). Ek waqt ek kaam (qatar).
 //  6) App ki list: blueAccess/waSaaf {j: JSON [[key, num, naam, aakhri ms, paigham, media]], ar: hataye hue, op, dr, ed, at} · phone: waChatPh/<chaabi>
 //     (200 log). AI nahi. Asal WhatsApp / Edge par azmaya nahi — pehli dafa ka nateeja app ki screen se.
+//  v2.1 (11 Dec 12:00, malik: list khali — 'Yaha pr chats Nahi Hain'): malik ka link 10 Dec 3:22 PM se jura magar paigham nahi aa rahe the.
+//    Dobara jorne (PIN) par WhatsApp jo haal ki chats bhejta hai (INITIAL_BOOTSTRAP / RECENT) = list mein (naam, number) + likhai ki copy;
+//    un ki tasveer / file FORAN nahi (q.jsonl mein yaad) — sirf hatate waqt PDF se pehle (qLoad, 150 tak). App ki list mein link ki sehat (hl).
 // =========================================================
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), { execFile } = require('child_process'), { pathToFileURL } = require('url');
-const VER = '2.0';
+const VER = '2.1';
 const KEEP = 400, SHOW = 200, BEAT = 5 * 60000, DEBOUNCE = 30000, FRESH = 18 * 3600000;
 const MAX_MEDIA = 30 * 1048576, HS_MAX = 2 * 1048576, DISK_MAX = 8 * 1073741824;
 const NM = (() => { try { return require('./net-mode.js'); } catch { return { hs: () => false }; } })();
+const QMAX = 150;
 const MSGK = ['t', 'i', 's', 'v', 'a', 'd', 'l', 'c', 'p', 'o', 'call'];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const numOf = v => Number(v && typeof v === 'object' ? (v.toNumber ? v.toNumber() : v.low) : v) || 0;
@@ -120,12 +124,13 @@ module.exports = function makeSaaf({ biz, BA, log, H }) {
     if (/video\/mp4|mp4/.test(m)) return 'mp4'; if (/3gp/.test(m)) return '3gp'; if (/pdf/.test(m)) return 'pdf';
     return { i: 'jpg', s: 'webp', a: 'ogg', v: 'mp4', d: 'bin' }[k] || 'bin';
   };
-  function mqAdd(key, rid, p, m) { MQ.push({ key, rid, p, m }); if (MQ.length > 300) MQ.shift(); kick(); }
+  function mqAdd(key, rid, p, m) { MQ.push({ key, rid, p, m }); if (MQ.length > 600) MQ.shift(); kick(); }
   async function kick() {
     if (mqRun) return; mqRun = true;
     try {
       while (MQ.length) {
         const j = MQ.shift(), s = H.sock();
+        if (!fs.existsSync(path.join(MD, j.key))) continue;   // v2.1: chat hat chuki
         let er = '';
         if (!s || !H.open()) er = 'WhatsApp juda nahi tha';
         else if (j.p.sz > MAX_MEDIA) er = 'bari file (' + Math.round(j.p.sz / 1048576) + ' MB) — sirf naam';
@@ -148,7 +153,7 @@ module.exports = function makeSaaf({ biz, BA, log, H }) {
   const mqIdle = async ms => { const end = Date.now() + ms; while ((MQ.length || mqRun) && Date.now() < end) await sleep(500); };
 
   // 1) har paigham (malik ke socket ka) — pata (list) + poori copy
-  async function note(m, s, hist) {
+  async function note(m, s, hist, lazy) {
     try {
       const k = (m && m.key) || {}, jid = k.remoteJid || '';
       if (!jid || !k.id || H.badJid(jid) || !m.message) return;
@@ -175,7 +180,7 @@ module.exports = function makeSaaf({ biz, BA, log, H }) {
       if (ci && ci.isForwarded) r.fw = 1;
       if (!append(key, r)) return;
       if (pr.th && pr.th.length) { try { const tf = safeId(id) + '_t.jpg'; fs.writeFileSync(path.join(MD, key, tf), Buffer.from(pr.th)); append(key, { k: '_t', to: id, m: tf, u: '_t:' + id }); } catch {} }
-      if (pr.med) mqAdd(key, id, pr, m);
+      if (pr.med) { if (lazy) qSave(key, id, m); else mqAdd(key, id, pr, m); }   // v2.1: history ki file foran nahi
     } catch (e) { log('⚠️ saaf note: ' + e.message); }
   }
   // 📞 WhatsApp call (aayi) — PC ko sirf aane wali calls ka pata chalta hai
@@ -190,14 +195,58 @@ module.exports = function makeSaaf({ biz, BA, log, H }) {
       else if (['accept', 'reject', 'timeout', 'terminate'].includes(st)) append(key, { u: 'cs:' + c.id + ':' + st, k: '_c', to: String(c.id), st, t });
     } catch (e) { log('⚠️ saaf call: ' + e.message); }
   }
-  // 📜 purani chat (on-demand) ka jawab
+  // 📜 purani chat ka jawab — ON_DEMAND (🧹 hatate waqt mangi) + v2.1: dobara jorne par WhatsApp ki haal ki chats (INITIAL_BOOTSTRAP / RECENT)
   let HW = null;
+  const cleanNm = v => String(v || '').replace(/[\t\n\r|"\\{}<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+  async function histChats(ev, s) {
+    const NMS = new Map();
+    for (const c of (ev && ev.contacts) || []) { const n = cleanNm(c && (c.name || c.notify || c.verifiedName)); if (!n) continue; for (const j of [c.id, c.phoneNumber, c.lid]) if (j) NMS.set(String(j), n); }
+    let n = 0;
+    for (const ch of (ev && ev.chats) || []) {
+      const jid = String((ch && ch.id) || '');
+      if (!jid || H.badJid(jid) || !/@(s\.whatsapp\.net|lid)$/.test(jid)) continue;
+      const t = numOf(ch.conversationTimestamp || ch.lastMsgTimestamp);
+      let p = '';
+      if (/@s\.whatsapp\.net$/.test(jid)) p = H.normPh(jid);
+      else if (ch.pnJid && /@s\.whatsapp\.net$/.test(String(ch.pnJid))) p = H.normPh(String(ch.pnJid));
+      else { try { p = H.normPh(await H.pnOf(jid, s) || ''); } catch {} }
+      if (p && !H.okPh(p)) p = '';
+      const nm = cleanNm(ch.name || ch.displayName || NMS.get(jid) || (ch.pnJid && NMS.get(String(ch.pnJid))) || (ch.lidJid && NMS.get(String(ch.lidJid))) || '');
+      const old = C[jid];
+      if (!old) { C[jid] = { i: '', f: 0, t, p, n: nm }; n++; }
+      else { if (!old.n && nm) old.n = nm; if (!old.p && p) old.p = p; if (!old.i && t > (old.t || 0)) old.t = t; }
+    }
+    if (n) { trim(); save(); dirty = true; }
+    return n;
+  }
   async function hist(ev, s) {
     try {
-      const L = (ev && ev.messages) || []; let hit = 0;
-      for (const m of L) { const j = m && m.key && m.key.remoteJid; if (HW && j && HW.jids.has(j)) hit++; await note(m, s, true); }
+      const od = H.OD != null && Number(ev && ev.syncType) === Number(H.OD);
+      const L = (ev && ev.messages) || []; let hit = 0, nc = 0;
+      if (!od) { try { nc = await histChats(ev, s); } catch (e) { log('⚠️ saaf chats: ' + e.message); } }
+      for (const m of L) { const j = m && m.key && m.key.remoteJid; if (HW && j && HW.jids.has(j)) hit++; await note(m, s, true, !od); }
       if (HW && hit) { const w = HW; setTimeout(() => w.res(hit), 1500); }
+      if (!od && (L.length || nc)) { log(`📜 🧹 WhatsApp ki haal ki chats aayin: ${nc} nayi chat · ${L.length} paigham (qism ${ev.syncType})`); save(); pubSoon(); appSoon(true); }
     } catch (e) { log('⚠️ saaf purani chat: ' + e.message); }
+  }
+  // 📎 history ki tasveer / file: foran nahi (PC par bojh) — paigham yaad (q.jsonl), hatate waqt PDF se pehle utarti hai
+  const qF = key => path.join(MD, key, 'q.jsonl');
+  function qSave(key, id, m) {
+    try {
+      if (!H.BJ || !okKey(key)) return;
+      const f = qF(key); let sz = 0; try { sz = fs.statSync(f).size; } catch {}
+      if (sz > 8e6) return;
+      fs.mkdirSync(path.join(MD, key), { recursive: true });
+      fs.appendFileSync(f, JSON.stringify({ id, m: { key: m.key, message: m.message, messageTimestamp: m.messageTimestamp } }, H.BJ.replacer) + '\n');
+    } catch (e) { log('⚠️ saaf q: ' + e.message); }
+  }
+  function qLoad(key) {
+    if (!H.BJ) return 0;
+    const ids = idsOf(key), out = [], had = new Set();
+    try { for (const ln of fs.readFileSync(qF(key), 'utf8').split('\n')) { if (!ln) continue; try { const o = JSON.parse(ln, H.BJ.reviver); if (o && o.id && o.m && o.m.message && !ids.has('_m:' + o.id) && !had.has(o.id)) { had.add(o.id); out.push(o); } } catch {} } } catch {}
+    let n = 0;
+    for (const o of out.slice(-QMAX)) { const pr = parseMsg(H.norm(o.m.message) || {}); if (pr && pr.med) { mqAdd(key, String(o.id), pr, o.m); n++; } }
+    return n;
   }
   function attach(s, live) {
     try {
@@ -233,10 +282,11 @@ module.exports = function makeSaaf({ biz, BA, log, H }) {
   function appSoon(now) { if (appT) { if (!now) return; clearTimeout(appT); } appT = setTimeout(() => { appT = null; appPub().catch(() => {}); }, now ? 300 : DEBOUNCE); }
   async function appPub() {
     const j = JSON.stringify(rows()), ar = JSON.stringify(archRows()), dr = driveRoot() ? 1 : 0, ed = edgeExe() ? 1 : 0, op = H.open() ? 1 : 0;
-    const sig = [j, ar, dr, ed, op, (ST.pend || []).length].join('|');
+    let hl = null; try { hl = H.health ? H.health() : null; } catch {}   // v2.1: 🩺 link jura magar paigham nahi
+    const sig = [j, ar, dr, ed, op, (ST.pend || []).length, JSON.stringify(hl)].join('|');
     if (sig === appSig && Date.now() - (appPub.at || 0) < BEAT) return;
     appSig = sig; appPub.at = Date.now();
-    try { await H.within(BA.doc('waSaaf').set({ j, ar, dr, ed, op, hs: NM.hs() ? 1 : 0, pd: (ST.pend || []).length, at: Date.now(), v: VER }, { mergeFields: ['j', 'ar', 'dr', 'ed', 'op', 'hs', 'pd', 'at', 'v'] }), 20000, 'waSaaf'); }
+    try { await H.within(BA.doc('waSaaf').set({ j, ar, dr, ed, op, hl: hl || null, hs: NM.hs() ? 1 : 0, pd: (ST.pend || []).length, at: Date.now(), v: VER }, { mergeFields: ['j', 'ar', 'dr', 'ed', 'op', 'hl', 'hs', 'pd', 'at', 'v'] }), 20000, 'waSaaf'); }
     catch (e) { log('⚠️ waSaaf likha nahi: ' + e.message); }
   }
   async function jbPub() { if (!JB) return; try { await H.within(BA.doc('waSaaf').set({ jb: JB, at: Date.now() }, { mergeFields: ['jb', 'at'] }), 20000, 'waSaaf jb'); } catch (e) { log('⚠️ waSaaf jb: ' + e.message); } }
@@ -445,7 +495,9 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
     if (!jids.length) return { st: 'err', why: 'is number ki chat ka pata nahi' };
     const nm = nmOf(key);
     let F = { n: 0, why: '' }; try { F = await fetchMore(key, jids, s); } catch (e) { F.why = e.message; }
-    await mqIdle(90000);
+    const qn = qLoad(key);   // v2.1: history ki tasveer / file ab
+    await mqIdle(Math.min(600000, 90000 + qn * 4000));
+    for (let i = MQ.length - 1; i >= 0; i--) if (MQ[i].key === key) { const j = MQ.splice(i, 1)[0]; append(key, { k: '_m', to: j.rid, er: 'waqt kam — file nahi li', u: '_m:' + j.rid }); }
     const recs = readRecs(key), c = CNT.get(key) || {};
     const note = F.n ? `📜 Purani chat phone se mangwai — ${F.n} paigham mile.` : (c.n ? `📜 PC is chat ko ${dayOf((recs.find(r => MSGK.includes(r.k)) || { t: Date.now() / 1000 }).t * 1000)} se dekh raha tha; is se pehle ki chat phone se nahi mili (${F.why || '—'}).` : '');
     let bk = { ok: true, empty: 1 };
@@ -531,5 +583,5 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
 
   appSoon();
   log(`🧹 wa-saaf v${VER} — ${Object.keys(C).length} chats yaad · ${CNT.size} ki copy · ${Object.keys(ST.arch).length} hatayi · Drive ${driveRoot() ? '✅' : '✕'} · Edge ${edgeExe() ? '✅' : '✕'}`);
-  return { note, attach, VER, _t: { lines, rows, archRows, build, fold, parseMsg, backup, saafOne, edgePdf, C: () => C, ST: () => ST, CNT: () => CNT, keyOf } };
+  return { note, attach, VER, pubNow: () => appSoon(true), _t: { hist, qLoad, MQ: () => MQ, lines, rows, archRows, build, fold, parseMsg, backup, saafOne, edgePdf, C: () => C, ST: () => ST, CNT: () => CNT, keyOf } };
 };

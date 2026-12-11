@@ -15,10 +15,10 @@
 //   v2.179.2: 🔁 DOBARA PARHO (malik OK) — khuli parchi ⋮ 🔁 + ✕ / ⚠️ wale dabbe mein chip → {st:'new'} (rules 2.86 wahi) → PC (wa-parchi claimNew) AI se phir
 //     parhe + naya thermal / A4; bill khud dobara bhar jata hai (pendLoad). Bill bana / maal nikla / abhi parh raha = nahi.
 //   CAP sale.wsale (default khula). AI app mein NAHI — parchi PC parhta hai. Agent action NAHI (malik ka qaida v2.111.0).
-import { saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.478.0';
-import { smartSearch, noteHit } from './smart-search.js?v=2.478.0';
-import { smWatch, smChipHTML, smForDoc, smName } from './sale-man.js?v=2.478.0';   // v2.180.0: 👦 larka (POS SP Man) chip
-import { wlSetup, wlOpen, wlCount } from './wa-learn.js?v=2.478.0';   // v2.181.0: 📒 Naam seekho (❓ lafz → 🧠 yaad)
+import { saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.479.0';
+import { smartSearch, noteHit } from './smart-search.js?v=2.479.0';
+import { smWatch, smChipHTML, smForDoc, smName } from './sale-man.js?v=2.479.0';   // v2.180.0: 👦 larka (POS SP Man) chip
+import { wlSetup, wlOpen, wlCount } from './wa-learn.js?v=2.479.0';   // v2.181.0: 📒 Naam seekho (❓ lafz → 🧠 yaad)
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -775,7 +775,10 @@ function setOpen() {
 function linkHTML() {
   if (wlErr === 'rules') return '<p class="wps-err">🔐 Ijazat nahi (rules) — shop PC 5 min mein rules khud lagata hai.</p>';
   const L = wl || {}, at = tms(L.at), st = String(L.st || ''), quiet = !!at && Date.now() - at > 5 * 60000;
+  // v2.479.0: 🩺 PC wa-parchi v2.57 — "jura" magar paigham nahi aa rahe (10 Dec 3:22 PM se 20 ghante chup raha, kisi ko pata nahi chala)
+  const hl = st === 'open' && L.hl && Number(L.hl.ok) === 0 ? L.hl : null, hlS = hl && tms(hl.since) ? (ago(tms(hl.since)) === 'abhi' ? 'abhi' : ago(tms(hl.since)) + ' pehle') : 'kabhi nahi';
   const [cl, t, sub] = !at ? ['w', '🖥 PC ne abhi jawab nahi diya', 'PC ki nayi script (wa-parchi) 3–5 min mein khud lagti hai — PC ON hai?']
+    : hl ? ['bad', '🔴 WhatsApp juda dikhta hai — magar paigham NAHI aa rahe', `${hl.k === 'pc' ? 'WhatsApp paigham bhej raha hai magar PC par khul nahi rahe (link ki chaabiyan kharab)' : 'WhatsApp is link par paigham bhej hi nahi raha'} · aakhri paigham: ${hlS}. Neeche 🔢 Pin se jorein dabayein aur apne phone se dobara jorein — parchi, 🤖 AI aur 🧹 WhatsApp saaf phir chalenge.`]
     : st === 'open' ? ['ok', '🟢 WhatsApp juda hua', L.me ? '📱 ' + (nmOf(L.me) ? nmOf(L.me) + ' · ' : '') + L.me : '']
     : st === 'qr' ? ['warn', '🟡 QR scan karein', 'APNE (malik wale) phone mein WhatsApp kholein → ⋮ (upar daayein) → Linked devices → Link a device → neeche wala QR scan karein.']
     : st === 'code' ? ['warn', '🔢 Yeh PIN apne phone mein likhein', 'Apna WhatsApp → ⋮ (upar daayein) → Linked devices → Link a device → neeche "Link with phone number instead" → yeh 8 harf.']
@@ -791,8 +794,8 @@ function linkHTML() {
     : st === 'open' && meN && twoN && meN === twoN ? '<p class="wps-err">⚠️ Ek hi number upar ① aur neeche ② — parchi 2 dafa chhap sakti hai. Upar se ⛔ Unlink karein.</p>' : '';
   // v2.323.0: 🔢 PIN (malik: "upar barcode ke saath pin ka option") — QR ki jagah 8 harf, PC requestPairingCode (wa-parchi v2.39)
   const code = st === 'code' && L.code ? `<div class="wps-pcode">${esc(L.code)}</div>${L.codeFor ? `<small class="wps-mut">📱 ${esc(L.codeFor)} ke liye · 2–3 min mein likhein, warna 🔢 Naya PIN</small>` : ''}` : '';
-  const pinRow = pinOpen && st !== 'open' && st !== 'code' ? `<div class="wps-nadd"><input type="tel" inputmode="tel" data-ws-pinph="1" maxlength="20" placeholder="Apna WhatsApp number" value="${esc(L.codeFor || myN || L.me || '')}" autocomplete="off" enterkeyhint="done"><button type="button" class="wps-tc pri" data-ws-pingo="1">🔢 PIN banao</button></div>` : '';
-  const pinBtn = st === 'open' ? '' : `<button type="button" class="wps-tc${st === 'code' ? '' : ' pri'}" data-ws-pin="1">${st === 'code' ? '🔢 Naya PIN' : '🔢 Pin se jorein'}</button>`;
+  const pinRow = pinOpen && (st !== 'open' || hl) && st !== 'code' ? `<div class="wps-nadd"><input type="tel" inputmode="tel" data-ws-pinph="1" maxlength="20" placeholder="Apna WhatsApp number" value="${esc(L.codeFor || myN || L.me || '')}" autocomplete="off" enterkeyhint="done"><button type="button" class="wps-tc pri" data-ws-pingo="1">🔢 PIN banao</button></div>` : '';
+  const pinBtn = st === 'open' && !hl ? '' : `<button type="button" class="wps-tc${st === 'code' ? '' : ' pri'}" data-ws-pin="1">${st === 'code' ? '🔢 Naya PIN' : '🔢 Pin se jorein'}</button>`;
   return `${hd1}<div class="wps-lk ${cl}"><b>${t}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${pcl ? `<small class="wps-mut">${pcl}</small>` : ''}${prl}</div>${warn}${qr}${code}${pinRow}
     <div class="wps-row"><button type="button" class="wps-tc" data-ws-relink="1">🔄 Naya QR</button>${pinBtn}${st === 'open' || st === 'qr' || st === 'code' ? `<button type="button" class="wps-tc bad" data-ws-logout="1">${st === 'open' ? '⛔ Unlink' : '✕ Rehne dein'}</button>` : ''}<i class="wps-wst">${stTxt(wst.cmd)}</i></div>`;
 }

@@ -100,7 +100,7 @@ const { execFile, exec } = require('child_process');
 const { pathToFileURL } = require('url');
 const UR = require('./urdu-names.js');
 
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47820, VER = '2.56';   // v2.56 (11 Dec, malik: 'chat + calls PC se delete · pehle meri Drive mein PDF — naam upar, chats neeche, reply, tasveerein · wohi banda dobara = usi folder · password'): wa-saaf v2.0 — har 1:1 paigham ki copy (wa-saaf\\m), hatane se pehle purani chat phone se (ON_DEMAND) + Edge PDF + Drive, phir deleteChat · app 🧹 WhatsApp saaf (blueAccess/waSaafJob)   // v2.55 (11 Dec, malik: 'jis contact ko select karo us ki chats / calls delete' + 'bana de'): 🧹 wa-saaf.js — malik ke WhatsApp ki chats ka pata (number + naam + waqt, likhai nahi) -> waChatPh/<chaabi> (phone ki list) + waDel hukum = Baileys deleteChat   // v2.54 (10 Dec, GHALTI): malik ka apna WhatsApp har rabta tootne par ruk jata tha ('QR se nahi jura') — linkedOf   // v2.53 (9 Dec): 🤖 wa-ai v1.1 — 📦 order ka haal (H.trOf = Print auto list se) + shaam ka khulasa   // v2.52 (9 Dec, malik: 'WhatsApp par AI — mera personal number · voice · shikayat · parchi khud print'): wa-ai.js v1.0 — gahak ke AAYE paigham Gemini (handleMsg → WAI.take), parchi = A4 + Print auto, shikayat = alert, jawab default BAND.   // v2.51 (9 Dec): vid-voice v1.1 — msedge-tts 2.1.1 apne folder vv-mods mein (1.3.4 = Microsoft 'Connect Error').   // v2.50 (9 Dec, malik: 'videos mein Urdu awaaz + captions'): vid-voice.js — Claude ka likha jumla C:\khata-sync\vid-voice\in se Edge ki bani hui Urdu awaaz -> out mp3 (sirf local folder).   // v2.49 (2 Dec, malik: gahak ki 2 tasveerein ek saath — album — par reply 'Auto print' se kuch nahi hua): album par reply print / auto print = har tasveer A4 + Print auto (albNote / albDo).   // v2.48 (1 Dec raat): kh-wa v1.18 — 'reports' 9 = Stock report.   // v2.47 (1 Dec raat): zinda v1.2 — toota sunne wala hissa / atka rabta = chalti parchi poori kar ke khud dobara ·   // v2.46 (1 Dec): WhatsApp ne 5:19 se purana version 405 se rok diya — version ab WhatsApp Web se seedha (pickVer) + 405 par dobara, malik + print phone dono. v2.45 (29 Nov, malik: 'gahak ki chat mein parchi par reply auto print likhein to auto ho jaye'): replyAuto — reply 'auto print' = A4 + Print auto list (gahak ka number chat se)
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47820, VER = '2.57';   // v2.57 (11 Dec 12:00, malik: WhatsApp saaf ki list khali 'Yaha pr chats Nahi Hain' + 'kal bhi kiya tha, aaj phir'): malik ka link 10 Dec 3:22 PM se 'jura' tha magar paigham nahi aa rahe the (wa-auth ki session files 20 ghante nahi badlin, 800 pre-key khatam) — 🩺 sehat (hl): link jura + dukan ke waqt 2 ghante koi paigham nahi YA 5+ paigham khule nahi = blueAccess/waLink.hl laal (app) · Baileys ki warn / error ab wa-baileys-log.txt mein · dobara jorne par WhatsApp ki haal ki chats (INITIAL_BOOTSTRAP / RECENT / PUSH_NAME) wa-saaf v2.1 ki list mein   // v2.56 (11 Dec, malik: 'chat + calls PC se delete · pehle meri Drive mein PDF — naam upar, chats neeche, reply, tasveerein · wohi banda dobara = usi folder · password'): wa-saaf v2.0 — har 1:1 paigham ki copy (wa-saaf\\m), hatane se pehle purani chat phone se (ON_DEMAND) + Edge PDF + Drive, phir deleteChat · app 🧹 WhatsApp saaf (blueAccess/waSaafJob)   // v2.55 (11 Dec, malik: 'jis contact ko select karo us ki chats / calls delete' + 'bana de'): 🧹 wa-saaf.js — malik ke WhatsApp ki chats ka pata (number + naam + waqt, likhai nahi) -> waChatPh/<chaabi> (phone ki list) + waDel hukum = Baileys deleteChat   // v2.54 (10 Dec, GHALTI): malik ka apna WhatsApp har rabta tootne par ruk jata tha ('QR se nahi jura') — linkedOf   // v2.53 (9 Dec): 🤖 wa-ai v1.1 — 📦 order ka haal (H.trOf = Print auto list se) + shaam ka khulasa   // v2.52 (9 Dec, malik: 'WhatsApp par AI — mera personal number · voice · shikayat · parchi khud print'): wa-ai.js v1.0 — gahak ke AAYE paigham Gemini (handleMsg → WAI.take), parchi = A4 + Print auto, shikayat = alert, jawab default BAND.   // v2.51 (9 Dec): vid-voice v1.1 — msedge-tts 2.1.1 apne folder vv-mods mein (1.3.4 = Microsoft 'Connect Error').   // v2.50 (9 Dec, malik: 'videos mein Urdu awaaz + captions'): vid-voice.js — Claude ka likha jumla C:\khata-sync\vid-voice\in se Edge ki bani hui Urdu awaaz -> out mp3 (sirf local folder).   // v2.49 (2 Dec, malik: gahak ki 2 tasveerein ek saath — album — par reply 'Auto print' se kuch nahi hua): album par reply print / auto print = har tasveer A4 + Print auto (albNote / albDo).   // v2.48 (1 Dec raat): kh-wa v1.18 — 'reports' 9 = Stock report.   // v2.47 (1 Dec raat): zinda v1.2 — toota sunne wala hissa / atka rabta = chalti parchi poori kar ke khud dobara ·   // v2.46 (1 Dec): WhatsApp ne 5:19 se purana version 405 se rok diya — version ab WhatsApp Web se seedha (pickVer) + 405 par dobara, malik + print phone dono. v2.45 (29 Nov, malik: 'gahak ki chat mein parchi par reply auto print likhein to auto ho jaye'): replyAuto — reply 'auto print' = A4 + Print auto list (gahak ka number chat se)
 //     // v2.41 (19 Nov): kh-wa v1.12 (📹 live) — sirf version (doctor dobara chalaye) ·   // v2.40 (19 Nov): 🎬 fac-voice.js — factory video ki Urdu awaaz (factory/vq_*, ttsMp3 mein voice) ·   // v2.39 (19 Nov): 🔢 malik ka apna link PIN se bhi (waCmd do 'code' + ph → requestPairingCode, waLink st 'code') — QR ke saath · v2.38 (18 Nov): kh-wa v1.11 (🎥 'video 138841' malik ki apni chat se bhi) — is file mein sirf version (doctor dobara chalaye)
 // v2.44 (20 Nov): sirf kh-wa v1.15 ke liye dobara shuru — is file ka kaam wahi.
 // v2.43 (20 Nov): sirf kh-wa v1.14 (waqt ka naya parser) ke liye dobara shuru — is file ka kaam wahi.
@@ -1538,6 +1538,38 @@ async function start(ZINDA) {
   let pino = null; try { pino = require(require.resolve('pino', { paths: [MODS] })); } catch {}
   const quiet = { level: 'silent', trace() {}, debug() {}, info() {}, warn() {}, error() {}, fatal() {}, child() { return quiet; } };
   const logger = pino ? pino({ level: 'silent' }) : quiet;
+  // v2.57: 🩺 malik ke socket ki Baileys warn / error ek alag file mein (pehle sab chup tha — 10 Dec 3:22 PM ki wajah nahi mili). 5 MB par .old
+  const BLOG = path.join(DIR, 'wa-baileys-log.txt'); let bdest = null, blog = logger;
+  try { if (pino && pino.destination) { try { if (fs.statSync(BLOG).size > 5e6) fs.renameSync(BLOG, BLOG + '.old'); } catch {} bdest = pino.destination({ dest: BLOG, sync: false }); blog = pino({ level: 'warn', base: null, timestamp: pino.stdTimeFunctions && pino.stdTimeFunctions.isoTime }, bdest); } } catch (e) { blog = logger; log('⚠️ Baileys log file: ' + e.message); }
+  setInterval(() => { try { if (bdest && fs.statSync(BLOG).size > 5e6) { fs.renameSync(BLOG, BLOG + '.old'); bdest.reopen(); } } catch {} }, 30 * 60000);
+  // v2.57: 🩺 SEHAT — "jura" ka matlab yeh nahi ke paigham aa rahe hain. dec = khula hua paigham (aaya / phone se gaya), raw = WhatsApp ka bheja 1:1 paigham
+  //   (khulne se pehle), cip = aaya magar khula nahi (CIPHERTEXT). Dukan ke waqt (10–22) 2 ghante koi khula paigham nahi, ya 5+ aaye aur ek bhi nahi khula
+  //   = waLink.hl {ok 0, k 'wa' | 'pc'} -> app laal line: '🔢 Pin se dobara jorein'. Theek hote hi ok 1.
+  const IN_FILE = path.join(DIR, 'wa-in.json'), HL_GAP = 2 * 3600000, PK5 = 5 * 3600000;
+  const HIN = Object.assign({ lastDec: 0 }, (() => { try { return JSON.parse(fs.readFileSync(IN_FILE, 'utf8')) || {}; } catch { return {}; } })());
+  HIN.rawSince = 0; HIN.cipSince = 0; HIN.lastRaw = 0; let openAt = 0, HL = { ok: 1, at: Date.now() }, hlW = 0, inSaveAt = 0;
+  const inSave = () => { if (Date.now() - inSaveAt < 5 * 60000) return; inSaveAt = Date.now(); try { fs.writeFileSync(IN_FILE, JSON.stringify({ lastDec: HIN.lastDec || 0 })); } catch {} };
+  const in1 = jid => !!jid && /@(s\.whatsapp\.net|lid)$/.test(String(jid));
+  function inNote(m) {   // har upsert (malik ka socket)
+    const k = (m && m.key) || {}; if (!in1(k.remoteJid)) return;
+    if (m.message) { HIN.lastDec = Date.now(); HIN.rawSince = 0; if (HIN.cipSince) log(`🩺 paigham phir khulne lage (${HIN.cipSince} pehle nahi khule the)`); HIN.cipSince = 0; inSave(); if (!HL.ok) hlTick(); }
+    else if (Number(m.messageStubType) === 2) { HIN.cipSince++; tellOnce('cip', `🔐 WhatsApp ka paigham aaya magar PC par khula nahi (${HIN.cipSince}) — link ki chaabiyan kharab ho sakti hain`); if (HIN.cipSince >= 5 && HL.ok) hlTick(); }
+  }
+  function hlTick() {
+    const now = Date.now(), pk = new Date(now + PK5), h = pk.getUTCHours(), d10 = Date.UTC(pk.getUTCFullYear(), pk.getUTCMonth(), pk.getUTCDate(), 10) - PK5;
+    let bad = false, k = '';
+    if (L.st === 'open' && openAt) {
+      const base = Math.max(HIN.lastDec || 0, openAt, d10);
+      if (HIN.cipSince >= 5) { bad = true; k = 'pc'; }
+      else if (h >= 10 && h < 22 && now - base > HL_GAP) { bad = true; k = HIN.rawSince > 0 ? 'pc' : 'wa'; }
+    }
+    const nx = bad ? { ok: 0, k, since: HIN.lastDec || openAt || 0, raw: HIN.rawSince, cip: HIN.cipSince, at: now } : { ok: 1, at: now, last: HIN.lastDec || 0 };
+    const changed = nx.ok !== HL.ok || nx.k !== HL.k;
+    if (!changed && !(bad && now - hlW > 30 * 60000)) return;
+    if (changed) log(bad ? `🩺 ⚠️ WhatsApp JURA hai magar ${k === 'pc' ? 'paigham PC par khul nahi rahe' : 'paigham aa hi nahi rahe'} (aakhri paigham: ${HIN.lastDec ? (d => d.slice(11, 16) + ' · ' + d.slice(8, 10) + '-' + d.slice(5, 7))(new Date(HIN.lastDec + PK5).toISOString()) : 'kabhi nahi'}) — app mein laal line: Pin se dobara jorein` : '🩺 ✅ paigham phir aa rahe hain');
+    HL = nx; hlW = now; setLink({ hl: HL }); try { if (SAAF && SAAF.pubNow) SAAF.pubNow(); } catch {}
+  }
+  setInterval(() => { try { hlTick(); } catch (e) { log('⚠️ sehat: ' + e.message); } }, 60000);
   const seen = (() => { try { return JSON.parse(fs.readFileSync(SEEN_FILE, 'utf8')).ids || []; } catch { return []; } })(), seenSet = new Set(seen);
   let seenT = null; const markSeen = id => { if (!id || seenSet.has(id)) return; seen.push(id); seenSet.add(id); while (seen.length > 500) seenSet.delete(seen.shift()); clearTimeout(seenT); seenT = setTimeout(() => { try { fs.writeFileSync(SEEN_FILE, JSON.stringify({ ids: seen })); } catch {} }, 500); };
   const told = new Map(); const tellOnce = (k, m) => { if (Date.now() - (told.get(k) || 0) < 3600000) return; told.set(k, Date.now()); log(m); };
@@ -1562,19 +1594,21 @@ async function start(ZINDA) {
     if (!version || Date.now() - verAt > 6 * 3600000) version = await pickVer();   // v2.46: 405 = purana version
     if (my !== gen) return;
     log(`📲 WhatsApp se jor raha hai (${why || 'shuru'})${linkedOf(state) ? '' : ' — QR banega'}`);
-    const s = makeWASocket({ auth: state, logger, browser: B.Browsers.windows('Chrome'), markOnlineOnConnect: false, syncFullHistory: false, shouldSyncHistoryMessage: hm => !!(hm && B.proto && hm.syncType === B.proto.HistorySync.HistorySyncType.ON_DEMAND),   // v2.56: sirf 🧹 wa-saaf ki mangi purani chat (ON_DEMAND) — baqi history pehle jaisi band
+    const HT = (B.proto && B.proto.HistorySync && B.proto.HistorySync.HistorySyncType) || {};
+    const s = makeWASocket({ auth: state, logger: blog, browser: B.Browsers.windows('Chrome'), markOnlineOnConnect: false, syncFullHistory: false, shouldSyncHistoryMessage: hm => !!(hm && [HT.INITIAL_BOOTSTRAP, HT.RECENT, HT.PUSH_NAME, HT.ON_DEMAND].includes(hm.syncType)),   // v2.57: dobara jorne par WhatsApp ki haal ki chats (🧹 wa-saaf ki list) + ON_DEMAND (purani chat) — FULL / status kabhi nahi
       shouldIgnoreJid: j => !!(B.isJidGroup(j) || B.isJidBroadcast(j) || B.isJidNewsletter(j)), generateHighQualityLinkPreview: false, connectTimeoutMs: 30000, getMessage: async () => undefined, ...(version ? { version } : {}) });
     sock = s;
     try { if (SAAF && SAAF.attach) SAAF.attach(s, () => my === gen); } catch {}   // v2.56: 🧹 calls + purani chat ka jawab
     s.ev.on('creds.update', saveCreds);
     s.ev.on('connection.update', u => { if (my === gen) onConn(u, s, state).catch(e => log('⚠️ link: ' + e.message)); });
-    s.ev.on('messages.upsert', ev => { if (my === gen) for (const m of (ev && ev.messages) || []) intake(m, s); });
+    s.ev.on('messages.upsert', ev => { if (my === gen) for (const m of (ev && ev.messages) || []) { try { inNote(m); } catch {} intake(m, s); } });
+    try { s.ws.on('CB:message', node => { if (my !== gen) return; const f = String((node && node.attrs && node.attrs.from) || ''); if (in1(f)) { HIN.rawSince++; HIN.lastRaw = Date.now(); } }); } catch {}   // v2.57: 🩺 WhatsApp ne bheja (khulne se pehle)
   }
   async function onConn(u, s, state) {
     if (u.qr && pair) {   // v2.39: 🔢 PIN se jorna — QR nahi dikhana (print phone wala tareeqa)
       if (!pairAsked) { pairAsked = true; try { const c = String(await within(s.requestPairingCode(pair), 20000, 'pairing code') || '').toUpperCase(); setLink({ st: 'code', qr: '', code: c.length === 8 ? c.slice(0, 4) + '-' + c.slice(4) : c, codeFor: '0' + pair.slice(2), err: '' }); log('🔢 malik ke link ka PIN bana — ' + phPretty('0' + pair.slice(2))); } catch (e) { pair = ''; setLink({ st: 'error', qr: '', code: '', err: 'PIN nahi bana: ' + String(e.message).slice(0, 100) }); } }
     } else if (u.qr) { setLink({ st: 'qr', qr: u.qr, code: '', err: '' }); log('🔳 naya QR — app mein dukan ke phone se scan karein'); }
-    if (u.connection === 'open') { retry = 0; v405 = 0; pair = ''; const me = normPh((s.user && s.user.id) || ''); setLink({ st: 'open', qr: '', code: '', me, err: '' }); log(`🟢 WhatsApp jur gaya — ${phPretty(me)}`); }
+    if (u.connection === 'open') { if (!openAt) openAt = Date.now(); retry = 0; v405 = 0; pair = ''; const me = normPh((s.user && s.user.id) || ''); setLink({ st: 'open', qr: '', code: '', me, err: '' }); log(`🟢 WhatsApp jur gaya — ${phPretty(me)}`); }
     if (u.connection !== 'close') return;
     const code = Number(u.lastDisconnect && u.lastDisconnect.error && u.lastDisconnect.error.output && u.lastDisconnect.error.output.statusCode) || 0, R = B.DisconnectReason;
     endSock();
@@ -1592,7 +1626,7 @@ async function start(ZINDA) {
     log('🔗 app ka hukum: ' + c);
     if (c === 'code' && !/^03\d{9}$/.test(ph || '')) { setLink({ st: 'error', err: 'Number ghalat — 03xx-xxxxxxx' }); return; }
     if (sock) { try { await within(sock.logout(), 15000, 'logout'); } catch {} }
-    endSock(); wipeAuth();
+    endSock(); wipeAuth(); openAt = 0; HIN.rawSince = 0; HIN.cipSince = 0; HL = { ok: 1, at: Date.now() }; delete L.hl;   // v2.57: naya link = sehat dobara shuru
     pair = c === 'code' ? '92' + ph.slice(1) : ''; pairAsked = false;   // v2.39: 🔢 PIN — WhatsApp → Linked devices → "Link with phone number instead"
     setLink({ st: 'off', qr: '', code: '', me: '', out: c === 'logout' ? Date.now() : 0, err: c === 'logout' ? '' : c === 'code' ? 'PIN ban raha hai…' : 'Naya QR ban raha hai…' });   // v2.3: out = malik ne khud alag kiya
     if (c === 'logout') return;
@@ -2439,6 +2473,7 @@ async function start(ZINDA) {
       dir: DIR, sock: () => sock, open: () => !!sock && L.st === 'open', chatPh, normPh, okPh, badJid, norm: x => B.normalizeMessageContent(x), ts: tsOf, within,
       FieldValue: require('firebase-admin/firestore').FieldValue,
       dl: (m, s) => dlBuf(m, s, 'saaf file'),   // v2.56: 💾 tasveer / awaz / file ki copy
+      BJ: B.BufferJSON, OD: B.proto && B.proto.HistorySync && B.proto.HistorySync.HistorySyncType.ON_DEMAND, health: () => HL,   // v2.57
       pnOf: async (jid, s) => { if (/@s\.whatsapp\.net$/.test(jid)) return normPh(jid); if (/@lid$/.test(jid)) { try { const pn = await s.signalRepository.lidMapping.getPNForLID(jid); if (pn) return normPh(pn); } catch {} } return ''; },
       lidOf: async (pnJid, s) => { try { return (await s.signalRepository.lidMapping.getLIDForPN(pnJid)) || ''; } catch { return ''; } },
     } });

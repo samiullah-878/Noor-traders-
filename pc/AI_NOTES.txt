@@ -7437,3 +7437,36 @@ Phone md/tools/hsaaf.py (pkg v129): WhatsApp chat SIRF PC se (hukum hamesha jata
 Jaanch: naqli WhatsApp + Firestore + asal Chrome — PDF bani (2 safhe, Urdu + emoji + tasveer + reply theek), Drive folder mein copy, PN + LID dono jid
   par delete, khali chat par timestamp wala delete, phone waDel 'wk' -> 'ok'; app screen headless Chrome (tala, galat code, tick, job ka haal, hataye hue);
   phone Java javac + stubs (LST c001.., JST wk = 7, SUM). Asal WhatsApp / Edge / Drive / phone par AZMAYA NAHI. AI NAHI.
+
+=== v2.479.0 (11 Dec 2026 dopahar) — 🩺 WHATSAPP "JURA" MAGAR PAIGHAM NAHI + dobara jorne par haal ki chats (PC wa-parchi v2.57 / wa-saaf v2.1, rules nahi badle) ===
+Malik (11:43, WhatsApp saaf ki screenshot: '0 chats'): "Yaha pr chats Nahi Hain" -> "Ya to kal bi Kiya tha … aaj phir" -> plan par "Ok".
+JAANCH (PC log + wa-auth folder, Claude device bridge se):
+- malik ka link (0345-0412515) 10 Dec 3:22 PM ke 500 reconnect ke baad se "jura" (har 50 min 500 -> 2 s mein dobara) magar ek bhi paigham NAHI khula:
+  wa-auth ki session-* / identity-* / app-state files ka aakhri waqt 10 Dec 15:22; aakhri parchi 3:17 PM, aakhri wa-ai 3:22 PM; 11 Dec 11:06 par
+  server ke pre-key 0 (812 naye) — yaani bhejne wale pre-key le rahe the magar PC par koi paigham khula nahi (andaza: retry ki chakkar /
+  link ki chaabiyan kharab). Pakki wajah NAHI mili (Baileys logger 'silent' tha). Us waqt koi update nahi gayi thi (v2.54 1:24 PM se chal rahi thi).
+- Is liye wa-saaf ki list khali, aur 20 ghante malik ke number ki WhatsApp parchi + 🤖 AI bhi band — kisi ko pata nahi chala.
+- Kal (v2.54) wala masla ALAG tha: rabta tootne par PC dobara nahi jurta tha ('QR se nahi jura') — woh theek hai.
+PC wa-parchi v2.57:
+- 🩺 SEHAT (HIN): dec = khula paigham (1:1, aaya ya phone se gaya), raw = WhatsApp ka bheja 1:1 'message' node (s.ws 'CB:message', khulne se
+  pehle), cip = aaya magar khula nahi (messageStubType 2 CIPHERTEXT). hlTick har 60 s: link 'open' + dukan ke waqt (10–22 PKT) 2 ghante koi
+  khula paigham nahi (base = max(aakhri paigham, openAt, aaj 10 baje)) YA 5+ cip aur ek bhi nahi khula = blueAccess/waLink.hl {ok 0, k 'wa'
+  (bheja hi nahi) | 'pc' (aaya, khula nahi), since, raw, cip, at}; paigham khulte hi {ok 1}. Badlaav par hi likhai (bura ho to 30 min mein ek).
+  wa-in.json = aakhri paigham ka waqt (restart ke baad bhi). Naya PIN / QR (doCmd) = sehat dobara shuru.
+- Baileys ki warn / error ab wa-baileys-log.txt (5 MB par .old) — sirf malik ka socket; pehle sab 'silent' tha.
+- shouldSyncHistoryMessage: INITIAL_BOOTSTRAP / RECENT / PUSH_NAME / ON_DEMAND (FULL / status nahi). Purane link par pehli dafa 20 s ka
+  intezar (Baileys accountSyncCounter), phir nahi. Nayi jori (PIN) par WhatsApp haal ki chats bhejta hai -> messaging-history.set.
+PC wa-saaf v2.1:
+- hist(): ON_DEMAND ke ilawa = histChats (ev.chats + ev.contacts -> C: naam, number — LID ho to pnJid / lidMapping; group nahi) + har paigham
+  ki copy (note(m, s, true, lazy)); tasveer / file FORAN nahi — q.jsonl (BufferJSON) mein yaad, sirf hatate waqt qLoad (150 tak) -> mqAdd;
+  intezar 90 s + 4 s fi file (10 min tak), na utri = '_m' er 'waqt kam'; hati chat ki file MQ mein ho to chhor di.
+- waSaaf.hl (H.health) app ko.
+App:
+- wa-sale.js linkHTML: hl bura = '🔴 WhatsApp juda dikhta hai — magar paigham NAHI aa rahe' + wajah + aakhri paigham; 'open' hote hue bhi 🔢 Pin se jorein ka button.
+- wa-clean.js v1.1: laal line (raasta: 📲 WhatsApp Parchi Sale -> ⋮ -> ⚙️ WhatsApp setting -> ① 🔢 Pin se jorein) + khali list ki likhai.
+QAIDA: WhatsApp ka 'jura' (st open) = paigham aa rahe NAHI. 'WhatsApp ka kaam ruka' ki shikayat = pehle C:\khata-sync\wa-auth ki session-* files ka
+  aakhri waqt + wa-parchi-log ka aakhri '📥' + wa-baileys-log.txt dekho. Naya WhatsApp socket banao to sehat (khula paigham ka waqt) app ko dikhao.
+Jaanch: wa-saaf naqli socket (INITIAL_BOOTSTRAP: 3 chat naam + LID number, group nahi, foran download 0, q.jsonl; hatate waqt file utri (mediaKey
+  Buffer bacha), PDF + delete); sehat ka hissa naqli ghari se (12:00 theek, 12:30 laal, paigham = hara, 5 cip, raat 11 = kuch nahi); app headless
+  Chrome (laal line, khali list). Asal WhatsApp par AZMAYA NAHI — malik ke PIN se dobara jorne ke baad PC log mein '📜 🧹 WhatsApp ki haal ki chats
+  aayin' dekhna. AI NAHI.

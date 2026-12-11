@@ -3,7 +3,7 @@
 // gate-wa.js — v2.265.0: 🚪 GATE PASS WHATSAPP PAR (malik 13 Nov 2026: "gate pass ka system bhi WhatsApp par bhej do · item name, bill number · 1 de diya · 2 nahi diya ·
 //   WhatsApp parchi mein gate pass ke liye numbers — sirf unhi par, kisi aur par nahi · sab godam ke gate pass unhi numbers par").
 //   App: sirf setting (blueAccess/gpWa {on, nums:[{n,p}], since}) — sirf malik. Bhejna + jawab parhna PC wa-out.js (dukan ka Business number). AI nahi. Naya rule nahi (blueAccess = malik).
-import { grpHTML, grpWatch, grpRefresh, grpName } from './wa-grp.js?v=2.478.0';
+import { grpHTML, grpWatch, grpRefresh, grpName } from './wa-grp.js?v=2.479.0';
 let C = null, cfg = null, stops = [], gOpen = false;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ph = p => String(p || '').replace(/^(\d{4})(\d+)$/, '$1-$2');

@@ -1,6 +1,6 @@
 {
- "version": "2026-12-11.2",
- "note": "🧹 wa-parchi v2.56 + wa-saaf.js v2.0 — WhatsApp saaf: har 1:1 chat ki copy PC par, hatane se pehle purani chat phone se + PDF (Edge) + Google Drive, phir Delete chat; app 🧹 WhatsApp saaf (code ka tala) + phone tile",
+ "version": "2026-12-11.3",
+ "note": "🩺 wa-parchi v2.57 + wa-saaf v2.1 — malik ka link jura magar paigham nahi = app mein laal line (hl) + Baileys warn / error wa-baileys-log.txt mein; dobara jorne par WhatsApp ki haal ki chats WhatsApp saaf ki list mein",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "320384b7df414b86e4594f69c6555ba92263397f1b472883324e2cf84f6482d3",
@@ -98,7 +98,7 @@
   "gate-pass-auto.bat": "346f3aaa8be4f1923775d6d9ca364dbc12f7089ba50e90a68c750f98a0f4d751",
   "a4-print.js": "66e12d9bf79be08adb6f3df73891e2322820fbf465f35e8a76dcf21331ce66fc",
   "a4-print-auto.bat": "c306dc288a3ab7390fb51fac96175893a7fae3ac93b5e2e26c296621c78ec269",
-  "wa-parchi.js": "6a7b0818ab380efc5caba37278582f6618cca0ac5fa923f038e4c7820c8b120a",
+  "wa-parchi.js": "b2c1d75bd42fa3a2b06077d87ed6166519790b01550f1299a789610ee98324d6",
   "wa-parchi-auto.bat": "0d07e04e51af91a216b5f48e5b22d7e6bcdb0657e493a89ca4a6408dc8439c93",
   "wa-a4.ps1": "a3cb4977297cc149c6708aa6cefac05319966a5c7b529d6bad49d4ae3aa15fb5",
   "dhoond.mjs": "967ba20504d1f0cfd9fb7c126800cd7767213989693d3516741983375fd4a4b3",
@@ -133,7 +133,7 @@
   "vpost.js": "e644685e600f946d67a39345a27f606730e34d296ec988ab26acab8b38d228ac",
   "phone-rep.js": "f054744f396518234762161f6d5ec3c15b8af093aae6cc241ed5cd0e01a0fa26",
   "wa-ai.js": "023a6bfc91a57e0394809e26bd05c898eeba87d0f6ee263be872c6601b6fc195",
-  "wa-saaf.js": "487f776062a86a33c23242993c00687a0bd042d6d8e717b8ae704fd81e8e7a88"
+  "wa-saaf.js": "fc12a1a06ad767bc841ef959c9dedb0ab9fc3837adeb998eb87d2cbe5399d281"
  },
  "services": [
   {
