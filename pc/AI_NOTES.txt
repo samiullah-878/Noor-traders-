@@ -7689,3 +7689,7 @@ Malik: 'koi aisa droid ho sakta hai — main aisa likhun aur English mein conver
 Malik: '..' lagaya, kuch nahi hua. v131 phone par laga tha (Gmail report). Wajah pakki nahi.
 - md/tools/tarjuma.py: '..' par foran toast '⏳ English ban rahi hai…' · tjR 2 / 3 · Java na chale = 'script nahi chala' paigham · timeout 6 + 15 s.
 - App / PC / rules nahi badle. Phone par azmaya nahi — malik batayega kaun sa paigham aaya. AI: Gemini (sirf tarjuma).
+
+===== v2.491.0 + md pkg v133 (12 Dec 2026 raat) — 🔤 English: chaabi hex mein =====
+Report v132: tjK lambai 6 (adhoori). sona.js v1.2 chaabi 'h'+hex bhejti hai, tarjuma.py Java decode + tjL. BeanShell (bsh-2.0b6) mein script chala kar jaancha.
+Import chalta loop maar deta hai — keyboard band / khol kar test. Phone par azmaya nahi. PC / rules nahi badle. AI: Gemini (sirf tarjuma).

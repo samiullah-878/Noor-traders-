@@ -1,5 +1,5 @@
 // =========================================================
-//  sona.js v1.1 (2026-12-12, app v2.490.0: + 🔤 tjSend) · v1.0 (2026-12-07, app v2.452.0) — 😴 SONA HAI / ☀️ JAAG GAYA card (sirf malik)
+//  sona.js v1.2 (2026-12-12, app v2.491.0: chaabi hex mein) · v1.1 (app v2.490.0: + 🔤 tjSend) · v1.0 (2026-12-07, app v2.452.0) — 😴 SONA HAI / ☀️ JAAG GAYA card (sirf malik)
 //  Malik: "Sona hai wala button apps se control kar loon · apps khulte hi wo pop aa jaye · mobile unlock par na bhi aaye to issue nahi".
 //  Phone ke unlock popup se yeh sawal HATA (md pkg v121, qaide.py FL_ON — ab sirf left par reminder + qoul ki tairti likhai).
 //  App khulte hi (aur 5 min se zyada peeche reh kar wapas aane par) upar chhota card: 😴 Sona hai (recording band) · ☀️ Jaag gaya (chalu).
@@ -31,9 +31,10 @@ async function tjSend() {
     if (k.length < 20) return;
     const C = (await O.cloud?.getFxCfg?.()) || {}, m = String(C.wh || '').trim().match(/^(https:\/\/trigger\.macrodroid\.com\/[A-Za-z0-9_-]{6,})\//);
     if (!m) return;
-    const sig = new Date().toDateString() + '|' + k.length + k.slice(-4) + '|' + md + '|' + m[1].slice(-5);
+    const sig = 'x2|' + new Date().toDateString() + '|' + k.length + k.slice(-4) + '|' + md + '|' + m[1].slice(-5);
+    const hx = 'h' + Array.from(new TextEncoder().encode(k)).map(b => b.toString(16).padStart(2, '0')).join('');   // v2.491.0: chaabi phone par adhoori (6 harf) pohanchi — ab sirf hex harf
     if (LS('sam-tj-sig') === sig) return;
-    await fetch(m[1] + '/nt_tj?tjK=' + encodeURIComponent(k) + '&tjM=' + encodeURIComponent(md) + '&t=' + Date.now(), { method: 'GET', mode: 'no-cors', cache: 'no-store' });
+    await fetch(m[1] + '/nt_tj?tjK=' + hx + '&tjM=' + encodeURIComponent(md) + '&t=' + Date.now(), { method: 'GET', mode: 'no-cors', cache: 'no-store' });
     LS('sam-tj-sig', sig);
   } catch {}
 }

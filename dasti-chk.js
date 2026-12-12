@@ -6,7 +6,7 @@
 //   (ek ek ✓ dobara dabao, ya malik ka ⋮ "Sab tick saaf"). Sirf app ka nishan — khata / baqaya / POS par KOI asar nahi.
 // Print: thermal = WAHI khataPrints (j {k:'list', t:'d'}) -> PC pos-khata-sync listSlip (dasti) · A4 = canvas JPEG -> WAHI cloud.a4Queue (k 'dast').
 // CAPs kh.dtick (tick + likhna) · kh.dprint (print) — dono default ON. AI NAHI.
-import { money } from './model.js?v=2.490.0';
+import { money } from './model.js?v=2.491.0';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const A = s => String(s ?? '').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();

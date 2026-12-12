@@ -32,6 +32,14 @@ TJ = '\n'.join(['try {',
  '  for (int i = 0; i < t.length(); i++) if (Character.isLetter(t.charAt(i))) lt = true;',
  '  if (!lt) return "";',
  '  String k = magicText.evaluateString("{" + "v=tjK}"); if (k == null) k = ""; k = k.trim();',
+ '  variableSetter.setInt("tjL", k.length());',
+ '  if (k.length() > 41 && k.charAt(0) == 104 && (k.length() % 2) == 1) {',
+ '    try {',
+ '      byte[] kb = new byte[(k.length() - 1) / 2];',
+ '      for (int i = 0; i < kb.length; i++) kb[i] = (byte) Integer.parseInt(k.substring(1 + i * 2, 3 + i * 2), 16);',
+ '      k = new String(kb, "UTF-8").trim();',
+ '    } catch (Throwable eh) { k = ""; }',
+ '  }',
  '  if (k.length() < 20 || k.indexOf(123) >= 0) { variableSetter.setString("tjW", "🔤 Chaabi nahi aayi — Blue Khata ek dafa kholein (malik login)", 2); variableSetter.setInt("tjR", 7); return ""; }',
  '  String m = magicText.evaluateString("{" + "v=tjM}"); if (m == null) m = ""; m = m.trim();',
  '  if (m.length() < 5 || !m.matches("[A-Za-z0-9._-]+")) m = "gemini-flash-latest";',
@@ -105,7 +113,7 @@ def acts(READ):
         END,
     ]
 LV = [lvar("tx", 2)]
-GV = [var("tjK", 2), var("tjM", 2), var("tjW", 2), var("tjN"), var("tjR"), var("tjC"), var("tjG")]
+GV = [var("tjK", 2), var("tjM", 2), var("tjW", 2), var("tjN"), var("tjR"), var("tjC"), var("tjG"), var("tjL")]
 
 # chhota macro: sirf chaabi lene ko (likhte wale macro par 'WhatsApp saamne' ki shart hai — webhook wahan ruk jata)
 KEY = {"macroExportVersion": 1, "macro": {

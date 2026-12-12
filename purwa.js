@@ -2,7 +2,7 @@
 //   App: sirf setting (blueAccess/purWa {on, g, gn, rt}) — sirf malik, Purchase screen ⋮ "📲 Purchase WhatsApp". Group chunte hi ON (default). rt = khareed rate,
 //   bechna, nafa, raqam bhi PDF mein — default BAND (group mein larke hain). Bhejna: PC transfer-sync (purchase parchi chhapte waqt) -> pur-wa.js -> wa-out
 //   (dukan ka Business number). Haal: blueAccess/purWaSt. AI nahi. Naya rule nahi (blueAccess = malik).
-import { grpHTML, grpWatch, grpRefresh, grpName } from './wa-grp.js?v=2.490.0';
+import { grpHTML, grpWatch, grpRefresh, grpName } from './wa-grp.js?v=2.491.0';
 let C = null, cfg = null, stt = null, stops = [], wired = false, gOpen = false;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ago = ms => { const m = Math.max(0, Math.round((Date.now() - Number(ms || 0)) / 60000)); return m < 1 ? 'abhi' : m < 60 ? m + ' min pehle' : m < 1440 ? Math.floor(m / 60) + ' ghante pehle' : Math.floor(m / 1440) + ' din pehle'; };
