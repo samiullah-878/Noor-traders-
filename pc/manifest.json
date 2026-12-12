@@ -1,6 +1,6 @@
 {
- "version": "2026-12-13.3",
- "note": "sm-wa v1.2 + pos-sales-dekho: larke ke bill paigham mein apni jagah (aage / peeche) + godam / wholesale minus",
+ "version": "2026-12-13.4",
+ "note": "pos-list v1.0 (POS ki poori list — sirf parhna, sirf naam + ginti) + rate-change v1.9 (shuru mein ek dafa chalata hai)",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "320384b7df414b86e4594f69c6555ba92263397f1b472883324e2cf84f6482d3",
@@ -104,7 +104,7 @@
   "wa-pdf.ps1": "d525d18cac0b59539f41240ff4b3eefce6c116a8f1afeacb2c361656f714bf92",
   "dhoond.mjs": "967ba20504d1f0cfd9fb7c126800cd7767213989693d3516741983375fd4a4b3",
   "pos-jaanch.js": "fb67fcb4b1650b83ccdb2ab04a0ddb2d6e66842aa14618264647f5d3804f27e4",
-  "rate-change.js": "e5d58b728036384f668180074a0d5cf1b29ddfcd9ed74af91eacade705bea16b",
+  "rate-change.js": "c10a36fc44d91d5dc4b22ae9b56601d6a4185c7bff77ba5a50e1c4345abde1bd",
   "rate-change-auto.bat": "d7200a332dba717aaceb9126e0d03b70efddc262832bd4e6f1ae57070c0b40f9",
   "wa-out.js": "d11b2b0ea9ab1372c38e4ae9eb7b5677b2ce8990847b8f7f4be9b88e8304c481",
   "wa-out-auto.bat": "0e360898f98b844136dbe917ab27295ac020c0e79d59a2ec40e39c5e5aefde66",
@@ -136,7 +136,8 @@
   "wa-ai.js": "023a6bfc91a57e0394809e26bd05c898eeba87d0f6ee263be872c6601b6fc195",
   "wa-saaf.js": "5de4be005d4196384bd89d6c2122aa475b6b64c4617e073dda9c4d4ace74a7cf",
   "wa-keysafe.js": "a12f5570a8f3443f52f760f748d54253c307f1967815cea1bb9e6b0bcb7da5ae",
-  "sig-quiet.js": "312db3aaad976fb4221e137cd067bff65d5ed305685084be723c8e191bf2be86"
+  "sig-quiet.js": "312db3aaad976fb4221e137cd067bff65d5ed305685084be723c8e191bf2be86",
+  "pos-list.js": "670cc16ad179876a47788d9ed7afdffed6305d9402b0614170bc0be9479eab26"
  },
  "services": [
   {
