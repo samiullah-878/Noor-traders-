@@ -1,3 +1,4 @@
+// 2026-12-12 (af): ijazat nama ki tarteeb — tasveer SAB SE UPAR (320 dots), phir naam / code, waqt, wajah, ijazat; dukan ka naam + tareekh aakhir mein chhoti (malik ki parchi photo).
 // 2026-12-12 (ae): 🖨 IJAZAT NAMA (hz-wa v1.12) — khataPrints j.k 'ij' -> ijSlip: Urdu tareekh + sar-khi, naam bara (English + Urdu), larke ki tasveer (hzPic/<code>, jpeg), wajah (Urdu bhi), waqt, kis ne di.
 // 2026-12-02: th-drv v1.2 (transfer note ki table qatar) + urdu-names v1.9 + nt-parchi v1.4 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // 2026-12-02 (v2.430.0): th-drv v1.3 (purchase parchi ki table qatar PRow) + urdu-names v2.0 + nt-parchi v1.5 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
@@ -2061,19 +2062,21 @@ async function ijSlip(J) {
   const sm = t => ESC + '!\x01' + t + ESC + '!\x00', bold = t => ESC + 'E\x01' + t + ESC + 'E\x00', big2 = t => ESC + '!\x38' + t + ESC + '!\x00';
   const BAR = GS + 'v0\x00' + String.fromCharCode(64, 0, 11, 0) + '\x00'.repeat(64 * 3) + '\xff'.repeat(64 * 5) + '\x00'.repeat(64 * 3);
   const nm = ascii(J.n || '').trim() || 'Larka', code = Number(J.c) || 0, wj = ascii(J.w || '').trim(), mn = Number(J.m) || 0, urOn = UR.isOn();
-  const out = [ESC + '@', C + bold('NOOR TRADERS')];
-  if (urOn && UR.dateLine) { try { const d = new Date(Date.now() + 5 * 3600000).toISOString().slice(0, 10), dl = UR.dateLine(d, 56); if (dl) out.push(dl); } catch {} }
-  if (urOn) out.push(UR.line('اجازت نامہ', 58, 1));
-  out.push(C + bold('** IJAZAT NAMA **'), BAR + C + big2(nm.toUpperCase().slice(0, 20)));
-  if (code) out.push(C + bold('code ' + code));
-  if (urOn && UR.roman2ur) { const u = UR.roman2ur(nm); if (u) out.push(UR.line(u, 56, 1)); }
+  // af (12 Dec, malik: 'photo sab se upar, neeche time naam waghera'): tasveer -> naam -> waqt -> wajah -> ijazat -> aakhir mein dukan + tareekh
+  const out = [ESC + '@'];
   let ph = '';
-  if (PH && code) { try { const d = await biz.collection('hzPic').doc(String(code)).get(), im = d.exists ? String(d.data().im || '') : ''; if (/^data:image\/jpe?g;base64,/i.test(im)) ph = PH.photoRaster(im, 256, 256, { crop: 0.2 }); } catch (e) { log('ijazat tasveer nahi bani: ' + (e && e.message)); } }
+  if (PH && code) { try { const d = await biz.collection('hzPic').doc(String(code)).get(), im = d.exists ? String(d.data().im || '') : ''; if (/^data:image\/jpe?g;base64,/i.test(im)) ph = PH.photoRaster(im, 320, 320, { crop: 0.2 }); } catch (e) { log('ijazat tasveer nahi bani: ' + (e && e.message)); } }
   if (ph) out.push(C + ph);
-  if (wj) { out.push(L + bold('Wajah : ' + wj.slice(0, W - 8))); if (urOn && UR.roman2ur) { const u = UR.roman2ur(wj); if (u) out.push(UR.line('وجہ: ' + u, 52, 1)); } }
-  out.push(L + bold('Waqt  : ' + ascii(J.a || '') + (J.b ? ' se ' + ascii(J.b) : '')));
+  out.push(C + big2(nm.toUpperCase().slice(0, 20)));
+  if (urOn && UR.roman2ur) { const u = UR.roman2ur(nm); if (u) out.push(UR.line(u, 56, 1)); }
+  if (code) out.push(C + bold('code ' + code));
+  out.push(BAR + L + bold('Waqt  : ' + ascii(J.a || '') + (J.b ? ' se ' + ascii(J.b) : '')));
   if (mn) out.push(L + '        (' + mn + ' minute)');
-  out.push(L + 'Ijazat: ' + (ascii(J.by || '').slice(0, 24) || '-') + ' ne di', BAR, '');
+  if (wj) { out.push(L + bold('Wajah : ' + wj.slice(0, W - 8))); if (urOn && UR.roman2ur) { const u = UR.roman2ur(wj); if (u) out.push(UR.line('وجہ: ' + u, 52, 1)); } }
+  out.push(L + 'Ijazat: ' + (ascii(J.by || '').slice(0, 24) || '-') + ' ne di');
+  out.push(BAR + C + sm('NOOR TRADERS  -  IJAZAT NAMA'));
+  if (urOn && UR.dateLine) { try { const d = new Date(Date.now() + 5 * 3600000).toISOString().slice(0, 10), dl = UR.dateLine(d, 44); if (dl) out.push(dl); } catch {} }
+  out.push('');
   out.push(GS + 'V\x42\x00');
   return out.join('\r\n');
 }

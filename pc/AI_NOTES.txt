@@ -7655,3 +7655,6 @@ pc/pos-khata-sync.js (ae): ijSlip(J) async + runKhataPrints mein k 'ij' (printRe
  Tasveer: hzPic/<code>.im sirf jpeg -> photo-print photoRaster(256, 256, crop 0.2), beech mein; png / webp / na ho = bina tasveer.
 pc/wa-out.js: sirf sar ki ek line (dobara shuru). hazri.js: Qaide mein tg('ip') + setSave mein ip.
 Jaanch: node --check teeno + node se ijSlip ki likhai (Urdu tareekh, sar-khi, naam, wajah, waqt, BAR, kaat). Asal Epson / WhatsApp par AZMAYA NAHI. Rules nahi badle. AI nahi.
+
+===== PC pos-khata-sync af · 12 Dec 2026 · Ijazat nama: tasveer sab se upar =====
+**🖼 Ijazat nama: tasveer sab se upar (PC pos-khata-sync af, 12 Dec 2026)** (malik ki pehli parchi ki photo: 'photo sab se upar aur neeche time, name waghera' + OK): `ijSlip` ki tarteeb = tasveer (320 dots) -> naam bara + Urdu + code -> BAR -> Waqt -> Wajah (Urdu bhi) -> Ijazat kis ne -> BAR -> chhoti 'NOOR TRADERS - IJAZAT NAMA' + Urdu tareekh (44) AAKHIR mein. Is parchi par tareekh neeche malik ka apna hukum hai (baqi parchiyon par tareekh sirf upar wala qaida wahi). Tasveer wali koi nayi parchi banao to tasveer pehle. Asal Epson par nayi tarteeb azmayi nahi. AI nahi.
