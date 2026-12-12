@@ -7702,3 +7702,4 @@ Malik: larke ko pata chale aage hai ya peeche (sirf apni jagah) + godam ki items
 - pc/sm-wa.js: netOf / board / rankLine / noteOf / gdMap (SIRF SELECT, getPool pos-sales-dekho se). Doosron ki raqam paigham mein nahi.
 - manifest 2026-12-13.1. App / rules nahi badle. Asal PC par azmaya nahi. AI nahi.
 - sm-wa v1.2 (isi din): paigham se '🏬 Godam ka maal … shamil nahi' line HATI (malik: zaroorat nahi); minus wahi. manifest 2026-12-13.2.
+- sm-wa v1.2 (isi din): wholesale wali note line bhi HATI. manifest 2026-12-13.3.
