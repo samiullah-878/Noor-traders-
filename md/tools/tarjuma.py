@@ -9,7 +9,7 @@
 #   Hindse report: tjN (kitni dafa bana) · tjR (1 bana · 4 likhai badli · 5 net / Google ki ghalti · 6 khali jawab · 7 chaabi nahi) · tjC (aakhri HTTP code) · tjG (chaabi kab aayi).
 #   AI: haan — sirf tarjuma (Gemini). Phone par azmaya nahi (javac + stubs se Java jaancha).
 import json, os, re
-from cb import iff, END, lvar, var, strne, expr
+from cb import iff, END, lvar, var, strne, expr, sint
 from wasite import toast, sv
 D = os.path.dirname(os.path.abspath(__file__))
 T1 = 112233445569931
@@ -19,6 +19,7 @@ PROMPT = ("You translate chat messages for a Pakistani shop owner. Translate the
           "If it is already English, only fix the grammar. Reply with ONLY the English message - no quotes, no notes, no explanation.\\n\\nMessage:\\n")
 
 TJ = '\n'.join(['try {',
+ '  variableSetter.setInt("tjR", 3);',
  '  variableSetter.setString("tjW", "", 2);',
  '  String s = magicText.evaluateString("{" + "lv=ct}"); if (s == null) return "";',
  '  String a = s.trim();',
@@ -41,7 +42,7 @@ TJ = '\n'.join(['try {',
  '  org.json.JSONObject gc = new org.json.JSONObject(); gc.put("temperature", 0.2);',
  '  org.json.JSONObject root = new org.json.JSONObject(); root.put("contents", cons); root.put("generationConfig", gc);',
  '  java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent").openConnection();',
- '  c.setConnectTimeout(8000); c.setReadTimeout(20000);',
+ '  c.setConnectTimeout(6000); c.setReadTimeout(15000);',
  '  c.setRequestMethod("POST"); c.setDoOutput(true);',
  '  c.setRequestProperty("Content-Type", "application/json; charset=utf-8");',
  '  c.setRequestProperty("x-goog-api-key", k);',
@@ -84,6 +85,9 @@ def acts(READ):
           sv("lt", "{lv=ct}"),
           sv("tx", ""),
           expr("hlB", "{system_time}+30"),          # tarjume ke 2-20 s mein doosra loop na shuru ho (dhadkan aage ki)
+          sint("tjR", 2),                            # v132: 2 = shaakh chali (Java se pehle) · 3 = Java shuru hua
+          toast("⏳ English ban rahi hai…"),        # v132: malik ko pata chale ke '..' pakra gaya (pehle khamosh tha)
+          {"m_classType": "SetVariableAction", "m_SIGUID": 0, "m_variable": {"m_name": "tjW", "m_type": 2, "isLocalVar": False}, "m_newStringValue": "✕ English nahi bani — droid ka script nahi chala"},   # Java chale to pehli line ise saaf karti hai; na chale = yehi paigham
           JAVA,
           iff([strne("tx", "", True)]),
             sv("ct", ""), READ,                      # likhai beech mein badli? (malik likhta raha) = paste NAHI

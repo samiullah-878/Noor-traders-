@@ -11781,3 +11781,8 @@ Malik: 'koi aisa droid ho sakta hai — main aisa likhun aur English mein conver
 - Send malik khud dabata hai. Sirf WhatsApp + Business. Chaabi repo mein nahi. PC / rules nahi badle.
 - Jaanch: javac + stubs (Java), node --check (sona.js). Phone par azmaya nahi — pehla nateeja malik se; na chale to phone report ke tjR / tjC / tjG.
 - AI: haan, sirf tarjuma (Gemini).
+
+===== md pkg v132 (12 Dec 2026 raat) — 🔤 English: khamosh nahi =====
+Malik: '..' lagaya, kuch nahi hua. v131 phone par laga tha (Gmail report). Wajah pakki nahi.
+- md/tools/tarjuma.py: '..' par foran toast '⏳ English ban rahi hai…' · tjR 2 / 3 · Java na chale = 'script nahi chala' paigham · timeout 6 + 15 s.
+- App / PC / rules nahi badle. Phone par azmaya nahi — malik batayega kaun sa paigham aaya. AI: Gemini (sirf tarjuma).
