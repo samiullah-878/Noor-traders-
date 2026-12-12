@@ -1,3 +1,4 @@
+// 12 Dec 2026 (v1.56): 📄 PDF + 'Print' (caption / PDF par reply) -> waIn (mt application/pdf) -> wa-parchi pdfDo -> A4.
 // =========================================================
 // 12 Dec 2026: hz-wa v1.12 (ijazat nama ka thermal print) — yeh file sirf dobara shuru ke liye chhui.
 // v1.53 (9 Dec): hz-card v1.7 (kiosk ✅ Hazri / 🏠 Checkout chips) — yeh file sirf dobara shuru ke liye chhui.
@@ -83,7 +84,7 @@ const path = require('path');
 // v1.2 (8 Nov): .alive heartbeat (zinda.js) — doctor latki hui wa-out ko dobara chalaye (pehle .alive nahi tha: atka node 'zinda' dikhta, naya bat lock (3) par band, app mein 'PC chup')
 const ZINDA = (() => { try { return require('./zinda.js')(__filename, { fsExit: true, snapExit: true }); } catch (e) { const f = path.join(__dirname, path.basename(__filename, '.js') + '.alive'); setInterval(() => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }, 30000); return { guard: fn => fn }; } })();
 const { pathToFileURL } = require('url');
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.55';   // v1.55 (11 Dec raat): 🔒 sig-quiet.js — libsignal ka 'Closing session' / 'Removing old closed session' poora SessionEntry (privKey, rootKey) log mein chhapta tha (wa-out-log mein 7606 dafa) — ab chhupa, sirf ginti   // v1.54 (10 Dec, GHALTI): jura link = registered YA account (linkedOf) — QR / naye PIN wala link tootne par ruk jata   // v1.53 (9 Dec): hz-card v1.8 (🌅 subah paigham larkon ko) — yeh file sirf dobara shuru ke liye chhui   // v1.52 (9 Dec): 📄 pf = wa-media ki bp-*.pdf (raat-report ki ghante wali PDF + tasveerein — Firestore 1 MB se bari)   // v1.51 (9 Dec): hz-wa v1.8 — card ki tasveer larkon ke number par   // v1.50 (6 Dec): hazri ke paigham (larka / ijazat dene wala) 0.3 s faasla (pehle 0.6) + hz-wa v1.7 (request pehle, ijazat nama pehle, sab ek saath)   // v1.48 (2 Dec): 🖨 Business phone par gahak ki chat mein parchi par apna reply 'print' / 'print auto' = A4 + Print auto (ownPrint, gahak = usi chat ka number)   // v1.47 (2 Dec): 👥 gate pass / transfer note group mein + group mein reply 1 / 2 · 🛒 purchase PDF (pur-wa)   // v1.46 (2 Dec): 📦 TN WhatsApp (tn-wa.js) — godam ke number par transfer note, reply 1 / 2 (sirf jis ko paigham gaya) · pdf-lines (lines wali PDF)   // v1.45 (1 Dec raat): kh-wa v1.18 — 'reports' menu 9 = 📋 Stock report (ginti PDF), sirf malik + ginti report wale number
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.56';   // v1.55 (11 Dec raat): 🔒 sig-quiet.js — libsignal ka 'Closing session' / 'Removing old closed session' poora SessionEntry (privKey, rootKey) log mein chhapta tha (wa-out-log mein 7606 dafa) — ab chhupa, sirf ginti   // v1.54 (10 Dec, GHALTI): jura link = registered YA account (linkedOf) — QR / naye PIN wala link tootne par ruk jata   // v1.53 (9 Dec): hz-card v1.8 (🌅 subah paigham larkon ko) — yeh file sirf dobara shuru ke liye chhui   // v1.52 (9 Dec): 📄 pf = wa-media ki bp-*.pdf (raat-report ki ghante wali PDF + tasveerein — Firestore 1 MB se bari)   // v1.51 (9 Dec): hz-wa v1.8 — card ki tasveer larkon ke number par   // v1.50 (6 Dec): hazri ke paigham (larka / ijazat dene wala) 0.3 s faasla (pehle 0.6) + hz-wa v1.7 (request pehle, ijazat nama pehle, sab ek saath)   // v1.48 (2 Dec): 🖨 Business phone par gahak ki chat mein parchi par apna reply 'print' / 'print auto' = A4 + Print auto (ownPrint, gahak = usi chat ka number)   // v1.47 (2 Dec): 👥 gate pass / transfer note group mein + group mein reply 1 / 2 · 🛒 purchase PDF (pur-wa)   // v1.46 (2 Dec): 📦 TN WhatsApp (tn-wa.js) — godam ke number par transfer note, reply 1 / 2 (sirf jis ko paigham gaya) · pdf-lines (lines wali PDF)   // v1.45 (1 Dec raat): kh-wa v1.18 — 'reports' menu 9 = 📋 Stock report (ginti PDF), sirf malik + ginti report wale number
 const NM = (() => { try { return require('./net-mode.js'); } catch (e) { return { hs: () => false, say: () => '', onChange: () => () => {} }; } })();   // v2.423.0: 📶 hotspot par camera ka kaam nahi
 const MODS = path.join(DIR, 'wa-mods'), AUTH_DIR = path.join(DIR, 'wa-auth-out'), PKG = '@whiskeysockets/baileys';
 // v2.54 / wa-out v1.54 (10 Dec 2026, GHALTI): Baileys ka naya version creds.registered KABHI true nahi karta (QR / PIN dono) — jura hua link pehchanna = registered YA account (pairing kamyab hote hi account banta hai)
@@ -369,7 +370,8 @@ async function main() {
   //   📥 INBOX — ijazat wale number (kh-wa who(): malik / Mubeen / khWa.allow) ki TASVEER ya chhota likha paigham (<= 60 harf) → waIn/<id> (+ _p<i> tasveer ke hisse) → wa-parchi.js usay parhta hai
   //   (Print / Print auto / start / bill — wohi purane qaide). Gahakon ke paigham ab bhi nahi parhe jate (sirf location). 30 min se purana nahi.
   const IN = biz.collection('waIn');
-  async function inboxPut(m, c, img, tx, from, s) {
+  const PDF_PR = /^\s*(?:auto\s*)?print\b/i, pdfOf = q => { const w = q && q.documentWithCaptionMessage && q.documentWithCaptionMessage.message, dm = (w && w.documentMessage) || (q && q.documentMessage) || null; return dm && (/pdf/i.test(String(dm.mimetype || '')) || /\.pdf$/i.test(String(dm.fileName || ''))) ? dm : null; };   // v1.56: 📄 PDF + Print
+  async function inboxPut(m, c, img, tx, from, s, mt) {
     const rid = String(m.key.id || ''), id = rid.replace(/[^A-Za-z0-9]/g, '').slice(0, 60); if (!id) return;
     const t0 = m.messageTimestamp, ts = Number(t0 && typeof t0 === 'object' ? (t0.toNumber ? t0.toNumber() : t0.low) : t0) * 1000 || Date.now(); if (Date.now() - ts > 30 * 60000) return;
     const ctx = (c.extendedTextMessage && c.extendedTextMessage.contextInfo) || (img && img.contextInfo) || null;
@@ -387,11 +389,24 @@ async function main() {
         } catch (e) { d.err = 'purani tasveer WhatsApp se nahi mili (' + String((e && e.message) || e).slice(0, 60) + ') — photo dobara bhej kar saath ai likhein'; }
       }
     }
+    if (!img && PDF_PR.test(String(tx || '')) && ctx && ctx.stanzaId && ctx.quotedMessage) {   // v1.56: PDF par reply 'print'
+      let qm = ctx.quotedMessage; qm = (qm.ephemeralMessage && qm.ephemeralMessage.message) || (qm.viewOnceMessage && qm.viewOnceMessage.message) || qm;
+      const qd = pdfOf(qm);
+      if (qd) {
+        try {
+          if (Number(qd.fileLength) > 12 * 1024 * 1024) throw Error('PDF 12 MB se bari');
+          const fake = { key: { remoteJid: m.key.remoteJid, id: String(ctx.stanzaId), fromMe: false, participant: ctx.participant || undefined }, message: qm };
+          const buf = await within(B.downloadMediaMessage(fake, 'buffer', {}, { logger, reuploadRequest: s && s.updateMediaMessage }), 90000, 'PDF download'), P = 800000, n = Math.ceil(buf.length / P);
+          for (let i = 0; i < n; i++) await IN.doc(id + '_p' + i).set({ b: buf.subarray(i * P, (i + 1) * P) });
+          d.im = 1; d.n = n; d.mt = 'application/pdf'; d.sz = buf.length; d.qi = 1;
+        } catch (e) { d.err = 'PDF WhatsApp se nahi mili (' + String((e && e.message) || e).slice(0, 60) + ') — PDF dobara bhej kar saath Print likhein'; }
+      }
+    }
     if (img) {
-      if (Number(img.fileLength) > 12 * 1024 * 1024) d.err = 'tasveer 12 MB se bari';
+      if (Number(img.fileLength) > 12 * 1024 * 1024) d.err = (mt ? 'PDF' : 'tasveer') + ' 12 MB se bari';
       else { const buf = await within(B.downloadMediaMessage(m, 'buffer', {}, { logger, reuploadRequest: s && s.updateMediaMessage }), 60000, 'tasveer download'), P = 800000, n = Math.ceil(buf.length / P);
         for (let i = 0; i < n; i++) await IN.doc(id + '_p' + i).set({ b: buf.subarray(i * P, (i + 1) * P) });
-        d.im = 1; d.n = n; d.mt = String(img.mimetype || 'image/jpeg'); d.sz = buf.length; }
+        d.im = 1; d.n = n; d.mt = String(mt || img.mimetype || 'image/jpeg'); d.sz = buf.length; }
     }
     try { await IN.doc(id).create(d); log(`📥 inbox: ${phPretty(from)} ${img ? '🖼' : '💬'}`); } catch (e) { if (!/already exists/i.test(String(e.message || e))) throw e; }
   }
@@ -609,6 +624,8 @@ async function main() {
           if (kn) await KHW.apply({ text: ktx, from: kn, wid: m.key.id || '', ts: kt, quoted: String((kc && kc.stanzaId) || ''), quiet: false }); continue; }
         if (KHW && KHW.looksName && ktx && !/^\s*a\.?i\.?\s*$/i.test(ktx) && KHW.looksName(ktx)) { const kn3 = await fromNum(m, s), kt3 = Number(m.messageTimestamp && typeof m.messageTimestamp === 'object' ? (m.messageTimestamp.toNumber ? m.messageTimestamp.toNumber() : m.messageTimestamp.low) : m.messageTimestamp) * 1000 || 0;
           if (kn3 && KHW.who(kn3) && await KHW.apply({ text: ktx, from: kn3, wid: m.key.id || '', ts: kt3, quoted: '', quiet: true, biz: true })) continue; }
+        const kpdf = pdfOf(c);   // v1.56: 📄 PDF + caption 'Print' (sirf ijazat wale number; faisla wa-parchi pdfDo: malik / Mubeen)
+        if (kpdf && KHW && KHW.who && PDF_PR.test(String(kpdf.caption || ''))) { const kn4 = await fromNum(m, s); if (kn4 && KHW.who(kn4)) { await inboxPut(m, c, kpdf, '', kn4, s, 'application/pdf'); continue; } }
         const kimg = c.imageMessage || (c.documentMessage && /^image\//i.test(String(c.documentMessage.mimetype || '')) ? c.documentMessage : null);
         if (KHW && KHW.who && (kimg || (ktx && ktx.length <= 60))) { const kn2 = await fromNum(m, s); if (kn2 && KHW.who(kn2)) { await inboxPut(m, c, kimg, ktx, kn2, s); continue; } }
         const lo = c.locationMessage || c.liveLocationMessage; if (!lo) continue;   // SIRF location — baqi har paigham chhoro

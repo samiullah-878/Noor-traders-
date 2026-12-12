@@ -1,3 +1,4 @@
+// 2026-12-12 (v1.13): job k 'pdf' (WhatsApp se aayi PDF ka safha) bhi 2-up mein nahi jorta — har safha apne poore A4 par, tarteeb se.
 // 2026-12-02: th-drv v1.2 (transfer note ki table qatar) + urdu-names v1.9 + nt-parchi v1.4 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // 2026-12-02 (v2.430.0): th-drv v1.3 (purchase parchi ki table qatar PRow) + urdu-names v2.0 + nt-parchi v1.5 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // =========================================================
@@ -38,7 +39,7 @@ const http = require('http');
 const https = require('https');
 const path = require('path');
 const { execFile } = require('child_process');
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47839, VER = '1.12';
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47839, VER = '1.13';
 let TH_PRINTER = (() => { try { return require('./thermal-name.js').name(); } catch (e) { return 'TM-T88IV'; } })();   // dukan ka thermal (pos-khata-sync wala naam)
 // 2026-12-01: printer ka naam har minute taza (thermal-name v1.5 quick) — 1 Dec: PC restart par printer dobara laga, naam '(1)' bana phir wapas, script purane naam par 'printer nahi mila' kehti rahi
 setInterval(() => { try { const n = require('./thermal-name.js').quick(TH_PRINTER); if (n && n !== TH_PRINTER) { try { log('🖨 thermal printer ka naam badla: ' + TH_PRINTER + ' -> ' + n); } catch {} TH_PRINTER = n; } } catch {} }, 60000);
@@ -682,10 +683,10 @@ function main() {
         const pr = cur;   // v1.2: is chhapai ka printer pakka
         const first = await claim(queue.shift()).catch(e => { log('⚠️ claim: ' + e.message); return null; }); if (!first) continue;
         const jobs = [first];
-        if (Number(cfg.up) === 2 && first.k !== 'card') {   // v1.10: card ka safha akela
+        if (Number(cfg.up) === 2 && first.k !== 'card' && first.k !== 'pdf') {   // v1.10: card ka safha akela
           const twoOk = pr.how === 'win' || pr.win || (pr.fmt || []).includes('application/pdf');
           if (twoOk) { const t = Date.now(); while (!queue.length && Date.now() - t < 15000) await new Promise(r => setTimeout(r, 500));
-            if (queue.length) { const p2 = await metaOf(queue[0]); if (p2 && p2.to !== 'th' && p2.k !== 'card') { const s2 = await claim(queue.shift()).catch(() => null); if (s2) jobs.push(s2); } } }
+            if (queue.length) { const p2 = await metaOf(queue[0]); if (p2 && p2.to !== 'th' && p2.k !== 'card' && p2.k !== 'pdf') { const s2 = await claim(queue.shift()).catch(() => null); if (s2) jobs.push(s2); } } }
         }
         const t0 = Date.now();
         try {
