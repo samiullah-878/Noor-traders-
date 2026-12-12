@@ -1,4 +1,4 @@
-# 🔤 English · likhte hi (md pkg v131, 12 Dec 2026 · v135 13 Dec: darkhwast MacroDroid ki HttpRequest se, Java mein internet nahi)
+# 🔤 English · likhte hi (md pkg v131, 12 Dec 2026 · v135 13 Dec: darkhwast MacroDroid ki HttpRequest se, Java mein internet nahi · v136: paigham upar tairti patti, toast nahi)
 #   Malik: 'koi aisa droid — main aisa (Roman Urdu) likhun aur English mein convert ho kar SMS jaye' -> plan OK ('Ok ha plane').
 #   WhatsApp / WhatsApp Business ke message wale khane mein Roman Urdu likh kar aakhir mein DO NUQTE '..' = wohi likhai Gemini se English
 #   ho kar usi khane mein (Paste, forceClear). SEND MALIK KHUD dabata hai (ghalat tarjuma khud na jaye). 2-4 s, internet zaroori.
@@ -10,7 +10,7 @@
 #   AI: haan — sirf tarjuma (Gemini). Phone par azmaya nahi (javac + stubs se Java jaancha).
 import json, os, re
 from cb import iff, END, lvar, var, strne, expr, sint
-from wasite import toast, sv
+from wasite import sv
 D = os.path.dirname(os.path.abspath(__file__))
 T1 = 112233445569931
 
@@ -123,6 +123,18 @@ JAVAQ = {"m_classType": "JavaAction", "m_SIGUID": 0, "scriptText": TQ, "blockNex
 PASTE = {"m_classType": "UIInteractionAction", "m_SIGUID": 0, "action": 4,
          "uiInteractionConfiguration": {"type": "Paste", "useClipboard": False, "forceClear": True, "text": "{lv=tx}"}}
 
+# v136 (13 Dec, malik: 'koi paigham nahi aaya' magar 5+5= chalta hai): Toast keyboard ke PEECHE chhup jata hai (Android: keyboard ki khirki
+#   toast se upar hoti hai, aur naye Android par text-toast ki jagah badalti nahi) — is liye ⏳ / ✕ kabhi nazar nahi aaye (v132 se).
+#   Ab paigham screen ke UPAR tairti patti (FloatingText — 🧠 qoul wali, is phone par chalti hai), keyboard se upar.
+def fts(text, secs):
+    return {"m_classType": "FloatingTextAction", "m_SIGUID": 0, "option": 0, "identifier": "nttj", "textToDisplay": text,
+            "bgColor": -15788246, "textColor": -1, "alpha": 94, "updateLocation": False, "xPosition": 0.5, "yPosition": 0.06, "padding": 10, "textSize": 15,
+            "corners": 14, "alignment": 0, "moveOption": 0, "variableWidth": True, "widthPercentage": 92, "showOverStatusBar": False, "enableShadow": False,
+            "autoHideAfterDelay": True, "autoHideSeconds": secs, "htmlFormattingEnabled": False, "hideOnClick": True}
+FTH = {"m_classType": "FloatingTextAction", "m_SIGUID": 0, "option": 1, "identifier": "nttj"}
+def fhl(text):   # 🧮 hisaab ki ⚠️ ghalti (likhte.py) — wohi patti, alag naam
+    d = dict(fts(text, 5)); d['identifier'] = 'nthl'; return d
+
 def acts(READ):
     """likhte.py ke loop ke andar: ct = khane ki likhai (abhi parhi), lt = pichhli dekhi likhai. READ = wohi GetTextByViewId action (dobara parhne ko)."""
     return [
@@ -135,7 +147,7 @@ def acts(READ):
           sv("tx", ""),
           expr("hlB", "{system_time}+45"),          # tarjume ke 2-35 s mein doosra loop na shuru ho (dhadkan aage ki) — v135: 45 (darkhwast kul 35 s)
           sint("tjR", 2),                            # v132: 2 = shaakh chali (Java se pehle) · 3 = Java shuru hua
-          toast("⏳ English ban rahi hai…"),        # v132: malik ko pata chale ke '..' pakra gaya (pehle khamosh tha)
+          fts("⏳ English ban rahi hai…", 40),      # v136: toast keyboard ke peeche chhupta tha — ab upar tairti patti
           {"m_classType": "SetVariableAction", "m_SIGUID": 0, "m_variable": {"m_name": "tjW", "m_type": 2, "isLocalVar": False}, "m_newStringValue": "✕ English nahi bani — droid ka script nahi chala"},   # Java chale to pehli line ise saaf karti hai; na chale = yehi paigham
           sv("tb", ""), sv("tk", ""), sv("tr", ""), lint("tc", 0),
           JAVA_B,                                   # v135: Java mein internet nahi — sirf jaanch + body
@@ -153,14 +165,15 @@ def acts(READ):
             sv("ct", ""), READ,                      # likhai beech mein badli? (malik likhta raha) = paste NAHI
             iff([strne("ct", "{lv=lt}", True)]),
               sv("tx", ""), {"m_classType": "SetVariableAction", "m_SIGUID": 0, "m_variable": {"m_name": "tjR", "m_type": 1, "isLocalVar": False}, "m_newIntValue": 4},
-              toast("🔤 Likhai badal gayi — aakhir mein dobara .. lagayein"),
+              FTH, fts("🔤 Likhai badal gayi — aakhir mein dobara .. lagayein", 6),
             END,
           END,
           iff([strne("tx", "", True)]),
             PASTE,
             sv("lt", "{lv=tx}"),
+            FTH,                                   # bana = patti band
           END,
-          iff([gstr("tjW")]), toast("{v=tjW}"), END,
+          iff([gstr("tjW")]), FTH, fts("{v=tjW}", 8), END,
           sv("lq", "{lv=lt}"),
           expr("hlB", "{system_time}"),
          END,

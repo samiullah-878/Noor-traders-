@@ -98,7 +98,7 @@ acts = [
           iff([strne("hr", "", True)]),
             PASTE,
             sv("lt", "{lv=hr}"),
-            iff([gstr("hlW")]), toast("{v=hlW}"), END,
+            iff([gstr("hlW")]), TJM.fhl("{v=hlW}"), END,   # v136: toast keyboard ke peeche chhupta — upar tairti patti
           END,
         END,
         *TJM.acts(READ),   # v131: likhai ke aakhir mein '..' = Gemini se English, usi khane mein (Send malik khud)
