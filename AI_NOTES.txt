@@ -11744,3 +11744,11 @@ Hisaab: din = note banne ka din (tcIssued); din-war / size-war / item-war jor; P
  thermal: 2 din tak note-war poora, zyada din = din-war size + item-war.
 Jaanch: node --check (pack-report, pos-stock) · headless Chrome naqli notes: Godam 2 default, kul 355, 2 din, godam / din badalna, item-war, thermal likhai, PDF 3 tables — theek
  (do regex check test page ke charset ki wajah se fail — screenshot mein size-war sahi). Asal data par AZMAYA NAHI. PC / rules nahi badle. AI nahi.
+
+===== v2.488.0 · 12 Dec 2026 · 🖨 Ijazat nama ka thermal print =====
+Malik: 'jis larke ko ijazat mile us ka print thermal se · larke ki photo bhi · default on'. Plan + preview OK.
+pc/hz-wa.js v1.12: outAp ke saath hzSet.ip (ipOn, na ho = ON); decide okd -> khataPrints 'ij<wid>' create (status new, by 'pc-hz').
+pc/pos-khata-sync.js (ae): ijSlip(J) async + runKhataPrints mein k 'ij' (printReceipt hi=true, logPrint 'Ijazat').
+ Tasveer: hzPic/<code>.im sirf jpeg -> photo-print photoRaster(256, 256, crop 0.2), beech mein; png / webp / na ho = bina tasveer.
+pc/wa-out.js: sirf sar ki ek line (dobara shuru). hazri.js: Qaide mein tg('ip') + setSave mein ip.
+Jaanch: node --check teeno + node se ijSlip ki likhai (Urdu tareekh, sar-khi, naam, wajah, waqt, BAR, kaat). Asal Epson / WhatsApp par AZMAYA NAHI. Rules nahi badle. AI nahi.

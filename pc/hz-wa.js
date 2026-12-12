@@ -13,7 +13,8 @@
 // v1.9 (9 Dec, malik: 'jo aik dafa code ho wohi rahe, baar baar change na ho'): naya code SIRF jab hzCodes server se parh liya ho (net ki ghalti = khali list
 //   = sab ko 1 se dobara number — yeh raasta band) + TRANSACTION (taza doc): jis phone ka code pehle se hai us ka number KABHI nahi likha jata, next = max(next, sab se bara + 1).
 const fs = require('fs'), path = require('path');
-const VER = '1.11';   // v1.11 (9 Dec 2026): hz-card v1.8 (🌅 subah 8 baje paigham — kal late / nahi aaye / shukriya) — sirf dobara shuru ke liye   // v1.10 (9 Dec 2026): hz-card v1.7 (kiosk ✅ Hazri / 🏠 Checkout) — yeh file sirf dobara shuru ke liye chhui
+const VER = '1.12';   // v1.12 (12 Dec 2026): 🖨 ijazat nama ka thermal print (hzSet.ip, default ON) — reply 1 par khataPrints k 'ij' (pos-khata-sync ijSlip, larke ki tasveer hzPic se)
+// purana: VER '1.11'   // v1.11 (9 Dec 2026): hz-card v1.8 (🌅 subah 8 baje paigham — kal late / nahi aaye / shukriya) — sirf dobara shuru ke liye   // v1.10 (9 Dec 2026): hz-card v1.7 (kiosk ✅ Hazri / 🏠 Checkout) — yeh file sirf dobara shuru ke liye chhui
 // v1.5 (6 Dec 2026, malik: 'code mein bahar jane ka code — 1-100 bathroom 5 minute · pehli do dafa wala khatam · manager ke number par jaye, number hazri mein chunein ·
 //   reply par ijazat ka form larke ke number par · 2 = ijazat nahi di · sab larkon ko codes bhej do'): '<code>-<wajah code>' (OUTC) = seedhi request (wajah ka sawal nahi) ·
 //   FREE 0 = har request par ijazat · blueAccess/hzSet.mg (larke ka code) = manager: bahar jane ki request / khabar SIRF us ke number par (na ho = malik + Mubeen) ·
@@ -119,9 +120,9 @@ function makeHz({ biz, log, put, dir, who, norm, now }) {
   const errText = e => e === 'nokey' ? 'Hazri app abhi juri nahi (Blue Khata → Reports → "Hazri app jorein").' : e === 'key' ? 'Hazri app ki chaabi nahi mili — Blue Khata → Reports → "Hazri app dobara jorein".' : e === 'staff' ? 'Yeh larka hazri app mein chalu nahi.' : 'Hazri app se rabta nahi hua (' + e + '). Thori der baad dobara likhein.';
   const putL = async (id, o) => put(id, CARD && CARD.route ? await CARD.route(o) : o);   // v1.3: larke wala paigham (bina mobile = doosre larke ka phone)
   // v1.5: 👔 manager (hzSet.mg = larke ka code) — bahar jane ki request / khabar sirf us ko; na ho = malik + Mubeen
-  let mgC = 0, mgAt = 0, apL = null; const okBy = new Map();
+  let mgC = 0, mgAt = 0, apL = null, ipOn = true; const okBy = new Map();
   async function outAp() {
-    if (Date.now() - mgAt > 60000) { mgAt = Date.now(); try { const sn = await BA.doc('hzSet').get(), d = (sn.exists && sn.data()) || {}; mgC = Number(d.mg || 0) || 0; apL = Array.isArray(d.ap) ? d.ap.map(String).slice(0, 12) : null; } catch (e) { log('hz manager: ' + e.message); } }
+    if (Date.now() - mgAt > 60000) { mgAt = Date.now(); try { const sn = await BA.doc('hzSet').get(), d = (sn.exists && sn.data()) || {}; mgC = Number(d.mg || 0) || 0; apL = Array.isArray(d.ap) ? d.ap.map(String).slice(0, 12) : null; ipOn = d.ip !== false; } catch (e) { log('hz manager: ' + e.message); } }
     const want = apL && apL.length ? apL : (mgC ? [String(mgC)] : []);
     if (want.length) {   // v1.6: malik ke chune hue (kai) log — 'mk' Malik · 'mb' Mubeen · larke ka code
       const ap = await approvers(), c = await codesGet(), out = [];
@@ -240,6 +241,8 @@ function makeHz({ biz, log, put, dir, who, norm, now }) {
     else if (job.hj && ctx.sendJid) { try { await ctx.sendJid(String(job.hj), okd ? `✅ ${tag}: ${me.n} ne ijazat de di — ja sakte ho.\nWapas aa kar ${job.hc} likhein.` : `🚫 ${tag}: ${me.n} ne ijazat nahi di.`); } catch (e) { log('hz larke ko jawab: ' + e.message); } }
     bg(back(okd ? `✅ ${tag} ko ijazat de di${job.hr ? ' (' + job.hr + ')' : ''}.` : `🚫 ${tag} ko ijazat nahi di.`), 'tasdeeq');
     for (const a of oap) if (a.p !== me.p) bg(put(`hzd-${wid}-${a.p.slice(-4)}`, { to: a.p, nm: a.n, kind: a.mg ? 'hz' : 'rem', txt: okd ? `ℹ️ ${me.n} ne ${tag} ko bahar jane ki ijazat de di${job.hr ? ' (' + job.hr + ')' : ''}.` : `ℹ️ ${me.n} ne ${tag} ko mana kar diya.` }), 'khabar');
+    // v1.12 (malik 12 Dec: 'jis larke ko ijazat mile us ka print thermal se · larke ki photo bhi · default on'): dukan ke thermal par ijazat nama — pos-khata-sync ijSlip
+    if (okd && ipOn) bg(biz.collection('khataPrints').doc('ij' + wid).create({ j: JSON.stringify({ k: 'ij', n: String(job.hn || ''), c: Number(job.hc) || 0, w: String(job.hr || ''), m: hm, a: t12(t0), b: hm ? t12(new Date(t0.getTime() + hm * 60000)) : '', by: String(me.n || '') }), name: ('Ijazat ' + tag).slice(0, 80), byName: String(me.n || '').slice(0, 60), status: 'new', by: 'pc-hz', at: Date.now() }), 'print');
     if (okd) { const c = await codesGet(), st = byCode(c, Number(job.hc)); if (st) { outNow.add(st.phone); okBy.set(st.phone, { p: me.p, n: me.n, mg: me.mg ? 1 : 0 }); if (okBy.size > 80) okBy.delete(okBy.keys().next().value); } }
     if (job.hp) {   // v1.2: card se aayi request — kiosk ka doc (larke ko form upar ja chuka)
       if (!lp) await putL(`hzc-d-${wid}`, { to: String(job.hp), kind: 'hz', txt: okd ? `✅ *${job.hn || ''}* — ${me.n} ne ijazat de di${job.hr ? ' (' + job.hr + ')' : ''}. Ja sakte ho, wapas aa kar card scan karein.` : `🚫 *${job.hn || ''}* — ${me.n} ne bahar jane ki ijazat nahi di.` });

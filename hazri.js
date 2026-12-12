@@ -23,7 +23,7 @@
 // v2.426.0 (1 Dec raat, malik: 'kaam wale reminder ki tasveer mein multiple pics · sab larkon ki selfie bhi saath mein aaye · card print par bhi' +
 //   'Larkon ke khate mein naam sahi se nahi aa raha'): 🙂 hzPic/<code> (hazri app ki profile tasveer, PC hz-card v1.3) -> list / scan / cards / khate mein gol
 //   tasveer + card (PDF / print) par baayein tasveer · 📋 kaam: 5 tak tasveerein (hzKaamLog.pn + /p, kholne par) · khate: mashware neeche apni line mein. AI nahi.
-import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.487.0';
+import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.488.0';
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -559,7 +559,7 @@ function setHTML() {
     <div class="gn-row"><span class="gn-lb">⚠️ Duty ke baad WhatsApp</span>${chips('lm', [30, 45, 60, 90, 120], v => v + ' min')}</div>
     <div class="gn-row"><span class="gn-lb">⚠️ Phir warning (na bataya)</span>${chips('wh', [2, 3, 4, 6], v => v + ' ghante')}</div>
     <div class="gn-row"><span class="gn-lb">🤳 Selfie ka waqt</span>${chips('sm', [15, 30, 60], v => v + ' min')}</div>
-    <div class="gn-row">${tg('sf', '🤳 Selfie link')}${tg('wa', '📲 Larke ko WhatsApp')}${tg('wn', '⚠️ Warning')}${tg('kh', '📒 Link par khata')}</div>
+    <div class="gn-row">${tg('sf', '🤳 Selfie link')}${tg('wa', '📲 Larke ko WhatsApp')}${tg('wn', '⚠️ Warning')}${tg('kh', '📒 Link par khata')}${tg('ip', '🖨 Ijazat ka print')}</div>
     <h4 class="hz-h">🌅 Subah ka paigham</h4>
     <div class="gn-row">${tg('sb', '🌅 Subah paigham larkon ko')}<span class="gn-lb">Waqt</span><input type="time" class="gn-in" data-hz-sbt="1" value="${esc(set.sbt || '08:00')}"></div>
     <p class="gn-mut">Pichhle kaam ke din jo <b>late</b> aaye ya <b>nahi aaye</b> — un ko "aaj duty ke waqt tak pohanch jayein, warna shaam ko der tak rukna parega" · jo <b>waqt par</b> aaye un ko shukriya. Aaj chhutti / off wale ko nahi. Din mein ek dafa (📲 Larke ko WhatsApp ON ho).</p>
@@ -569,7 +569,7 @@ function setHTML() {
 }
 async function setSave() {
   const co = document.querySelector('#hzDlg [data-hz-co]')?.value || set.co, sbt = document.querySelector('#hzDlg [data-hz-sbt]')?.value || set.sbt || '08:00';
-  try { await cloud.setHzBA('hzSet', { co, sb: set.sb !== false, sbt, lm: Number(set.lm) || 60, wh: Number(set.wh) || 3, sm: Number(set.sm) || 30, sf: set.sf !== false, wa: set.wa !== false, wn: set.wn !== false, kh: set.kh !== false }); set.co = co; set.sbt = sbt; notice('✅ Save ho gaya'); }
+  try { await cloud.setHzBA('hzSet', { co, sb: set.sb !== false, sbt, lm: Number(set.lm) || 60, wh: Number(set.wh) || 3, sm: Number(set.sm) || 30, sf: set.sf !== false, wa: set.wa !== false, wn: set.wn !== false, kh: set.kh !== false, ip: set.ip !== false }); set.co = co; set.sbt = sbt; notice('✅ Save ho gaya'); }
   catch (e) { notice('Save nahi hua: ' + (e?.message || e)); }
 }
 let sbSt = null;   // v2.473.0: 🌅 subah paigham ka aakhri haal (PC hz-card v1.8 -> blueAccess/hzSb)
