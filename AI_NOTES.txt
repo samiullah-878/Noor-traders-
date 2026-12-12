@@ -11765,3 +11765,10 @@ Malik: 'YouTube band kyun ho rahi hai, time to nahi khatam · 1 ghanta zyada kar
 - Laga hua lock ek dafa khula: global ytV < 130 -> ytLock 0, ytV 130 (ytMin wahi).
 - Facebook 25 min, Instagram 30 min, raat 12-11 band wahi.
 - PC bridge jura nahi tha: phone report nahi dekhi. Phone par azmaya nahi. AI nahi.
+
+===== v2.489.0 — 🧹 WhatsApp saaf: saaf screen + do chip (12 Dec 2026) =====
+Malik: 'ye sab ke chips khatam kar do · do option — Snapchat jaisa delete aur mukammal delete · jin ki chats hatai ho wo wapis aa jaye' + namoone par OK.
+- wa-clean.js v1.6: saamne sirf search + list; haal / madad ⋮ mein; masla = search ke andar chhota laal chip (warnTxt).
+- Har chat par 👻 Snapchat jaisa (ghostToggle) + 🗑 Mukammal delete (delOne -> go()). ☐ / Sab / footer / Hataye hue tab hate.
+- Hataye hue log isi list mein ('hatai · PDF', 👻 + 📄 PDF). Purani chat WhatsApp mein wapas nahi aati.
+- PC / rules nahi badle. Node test (rowHTML / warnTxt / data). Asal phone par azmaya nahi. AI nahi.
