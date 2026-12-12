@@ -25,18 +25,22 @@ export function sonaShow() { show(true); }
 
 // 🔤 v2.490.0 (md pkg v131): malik ke phone ka droid WhatsApp mein Roman Urdu ko English banata hai ('..' par) — us ko Gemini ki chaabi + model
 // yahan se (Falcon wala device link, webhook nt_tj -> globals tjK / tjM). Chaabi repo / md mein KABHI nahi. Din mein ek dafa, khamosh; chaabi / model badle = dobara.
-async function tjSend() {
+// v2.493.0: 🔑 AI key ka ek popup — key save hote hi phone ko FORAN (force). Jawab: 'ok' | 'nokey' | 'nolink' | 'err'
+export async function tjPush(cloud) { return tjSend(cloud, true); }
+async function tjSend(cl, force) {
   try {
-    const A = (await O.cloud?.getAiConfig?.()) || {}, k = String(A.key || '').trim(), md = String(A.model || '').trim();
-    if (k.length < 20) return;
-    const C = (await O.cloud?.getFxCfg?.()) || {}, m = String(C.wh || '').trim().match(/^(https:\/\/trigger\.macrodroid\.com\/[A-Za-z0-9_-]{6,})\//);
-    if (!m) return;
+    const CL = cl || O?.cloud;
+    const A = (await CL?.getAiConfig?.()) || {}, k = String(A.key || '').trim(), md = String(A.model || '').trim();
+    if (k.length < 20) return 'nokey';
+    const C = (await CL?.getFxCfg?.()) || {}, m = String(C.wh || '').trim().match(/^(https:\/\/trigger\.macrodroid\.com\/[A-Za-z0-9_-]{6,})\//);
+    if (!m) return 'nolink';
     const sig = 'x2|' + new Date().toDateString() + '|' + k.length + k.slice(-4) + '|' + md + '|' + m[1].slice(-5);
     const hx = 'h' + Array.from(new TextEncoder().encode(k)).map(b => b.toString(16).padStart(2, '0')).join('');   // v2.491.0: chaabi phone par adhoori (6 harf) pohanchi — ab sirf hex harf
-    if (LS('sam-tj-sig') === sig) return;
+    if (!force && LS('sam-tj-sig') === sig) return 'ok';
     await fetch(m[1] + '/nt_tj?tjK=' + hx + '&tjM=' + encodeURIComponent(md) + '&t=' + Date.now(), { method: 'GET', mode: 'no-cors', cache: 'no-store' });
     LS('sam-tj-sig', sig);
-  } catch {}
+    return 'ok';
+  } catch { return 'err'; }
 }
 
 function lastTxt() {

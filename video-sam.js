@@ -783,6 +783,7 @@ async function qoFill(max, gap) {
 }
 // v2.0: app khulte hi peeche se (app.js, sirf malik, khirki band ho tab bhi) — ek session mein ek dafa
 export function qoBg(ctx) {
+  if (!vsOn()) return;   // v2.493.0: AI ka kharcha — Video samjhao default BAND
   if (QBG) return; QBG = true;
   if (!A) A = ctx || {};
   try { if (!qoPend()) return; } catch { return; }
@@ -985,8 +986,13 @@ function stepBack() {
   return false;
 }
 function close() { const d = dlg(); shut(); if (d) { try { d.close(); } catch {} d.remove(); } if (window.ntVsClose) window.ntVsClose = null; }
+// v2.493.0 (malik 13 Dec: Gemini ka paisa khatam — sab se zyada kharcha isi ka tha): default BAND, har phone ka apna switch 'sam-vs-on'
+function vsOn() { try { return localStorage.getItem('sam-vs-on') === '1'; } catch { return false; } }
 export function open(ctx) {
   A = ctx || {};
+  if (!vsOn()) {
+    if (!confirm('🎓 Video samjhao abhi BAND hai.\n\nYeh har video par bohat zyada AI kharch karta hai — muft key ki hadd ek hi video mein khatam ho sakti hai (phir WhatsApp AI / Meri baatein bhi us din ruk jayengi).\n\nPhir bhi is dafa kholna hai?')) return;
+  }
   if (!$('vsCss')) { const s = document.createElement('style'); s.id = 'vsCss'; s.textContent = CSS; document.head.appendChild(s); }
   let d = dlg(); if (d) d.remove();
   d = document.createElement('dialog'); d.id = 'vsDlg'; d.className = 'vs-dlg'; document.body.appendChild(d);

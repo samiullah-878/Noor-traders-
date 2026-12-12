@@ -1,7 +1,7 @@
 // awaz-gas.js — v1.8 (6 Dec: Ghar ki baat-cheet bhi · tafseel 8-15 lines + Ahem / Faisle / Sahi / Behtar / Mashwara · aaj + kal ki Ghar 'khamosh' dobara) · v2.419.0 (v1.7: 3 recording ek saath · purani sirf Ghar · din ka khulasa theek + Ghar ka alag · ?day= · baqi ginti) · v2.414.0 (v1.6: khulasa list ho to bhi app mein · sheet ki baatein ek dafa app mein dobara) · v2.413.0 (v1.5: Gemini key mein '.' bhi (naya AQ. key) + key header mein) · v2.412.0 (v1.4: Gemini ki asal ghalti dikhao · setup ki ghalti par file ki ginti nahi) · v2.411.0 (v1.3: Drive ka 'Sam' folder bhi · naam nahi badalta · 30 din se purani file nahi) · v2.410.0 (v1.2: 🔄 khud update — GitHub se naya code + naya Deploy) · v2.409.0 (v1.1: andar ke jagah-folder + 🎧 doGet) · v2.183.0: 🎙 MERI BAATEIN ka Google Apps Script (malik ke apne Google account / Drive mein chalta hai — PC nahi).
 // App (awaz.js ⚙️ Setup) isay chaabi + Firestore URL (+ Gemini key, agar app mein save ho) bhar kar copy karti hai.
 // Is file mein backtick / dollar-brace KABHI mat likho (String.raw) — Apps Script ka code seedha string hai.
-const GAS = String.raw`// NT AWAZ — Meri baatein v1.7 (Blue Khata v2.492.0) · Google Apps Script — aap ke apne Google account mein, Google ke server par.
+const GAS = String.raw`// NT AWAZ — Meri baatein v1.7 (Blue Khata v2.493.0) · Google Apps Script — aap ke apne Google account mein, Google ke server par.
 // Kaam: Drive ke folder "NT Awaz" (MacroDroid ki recording) + "NT Calls" (OnePlus ki call recording) mein NAYI awaz →
 //   📍 jagah ka naam (Sheet ka "Jagahein" tab → warna Google Maps) → file ka naya naam "Jagah - 5 Nov 10-20" →
 //   🤖 Gemini sun kar Roman Urdu notes → Sheet "Meri Baatein" (🎧 recording + 📍 map link) + Blue Khata app (🎙 Meri baatein).
@@ -58,10 +58,11 @@ var FOLDERS = [['NT Awaz|Sam', 'mic'], ['NT Calls', 'call']];   // v1.3: 'a|b' =
 var RENAME = false;     // v1.3: Drive mein file ka naam mat badlo (FolderSync)
 var OLD_DAYS = 30;      // v1.3: is se purani file nahi suni jati (v1.7: sirf Ghar folder)
 var NEW_FROM = Date.UTC(2026, 10, 29, 19, 0);   // v1.7: Ghar ke ilawa sirf 30 Nov 2026 (Pakistan) se nayi
-var PAR = 3;            // v1.7: ek saath kitni recording Gemini ko
+var PAR = 1;   // v1.9: muft key — ek waqt mein EK recording (pehle 3)
+var PAR_OLD = 3;            // v1.7: ek saath kitni recording Gemini ko
 var SHEET_NAME = 'Meri Baatein';
 var TZ = 'Asia/Karachi';
-var VER = '1.8';
+var VER = '1.9';
 var SRC = 'https://samiullah-878.github.io/Noor-traders-/awaz-gas.js';
 var P = PropertiesService.getScriptProperties();
 var HEAD = ['Din', 'Waqt', 'Jagah', 'Kis se', 'Unwan', 'Khulasa', 'Wade · paise · maal', 'Kaam', 'Recording', 'Map', 'Qisam', 'id'];
@@ -303,7 +304,8 @@ function dist(a, b, c, d) { var R = 6371000, r = Math.PI / 180, x = (d - b) * r 
 
 // ---------- 🤖 Gemini ----------
 function gh() { return { 'x-goog-api-key': gkey() }; }   // v1.5: key URL mein nahi
-function gkey() { var k = GEMINI_KEY || P.getProperty('GEMINI_KEY') || ''; if (!k || /^__/.test(k)) throw Error('SETUP: Gemini key nahi — Script properties mein GEMINI_KEY daalein'); return k; }
+function gkey() { var k = P.getProperty('GEMINI_KEY') || GEMINI_KEY || '';   // v1.9: app ki bheji key (property) pehle
+  if (!k || /^__/.test(k)) throw Error('SETUP: Gemini key nahi — Script properties mein GEMINI_KEY daalein'); return k; }
 function model(fresh) {
   var c = P.getProperty('MODEL'), at = Number(P.getProperty('MODEL_AT') || 0);
   if (c && !fresh && Date.now() - at < 7 * 864e5) return c;
@@ -332,6 +334,7 @@ function ask(parts, tries) {
 }
 function jsonOf(code, t) {
   if (code === 429) throw Error('Gemini limit (429) — baad mein');
+  if (code === 402 || code === 401 || code === 403) throw Error('SETUP: Gemini key ' + code + ' (paisa khatam / key ghalat) — Blue Khata Settings mein AI key badlein: ' + t.slice(0, 120));   // v1.9: file ka qasoor nahi, chakkar roko
   if (code !== 200) throw Error('Gemini ' + code + ': ' + t.slice(0, 200));
   var j = JSON.parse(t), out = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(function (p) { return p.text || ''; }).join('');
   try { return JSON.parse(out.replace(/^[^{]*/, '').replace(/[^}]*$/, '')); } catch (e) { return { khulasa: out.slice(0, 1500) }; }
@@ -384,6 +387,13 @@ function doGet(e) {
   if (p.ping) { var er = null, pd = null; try { er = JSON.parse(P.getProperty('ERR') || 'null'); pd = JSON.parse(P.getProperty('PEND') || 'null'); } catch (x) { er = null; } return out({ ok: 1, v: VER, up: upLast(), err: er, pend: pd }); }
   if (p.day) { try { return out(dayKh(String(p.day), p.gh === '1')); } catch (x) { return out({ ok: 0, e: String(x && x.message || x).slice(0, 200) }); } }   // v1.7: app ka 📅 Khulasa chip
   if (p.up) return out(nayaVer('app'));
+  if (p.gk) {   // v1.9: 🔑 Blue Khata ka AI key popup — nayi Gemini key (hex) yahan khud lag jati hai (script dobara paste nahi)
+    var hx = String(p.gk).replace(/[^0-9a-f]/g, ''), gk = '';
+    for (var gi = 0; gi + 1 < hx.length; gi += 2) gk += String.fromCharCode(parseInt(hx.substr(gi, 2), 16));
+    if (gk.length < 20 || /[^\x21-\x7e]/.test(gk)) return out({ ok: 0, e: 'key theek nahi' });
+    P.setProperty('GEMINI_KEY', gk); P.deleteProperty('MODEL'); P.deleteProperty('MODEL_AT'); P.deleteProperty('ERR');
+    return out({ ok: 1, v: VER, gk: gk.length });
+  }
   var id = String(p.id || '').replace(/[^A-Za-z0-9_-]/g, '');
   if (!id) return out({ ok: 0, e: 'file ka id nahi' });
   try {
@@ -537,6 +547,6 @@ function dayKh(day, gh) {   // gh = sirf Ghar ki baatein (app mein tale ke andar
 }
 `;
 export const gasCode = ({ key, url, gem }) => GAS.replace('__BK_KEY__', String(key || '')).replace('__BK_URL__', String(url || '')).replace('__GEMINI_KEY__', String(gem || '').replace(/[^A-Za-z0-9_.\-]/g, ''));   // v2.413.0: '.' bhi (Google ki nayi 'AQ.' key)
-export const GAS_VER = '1.8';
+export const GAS_VER = '1.9';
 // v1.2: appsscript.json (ek dafa haath se) — GAS ke andar ke MANIFEST se
 export const gasManifest = () => ((GAS.match(/\/\* MANIFEST([\s\S]*?)MANIFEST \*\//) || [])[1] || '').trim();

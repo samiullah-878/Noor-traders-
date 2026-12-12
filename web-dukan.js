@@ -14,8 +14,8 @@
 //     photo → ph_rp_<pid> (≤1600px) · racks.rp[pid] = {k: rack, o, w, h, s: JSON [[x,y,w,h,itemId] | [x,y,w,h,'',aiLabel]]} (0–1000) ·
 //     🤖 AI (Gemini, box_2d) har cheez ka dabba + label → malik tap / ☑ kai dabbe → item (POS list, AI label se mashwara) — same label wale khud.
 //     racks.nmOn = customer ko photo par naam. Website: photo bay + tap wali jagah + rate ki parchi (rate POS se).
-import { kindOf, KHK, KH_NAME, KH_ON, netQuery, szW, rackCols, rackRowsOf, trimUrl, dherN, dherHTML, RK_RA, RK_ROWS, RK_K, rkImgU, sizeOf, itemU, rackLayoutU, imgAr, wxOf } from './dukan/khula.js?v=2.492.0';
-import { smartFind } from './dukan/dhoond.js?v=2.492.0';   // v2.160.0: 🔍 smart dhoondo (website ke saath EK qaida)
+import { kindOf, KHK, KH_NAME, KH_ON, netQuery, szW, rackCols, rackRowsOf, trimUrl, dherN, dherHTML, RK_RA, RK_ROWS, RK_K, rkImgU, sizeOf, itemU, rackLayoutU, imgAr, wxOf } from './dukan/khula.js?v=2.493.0';
+import { smartFind } from './dukan/dhoond.js?v=2.493.0';   // v2.160.0: 🔍 smart dhoondo (website ke saath EK qaida)
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-PK', { maximumFractionDigits: 2 });
@@ -770,8 +770,9 @@ async function gotFile(f) {
   const one = shotFor;
   W.crop = { rz, bm, w, h, url: URL.createObjectURL(f), box: one || rz ? { x: w * 0.06, y: h * 0.06, w: w * 0.88, h: h * 0.88 } : { x: w * 0.3, y: h * 0.3, w: w * 0.4, h: h * 0.4 }, one, done: [], back: shotBack }; shotBack = '';
   W.view = 'crop'; paint();
-  if (one || rz) acRun();
+  if (AC_ON && (one || rz)) acRun();   // v2.493.0: AI auto crop BAND (malik: 'Online dukan tasveer AI ab nahi chahiye' — muft key bachao)
 }
+const AC_ON = false;
 // ---------- 🤖 v2.274.0: AI AUTO CROP (malik 13 Nov: "1 bana do — background hatne ka koi issue nahi") ----------
 //   Ek item ki tasveer (camera / gallery / ✂️ Crop) aate hi Gemini se us cheez ka dabba (box_2d 0-1000) -> ✂️ dabba khud lag jata hai; malik dekh kar Save (kone khench kar theek bhi kar sakta).
 //   Sirf DABBA (kaatna) — peecha mitana NAHI. Rack ki photo (kai items) par nahi (malik: wahan AI chhor do). Malik ne dabba chhoo liya ho to AI us par zabardasti nahi (🤖 AI chip se lagao).
@@ -818,8 +819,8 @@ function paintCrop() {
   $('wdStrip').innerHTML = `<span>${C.ai || ((C.one || C.rz) && A.aiImage) ? '✂️ Dabba: kone khench kar chhota / bara' : '✂️ Ungli se item ke gird dabba banayein · kone khench kar chhota / bara'}</span>${acChip(C)}${C.done.length ? `<span class="wd-k ok">✅ Is photo se ${C.done.length}</span>` : ''}`;
   $('wdBody').innerHTML = `<div class="wd-cw" id="wdCw"><div class="wd-cimg"><img id="wdCi" src="${C.url}" alt="" draggable="false"><div class="wd-box" id="wdBox"><i data-h="tl"></i><i data-h="tr"></i><i data-h="bl"></i><i data-h="br"></i></div></div></div>${C.done.length ? `<p class="wd-done">${C.done.map(d => `✅ ${esc(d)}`).join(' · ')}</p>` : ''}`;
   $('wdFoot').innerHTML = C.one
-    ? `<button type="button" class="wd-chip" data-wd="back">✕ Rehne do</button>${A.aiImage ? `<button type="button" class="wd-chip" data-wd="acrun"${C.ai?.run ? ' disabled' : ''} title="AI se dabba lagao">🤖 AI</button>` : ''}<button type="button" class="wd-main" data-wd="cropsave">✅ Save — ${esc(it ? it.n : 'item')}</button>`
-    : C.rz ? `<button type="button" class="wd-chip" data-wd="back">✕ Rehne do</button>${A.aiImage ? `<button type="button" class="wd-chip" data-wd="acrun"${C.ai?.run ? ' disabled' : ''} title="AI se dabba lagao">🤖 AI</button>` : ''}<button type="button" class="wd-main" data-wd="pick">✂️ Ye kaun sa item? ›</button>`
+    ? `<button type="button" class="wd-chip" data-wd="back">✕ Rehne do</button>${AC_ON && A.aiImage ? `<button type="button" class="wd-chip" data-wd="acrun"${C.ai?.run ? ' disabled' : ''} title="AI se dabba lagao">🤖 AI</button>` : ''}<button type="button" class="wd-main" data-wd="cropsave">✅ Save — ${esc(it ? it.n : 'item')}</button>`
+    : C.rz ? `<button type="button" class="wd-chip" data-wd="back">✕ Rehne do</button>${AC_ON && A.aiImage ? `<button type="button" class="wd-chip" data-wd="acrun"${C.ai?.run ? ' disabled' : ''} title="AI se dabba lagao">🤖 AI</button>` : ''}<button type="button" class="wd-main" data-wd="pick">✂️ Ye kaun sa item? ›</button>`
     : `<button type="button" class="wd-chip" data-wd="rackpic">🖼 Nayi photo</button><button type="button" class="wd-chip" data-wd="cropbg" title="Ye poori photo website par rack ke peeche">🗂 Rack ke peeche</button><button type="button" class="wd-main" data-wd="pick">✂️ Ye kaun sa item? ›</button>`;
   const img = $('wdCi');
   img.style.maxHeight = Math.max(220, ($('wdBody').clientHeight || 400) - 50) + 'px';   // 100dvh nahi (html zoom)
