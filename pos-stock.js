@@ -1,8 +1,8 @@
 // pos-stock.js — POS ka stock (posStock collection) app mein dikhata hai
 // Data sirf padha jata hai. Likhne ka kaam PC par chalne wala sync-stock.js karta hai.
 
-import { smartSearch, setAliases, aliasOf, noteHit, voiceSearch, hlName, smartHit, fold, topItems } from './smart-search.js?v=2.486.0';
-import { liveLabelsHTML } from './barcode.js?v=2.486.0';   // v2.97: 🖨 label live + ✕ cancel (wahi module jo app.js — ek hi nusqha)
+import { smartSearch, setAliases, aliasOf, noteHit, voiceSearch, hlName, smartHit, fold, topItems } from './smart-search.js?v=2.487.0';
+import { liveLabelsHTML } from './barcode.js?v=2.487.0';   // v2.97: 🖨 label live + ✕ cancel (wahi module jo app.js — ek hi nusqha)
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -699,13 +699,13 @@ export function stockRozChip() {
 export async function stockRozOpen(k) {
   if (!cloud) return; start();
   if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  if (isOwner() && !k) { try { (await import('./roz.js?v=2.486.0')).rozDash(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } return; }
+  if (isOwner() && !k) { try { (await import('./roz.js?v=2.487.0')).rozDash(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } return; }
   const L = rozLocs().filter(rozCan);
   if (!rozCfg().on) { notice('📋 Roz ki ginti malik ne band rakhi hai'); return; }
   if (!L.length) { notice('🔒 Roz ki ginti ki ijazat nahi (malik: Settings → Mulazim → 📋 Roz ki ginti)'); return; }
   const go = x => { try { window.ntRecentOpen?.({ open: { kind: 'stock', screen: 'roz', k: x } }); } catch { rozEnter(x); } };
   if (k || L.length === 1) { go(k || L[0].k); return; }
-  try { (await import('./roz.js?v=2.486.0')).rozPick(stockRozApi(), go); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); }
+  try { (await import('./roz.js?v=2.487.0')).rozPick(stockRozApi(), go); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); }
 }
 // roz.js ke liye andar ka saman (sirf parhna + wahi kaam jo buttons karte hain)
 export function stockRozApi() {
@@ -729,7 +729,7 @@ export function stockRozApi() {
 let farqMod = null;
 const farqCan = () => seeStock() && (isOwner() || can('stock.farq'));
 async function farqOpenNow() { if (!farqCan()) { notice('⚖️ Stock farq — ijazat nahi (malik se kahein)'); return; } start(true); if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  try { farqMod = farqMod || await import('./farq.js?v=2.486.0'); recentPush({ key: 'farq', icon: '⚖️', label: 'Stock farq', open: { kind: 'stock', screen: 'farq' } }); farqMod.farqOpen(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
+  try { farqMod = farqMod || await import('./farq.js?v=2.487.0'); recentPush({ key: 'farq', icon: '⚖️', label: 'Stock farq', open: { kind: 'stock', screen: 'farq' } }); farqMod.farqOpen(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
 // sab jagah (jo gini) ka asal farq — is round ki ginti
 function oxNet(id) { let net = 0, k = false, z = false, n = 0, pr = 0; for (const b of brInfo().branches) { const it = itemAt(b, id); if (!it) continue; const c = countOf(b, it); if (!c) continue; const f = r3(countedPcs(c) - Number(sysOf(c, it))); net += f; n++; if (f < -0.001) k = true; if (f > 0.001) z = true; pr = Number(it.prate) || pr; } return n ? { net: r3(net), rs: net * pr, both: k && z, n } : null; }
 function oxHTML(r, c, diff) {
@@ -781,7 +781,7 @@ function qtrGinti(b, id) {
     return Math.abs(f) > 0.0005 ? { f: r3(f), round } : null; } catch { return null; }
 }
 async function qtrGo(o) { if (!qtrCan()) { notice('⇄ Transfer — ijazat nahi (malik se kahein)'); return; } start(true); if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  try { qtrMod = qtrMod || await import('./qtr.js?v=2.486.0'); qtrMod.qtrOpen(qtrApi(), o); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
+  try { qtrMod = qtrMod || await import('./qtr.js?v=2.487.0'); qtrMod.qtrOpen(qtrApi(), o); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
 // jagah badli: sab se bara KAM (yahan maal kam = POS zyada) → sab se bari ZYADTI, tadad = dono mein chhoti
 function oxPair(id) {
   let k = null, z = null; for (const b of brInfo().branches) { const it = itemAt(b, id); if (!it) continue; const c = countOf(b, it); if (!c) continue; const f = r3(countedPcs(c) - Number(sysOf(c, it)));
@@ -2199,6 +2199,24 @@ function tcAll() {   // v2.99.25: POS ke note + app ke bane note (transferJobs d
 //   Har note: {key (tcKey — pay ka nishan), no, from, at, st (ok / farq / wait / late), by (note banane wala), lines [{itemId, name, z (packet size), n}]}.
 //   Packet: line.pk (📦 250 gm ×10) — 14 din se purane app note ka pk = oldJobs (barcode.js ek dafa server se). pk na ho = poore pcs (z 1, sirf poore hindse).
 export const stockShop = () => { const { branches, names } = brInfo(); return branches.find(b => /noor/i.test(String(names[b] || ''))) ?? (branches.includes(1) ? 1 : branches[0]); };
+// v2.487.0: 📦 PACKING REPORT (pack-report.js) — har transfer note (kisi bhi godam se) ki SIRF packet wali lines, note banne ke waqt se. Cancel + 'sirf hisaab' note nahi.
+export const stockGodams = () => { const { branches, names } = brInfo(), shop = stockShop(); return branches.filter(b => Number(b) !== Number(shop)).map(b => ({ id: Number(b), name: branchName(b, names) })).concat([{ id: Number(shop), name: branchName(shop, names) }]); };
+export function stockPackNotes(lo, hi, oldJobs = []) {
+  thWatch(); const pkOld = new Map(), byJob = new Map();
+  for (const j of [...(oldJobs || []), ...(trList || [])]) { if (!j || !j.transferId || j.op === 'delete') continue; byJob.set(String(j.transferId), j);
+    if (j.status === 'done') for (const l of j.lines || []) if (Array.isArray(l.pk) && l.pk.length) pkOld.set(String(j.transferId) + '|' + String(l.itemId), l.pk); }
+  const out = [];
+  for (const t of tcAll()) {
+    const at = tcIssued(t); if (!(at >= lo && at < hi) || t.cancelled || tcHisaab(t)) continue;
+    const lines = [];
+    for (const l of t.lines || []) { const pk = Array.isArray(l.pk) && l.pk.length ? l.pk : pkOld.get(String(t.transferId) + '|' + String(l.itemId)); if (!pk) continue;
+      for (const p of pk) { const z = Number(p.z) || 0, n = Number(p.n) || 0; if (z > 0 && n > 0) lines.push({ itemId: String(l.itemId), name: String(l.name || ''), z, n, nm: String(p.nm || '') }); } }
+    if (!lines.length) continue;
+    const job = byJob.get(String(t.transferId));
+    out.push({ key: tcKey(t), no: String(t.transferNo || '').replace(/^0+/, ''), from: Number(t.from), to: Number(t.to), at, by: String(job?.byName || '').trim() || (t.app ? 'Mulazim' : 'POS'), lines });
+  }
+  return out;
+}
 export function stockArrivals(lo, hi, oldJobs = []) {
   thWatch(); const shop = stockShop();
   const pkOld = new Map(), byJob = new Map();
@@ -5279,7 +5297,7 @@ export function renderTransferHub(canDo = () => true) {
   const allF = thG ? all.filter(t => Number(t.from) === thG || Number(t.to) === thG) : all;   // v2.105.8: 🏬 chuna hua godam
   const grp = [[today, 'Aaj'], [yest, 'Kal']].map(([d, l]) => { const g = allF.filter(t => regDay(t.at) === d); return g.length ? `<section class="th-day"><div class="th-dh"><b>${l}</b><span>${g.length} note</span></div>${g.slice(0, 40).map(t => row(t, d === today ? 1 : 2)).join('')}</section>` : ''; }).join('');
   const tile = (k, ic, t, sub, cls, n) => `<button type="button" class="th-tile ${cls}" data-th="${k}" data-mn="th.${k}" data-mn-i="${ic}" data-mn-t="${esc(t)}" data-mn-s="${esc(String(sub).replace(/<[^>]*>/g, ''))}" data-mn-g="⇄ Transfer"${n ? ` data-mn-n="${n}"` : ''}><span>${ic}</span><b>${t}</b><small>${sub}</small></button>`;   // v2.105.0: chhote + ⋮ · v2.384.0 (malik: "upar ki chips ki zaroorat nahi"): phone par saamne NAHI — sab ⋮ mein (data-mn-keep hata), ginti data-mn-n
-  $('list').innerHTML = `<div class="th-root"><div class="th-tiles">${canDo('stock.transfer') ? tile('new', '➕', 'Naya transfer note', 'Sirf majood maal · Ctn mein · ⤓ Sara', 'a') : ''}${canDo('stock.g2milao') && collect().branches.some(b => b !== 1) ? tile('g2m', '🧮', 'Stock milao', 'Dukan + godam ginti · 📊 % bacha · live', 'b') : ''}${canDo('stock.rack') ? (() => { const n = rackDue().length + pkDue().length; return tile('rack', '🧺', 'Rack bharo', (n ? `${n} items godam se lane` : rackAt || irData ? 'Sab rack bhare ✓' : 'Data aa raha hai') + (rackZero.length && isOwner() ? ` · ⚠️ ${rackZero.length} pcs 0` : ''), 'c' + (n ? ' rk-hot' : ''), n).replace('</button>', n ? `<i class="rk-badge">${n}</i></button>` : '</button>'); })() : ''}${canDo('stock.tc') ? tile('tc', '🧾', 'Transfer check', pend ? pend + ' baqi · scan karein' : 'Maal pohancha? Scan', 'b', pend) : ''}${canDo('stock.reg') ? tile('reg', '📋', 'Transfer register', 'Din-war · PDF', 'c') : ''}${canDo('tr.barcode') && canDo('v:barcode') ? tile('bc', '🏷', 'Barcode', 'Label ginti · godam-war' + (isOwner() || canDo('tr.bcpaisa') ? ' · 💰 mazdoori' : ''), 'a') : ''}${canDo('app.gate') ? tile('gate', '🚪', 'Gate pass', 'Posted bill · godam ka maal · ✓ de diya', 'c') : ''}${isOwner() ? tile('tnwa', '📲', 'TN WhatsApp', 'Godam ke number · reply 1 = de diya / mil gaya', 'b') : ''}${canDo('stock.pkrep') ? tile('pk', '📦', 'Packet report', 'Godam 2 · barcode-war · 3 mahine', 'a') : ''}${canDo('v:irep') ? tile('irep', '📊', 'Item report', 'Item-war bikri', 'b') : ''}${canDo('v:larka') ? tile('larka', '👦', 'Larka report', 'Har larke ki sale', 'c') : ''}</div>
+  $('list').innerHTML = `<div class="th-root"><div class="th-tiles">${canDo('stock.transfer') ? tile('new', '➕', 'Naya transfer note', 'Sirf majood maal · Ctn mein · ⤓ Sara', 'a') : ''}${canDo('stock.g2milao') && collect().branches.some(b => b !== 1) ? tile('g2m', '🧮', 'Stock milao', 'Dukan + godam ginti · 📊 % bacha · live', 'b') : ''}${canDo('stock.rack') ? (() => { const n = rackDue().length + pkDue().length; return tile('rack', '🧺', 'Rack bharo', (n ? `${n} items godam se lane` : rackAt || irData ? 'Sab rack bhare ✓' : 'Data aa raha hai') + (rackZero.length && isOwner() ? ` · ⚠️ ${rackZero.length} pcs 0` : ''), 'c' + (n ? ' rk-hot' : ''), n).replace('</button>', n ? `<i class="rk-badge">${n}</i></button>` : '</button>'); })() : ''}${canDo('stock.tc') ? tile('tc', '🧾', 'Transfer check', pend ? pend + ' baqi · scan karein' : 'Maal pohancha? Scan', 'b', pend) : ''}${canDo('stock.reg') ? tile('reg', '📋', 'Transfer register', 'Din-war · PDF', 'c') : ''}${canDo('tr.barcode') && canDo('v:barcode') ? tile('bc', '🏷', 'Barcode', 'Label ginti · godam-war' + (isOwner() || canDo('tr.bcpaisa') ? ' · 💰 mazdoori' : ''), 'a') : ''}${canDo('app.gate') ? tile('gate', '🚪', 'Gate pass', 'Posted bill · godam ka maal · ✓ de diya', 'c') : ''}${isOwner() ? tile('tnwa', '📲', 'TN WhatsApp', 'Godam ke number · reply 1 = de diya / mil gaya', 'b') : ''}${canDo('stock.pkrep') ? tile('pk', '📦', 'Packet report', 'Godam 2 · barcode-war · 3 mahine', 'a') : ''}${isOwner() || canDo('stock.packrep') ? tile('pack', '📦', 'Packing report', 'Transfer note ke packet · godam-war · din-war', 'b') : ''}${canDo('v:irep') ? tile('irep', '📊', 'Item report', 'Item-war bikri', 'b') : ''}${canDo('v:larka') ? tile('larka', '👦', 'Larka report', 'Har larke ki sale', 'c') : ''}</div>
     ${thG ? `<div class="thg-pill"><span>🏬 Sirf <b>${esc(branchName(thG, names))}</b> ke notes</span><button type="button" data-th-g="0">✕ Sab</button></div>` : ''}${grp || (thG ? `<div class="th-empty">🏬<b>${esc(branchName(thG, names))} — aaj / kal koi note nahi</b><small>"✕ Sab" se poori list</small></div>` : '<div class="th-empty">⇄<b>Aaj / kal koi transfer note nahi</b><small>"Naya transfer note" se banayein</small></div>')}</div>`;
 }
 document.addEventListener('click', e => { if (e.target.closest?.('#wdDlg') || (e.composedPath && e.composedPath().some(n => n && n.id === 'wdDlg'))) return; const b = e.target.closest?.('[data-th-rp],[data-th],[data-th-reg],[data-th-tc],[data-th-prn],[data-th-edit],[data-th-cancel],[data-th-g]'); if (!b) return; const d = b.dataset;
@@ -5291,7 +5309,8 @@ document.addEventListener('click', e => { if (e.target.closest?.('#wdDlg') || (e
   if (k === 'bc' || k === 'irep' || k === 'larka') { try { window.ntFromTransfer?.(k === 'bc' ? 'barcode' : k); } catch {} return; }   // v2.111.0: ‹ wapas = Transfer
   if (k === 'pk') { try { window.ntPkOpen?.(); } catch {} return; }   // v2.132.0: 📦 Godam 2 packet report
   if (k === 'gate') { try { window.ntGateOpen?.(); } catch {} return; }   // v2.164.0: 🚪 gate pass ka record
-  if (k === 'tnwa') { import('./tnwa.js?v=2.486.0').then(m => m.tnwOpen({ cloud, notice, owner: isOwner, brInfo })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.429.0: 📦📲 transfer note WhatsApp ki setting (sirf malik)
+  if (k === 'pack') { import('./pack-report.js?v=2.487.0').then(m => m.pkrOpen({ cloud, notice, owner: isOwner, can, name: nameOf, godams: stockGodams, notes: stockPackNotes, pdf: regPdfOf })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.487.0: 📦 Packing report
+  if (k === 'tnwa') { import('./tnwa.js?v=2.487.0').then(m => m.tnwOpen({ cloud, notice, owner: isOwner, brInfo })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.429.0: 📦📲 transfer note WhatsApp ki setting (sirf malik)
   if (k === 'rack') { rackOpen(); return; }   // v2.103.14
   if (k === 'g2m') { gmOpen(); return; }   // v2.103.26
   if (k === 'new') { if (trEdit) { trEdit = null; trLines = []; } openTransfer(); } else if (k === 'tc') openTransferCheck(); else openRegister(); });
@@ -5429,8 +5448,8 @@ export const stockCanItem = () => ({ edit: canEditItem(), add: canNewItem() });
 // v2.103.47: 🧩 AGENT ACTIONS — malik: "agent ko poori app ka access: har chip, har qaida; likh kar kaam". Har action WAHI function jo button
 //   chalata hai (sab purane check khud). read = foran; baqi = card → ✓ (agent.js). Naya feature = yahan uska action bhi (CLAUDE.md qaida).
 // ============================================================================================================
-import { agentRegister } from './agent.js?v=2.486.0';
-import { recentPush } from './recent.js?v=2.486.0';   // v2.103.61: 🕘 haal hi ki khirkiyan
+import { agentRegister } from './agent.js?v=2.487.0';
+import { recentPush } from './recent.js?v=2.487.0';   // v2.103.61: 🕘 haal hi ki khirkiyan
 const RK_TABN = { lane: 'Lane wale', pend: 'Rack bhara?', pct: 'Packet %', ro: 'Mangwao' };
 function rkRecent() { if (!rk) return; recentPush({ key: 'rack', icon: '🧺', label: 'Rack · ' + (RK_TABN[rk.tab] || rk.tab) + (rk.g ? ' · ' + branchName(rk.g, collect().names) : ''), open: { kind: 'stock', screen: 'rack', g: rk.g || 0, tab: rk.tab } }); }
 // v2.103.61: 🕘 recent chip se khirki wapas (app.js window.ntRecentOpen → yahan)

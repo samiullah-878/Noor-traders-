@@ -7636,3 +7636,14 @@ Jaanch: /tmp/wst25/test25.js (naqli Firestore + socket + asal Chrome PDF): aam c
  /tmp/wct25 Chrome (16 PASS + screenshot): chip ☐/☑, ek line patti, hukum + Gh list, qadam, '12 s', 👻 line ki haalat.
 Asal WhatsApp / phone par AZMAYA NAHI: 'played-self' phone se PC tak aata hai ya nahi pakka nahi — na aaye to awaz wali chat parhne ke 3 min baad
  hategi (app ki upar line 'khabar: ⏳ suni' rahegi). AI nahi.
+
+===== v2.487.0 · 12 Dec 2026 · 📦 Packing report =====
+Malik: 'transfer note godam-wise report · Godam 2 ke packets daily kitne pack ho rahe hain · har note ke neeche packet'. Plan OK.
+Naya: pack-report.js v1.0 (apni dialog pkrDlg, stock ledger wali CSS classes sld-* + apni pkr-* style tag se).
+ pos-stock.js: stockGodams() + stockPackNotes(lo, hi, oldJobs) (stockArrivals jaisa magar har godam se, sirf pk lines, cancel / sirf hisaab nahi),
+ Transfer tile 'pack' (isOwner ya CAP stock.packrep) + click -> import pack-report.js.
+ app.js: CAPS stock mein stock.packrep + OPT_IN + popstate ntPkrClose; recent.js UP_CLOSE.
+Hisaab: din = note banne ka din (tcIssued); din-war / size-war / item-war jor; PDF 3 tables (din-war, note-war, item-war) seedhe bache;
+ thermal: 2 din tak note-war poora, zyada din = din-war size + item-war.
+Jaanch: node --check (pack-report, pos-stock) · headless Chrome naqli notes: Godam 2 default, kul 355, 2 din, godam / din badalna, item-war, thermal likhai, PDF 3 tables — theek
+ (do regex check test page ke charset ki wajah se fail — screenshot mein size-war sahi). Asal data par AZMAYA NAHI. PC / rules nahi badle. AI nahi.
