@@ -11772,3 +11772,12 @@ Malik: 'ye sab ke chips khatam kar do · do option — Snapchat jaisa delete aur
 - Har chat par 👻 Snapchat jaisa (ghostToggle) + 🗑 Mukammal delete (delOne -> go()). ☐ / Sab / footer / Hataye hue tab hate.
 - Hataye hue log isi list mein ('hatai · PDF', 👻 + 📄 PDF). Purani chat WhatsApp mein wapas nahi aati.
 - PC / rules nahi badle. Node test (rowHTML / warnTxt / data). Asal phone par azmaya nahi. AI nahi.
+
+===== v2.490.0 + md pkg v131 (12 Dec 2026) — 🔤 English · likhte hi =====
+Malik: 'koi aisa droid ho sakta hai — main aisa likhun aur English mein convert ho kar SMS jaye' -> plan -> 'Ok ha plane'.
+- md/tools/tarjuma.py (naya): TJ (Java: khane ki likhai ke aakhir mein '..' -> Gemini generateContent -> English), acts(READ) = likhte.py ke loop ki shaakh, KEY = chhota macro '🔤 English · chaabi' (webhook nt_tj -> tjK / tjM).
+- md/tools/likhte.py: loop mein *TJM.acts(READ), globals / local tx. md/tools/pkg.py: mtj, v131.
+- sona.js v1.1: tjSend (malik, din mein ek dafa) aiConfig ki chaabi + model phone ko. app v2.490.0.
+- Send malik khud dabata hai. Sirf WhatsApp + Business. Chaabi repo mein nahi. PC / rules nahi badle.
+- Jaanch: javac + stubs (Java), node --check (sona.js). Phone par azmaya nahi — pehla nateeja malik se; na chale to phone report ke tjR / tjC / tjG.
+- AI: haan, sirf tarjuma (Gemini).

@@ -11,6 +11,7 @@ import json, os, re
 from cb import iff, END, lvar, var, strne, boolc, expr, gt, sint
 from wasite import toast, sv, java
 from hisaab import HF
+import tarjuma as TJM   # v131: 🔤 English · likhte hi (aakhir mein '..')
 D = os.path.dirname(os.path.abspath(__file__))
 PK = ["com.whatsapp", "com.whatsapp.w4b"]; NM = ["WhatsApp", "WhatsApp Business"]
 T1, T2 = 112233445569921, 112233445569922
@@ -100,17 +101,18 @@ acts = [
             iff([gstr("hlW")]), toast("{v=hlW}"), END,
           END,
         END,
+        *TJM.acts(READ),   # v131: likhai ke aakhir mein '..' = Gemini se English, usi khane mein (Send malik khud)
         WAIT,
       {"m_classType": "EndLoopAction", "m_SIGUID": 0},
       sint("hlB", 0),
     END,
 ]
-GV = [var("hlB"), var("hlN"), var("hlR"), var("hlW", 2), var("hsL", 2)]
+GV = [var("hlB"), var("hlN"), var("hlR"), var("hlW", 2), var("hsL", 2)] + TJM.GV
 HL = {"macroExportVersion": 1, "macro": {
     "m_name": "🧮 Hisaab · likhte hi",
-    "m_description": "WhatsApp mein hisaab likh kar aakhir mein '=' lagayein (7600+78900-6700=): khana khud '…=79800' ban jata hai — copy / paste nahi. Beech ka likha jawab ghalat ho to ⚠️ toast. Phone number / tareekh / aam likhai par kuch nahi. Sirf WhatsApp + Business, keyboard khula ho tab. AI nahi.",
+    "m_description": "WhatsApp mein hisaab likh kar aakhir mein '=' lagayein (7600+78900-6700=): khana khud '…=79800' ban jata hai — copy / paste nahi. Beech ka likha jawab ghalat ho to ⚠️ toast. Phone number / tareekh / aam likhai par kuch nahi. Sirf WhatsApp + Business, keyboard khula ho tab. 🔤 Roman Urdu likh kar aakhir mein '..' = English (Gemini) usi khane mein, Send aap khud.",
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude", "m_excludeLog": True,
-    "localVariables": [lvar("ct", 2), lvar("hr", 2), lvar("lt", 2), lvar("hlA"), lvar("fd", 0)],
+    "localVariables": [lvar("ct", 2), lvar("hr", 2), lvar("lt", 2), lvar("hlA"), lvar("fd", 0)] + TJM.LV,
     "m_triggerList": [{"m_classType": "KeyboardOpenCloseTrigger", "m_SIGUID": T1, "option": 0},
                       {"m_classType": "ApplicationLaunchedTrigger", "m_SIGUID": T2, "m_launched": True,
                        "m_packageNameList": PK, "m_applicationNameList": NM, "usePackageNameOption": 0}],

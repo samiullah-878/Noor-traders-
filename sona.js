@@ -1,5 +1,5 @@
 // =========================================================
-//  sona.js v1.0 (2026-12-07, app v2.452.0) — 😴 SONA HAI / ☀️ JAAG GAYA card (sirf malik)
+//  sona.js v1.1 (2026-12-12, app v2.490.0: + 🔤 tjSend) · v1.0 (2026-12-07, app v2.452.0) — 😴 SONA HAI / ☀️ JAAG GAYA card (sirf malik)
 //  Malik: "Sona hai wala button apps se control kar loon · apps khulte hi wo pop aa jaye · mobile unlock par na bhi aaye to issue nahi".
 //  Phone ke unlock popup se yeh sawal HATA (md pkg v121, qaide.py FL_ON — ab sirf left par reminder + qoul ki tairti likhai).
 //  App khulte hi (aur 5 min se zyada peeche reh kar wapas aane par) upar chhota card: 😴 Sona hai (recording band) · ☀️ Jaag gaya (chalu).
@@ -14,6 +14,7 @@ export function sonaStart(o) {
   O = o || {}; if (started) return; started = true;
   css();
   setTimeout(() => show(), 1500);
+  setTimeout(() => tjSend(), 7000);   // v2.490.0: 🔤 phone ke 'English · likhte hi' droid ko Gemini chaabi (din mein ek dafa)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hidAt = Date.now(); return; }
     if (hidAt && Date.now() - hidAt > BACK) show();
@@ -21,6 +22,21 @@ export function sonaStart(o) {
   });
 }
 export function sonaShow() { show(true); }
+
+// 🔤 v2.490.0 (md pkg v131): malik ke phone ka droid WhatsApp mein Roman Urdu ko English banata hai ('..' par) — us ko Gemini ki chaabi + model
+// yahan se (Falcon wala device link, webhook nt_tj -> globals tjK / tjM). Chaabi repo / md mein KABHI nahi. Din mein ek dafa, khamosh; chaabi / model badle = dobara.
+async function tjSend() {
+  try {
+    const A = (await O.cloud?.getAiConfig?.()) || {}, k = String(A.key || '').trim(), md = String(A.model || '').trim();
+    if (k.length < 20) return;
+    const C = (await O.cloud?.getFxCfg?.()) || {}, m = String(C.wh || '').trim().match(/^(https:\/\/trigger\.macrodroid\.com\/[A-Za-z0-9_-]{6,})\//);
+    if (!m) return;
+    const sig = new Date().toDateString() + '|' + k.length + k.slice(-4) + '|' + md + '|' + m[1].slice(-5);
+    if (LS('sam-tj-sig') === sig) return;
+    await fetch(m[1] + '/nt_tj?tjK=' + encodeURIComponent(k) + '&tjM=' + encodeURIComponent(md) + '&t=' + Date.now(), { method: 'GET', mode: 'no-cors', cache: 'no-store' });
+    LS('sam-tj-sig', sig);
+  } catch {}
+}
 
 function lastTxt() {
   const v = LS('sam-sn-last') || '', at = Number(LS('sam-sn-at') || 0);
