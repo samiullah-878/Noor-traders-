@@ -642,7 +642,7 @@ lock.on('listening', async () => {
     await writeSale(dayOf(y0), fullOf(dayOf(y0), await saleFor(p, y0, y1)), true); } catch (e) { log('Kal ki POS sale: ' + e.message); }
   log('pos-sales-dekho v2.24 chal raha hai — har 0.15 second (sirf naye / badle bill parhta hai, bill pehle — Daily Sale / items peeche)…');
   if (WSWA) { try { WSWA.start({ db, BUSINESS_ID, getPool, sql, log, DIR, billOf: r => billOf(r, pcNames()), guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('ws-wa start: ' + e.message); } }   // v2.18
-  if (SMWA) { try { SMWA.start({ db, BUSINESS_ID, log, DIR, guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('sm-wa start: ' + e.message); } }
+  if (SMWA) { try { SMWA.start({ db, BUSINESS_ID, log, DIR, getPool, guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('sm-wa start: ' + e.message); } }
   if (POSTPC) { try { POSTPC.start({ db, BUSINESS_ID, getPool, sql, log, DIR, onTime, pcName: h => { const n = pcNames(); return n[h] || n[String(h).toUpperCase()] || String(h).replace(/^DESKTOP-/i, ''); }, guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('post-pc start: ' + e.message); } }   // v2.20
   let running = false, again = false;
   const tick = async () => { if (running) { again = true; return; } running = true;
@@ -691,3 +691,4 @@ lock.on('listening', async () => {
   beat(); setInterval(beat, 30000);
 });
 // 6 Dec 2026: sm-wa v1.1 (larke ke WhatsApp ka haal shuru hote hi app ko) — is file ka code nahi badla, sirf dobara chalne ke liye.
+// 13 Dec 2026: sm-wa v1.2 (larke ko apni jagah + godam / wholesale minus) — sm-wa ko getPool diya (sirf SELECT); bill ka raasta nahi badla.

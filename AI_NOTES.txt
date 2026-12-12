@@ -11793,3 +11793,8 @@ Import chalta loop maar deta hai — keyboard band / khol kar test. Phone par az
 
 ===== md pkg v134 (13 Dec 2026) — 🔤 English: '..' ki pehchan Java se =====
 Test: 5+5= chala (loop theek), '..' par shaakh nahi chali (tjR 0). tarjuma.py: shart = likhai badli (lq), '..' Java TQ se. Phone par azmaya nahi.
+
+===== PC sm-wa v1.2 (13 Dec 2026) — 🏆 larke ko apni jagah + godam / wholesale minus =====
+Malik: larke ko pata chale aage hai ya peeche (sirf apni jagah) + godam ki items aur wholesale minus.
+- pc/sm-wa.js: netOf / board / rankLine / noteOf / gdMap (SIRF SELECT, getPool pos-sales-dekho se). Doosron ki raqam paigham mein nahi.
+- manifest 2026-12-13.1. App / rules nahi badle. Asal PC par azmaya nahi. AI nahi.
