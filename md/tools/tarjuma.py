@@ -83,13 +83,24 @@ def has(n, v): return {"m_classType": "MacroDroidVariableConstraint", "m_SIGUID"
 gstr = lambda n: {"m_classType": "MacroDroidVariableConstraint", "m_SIGUID": 0, "m_variable": {"m_name": n, "m_type": 2, "isLocalVar": False},
                   "m_stringValue": "", "m_stringComparisonType": 0, "m_stringEqual": False}
 JAVA = {"m_classType": "JavaAction", "m_SIGUID": 0, "scriptText": TJ, "blockNextAction": True, "responseVariableName": "tx", "runInBackgroundThread": True}
+TQ = '\n'.join(['try {',
+ '  String s = magicText.evaluateString("{" + "lv=ct}"); if (s == null) return "";',
+ '  String a = s.trim();',
+ '  if (a.length() > 3 && a.endsWith("..")) return "1";',
+ '  return "";',
+ '} catch (Throwable e) { return ""; }'])
+JAVAQ = {"m_classType": "JavaAction", "m_SIGUID": 0, "scriptText": TQ, "blockNextAction": True, "responseVariableName": "tq", "runInBackgroundThread": False}
 PASTE = {"m_classType": "UIInteractionAction", "m_SIGUID": 0, "action": 4,
          "uiInteractionConfiguration": {"type": "Paste", "useClipboard": False, "forceClear": True, "text": "{lv=tx}"}}
 
 def acts(READ):
     """likhte.py ke loop ke andar: ct = khane ki likhai (abhi parhi), lt = pichhli dekhi likhai. READ = wohi GetTextByViewId action (dobara parhne ko)."""
     return [
-        iff([has("ct", ".."), strne("ct", "{lv=lt}", True)]),
+        iff([strne("ct", "{lv=lq}", True), strne("ct", "", True)]),
+         sv("lq", "{lv=ct}"),
+         sv("tq", ""),
+         JAVAQ,
+         iff([strne("tq", "", True)]),
           sv("lt", "{lv=ct}"),
           sv("tx", ""),
           expr("hlB", "{system_time}+30"),          # tarjume ke 2-20 s mein doosra loop na shuru ho (dhadkan aage ki)
@@ -109,10 +120,12 @@ def acts(READ):
             sv("lt", "{lv=tx}"),
           END,
           iff([gstr("tjW")]), toast("{v=tjW}"), END,
+          sv("lq", "{lv=lt}"),
           expr("hlB", "{system_time}"),
+         END,
         END,
     ]
-LV = [lvar("tx", 2)]
+LV = [lvar("tx", 2), lvar("tq", 2), lvar("lq", 2)]
 GV = [var("tjK", 2), var("tjM", 2), var("tjW", 2), var("tjN"), var("tjR"), var("tjC"), var("tjG"), var("tjL")]
 
 # chhota macro: sirf chaabi lene ko (likhte wale macro par 'WhatsApp saamne' ki shart hai — webhook wahan ruk jata)
