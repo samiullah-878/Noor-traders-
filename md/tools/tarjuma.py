@@ -1,11 +1,11 @@
-# 🔤 English · likhte hi (md pkg v131, 12 Dec 2026)
+# 🔤 English · likhte hi (md pkg v131, 12 Dec 2026 · v135 13 Dec: darkhwast MacroDroid ki HttpRequest se, Java mein internet nahi)
 #   Malik: 'koi aisa droid — main aisa (Roman Urdu) likhun aur English mein convert ho kar SMS jaye' -> plan OK ('Ok ha plane').
 #   WhatsApp / WhatsApp Business ke message wale khane mein Roman Urdu likh kar aakhir mein DO NUQTE '..' = wohi likhai Gemini se English
 #   ho kar usi khane mein (Paste, forceClear). SEND MALIK KHUD dabata hai (ghalat tarjuma khud na jaye). 2-4 s, internet zaroori.
 #   Alag loop NAHI: 🧮 Hisaab · likhte hi (likhte.py) ke usi 0.8 s wale loop mein ek aur shaakh (TJ_ACTS) — screen do dafa nahi parhi jati.
 #   Chaabi REPO MEIN NAHI (md/ PUBLIC): Blue Khata (sona.js tjSend, sirf malik, din mein ek dafa) Falcon wale device link par webhook
 #   nt_tj?tjK=<Gemini key>&tjM=<model> -> globals tjK / tjM (neeche wala chhota macro '🔤 English · chaabi'). Phone report mein 30+ harf = '***'.
-#   Request Java se (header x-goog-api-key — nayi 'AQ.' key URL mein nahi), background thread. Likhai tarjume ke dauran badal jaye = paste NAHI.
+#   v135: Request MacroDroid ki HttpRequest se (header x-goog-api-key — nayi 'AQ.' key URL mein nahi); Java sirf body + jawab (internet nahi). Likhai tarjume ke dauran badal jaye = paste NAHI.
 #   Hindse report: tjN (kitni dafa bana) · tjR (1 bana · 4 likhai badli · 5 net / Google ki ghalti · 6 khali jawab · 7 chaabi nahi) · tjC (aakhri HTTP code) · tjG (chaabi kab aayi).
 #   AI: haan — sirf tarjuma (Gemini). Phone par azmaya nahi (javac + stubs se Java jaancha).
 import json, os, re
@@ -18,51 +18,72 @@ PROMPT = ("You translate chat messages for a Pakistani shop owner. Translate the
           "(it may be mixed with English) into clear, natural, polite English. Keep names, numbers, amounts and dates exactly as written. "
           "If it is already English, only fix the grammar. Reply with ONLY the English message - no quotes, no notes, no explanation.\\n\\nMessage:\\n")
 
-TJ = '\n'.join(['try {',
+# v135 (13 Dec, malik: 'same issue nahi chal raha'): v134 report mein tjR 3 + tjL 107 + tjC 0 + tjW khali = Java Google ki darkhwast
+#   par ruka / mara (na jawab, na catch). Ab Java mein internet NAHI — Java sirf likhai jaanch kar body banata hai (TB), chaabi kholta hai (TK),
+#   darkhwast MacroDroid ka apna HttpRequest bhejta hai (phone report / qoul wala — is phone par chalta hai, prC 200), jawab Java parhta hai (TP).
+#   Har nakaami ka apna paigham (tjW) — khamosh kabhi nahi. tjR: 3 Java shuru · 8 Google ko gaya · 9 jawab aaya · 1 bana · 5 Google / net · 6 khali · 7 chaabi.
+JS = lambda L: '\n'.join(L)
+TB = JS(['try {',
  '  variableSetter.setInt("tjR", 3);',
  '  variableSetter.setString("tjW", "", 2);',
- '  String s = magicText.evaluateString("{" + "lv=ct}"); if (s == null) return "";',
+ '  String s = magicText.evaluateString("{" + "lv=ct}"); if (s == null) s = "";',
  '  String a = s.trim();',
- '  if (!a.endsWith("..")) return "";',
+ '  if (!a.endsWith("..")) { variableSetter.setString("tjW", "✕ Likhai parhi nahi gayi — aakhir mein dobara .. lagayein", 2); return ""; }',
  '  int e = a.length();',
  '  while (e > 0 && (a.charAt(e - 1) == 46 || a.charAt(e - 1) == 32 || a.charAt(e - 1) == 10)) e--;',
  '  String t = a.substring(0, e);',
- '  if (t.length() < 2 || t.length() > 1500) return "";',
  '  boolean lt = false;',
  '  for (int i = 0; i < t.length(); i++) if (Character.isLetter(t.charAt(i))) lt = true;',
- '  if (!lt) return "";',
+ '  if (t.length() < 2 || !lt) { variableSetter.setString("tjW", "🔤 .. se pehle kuch likhein", 2); return ""; }',
+ '  if (t.length() > 1500) { variableSetter.setString("tjW", "🔤 Likhai bohat lambi hai (1500 harf tak)", 2); return ""; }',
  '  String k = magicText.evaluateString("{" + "v=tjK}"); if (k == null) k = ""; k = k.trim();',
  '  variableSetter.setInt("tjL", k.length());',
- '  if (k.length() > 41 && k.charAt(0) == 104 && (k.length() % 2) == 1) {',
- '    try {',
- '      byte[] kb = new byte[(k.length() - 1) / 2];',
- '      for (int i = 0; i < kb.length; i++) kb[i] = (byte) Integer.parseInt(k.substring(1 + i * 2, 3 + i * 2), 16);',
- '      k = new String(kb, "UTF-8").trim();',
- '    } catch (Throwable eh) { k = ""; }',
- '  }',
  '  if (k.length() < 20 || k.indexOf(123) >= 0) { variableSetter.setString("tjW", "🔤 Chaabi nahi aayi — Blue Khata ek dafa kholein (malik login)", 2); variableSetter.setInt("tjR", 7); return ""; }',
  '  String m = magicText.evaluateString("{" + "v=tjM}"); if (m == null) m = ""; m = m.trim();',
  '  if (m.length() < 5 || !m.matches("[A-Za-z0-9._-]+")) m = "gemini-flash-latest";',
+ '  variableSetter.setString("tjU", "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent", 2);',
  '  org.json.JSONObject part = new org.json.JSONObject(); part.put("text", "' + PROMPT + '" + t);',
  '  org.json.JSONArray parts = new org.json.JSONArray(); parts.put(part);',
  '  org.json.JSONObject con = new org.json.JSONObject(); con.put("parts", parts);',
  '  org.json.JSONArray cons = new org.json.JSONArray(); cons.put(con);',
  '  org.json.JSONObject gc = new org.json.JSONObject(); gc.put("temperature", 0.2);',
  '  org.json.JSONObject root = new org.json.JSONObject(); root.put("contents", cons); root.put("generationConfig", gc);',
- '  java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent").openConnection();',
- '  c.setConnectTimeout(6000); c.setReadTimeout(15000);',
- '  c.setRequestMethod("POST"); c.setDoOutput(true);',
- '  c.setRequestProperty("Content-Type", "application/json; charset=utf-8");',
- '  c.setRequestProperty("x-goog-api-key", k);',
- '  java.io.OutputStream o = c.getOutputStream(); o.write(root.toString().getBytes("UTF-8")); o.close();',
- '  int rc = c.getResponseCode();',
+ '  String js = root.toString(); StringBuilder o = new StringBuilder();',
+ '  for (int i = 0; i < js.length(); i++) { char c = js.charAt(i); if (c > 126) { String h = Integer.toHexString(c); while (h.length() < 4) h = "0" + h; o.append("\\\\u").append(h); } else o.append(c); }',
+ '  return o.toString();',   # Urdu / emoji = \\uXXXX (body sirf ASCII — phone ki encoding ka masla nahi)
+ '} catch (Throwable e) {',
+ '  try { variableSetter.setString("tjW", "✕ English nahi bani — droid ki ghalti (body)", 2); } catch (Throwable e2) { }',
+ '  return "";',
+ '}'])
+# chaabi: app 'h' + hex bhejti hai (v133) — yahan wapas; purani saadi chaabi waise hi
+TK = JS(['try {',
+ '  String k = magicText.evaluateString("{" + "v=tjK}"); if (k == null) k = ""; k = k.trim();',
+ '  if (k.length() > 41 && k.charAt(0) == 104 && (k.length() % 2) == 1) {',
+ '    byte[] kb = new byte[(k.length() - 1) / 2];',
+ '    for (int i = 0; i < kb.length; i++) kb[i] = (byte) Integer.parseInt(k.substring(1 + i * 2, 3 + i * 2), 16);',
+ '    k = new String(kb, "UTF-8").trim();',
+ '  }',
+ '  if (k.length() < 20) { variableSetter.setString("tjW", "🔤 Chaabi nahi aayi — Blue Khata ek dafa kholein (malik login)", 2); variableSetter.setInt("tjR", 7); return ""; }',
+ '  return k;',
+ '} catch (Throwable e) {',
+ '  try { variableSetter.setString("tjW", "🔤 Chaabi kharab aayi — Blue Khata ek dafa kholein (malik login)", 2); variableSetter.setInt("tjR", 7); } catch (Throwable e2) { }',
+ '  return "";',
+ '}'])
+# jawab: code tc + likhai tr (MacroDroid ki HttpRequest ne bhari)
+TP = JS(['try {',
+ '  variableSetter.setInt("tjR", 9);',
+ '  int rc = 0; try { rc = Integer.parseInt(magicText.evaluateString("{" + "lv=tc}").trim()); } catch (Throwable e0) { rc = 0; }',
  '  variableSetter.setInt("tjC", rc);',
- '  if (rc < 200 || rc > 299) { c.disconnect(); variableSetter.setString("tjW", "✕ English nahi bani (Google " + rc + ")", 2); variableSetter.setInt("tjR", 5); return ""; }',
- '  java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream(), "UTF-8"));',
- '  StringBuilder sb = new StringBuilder(); String ln;',
- '  while ((ln = br.readLine()) != null) sb.append(ln).append((char) 10);',
- '  br.close(); c.disconnect();',
- '  org.json.JSONArray ps = new org.json.JSONObject(sb.toString()).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts");',
+ '  String b = magicText.evaluateString("{" + "lv=tr}"); if (b == null) b = "";',
+ '  if (rc < 200 || rc > 299) {',
+ '    String why = "";',
+ '    try { why = new org.json.JSONObject(b).getJSONObject("error").optString("message", ""); } catch (Throwable e1) { why = ""; }',
+ '    if (why.length() > 80) why = why.substring(0, 80);',
+ '    if (rc <= 0) variableSetter.setString("tjW", "✕ English nahi bani — Google se jawab nahi aaya (internet?)", 2);',
+ '    else variableSetter.setString("tjW", "✕ English nahi bani (Google " + rc + (why.length() > 0 ? " · " + why : "") + ")", 2);',
+ '    variableSetter.setInt("tjR", 5); return "";',
+ '  }',
+ '  org.json.JSONArray ps = new org.json.JSONObject(b).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts");',
  '  StringBuilder out = new StringBuilder();',
  '  for (int i = 0; i < ps.length(); i++) { org.json.JSONObject p = ps.getJSONObject(i); if (p.optBoolean("thought", false)) continue; out.append(p.optString("text", "")); }',
  '  String r = out.toString().trim();',
@@ -72,17 +93,26 @@ TJ = '\n'.join(['try {',
  '  variableSetter.setInt("tjN", n + 1); variableSetter.setInt("tjR", 1);',
  '  return r;',
  '} catch (Throwable e) {',
- '  try { variableSetter.setString("tjW", "✕ English nahi bani — internet dekhein", 2); variableSetter.setInt("tjR", 5); } catch (Throwable e2) { }',
+ '  try { variableSetter.setString("tjW", "✕ English nahi bani — Google ka jawab samajh nahi aaya", 2); variableSetter.setInt("tjR", 6); } catch (Throwable e2) { }',
  '  return "";',
  '}'])
-_bad = [mm.start() for mm in re.finditer(r'\{(?![\s"])', TJ)]
-assert not _bad, ('magic text jaisa {', [TJ[i:i + 24] for i in _bad])
+for _src in (TB, TK, TP):
+    _bad = [mm.start() for mm in re.finditer(r'\{(?![\s"])', _src)]
+    assert not _bad, ('magic text jaisa {', [_src[i:i + 24] for i in _bad])
 
 def has(n, v): return {"m_classType": "MacroDroidVariableConstraint", "m_SIGUID": 0, "m_variable": {"m_name": n, "m_type": 2, "isLocalVar": True},
                        "m_stringValue": v, "m_stringComparisonType": 1, "enableRegex": False}
 gstr = lambda n: {"m_classType": "MacroDroidVariableConstraint", "m_SIGUID": 0, "m_variable": {"m_name": n, "m_type": 2, "isLocalVar": False},
                   "m_stringValue": "", "m_stringComparisonType": 0, "m_stringEqual": False}
-JAVA = {"m_classType": "JavaAction", "m_SIGUID": 0, "scriptText": TJ, "blockNextAction": True, "responseVariableName": "tx", "runInBackgroundThread": True}
+def _jv(src, res): return {"m_classType": "JavaAction", "m_SIGUID": 0, "scriptText": src, "blockNextAction": True, "responseVariableName": res, "runInBackgroundThread": False}
+JAVA_B, JAVA_K, JAVA_P = _jv(TB, "tb"), _jv(TK, "tk"), _jv(TP, "tx")
+# MacroDroid ki apni darkhwast (phrep / qoul wali shakal) — chaabi header mein, jawab tr, code tc
+HTTP = {"m_classType": "HttpRequestAction", "m_SIGUID": 0, "requestConfig": {
+    "requestType": 1, "urlToOpen": "{v=tjU}", "requestTimeOutSeconds": 20, "maxTotalDurationSeconds": 35, "contentType": "application/json",
+    "contentBodySource": 0, "contentBodyText": "{lv=tb}", "useStaticContentBodyFile": True, "blockNextAction": True, "followRedirects": True,
+    "headerParams": [{"paramName": "x-goog-api-key", "paramValue": "{lv=tk}"}], "queryParams": [],
+    "saveResponseType": 1, "responseVariableName": "tr", "saveReturnCodeToVariable": True, "returnCodeVariableName": "tc"}}
+lint = lambda n, v: {"m_classType": "SetVariableAction", "m_SIGUID": 0, "m_variable": {"m_name": n, "m_type": 1, "isLocalVar": True}, "m_newIntValue": v}
 TQ = '\n'.join(['try {',
  '  String s = magicText.evaluateString("{" + "lv=ct}"); if (s == null) return "";',
  '  String a = s.trim();',
@@ -103,11 +133,22 @@ def acts(READ):
          iff([strne("tq", "", True)]),
           sv("lt", "{lv=ct}"),
           sv("tx", ""),
-          expr("hlB", "{system_time}+30"),          # tarjume ke 2-20 s mein doosra loop na shuru ho (dhadkan aage ki)
+          expr("hlB", "{system_time}+45"),          # tarjume ke 2-35 s mein doosra loop na shuru ho (dhadkan aage ki) — v135: 45 (darkhwast kul 35 s)
           sint("tjR", 2),                            # v132: 2 = shaakh chali (Java se pehle) · 3 = Java shuru hua
           toast("⏳ English ban rahi hai…"),        # v132: malik ko pata chale ke '..' pakra gaya (pehle khamosh tha)
           {"m_classType": "SetVariableAction", "m_SIGUID": 0, "m_variable": {"m_name": "tjW", "m_type": 2, "isLocalVar": False}, "m_newStringValue": "✕ English nahi bani — droid ka script nahi chala"},   # Java chale to pehli line ise saaf karti hai; na chale = yehi paigham
-          JAVA,
+          sv("tb", ""), sv("tk", ""), sv("tr", ""), lint("tc", 0),
+          JAVA_B,                                   # v135: Java mein internet nahi — sirf jaanch + body
+          iff([strne("tb", "", True)]),
+            JAVA_K,
+            iff([strne("tk", "", True)]),
+              sint("tjR", 8),
+              HTTP,                                 # MacroDroid ki apni darkhwast (20 s, kul 35 s)
+              sv("tk", ""),
+              JAVA_P,
+            END,
+          END,
+          sv("tb", ""), sv("tk", ""), sv("tr", ""),  # likhai / chaabi macro mein na rahe
           iff([strne("tx", "", True)]),
             sv("ct", ""), READ,                      # likhai beech mein badli? (malik likhta raha) = paste NAHI
             iff([strne("ct", "{lv=lt}", True)]),
@@ -125,8 +166,8 @@ def acts(READ):
          END,
         END,
     ]
-LV = [lvar("tx", 2), lvar("tq", 2), lvar("lq", 2)]
-GV = [var("tjK", 2), var("tjM", 2), var("tjW", 2), var("tjN"), var("tjR"), var("tjC"), var("tjG"), var("tjL")]
+LV = [lvar("tx", 2), lvar("tq", 2), lvar("lq", 2), lvar("tb", 2), lvar("tk", 2), lvar("tr", 2), lvar("tc")]
+GV = [var("tjK", 2), var("tjM", 2), var("tjU", 2), var("tjW", 2), var("tjN"), var("tjR"), var("tjC"), var("tjG"), var("tjL")]
 
 # chhota macro: sirf chaabi lene ko (likhte wale macro par 'WhatsApp saamne' ki shart hai — webhook wahan ruk jata)
 KEY = {"macroExportVersion": 1, "macro": {
