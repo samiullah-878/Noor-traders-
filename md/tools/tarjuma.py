@@ -6,7 +6,7 @@
 #   Chaabi REPO MEIN NAHI (md/ PUBLIC): Blue Khata (sona.js tjSend, sirf malik, din mein ek dafa) Falcon wale device link par webhook
 #   nt_tj?tjK=<Gemini key>&tjM=<model> -> globals tjK / tjM (neeche wala chhota macro '🔤 English · chaabi'). Phone report mein 30+ harf = '***'.
 #   v135: Request MacroDroid ki HttpRequest se (header x-goog-api-key — nayi 'AQ.' key URL mein nahi); Java sirf body + jawab (internet nahi). Likhai tarjume ke dauran badal jaye = paste NAHI.
-#   Hindse report: tjN (kitni dafa bana) · tjR (1 bana · 4 likhai badli · 5 net / Google ki ghalti · 6 khali jawab · 7 chaabi nahi) · tjC (aakhri HTTP code) · tjG (chaabi kab aayi).
+#   Hindse report: tjN (kitni dafa bana) · tjR (1 bana · 2 shaakh · 3 Java · 31 body bani · 32 chaabi theek · 8 Google ko gaya · 9 jawab · 4 likhai badli · 5 net / Google ki ghalti · 6 khali jawab · 7 chaabi nahi) · tjC (aakhri HTTP code) · tjG (chaabi kab aayi).
 #   AI: haan — sirf tarjuma (Gemini). Phone par azmaya nahi (javac + stubs se Java jaancha).
 import json, os, re
 from cb import iff, END, lvar, var, strne, expr, sint
@@ -23,9 +23,13 @@ PROMPT = ("You translate chat messages for a Pakistani shop owner. Translate the
 #   darkhwast MacroDroid ka apna HttpRequest bhejta hai (phone report / qoul wala — is phone par chalta hai, prC 200), jawab Java parhta hai (TP).
 #   Har nakaami ka apna paigham (tjW) — khamosh kabhi nahi. tjR: 3 Java shuru · 8 Google ko gaya · 9 jawab aaya · 1 bana · 5 Google / net · 6 khali · 7 chaabi.
 JS = lambda L: '\n'.join(L)
+# v137 (13 Dec, phone report 12:30 am: tjR 3 · tjU <93> · tjW khali · tjC 0): TB ne tjU likha phir RUK GAYA — catch bhi nahi chala
+#   = BeanShell ki EvalError (script ka try use pakar nahi sakta). Wajah: poora naam (org.json + class) (is phone ki BeanShell nahi
+#   pehchanti; chalne wale macros 'import org.json.*' + chhota naam). v133 / v134 ka 'net par atka' bhi yehi tha. Ab body org.json ke BAGHAIR
+#   (apna escape), jawab 'import org.json.*' se. Har qadam se pehle tjW mein 'kahan ruka' — script beech mein ruke to bhi patti par wajah.
 TB = JS(['try {',
  '  variableSetter.setInt("tjR", 3);',
- '  variableSetter.setString("tjW", "", 2);',
+ '  variableSetter.setString("tjW", "✕ English nahi bani — droid ruk gaya (likhai)", 2);',
  '  String s = magicText.evaluateString("{" + "lv=ct}"); if (s == null) s = "";',
  '  String a = s.trim();',
  '  if (!a.endsWith("..")) { variableSetter.setString("tjW", "✕ Likhai parhi nahi gayi — aakhir mein dobara .. lagayein", 2); return ""; }',
@@ -42,21 +46,29 @@ TB = JS(['try {',
  '  String m = magicText.evaluateString("{" + "v=tjM}"); if (m == null) m = ""; m = m.trim();',
  '  if (m.length() < 5 || !m.matches("[A-Za-z0-9._-]+")) m = "gemini-flash-latest";',
  '  variableSetter.setString("tjU", "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent", 2);',
- '  org.json.JSONObject part = new org.json.JSONObject(); part.put("text", "' + PROMPT + '" + t);',
- '  org.json.JSONArray parts = new org.json.JSONArray(); parts.put(part);',
- '  org.json.JSONObject con = new org.json.JSONObject(); con.put("parts", parts);',
- '  org.json.JSONArray cons = new org.json.JSONArray(); cons.put(con);',
- '  org.json.JSONObject gc = new org.json.JSONObject(); gc.put("temperature", 0.2);',
- '  org.json.JSONObject root = new org.json.JSONObject(); root.put("contents", cons); root.put("generationConfig", gc);',
- '  String js = root.toString(); StringBuilder o = new StringBuilder();',
- '  for (int i = 0; i < js.length(); i++) { char c = js.charAt(i); if (c > 126) { String h = Integer.toHexString(c); while (h.length() < 4) h = "0" + h; o.append("\\\\u").append(h); } else o.append(c); }',
- '  return o.toString();',   # Urdu / emoji = \\uXXXX (body sirf ASCII — phone ki encoding ka masla nahi)
+ '  variableSetter.setString("tjW", "✕ English nahi bani — droid ruk gaya (body)", 2);',
+ '  String L = String.valueOf((char) 123), R = String.valueOf((char) 125), Q = String.valueOf((char) 34);',
+ '  String all = "' + PROMPT + '" + t;',
+ '  StringBuilder o = new StringBuilder();',
+ '  o.append(L).append(Q).append("contents").append(Q).append(":[").append(L).append(Q).append("parts").append(Q).append(":[").append(L).append(Q).append("text").append(Q).append(":").append(Q);',
+ '  for (int i = 0; i < all.length(); i++) {',
+ '    int c = all.charAt(i);',
+ '    if (c == 34 || c == 92) { o.append((char) 92); o.append((char) c); }',
+ '    else if (c == 10) { o.append((char) 92); o.append("n"); }',
+ '    else if (c < 32 || c > 126) { String h = Integer.toHexString(c); while (h.length() < 4) h = "0" + h; o.append((char) 92); o.append("u"); o.append(h); }',
+ '    else o.append((char) c);',
+ '  }',
+ '  o.append(Q).append(R).append("]").append(R).append("],").append(Q).append("generationConfig").append(Q).append(":").append(L).append(Q).append("temperature").append(Q).append(":0.2").append(R).append(R);',
+ '  variableSetter.setInt("tjR", 31);',
+ '  variableSetter.setString("tjW", "", 2);',
+ '  return o.toString();',   # body sirf ASCII (Urdu / emoji = \uXXXX) — phone ki encoding ka masla nahi
  '} catch (Throwable e) {',
  '  try { variableSetter.setString("tjW", "✕ English nahi bani — droid ki ghalti (body)", 2); } catch (Throwable e2) { }',
  '  return "";',
  '}'])
 # chaabi: app 'h' + hex bhejti hai (v133) — yahan wapas; purani saadi chaabi waise hi
 TK = JS(['try {',
+ '  variableSetter.setString("tjW", "✕ English nahi bani — droid ruk gaya (chaabi)", 2);',
  '  String k = magicText.evaluateString("{" + "v=tjK}"); if (k == null) k = ""; k = k.trim();',
  '  if (k.length() > 41 && k.charAt(0) == 104 && (k.length() % 2) == 1) {',
  '    byte[] kb = new byte[(k.length() - 1) / 2];',
@@ -64,33 +76,36 @@ TK = JS(['try {',
  '    k = new String(kb, "UTF-8").trim();',
  '  }',
  '  if (k.length() < 20) { variableSetter.setString("tjW", "🔤 Chaabi nahi aayi — Blue Khata ek dafa kholein (malik login)", 2); variableSetter.setInt("tjR", 7); return ""; }',
+ '  variableSetter.setInt("tjR", 32); variableSetter.setString("tjW", "", 2);',
  '  return k;',
  '} catch (Throwable e) {',
  '  try { variableSetter.setString("tjW", "🔤 Chaabi kharab aayi — Blue Khata ek dafa kholein (malik login)", 2); variableSetter.setInt("tjR", 7); } catch (Throwable e2) { }',
  '  return "";',
  '}'])
 # jawab: code tc + likhai tr (MacroDroid ki HttpRequest ne bhari)
-TP = JS(['try {',
+TP = JS(['import org.json.*;',
+ 'try {',
  '  variableSetter.setInt("tjR", 9);',
+ '  variableSetter.setString("tjW", "✕ English nahi bani — droid ruk gaya (jawab)", 2);',
  '  int rc = 0; try { rc = Integer.parseInt(magicText.evaluateString("{" + "lv=tc}").trim()); } catch (Throwable e0) { rc = 0; }',
  '  variableSetter.setInt("tjC", rc);',
  '  String b = magicText.evaluateString("{" + "lv=tr}"); if (b == null) b = "";',
  '  if (rc < 200 || rc > 299) {',
  '    String why = "";',
- '    try { why = new org.json.JSONObject(b).getJSONObject("error").optString("message", ""); } catch (Throwable e1) { why = ""; }',
+ '    try { why = new JSONObject(b).getJSONObject("error").optString("message", ""); } catch (Throwable e1) { why = ""; }',
  '    if (why.length() > 80) why = why.substring(0, 80);',
  '    if (rc <= 0) variableSetter.setString("tjW", "✕ English nahi bani — Google se jawab nahi aaya (internet?)", 2);',
  '    else variableSetter.setString("tjW", "✕ English nahi bani (Google " + rc + (why.length() > 0 ? " · " + why : "") + ")", 2);',
  '    variableSetter.setInt("tjR", 5); return "";',
  '  }',
- '  org.json.JSONArray ps = new org.json.JSONObject(b).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts");',
+ '  JSONArray ps = new JSONObject(b).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts");',
  '  StringBuilder out = new StringBuilder();',
- '  for (int i = 0; i < ps.length(); i++) { org.json.JSONObject p = ps.getJSONObject(i); if (p.optBoolean("thought", false)) continue; out.append(p.optString("text", "")); }',
+ '  for (int i = 0; i < ps.length(); i++) { JSONObject p = ps.getJSONObject(i); if (p.optBoolean("thought", false)) continue; out.append(p.optString("text", "")); }',
  '  String r = out.toString().trim();',
  '  if (r.length() >= 2 && r.charAt(0) == 34 && r.charAt(r.length() - 1) == 34) r = r.substring(1, r.length() - 1).trim();',
  '  if (r.length() == 0) { variableSetter.setString("tjW", "✕ English khali aayi — dobara .. lagayein", 2); variableSetter.setInt("tjR", 6); return ""; }',
  '  int n = 0; try { n = Integer.parseInt(magicText.evaluateString("{" + "v=tjN}").trim()); } catch (Throwable e1) { n = 0; }',
- '  variableSetter.setInt("tjN", n + 1); variableSetter.setInt("tjR", 1);',
+ '  variableSetter.setInt("tjN", n + 1); variableSetter.setInt("tjR", 1); variableSetter.setString("tjW", "", 2);',
  '  return r;',
  '} catch (Throwable e) {',
  '  try { variableSetter.setString("tjW", "✕ English nahi bani — Google ka jawab samajh nahi aaya", 2); variableSetter.setInt("tjR", 6); } catch (Throwable e2) { }',
