@@ -46,7 +46,7 @@ function rankLine(B, sm) {
   const g = Math.round(B[i - 1].t - B[i].t);
   return `🏆 Aap *${i + 1}* number par (${N} mein se)` + (g > 0 ? ` · apne se upar wale se ${RS(g)} peeche` : ' · upar wale ke barabar');
 }
-function noteOf(r, G) { if (isWs(r)) return '📦 Wholesale bill — total mein shamil nahi'; const g = Math.round(gaOf(r, G)); return g > 0 ? `🏬 Godam ka maal ${RS(g)} — total mein shamil nahi` : ''; }
+function noteOf(r, G) { return isWs(r) ? '📦 Wholesale bill — total mein shamil nahi' : ''; }   // godam wali line malik ne hatwai (13 Dec: 'ye likhne ki zaroorat nahi')
 const totLine = T => `Aaj ka total: *${RS(T.t)}* (${T.n} bill) · godam / wholesale ke baghair`;
 function txtNew(no, t, T, X) { return [`🧾 Bill *${no}* · *${RS(t)}*`, X && X.nt, totLine(T), X && X.rk].filter(Boolean).join('\n'); }
 function txtEdit(no, t0, t1, T, X) { return [`✏️ Bill *${no}* badla: ${RS(t0)} → *${RS(t1)}*`, X && X.nt, totLine(T), X && X.rk].filter(Boolean).join('\n'); }

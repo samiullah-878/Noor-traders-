@@ -1,5 +1,5 @@
 {
- "version": "2026-12-13.1",
+ "version": "2026-12-13.2",
  "note": "sm-wa v1.2 + pos-sales-dekho: larke ke bill paigham mein apni jagah (aage / peeche) + godam / wholesale minus",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
@@ -40,7 +40,7 @@
   "BARCODE-DOCTOR.bat": "b127ae24f3219d77288bb6a6ad17758d85376fe2ef1f50aeb6293a2ebfe7ccb4",
   "LABEL-GEHRA.bat": "2fd4a77c5241b38433ba280babd4659011672fcb08b928a968e9e7e3931d4d88",
   "ws-wa.js": "03c84d44a6ac834bddad9634eedcae8a256cefae8d597c446bf24474155e4c13",
-  "sm-wa.js": "7389eb76ddb5daae8cdb790e58f4672fae1133856cf9eb02ac747cd14a40f2e9",
+  "sm-wa.js": "cf5deb4e73317fdb8834d4a936805f84a16ea9814e0794709ec7e0183d45b738",
   "oc-naam.js": "77093ab381d6475daabd4f99c19e923ca3c39efff760a041082d6555f9f7e90e",
   "post-pc.js": "6b492ed43414c8e1f90a9825a8d6a7b565f14a69780020ae2a2bd63c116cab99",
   "pos-sales-dekho.js": "10ccc131721ec6688a2cc87b2257e266f15910effb7cde01c44aec329a777f8c",
