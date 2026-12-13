@@ -62,7 +62,7 @@
 // =========================================================
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), { execFile } = require('child_process'), { pathToFileURL } = require('url');
-const VER = '2.12';   // v2.9 (13 Dec raat, malik: 'mobile kisi ke hath lage to chats na dekh paye — locked wala nahi' + OK): ⚡ Foran ghayab — waSaafGh.f wali chat ka paigham AATE hi WhatsApp se hata (delOnly), copy PC par jab tak app mein parha na jaye, phir PDF
+const VER = '2.13';   // v2.9 (13 Dec raat, malik: 'mobile kisi ke hath lage to chats na dekh paye — locked wala nahi' + OK): ⚡ Foran ghayab — waSaafGh.f wali chat ka paigham AATE hi WhatsApp se hata (delOnly), copy PC par jab tak app mein parha na jaye, phir PDF
 // pehle:   // v2.8 (13 Dec raat, malik: 'abhi 3 minute se hataya nahi — thora slow' + OK): 'suni' ki khabar na aaye = awaz ki lambai + 10 s (pehle 3 min) · Blue Khata mein awaz chalai = suni · receipt ki qism log mein  //   // v2.7 (13 Dec 2026, malik: 'time kam kar do — foran delete' -> raasta 2): 👻 pehle chat hatao, PDF + Drive peeche se (ST.gp baqi list, PC dobara chale to khud) · intezar 1 s  //   // v2.6 (13 Dec 2026): 👻 app mein parha (waSaafCv.sn) bhi 'parh liya' — ghostMark
 const KEEP = 400, SHOW = 200, BEAT = 5 * 60000, DEBOUNCE = 30000, FRESH = 18 * 3600000;
 const MAX_MEDIA = 30 * 1048576, HS_MAX = 2 * 1048576, DISK_MAX = 8 * 1073741824;
@@ -777,6 +777,25 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
       appSoon(true);
     });
   }
+  // v2.13: ⚡ jaanch — PC band / restart ke dauran aaya paigham (note() sirf 'abhi aaya' dekhta hai) bhi hate: pichhli dafa hatane ke baad 24 ghante ka naya paigham = chat hatao
+  const FSW = new Map();
+  function foranSweep() {
+    try {
+      if (!H.open()) return;
+      const now = Math.floor(Date.now() / 1000);
+      for (const key of FG) {
+        if (FT.has(key) || (GR.get(key) || {}).q) continue;
+        const fw = (ST.fw || {})[key] || 0; let last = 0;
+        for (const x of readRecs(key)) if (MSGK.includes(x.k) && (x.t || 0) > last) last = x.t || 0;
+        if (!last || last <= fw + 5 || now - last > 86400 || now - last < 3) continue;
+        const sg = key + ':' + last, n = FSW.get(sg) || 0; if (n >= 5) continue;
+        FSW.set(sg, n + 1); if (FSW.size > 400) FSW.clear();
+        log('🧹 ⚡ ' + key.slice(0, 4) + 'xxxx: reh gaya paigham mila (PC band / restart ke dauran) — ab hata raha hai');
+        foranGo(key, 0);
+      }
+    } catch (e) { log('⚠️ ⚡ jaanch: ' + e.message); }
+  }
+  setInterval(foranSweep, 60000); setTimeout(foranSweep, 45000);
   function ghostSoon(key) { const g = GR.get(key); if (!g) return; clearTimeout(g.pt); g.pt = setTimeout(() => ghostPlan(key), 300); }   // ek receipt mein kai paigham = ek hisaab
   function ghostPlan(key) {
     const g = GR.get(key); if (!g || g.q) return;

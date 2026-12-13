@@ -2568,3 +2568,4 @@ async function loadBaileys(setLink, idle) {
 // v2.68 (13 Dec 2026 raat): wa-saaf v2.10 — Foran ghayab tez (0.5 s + line mein aage)
 // v2.69 (13 Dec 2026 raat): wa-saaf v2.11 — Foran chat Blue Khata mein rahe (chip se hate) + app se tasveer / video / awaz bhejna
 // v2.70: wa-saaf v2.12 — bari file (video) app ko hisson mein (12 MB tak)
+// v2.71: wa-saaf v2.13 — Foran ghayab ki har-minute jaanch (restart / raat ke paigham bhi hatein)
