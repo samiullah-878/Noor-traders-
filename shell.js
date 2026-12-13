@@ -14,11 +14,25 @@
 //  🔠 Apni marzi: likhai size (main zoom) · headings size · likhai rang · headings rang — har phone (localStorage sam-marzi);
 //     malik "👑 Sab mulazimon par" = blueAccess/look {marzi, mAt} (cloud.setMarzi). AI nahi.
 // =====================================================================================================
-import { recentList } from './recent.js?v=2.498.0';
-import { agentRegister } from './agent.js?v=2.498.0';
-import { smartHit, hlName } from './smart-search.js?v=2.498.0';
+import { recentList } from './recent.js?v=2.499.0';
+import { agentRegister } from './agent.js?v=2.499.0';
+import { smartHit, hlName } from './smart-search.js?v=2.499.0';
 
 const $ = id => document.getElementById(id);
+// v2.499.0: 🙈 WhatsApp saaf chhupi (sam-wcl-hide) — ☰ / Dhoondo se gayab; 🔍 mein khufia lafz (hash sam-wcl-hk) = khule
+const wclHid = () => { try { return localStorage.getItem('sam-wcl-hide') === '1'; } catch { return false; } };
+const wclApply = () => { try { document.documentElement.classList.toggle('wcl-hid', wclHid()); if (!document.getElementById('wclHidCss')) { const st = document.createElement('style'); st.id = 'wclHidCss'; st.textContent = 'html.wcl-hid #wclNav{display:none!important}'; document.head.appendChild(st); } } catch {} };
+wclApply(); window.ntWclHid = wclApply;
+const dhVis = x => !(wclHid() && /whatsapp saaf/i.test(String((x && x.t) || '') + ' ' + String((x && x.p) || '')));
+let wclTryN = 0;
+async function wclTry(q) {
+  const w = String(q || '').trim().toLowerCase(); if (w.length < 4) return; const n = ++wclTryN;
+  try {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('ntwcl:' + w)), h = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+    if (n !== wclTryN || h !== localStorage.getItem('sam-wcl-hk')) return;
+    const i = $('dhQ'); if (i) i.value = ''; close(); setTimeout(() => $('wclNav')?.click(), 60);
+  } catch {}
+}
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cssq = s => String(s).replace(/["\\]/g, '\\$&');
 const clean = t => String(t || '').replace(/\s+/g, ' ').trim();
@@ -397,7 +411,7 @@ const dhWr = (k, o) => { try { localStorage.setItem(k, JSON.stringify(o)); } cat
 const dhCan = () => { try { return !!H.owner?.() || H.can?.('app.dhoondo') !== false; } catch { return true; } };
 const dhKey = x => String(x.k).startsWith('ft.') ? 'ft:' + x.t : x.k;   // neeche ki patti ke kaam: naam se pehchan (index badal sakta)
 let DHS = null;
-async function dhStatic() { if (DHS) return DHS; try { DHS = (await import('./dh-cat.js?v=2.498.0')).DH_CAT || {}; } catch { DHS = {}; } return DHS; }
+async function dhStatic() { if (DHS) return DHS; try { DHS = (await import('./dh-cat.js?v=2.499.0')).DH_CAT || {}; } catch { DHS = {}; } return DHS; }
 // is screen ke chips yaad — jo kabhi dikhe sab (haalat ke hisaab se aate jate hain), 21 din na dikhe to bhool jao
 const dhSig = new Map();   // view → pichhli dafa ke chips (wahi hon to localStorage chhoo bhi nahi — tez)
 function dhLearn() {
@@ -481,13 +495,14 @@ function dhRecPush(x) { const k = x.kind + '|' + (x.nav || '') + '|' + (x.k || x
 function dhRowHTML(x, i, q) { return `<button type="button" class="dh-r ${x.kind}" data-dh="${i}"><i>${esc(x.i)}</i><span><b>${q ? hlName(x.t, q) : esc(x.t)}</b><small>${x.kind === 'scr' ? '📱 Screen kholein' : x.kind === 'set' ? '⚙️ Settings' + (x.g ? ' › ' + esc(x.g) : '') : esc(x.p) + ' › ⋮' + (x.s ? ' · ' + esc(x.s) : '')}</small></span><em>›</em></button>`; }
 function dhPaint() {
   const box = $('dhRes'); if (!box) return; const q = String($('dhQ')?.value || '').trim();
+  if (q && wclHid()) wclTry(q);
   if (!q) {
-    const R = dhRecRd().map(r => dhAll.find(x => x.kind === r.kind && (x.nav || '') === (r.nav || '') && (x.k || x.id || '') === (r.k || r.id || ''))).filter(Boolean).slice(0, 6);
-    const S = dhAll.filter(x => x.kind === 'scr'); dhList = [...R, ...S];
+    const R = dhRecRd().map(r => dhAll.find(x => x.kind === r.kind && (x.nav || '') === (r.nav || '') && (x.k || x.id || '') === (r.k || r.id || ''))).filter(x => x && dhVis(x)).slice(0, 6);
+    const S = dhAll.filter(x => x.kind === 'scr' && dhVis(x)); dhList = [...R, ...S];
     box.innerHTML = `${R.length ? `<div class="mn-gh">🕘 Haal hi mein</div><div class="dh-l">${R.map((x, i) => dhRowHTML(x, i, '')).join('')}</div>` : ''}<div class="mn-gh">📱 Sab screens</div><div class="dh-g">${S.map((x, i) => `<button type="button" class="dh-s" data-dh="${R.length + i}"><i>${esc(x.i)}</i><b>${esc(x.t)}</b></button>`).join('')}</div><p class="dh-tip">Likhein: <b>khate ka naam</b> · <b>rack</b> · <b>ginti</b> · <b>kharcha</b> · <b>hbl</b> · <b>printer</b> · <b>mulazim</b> — screen, us ke ⋮ ke kaam aur Settings sab ek jagah.</p>`;
     return;
   }
-  const L = dhAll.map(x => ({ x, s: dhScore(x, q) })).filter(o => o.s > 0).sort((a, b) => b.s - a.s || String(a.x.t).localeCompare(String(b.x.t))).slice(0, 40).map(o => o.x);
+  const L = dhAll.map(x => ({ x, s: dhScore(x, q) })).filter(o => o.s > 0 && dhVis(o.x)).sort((a, b) => b.s - a.s || String(a.x.t).localeCompare(String(b.x.t))).slice(0, 40).map(o => o.x);
   dhList = L;
   const IT = dhItemsFor(q), KH = dhPartyFor(q);   // null = abhi dhoond raha · [] = koi nahi
   if (!L.length && !KH.length && Array.isArray(IT) && !IT.length) { box.innerHTML = `<div class="dh-none">🔍 "${esc(q)}" — kuch nahi mila<small>Doosra lafz likhein (jaise "stock", "bill", "report" ya item ka naam). Jo screen abhi tak nahi kholi us ke chips pehli dafa kholne ke baad yahan aa jayenge.</small></div>`; return; }

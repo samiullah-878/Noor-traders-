@@ -62,7 +62,8 @@
 // =========================================================
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), { execFile } = require('child_process'), { pathToFileURL } = require('url');
-const VER = '2.8';   // v2.8 (13 Dec raat, malik: 'abhi 3 minute se hataya nahi — thora slow' + OK): 'suni' ki khabar na aaye = awaz ki lambai + 10 s (pehle 3 min) · Blue Khata mein awaz chalai = suni · receipt ki qism log mein  //   // v2.7 (13 Dec 2026, malik: 'time kam kar do — foran delete' -> raasta 2): 👻 pehle chat hatao, PDF + Drive peeche se (ST.gp baqi list, PC dobara chale to khud) · intezar 1 s  //   // v2.6 (13 Dec 2026): 👻 app mein parha (waSaafCv.sn) bhi 'parh liya' — ghostMark
+const VER = '2.9';   // v2.9 (13 Dec raat, malik: 'mobile kisi ke hath lage to chats na dekh paye — locked wala nahi' + OK): ⚡ Foran ghayab — waSaafGh.f wali chat ka paigham AATE hi WhatsApp se hata (delOnly), copy PC par jab tak app mein parha na jaye, phir PDF
+// pehle:   // v2.8 (13 Dec raat, malik: 'abhi 3 minute se hataya nahi — thora slow' + OK): 'suni' ki khabar na aaye = awaz ki lambai + 10 s (pehle 3 min) · Blue Khata mein awaz chalai = suni · receipt ki qism log mein  //   // v2.7 (13 Dec 2026, malik: 'time kam kar do — foran delete' -> raasta 2): 👻 pehle chat hatao, PDF + Drive peeche se (ST.gp baqi list, PC dobara chale to khud) · intezar 1 s  //   // v2.6 (13 Dec 2026): 👻 app mein parha (waSaafCv.sn) bhi 'parh liya' — ghostMark
 const KEEP = 400, SHOW = 200, BEAT = 5 * 60000, DEBOUNCE = 30000, FRESH = 18 * 3600000;
 const MAX_MEDIA = 30 * 1048576, HS_MAX = 2 * 1048576, DISK_MAX = 8 * 1073741824;
 const NM = (() => { try { return require('./net-mode.js'); } catch { return { hs: () => false }; } })();
@@ -235,6 +236,7 @@ module.exports = function makeSaaf({ biz, BA, log, H }) {
       if (!append(key, r)) return;
       if (pr.th && pr.th.length) { try { const tf = safeId(id) + '_t.jpg'; fs.writeFileSync(path.join(MD, key, tf), Buffer.from(pr.th)); append(key, { k: '_t', to: id, m: tf, u: '_t:' + id }); } catch {} }
       if (pr.med) { if (lazy) qSave(key, id, m); else mqAdd(key, id, pr, m); }   // v2.1: history ki file foran nahi
+      if (!hist && !lazy && FG.has(key) && Math.abs(Date.now() / 1000 - t) < 900) foranSoon(key);   // v2.9: ⚡ aate hi hatao
     } catch (e) { log('⚠️ saaf note: ' + e.message); }
   }
   // 📞 WhatsApp call (aayi) — PC ko sirf aane wali calls ka pata chalta hai
@@ -368,7 +370,7 @@ module.exports = function makeSaaf({ biz, BA, log, H }) {
     let hl = null; try { hl = H.health ? H.health() : null; } catch {}   // v2.1: 🩺 link jura magar paigham nahi
     let ak = null; try { ak = H.ks ? H.ks.health() : null; if (ak) delete ak.at; } catch {}   // v2.2: 🔑 chabiyan
     const cl = ST.cl ? { at: ST.cl.at || 0, coll: ST.cl.coll || '', why: ST.cl.bad || ST.cl.why || '' } : null;   // v2.2: 📞 seekha?
-    const rs = { n: RS.n, at: RS.at, mk: RS.mk || 0, pl: RS.pl || 0, pn: RS.pn || 0, w: ghWait() };   // v2.5: 🎤 'suni' ki khabar + 👻 intezar wali chats
+    const rs = { n: RS.n, at: RS.at, mk: RS.mk || 0, pl: RS.pl || 0, pn: RS.pn || 0, w: ghWait(), fw: Object.keys(ST.fw || {}).slice(0, 60) };   // v2.5: 🎤 'suni' ki khabar + 👻 intezar wali chats
     const sig = [j, ar, dr, ed, op, (ST.pend || []).length, JSON.stringify(hl), JSON.stringify(ak), JSON.stringify(cl), RS.n ? 1 : 0, RS.pn ? 1 : 0, JSON.stringify(rs.w), (ST.redo || []).length].join('|');
     if (sig === appSig && Date.now() - (appPub.at || 0) < BEAT) return;
     appSig = sig; appPub.at = Date.now();
@@ -635,6 +637,7 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
     }
     if (!ok && !o.pdfOnly) { if (o.ghost) { if (gp0) ST.gp[key] = gp0; else delete ST.gp[key]; saveST(); } return { st: 'err', why: why || 'chat nahi hati', pdf: bk.pdf || '' }; }
     const tDel = sec();
+    if (o.delOnly) { ST.fw = ST.fw || {}; ST.fw[key] = Math.max(ST.fw[key] || 0, cut); saveST(); log(`🧹 ⚡ ${key}: aate hi hatai ⏱ ${tDel} s — copy PC par (app mein parhne tak)`); return { st: 'ok', n: ok, sec: tDel }; }
     // 📞 is chat wale ki WhatsApp calls (tareeqa seekha ho to)
     let CL = { n: 0, why: '' }; if (!o.pdfOnly) { try { CL = await callDel(key, jids, s); } catch (e) { CL.why = e.message; } }
     // v2.2: hukum ke baad list dobara taza — chabi gum = 'pakka nahi'
@@ -720,9 +723,9 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
   }
 
   // ---------- 👻 v2.2: Snapchat jaisa — parhte hi chat hate ----------
-  let GH = new Set();
+  let GH = new Set(), FG = new Set();
   const GR = new Map(), RS = { n: 0, at: 0, mk: 0 };
-  BA.doc('waSaafGh').onSnapshot(sn => { const g = ((sn.exists && sn.data()) || {}).g; GH = new Set((Array.isArray(g) ? g : []).map(String).filter(okKey)); log(`👻 Snapchat wale: ${GH.size}`); }, e => log('⚠️ waSaafGh: ' + e.message));
+  BA.doc('waSaafGh').onSnapshot(sn => { const g = ((sn.exists && sn.data()) || {}).g; const f = ((sn.exists && sn.data()) || {}).f; FG = new Set((Array.isArray(f) ? f : []).map(String).filter(okKey)); GH = new Set((Array.isArray(g) ? g : []).map(String).filter(okKey).concat([...FG])); log(`👻 Snapchat wale: ${GH.size} (⚡ foran ${FG.size})`); for (const k of Object.keys(ST.fw || {})) if (!FG.has(k)) { delete ST.fw[k]; saveST(); } }, e => log('⚠️ waSaafGh: ' + e.message));
   async function keyOfJid(jid, s) {
     const e = C[jid]; if (e && e.p) return keyOf(e.p, jid);
     let p = ''; if (/@s\.whatsapp\.net$/.test(jid)) p = H.normPh(jid); else { try { p = H.normPh(await H.pnOf(jid, s) || ''); } catch {} }
@@ -761,6 +764,19 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
       ghostSoon(key);
     } catch (e) { log('⚠️ 👻 🎤 ' + e.message); }
   }
+  // v2.9: ⚡ Foran ghayab — paigham aate hi (2.5 s, kai ek saath = ek dafa) chat WhatsApp se hatao; copy PC par, PDF tab jab app mein parha jaye
+  const FT = new Map();
+  function foranSoon(key) { clearTimeout(FT.get(key)); FT.set(key, setTimeout(() => { FT.delete(key); foranGo(key, 0); }, 2500)); }
+  function foranGo(key, n) {
+    if (!FG.has(key)) return;
+    const g = GR.get(key); if (g && g.q) { FT.set(key, setTimeout(() => { FT.delete(key); foranGo(key, n); }, 4000)); return; }
+    enq(async () => {
+      const cut = Math.floor(Date.now() / 1000);
+      let r; try { r = await saafOne(key, { ghost: true, cut, delOnly: true }); } catch (e) { r = { st: 'err', why: e.message }; }
+      if (r.st !== 'ok') { log(`⚠️ ⚡ ${key}: ${r.why || 'nahi hati'}`); if (n < 5 && !FT.has(key)) FT.set(key, setTimeout(() => { FT.delete(key); foranGo(key, n + 1); }, r.wait ? 60000 : 20000)); }
+      appSoon(true);
+    });
+  }
   function ghostSoon(key) { const g = GR.get(key); if (!g) return; clearTimeout(g.pt); g.pt = setTimeout(() => ghostPlan(key), 300); }   // ek receipt mein kai paigham = ek hisaab
   function ghostPlan(key) {
     const g = GR.get(key); if (!g || g.q) return;
@@ -781,7 +797,9 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
     g.q = 1; appSoon(true);
     enq(async () => {
       const cut = g.cut;
-      let r; try { r = await saafOne(key, { ghost: true, cut }); } catch (e) { r = { st: 'err', why: e.message }; }
+      const fw = (ST.fw || {})[key] || 0, po = !!fw && !readRecs(key).some(x => MSGK.includes(x.k) && (x.t || 0) > fw && (x.t || 0) <= cut);   // v2.9: ⚡ pehle hi hat chuki = sirf PDF
+      let r; try { r = await saafOne(key, { ghost: true, cut, pdfOnly: po }); } catch (e) { r = { st: 'err', why: e.message }; }
+      if (r.st === 'ok' && ST.fw && ST.fw[key]) { delete ST.fw[key]; saveST(); }
       g.q = 0;
       if (r.st === 'ok' || !r.wait) {
         if (r.st !== 'ok') log(`⚠️ 👻 ${key}: ${r.why || 'nahi hui'}`);
@@ -796,7 +814,7 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
     if (Q.busy || !H.open()) return;
     for (const [k, g] of GR) if (!g.q && g.wn) { g.wn = 0; ghostGo(k); }
     // v2.7: 👻 hatai chat jis ki PDF reh gayi (PC band / net) — ab banao
-    const P = Object.keys(ST.gp || {}).filter(k => !(GR.get(k) || {}).q && (GPN.get(k) || 0) < 6);
+    const P = Object.keys(ST.gp || {}).filter(k => !(GR.get(k) || {}).q && (GPN.get(k) || 0) < 6 && !(ST.fw || {})[k]);
     if (P.length) enq(async () => {
       for (const k of P) {
         const cut = (ST.gp || {})[k]; if (!cut) continue;
