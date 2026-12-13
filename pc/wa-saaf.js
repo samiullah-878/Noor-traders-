@@ -62,7 +62,7 @@
 // =========================================================
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), { execFile } = require('child_process'), { pathToFileURL } = require('url');
-const VER = '2.9';   // v2.9 (13 Dec raat, malik: 'mobile kisi ke hath lage to chats na dekh paye — locked wala nahi' + OK): ⚡ Foran ghayab — waSaafGh.f wali chat ka paigham AATE hi WhatsApp se hata (delOnly), copy PC par jab tak app mein parha na jaye, phir PDF
+const VER = '2.10';   // v2.9 (13 Dec raat, malik: 'mobile kisi ke hath lage to chats na dekh paye — locked wala nahi' + OK): ⚡ Foran ghayab — waSaafGh.f wali chat ka paigham AATE hi WhatsApp se hata (delOnly), copy PC par jab tak app mein parha na jaye, phir PDF
 // pehle:   // v2.8 (13 Dec raat, malik: 'abhi 3 minute se hataya nahi — thora slow' + OK): 'suni' ki khabar na aaye = awaz ki lambai + 10 s (pehle 3 min) · Blue Khata mein awaz chalai = suni · receipt ki qism log mein  //   // v2.7 (13 Dec 2026, malik: 'time kam kar do — foran delete' -> raasta 2): 👻 pehle chat hatao, PDF + Drive peeche se (ST.gp baqi list, PC dobara chale to khud) · intezar 1 s  //   // v2.6 (13 Dec 2026): 👻 app mein parha (waSaafCv.sn) bhi 'parh liya' — ghostMark
 const KEEP = 400, SHOW = 200, BEAT = 5 * 60000, DEBOUNCE = 30000, FRESH = 18 * 3600000;
 const MAX_MEDIA = 30 * 1048576, HS_MAX = 2 * 1048576, DISK_MAX = 8 * 1073741824;
@@ -766,11 +766,11 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
   }
   // v2.9: ⚡ Foran ghayab — paigham aate hi (2.5 s, kai ek saath = ek dafa) chat WhatsApp se hatao; copy PC par, PDF tab jab app mein parha jaye
   const FT = new Map();
-  function foranSoon(key) { clearTimeout(FT.get(key)); FT.set(key, setTimeout(() => { FT.delete(key); foranGo(key, 0); }, 2500)); }
+  function foranSoon(key) { clearTimeout(FT.get(key)); FT.set(key, setTimeout(() => { FT.delete(key); foranGo(key, 0); }, 500)); }
   function foranGo(key, n) {
     if (!FG.has(key)) return;
     const g = GR.get(key); if (g && g.q) { FT.set(key, setTimeout(() => { FT.delete(key); foranGo(key, n); }, 4000)); return; }
-    enq(async () => {
+    enqF(async () => {
       const cut = Math.floor(Date.now() / 1000);
       let r; try { r = await saafOne(key, { ghost: true, cut, delOnly: true }); } catch (e) { r = { st: 'err', why: e.message }; }
       if (r.st !== 'ok') { log(`⚠️ ⚡ ${key}: ${r.why || 'nahi hati'}`); if (n < 5 && !FT.has(key)) FT.set(key, setTimeout(() => { FT.delete(key); foranGo(key, n + 1); }, r.wait ? 60000 : 20000)); }
@@ -853,7 +853,11 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
 
   // ---------- 🧹 hukum: app (waSaafJob) + phone (waDel) — ek qatar ----------
   const Q = { p: Promise.resolve(), busy: 0 };
-  const enq = fn => { Q.busy++; Q.p = Q.p.then(fn).catch(e => log('⚠️ 🧹 kaam: ' + e.message)).finally(() => { Q.busy--; }); return Q.p; };
+  const FP = [];
+  const drainF = async () => { while (FP.length) { const f = FP.shift(); try { await f(); } catch (e) { log('⚠️ ⚡ kaam: ' + e.message); } } };
+  const enq = fn => { Q.busy++; Q.p = Q.p.then(async () => { await drainF(); return fn(); }).catch(e => log('⚠️ 🧹 kaam: ' + e.message)).finally(() => { Q.busy--; }); return Q.p; };
+  // v2.10: ⚡ Foran ghayab line mein sab se aage — chalta kaam poora hote hi, baqi qatar se pehle
+  const enqF = fn => { FP.push(fn); return enq(async () => {}); };
   BA.doc('waSaafJob').onSnapshot(snap => {
     const d = (snap.exists && snap.data()) || {}, id = String(d.id || '');
     if (d.st !== 'new' || !id || (ST.jobs || []).includes(id)) return;

@@ -2565,3 +2565,4 @@ async function loadBaileys(setLink, idle) {
 // th-drv v1.5 (2026-12-05): thermal ki aam likhai moti (Bold) — is service ko sirf dobara shuru karne ke liye chhua.
 // th-drv v1.6 (2026-12-06): thermal par zero saada gol (8 jaisa na lage) — is service ko sirf dobara shuru karne ke liye chhua.
 // v2.67 (13 Dec 2026 raat): wa-saaf v2.9 — ⚡ Foran ghayab (waSaafGh.f): paigham aate hi chat WhatsApp se hate, copy PC par app mein parhne tak
+// v2.68 (13 Dec 2026 raat): wa-saaf v2.10 — Foran ghayab tez (0.5 s + line mein aage)
