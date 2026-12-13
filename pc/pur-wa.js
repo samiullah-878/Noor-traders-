@@ -1,4 +1,7 @@
 // =========================================================
+//  pur-wa.js  v1.2 (2026-12-13, malik: "purchase jaise hi lage mujhe us ki POS purchase tasveer aa jaye · default on"): har naya / badla bill ->
+//    TASVEER (wa-a4.ps1 -Mode bill: # | Item | Tadad | Khareed rate | Raqam + NET) SIRF malik ke number par (waParchi.prFrom[0]) -> waOut rp-pm-<id>-<n>-<safha> {to, im}.
+//    Khareed rate is mein hai — group / larkon ko KABHI nahi. Tasveer na bane = rate wali PDF malik ko. purWa.mk false = band (default ON, group ke baghair bhi).
 //  pur-wa.js  v1.1 (2026-12-04): Khareed / Bechna khane mein carton item ka 1 piece ka rate bhi ('pc …', agli line).
 //  pur-wa.js  v1.0 (2026-12-02) — 🛒 PURCHASE BILL WHATSAPP GROUP MEIN (malik: "purchase bill bhi group mein PDF ki shakal mein jaye ·
 //    lazmi default · gate pass / transfer note ke liye group chunne ka option")
@@ -10,7 +13,8 @@
 //  Haal: blueAccess/purWaSt {at, no, n, err, v}. Dohra kabhi nahi: waOut ka doc id (create). AI nahi.
 // =========================================================
 const PL = require('./pdf-lines.js');
-const VER = '1.0';
+const fs = require('fs'), path = require('path'), { execFile } = require('child_process');
+const VER = '1.2', DIR = __dirname, PS1 = path.join(DIR, 'wa-a4.ps1'), TMP = path.join(DIR, 'wa-tmp');
 const grpOk = g => /^[0-9]{6,30}(-[0-9]{6,20})?@g\.us$/.test(String(g || ''));
 const dayOf = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function kulOf(bill, PP) {   // purchase-parchi jaisa: poore ctn + khule pcs
@@ -42,17 +46,68 @@ function capOf(bill, kind, n, rows, rt, PP) {
   const no = String(bill.no || '').replace(/^0+/, '') || bill.id;
   return [`🛒 *Purchase bill #${no}*${kind === 'badla' ? ` — BADLA HUA (${n})` : ''}`, `🏭 ${bill.party || '—'}`, `📦 ${rows.length} item · ${kulOf(bill, PP)}`, ...(rt ? [`💰 NET Rs ${PP.money(bill.net)}`] : []), '(poori list PDF mein)'].join('\n');
 }
+// v1.2: 📸 malik ki tasveer ka naqsha — tadad chhoti (khana 92px: '10 ctn' / '10c+5' / '12'), rate = khareed (ctn wale ka ctn rate)
+function qShort(l, PP) {
+  const pk = Number(l.pack) || 0, q = Number(l.qtyPcs) || 0;
+  if (pk > 1) { const c = Math.floor(q / pk + 1e-9), r = Math.round((q - c * pk) * 1000) / 1000; return r ? `${c}c+${PP.nf(r)}` : c < 100 ? `${c} ctn` : `${c}c`; }
+  return PP.nf(q);
+}
+function imgSpec(bill, kind, n, rows, PP) {
+  const no = String(bill.no || '').replace(/^0+/, '') || bill.id, L = bill.lines, PER = Math.ceil(L.length / Math.ceil(L.length / 35)), pages = [];
+  for (let i = 0; i < L.length; i += PER) pages.push({ rows: L.slice(i, i + PER).map((l, k) => ({ no: String(i + k + 1), n: String((rows[i + k] || {}).n || l.name || '').slice(0, 60), q: qShort(l, PP), r: String((rows[i + k] || {}).a || '-'), a: Math.round(Number(l.amount) || 0).toLocaleString('en-PK') })) });
+  return { W: 900, fonts: { la: 'Segoe UI,Arial,Tahoma' }, title: `PURCHASE #${no}` + (kind === 'badla' ? ` - BADLA (${n})` : ''), sub: `${String(bill.party || '-').slice(0, 34)}   |   ${PP.stampOf(bill.date)}`,
+    cnt: `${L.length} items - ${kulOf(bill, PP)}`, tot: `NET:  Rs ${PP.money(bill.net)}`, farq: [bill.invoice ? 'Supplier bill # ' + String(bill.invoice).slice(0, 20) : '', bill.who ? 'Daala: ' + String(bill.who).slice(0, 20) : ''].filter(Boolean).join('   |   '), thanks: 'Blue Khata - POS purchase', pages };
+}
+async function imgsOf(spec, tag, log) {   // JPEG Buffer[] | [] (Windows / PowerShell na chale = [] -> PDF)
+  if (process.platform !== 'win32' || !fs.existsSync(PS1)) return [];
+  try { fs.mkdirSync(TMP, { recursive: true }); } catch {}
+  const base = path.join(TMP, 'pur-' + String(tag).replace(/[^A-Za-z0-9]/g, '') + '-' + Date.now()), specF = base + '.json', files = [specF];
+  const ps = () => new Promise(res => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', PS1, '-Mode', 'bill', '-Spec', specF, '-Out', base], { timeout: 60000, windowsHide: true, maxBuffer: 1 << 20 }, (e, so, se) => res({ out: String(so || ''), err: String(se || (e && e.message) || '') })));
+  try {
+    for (const q of [84, 70, 56]) {
+      fs.writeFileSync(specF, JSON.stringify({ ...spec, q }), 'utf8');
+      const r = await ps(), outs = r.out.split(/\r?\n/).filter(x => x.startsWith('OK ')).map(x => x.slice(3).trim()).filter(f => fs.existsSync(f));
+      outs.forEach(f => { if (!files.includes(f)) files.push(f); });
+      if (outs.length !== spec.pages.length) { log('📸 purchase tasveer nahi bani: ' + (r.out + ' ' + r.err).replace(/\s+/g, ' ').slice(0, 200)); return []; }
+      const bufs = outs.map(f => fs.readFileSync(f));
+      if (bufs.every(b => b.length <= 850000)) return bufs;
+    }
+    log('📸 purchase tasveer bohat bari — PDF jayegi'); return [];
+  } catch (e) { log('📸 purchase tasveer: ' + e.message); return []; }
+  finally { for (const f of files) { try { fs.unlinkSync(f); } catch {} } }
+}
+const normPh = v => { let d = String(v || '').replace(/\D/g, ''); if (d.startsWith('0092')) d = d.slice(4); else if (d.startsWith('92') && d.length === 12) d = d.slice(2); if (d.length === 10 && d[0] === '3') d = '0' + d; return /^03\d{9}$/.test(d) ? d : ''; };
 module.exports = function make({ biz, log = () => {}, PP }) {
   const BA = biz.collection('blueAccess'), Q = biz.collection('waOut');
-  let cfg = { on: false, g: '', gn: '', rt: false }, day = '', cnt = 0;
-  try { BA.doc('purWa').onSnapshot(s => { const d = (s.exists && s.data()) || {}; cfg = { on: d.on !== false && grpOk(d.g), g: grpOk(d.g) ? String(d.g) : '', gn: String(d.gn || '').slice(0, 60), rt: d.rt === true }; }, e => log('⚠️ purWa: ' + e.message)); } catch (e) { log('⚠️ purWa: ' + e.message); }
+  let cfg = { on: false, g: '', gn: '', rt: false, mk: true }, day = '', cnt = 0, malikNo = '';
+  try { BA.doc('purWa').onSnapshot(s => { const d = (s.exists && s.data()) || {}; cfg = { on: d.on !== false && grpOk(d.g), g: grpOk(d.g) ? String(d.g) : '', gn: String(d.gn || '').slice(0, 60), rt: d.rt === true, mk: d.mk !== false }; }, e => log('⚠️ purWa: ' + e.message)); } catch (e) { log('⚠️ purWa: ' + e.message); }
+  try { BA.doc('waParchi').onSnapshot(s => { const d = (s.exists && s.data()) || {}; malikNo = Array.isArray(d.prFrom) ? normPh(d.prFrom[0]) : ''; }, e => log('⚠️ purWa number: ' + e.message)); } catch {}
   const st = x => BA.doc('purWaSt').set({ ...x, at: Date.now(), v: VER }, { merge: true }).catch(() => {});
   const put = (id, x) => Q.doc(id).create({ st: 'new', at: Date.now(), eid: id, kind: 'pur', ...x }).then(() => true).catch(e => { if (!/already exists|ALREADY_EXISTS/i.test(String(e.message || e))) log('⚠️ waOut ' + id + ': ' + e.message); return false; });
+  // v1.2: 📸 malik ko tasveer — parchi / group ka intezar nahi karwati (alag chalti hai)
+  async function toMalik(bill, kind, n, rows, o) {
+    try {
+      if (!malikNo) { log('📸 purchase tasveer: malik ka number (WhatsApp setting) nahi mila'); st({ mke: 'malik ka number nahi mila' }); return; }
+      const bid = Number(bill.id) || String(bill.no).replace(/\D/g, ''), nn = Math.max(1, Number(n) || 1), no = String(bill.no || '').replace(/^0+/, '') || bill.id;
+      const cap = [`🛒 *Purchase bill #${no}*${kind === 'badla' ? ` — BADLA HUA (${nn})` : ''}`, `🏭 ${bill.party || '—'}`, `📦 ${rows.length} item · ${kulOf(bill, PP)}`, `💰 NET Rs ${PP.money(bill.net)}`].join('\n');
+      const imgs = await imgsOf(imgSpec(bill, kind, nn, rows, PP), bid, log), base = { to: malikNo, nm: 'Malik', kind: 'rem', pu: Number(bill.id) || 0 };
+      if (imgs.length) {
+        let k = 0; for (let i = 0; i < imgs.length; i++) if (await put(`rp-pm-${bid}-${nn}-${i + 1}`, { ...base, at: Date.now() + i, im: imgs[i], txt: i ? `🛒 Purchase #${no} — safha ${i + 1}/${imgs.length}` : cap })) k++;
+        if (k) { log(`🛒📸 purchase #${bill.no} (${kind}) ki tasveer malik ko — ${imgs.length} safha`); st({ mk: 'tasveer', mkNo: String(bill.no || ''), mkAt: Date.now(), mke: '' }); }
+        return;
+      }
+      if (await put(`rp-pm-${bid}-${nn}-1`, { ...base, doc: pdfOf(bill, kind, nn, rows, true, PP, o.changes), fn: `Purchase-${String(bill.no || bill.id).replace(/[^A-Za-z0-9]/g, '')}.pdf`, txt: cap + '\n(tasveer nahi bani — PDF)' })) { log(`🛒📄 purchase #${bill.no}: tasveer nahi bani — PDF malik ko`); st({ mk: 'pdf', mkNo: String(bill.no || ''), mkAt: Date.now(), mke: 'tasveer nahi bani — PDF gayi' }); }
+    } catch (e) { log('⚠️ purchase tasveer: ' + e.message); st({ mke: String(e.message || e).slice(0, 120) }); }
+  }
   async function onBill(bill, kind, n, o = {}) {
-    if (!cfg.on || !cfg.g || !bill || !Array.isArray(bill.lines) || !bill.lines.length || !PP) return false;
+    if (!bill || !Array.isArray(bill.lines) || !bill.lines.length || !PP) return false;
+    const grp = cfg.on && !!cfg.g;
+    if (!grp && !cfg.mk) return false;
     try {
       const minNafa = Number(o.minNafa) >= 0 ? Number(o.minNafa) : 3; PP.analyse(bill, minNafa);
       const rows = PP.itemRows(bill, minNafa), rt = cfg.rt === true;
+      if (cfg.mk) toMalik(bill, kind, n, rows, o);
+      if (!grp) return true;
       const id = `pu-${Number(bill.id) || String(bill.no).replace(/\D/g, '')}-${Math.max(1, Number(n) || 1)}`;
       const ok = await put(id, { grp: cfg.g, nm: cfg.gn || 'Group', doc: pdfOf(bill, kind, n, rows, rt, PP, o.changes), fn: `Purchase-${String(bill.no || bill.id).replace(/[^A-Za-z0-9]/g, '')}.pdf`, txt: capOf(bill, kind, n, rows, rt, PP), pu: Number(bill.id) || 0 });
       if (ok) { const d = dayOf(Date.now()); if (d !== day) { day = d; cnt = 0; } cnt++; log(`🛒📲 purchase #${bill.no} (${kind}) group "${cfg.gn || cfg.g}" mein — ${rows.length} item`); st({ no: String(bill.no || ''), kind, n: cnt, d: day, err: '' }); }
@@ -60,7 +115,10 @@ module.exports = function make({ biz, log = () => {}, PP }) {
     } catch (e) { log('⚠️ purchase WhatsApp: ' + e.message); st({ err: String(e.message || e).slice(0, 120) }); return false; }
   }
   async function onGone(info, cancel) {
-    if (!cfg.on || !cfg.g || !info || !info.id) return false;
+    if (!info || !info.id) return false;
+    const no0 = String(info.no || '').replace(/^0+/, '') || info.id;
+    if (cfg.mk && malikNo) { try { const wm = await Q.doc(`rp-pm-${Number(info.id)}-1-1`).get(); if (wm.exists) await put(`rp-pmx-${Number(info.id)}`, { to: malikNo, nm: 'Malik', kind: 'rem', txt: `⛔ *Purchase bill #${no0}* ${cancel ? 'CANCEL ho gaya' : 'POS se MITA diya gaya'}\n🏭 ${info.party || '—'} · ${Number(info.items) || 0} item · Rs ${PP.money(info.net || 0)}` }); } catch (e) { log('⚠️ purchase tasveer (mita): ' + e.message); } }
+    if (!cfg.on || !cfg.g) return false;
     try {
       const was = await Q.doc(`pu-${Number(info.id)}-1`).get(); if (!was.exists) return false;   // sirf jis bill ki PDF group mein gayi thi
       const no = String(info.no || '').replace(/^0+/, '') || info.id;
@@ -69,4 +127,4 @@ module.exports = function make({ biz, log = () => {}, PP }) {
   }
   return { onBill, onGone, VER, get cfg() { return cfg; } };
 };
-module.exports._t = { pdfOf, capOf, kulOf, grpOk };
+module.exports._t = { pdfOf, capOf, kulOf, grpOk, imgSpec, qShort, normPh };
