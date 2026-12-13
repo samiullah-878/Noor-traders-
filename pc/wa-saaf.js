@@ -62,7 +62,7 @@
 // =========================================================
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), { execFile } = require('child_process'), { pathToFileURL } = require('url');
-const VER = '2.11';   // v2.9 (13 Dec raat, malik: 'mobile kisi ke hath lage to chats na dekh paye — locked wala nahi' + OK): ⚡ Foran ghayab — waSaafGh.f wali chat ka paigham AATE hi WhatsApp se hata (delOnly), copy PC par jab tak app mein parha na jaye, phir PDF
+const VER = '2.12';   // v2.9 (13 Dec raat, malik: 'mobile kisi ke hath lage to chats na dekh paye — locked wala nahi' + OK): ⚡ Foran ghayab — waSaafGh.f wali chat ka paigham AATE hi WhatsApp se hata (delOnly), copy PC par jab tak app mein parha na jaye, phir PDF
 // pehle:   // v2.8 (13 Dec raat, malik: 'abhi 3 minute se hataya nahi — thora slow' + OK): 'suni' ki khabar na aaye = awaz ki lambai + 10 s (pehle 3 min) · Blue Khata mein awaz chalai = suni · receipt ki qism log mein  //   // v2.7 (13 Dec 2026, malik: 'time kam kar do — foran delete' -> raasta 2): 👻 pehle chat hatao, PDF + Drive peeche se (ST.gp baqi list, PC dobara chale to khud) · intezar 1 s  //   // v2.6 (13 Dec 2026): 👻 app mein parha (waSaafCv.sn) bhi 'parh liya' — ghostMark
 const KEEP = 400, SHOW = 200, BEAT = 5 * 60000, DEBOUNCE = 30000, FRESH = 18 * 3600000;
 const MAX_MEDIA = 30 * 1048576, HS_MAX = 2 * 1048576, DISK_MAX = 8 * 1073741824;
@@ -908,7 +908,7 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
   // v2.4: ⚡ chhota pehla load (40 + chhote namoone) · 🆕 nayi baat / ✓✓ = waSaafChN (sirf badle paigham, 0.15 s) · 🖼 HD tasveer alag docs wsi-<id>
   //       · 📥 list khuli (Cv.lo) = upar ki 15 chats pehle se wsp-<key> (sirf likhai) · list band / 20 min chup = sab mita (wsx 1 se dhoond kar bhi)
   const CVD = BA.doc('waSaafCv'), CHD = BA.doc('waSaafCh'), CHN = BA.doc('waSaafChN'), MFD = BA.doc('waSaafMf'), TXD = BA.doc('waSaafTx');
-  const CV_MAX = 400, CV_BYTES = 880000, TH_BUDGET = 150000, TH_ONE = 12000, CV_STALE = 20 * 60000, TX_FRESH = 5 * 60000, MF_MAX = 900 * 1024;
+  const CV_MAX = 400, CV_BYTES = 880000, TH_BUDGET = 150000, TH_ONE = 12000, CV_STALE = 20 * 60000, TX_FRESH = 5 * 60000, MF_MAX = 900 * 1024, MF_PART = 700 * 1024, MF_BIG = 12 * 1048576;
   const PRE_N = 15, PRE_M = 30, PRE_X = 800, PRE_BYTES = 120000, PRE_DEB = 2500, TAIL_DEB = 150, IMG_N = 24, IMG_SESS = 80, IMG_SESS_B = 30 * 1048576;
   const LBL = { i: '📷 Tasveer', s: '🙂 Sticker', v: '🎬 Video', a: '🎤 Awaz', d: '📄 File', l: '📍 Location', c: '👤 Contact', p: '📊 Poll', call: '📞 Call' };
   const MT = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', ogg: 'audio/ogg', mp3: 'audio/mpeg', m4a: 'audio/mp4', amr: 'audio/amr', mp4: 'video/mp4', '3gp': 'video/3gpp', pdf: 'application/pdf' };
@@ -1097,8 +1097,20 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
     if (!FNOK(m)) return put({ er: 'file ka naam ghalat' });
     const f = path.join(MD, key, m);
     let sz = 0; try { sz = fs.statSync(f).size; } catch { return put({ er: 'file PC par nahi mili' }); }
-    if (sz > MF_MAX) return put({ er: `bari file (${Math.round(sz / 1024)} KB) — PC / Drive ki PDF mein` });
     const ext = (m.split('.').pop() || '').toLowerCase();
+    if (sz > MF_MAX) {
+      // v2.12: bari file hisson mein — blueAccess/wsm-<i> {rq, i, b, wsx 1} (700 KB), phir Mf {pt 1, n, rd 1}; app jor kar chalati hai aur hisse mita deti hai
+      if (sz > MF_BIG) return put({ er: `bohat bari file (${Math.round(sz / 1048576)} MB, hadd 12 MB) — PC / Drive ki PDF mein` });
+      if (NM.hs() && sz > 3 * 1048576) return put({ er: 'PC hotspot par hai — 3 MB se bari file WiFi par' });
+      const buf = fs.readFileSync(f), n = Math.ceil(buf.length / MF_PART), mt = MT[ext] || 'application/octet-stream';
+      await put({ pt: 1, n, sz, mt, rd: 0 });
+      for (let i = 0; i < n; i++) {
+        if (CV.k !== key || CV.mdDone !== at) { log('💬 bari file: app ne doosri maangi / chat band — ruk gaya'); return; }
+        await H.within(BA.doc('wsm-' + i).set({ rq: at, i, b: buf.subarray(i * MF_PART, (i + 1) * MF_PART), at: Date.now(), wsx: 1 }), 40000, 'file ka hissa');
+      }
+      log(`💬 bari file app ko: ${key} (${Math.round(sz / 1024)} KB, ${n} hisse)`);
+      return put({ pt: 1, n, sz, mt, rd: 1 });
+    }
     return put({ b: fs.readFileSync(f), mt: MT[ext] || 'application/octet-stream', sz });
   }
   // ✍️ jawab — apni qatar (🧹 hatane ka kaam is ko nahi rokta), ek ek kar ke

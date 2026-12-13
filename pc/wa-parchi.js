@@ -2567,3 +2567,4 @@ async function loadBaileys(setLink, idle) {
 // v2.67 (13 Dec 2026 raat): wa-saaf v2.9 — ⚡ Foran ghayab (waSaafGh.f): paigham aate hi chat WhatsApp se hate, copy PC par app mein parhne tak
 // v2.68 (13 Dec 2026 raat): wa-saaf v2.10 — Foran ghayab tez (0.5 s + line mein aage)
 // v2.69 (13 Dec 2026 raat): wa-saaf v2.11 — Foran chat Blue Khata mein rahe (chip se hate) + app se tasveer / video / awaz bhejna
+// v2.70: wa-saaf v2.12 — bari file (video) app ko hisson mein (12 MB tak)

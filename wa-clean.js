@@ -692,9 +692,32 @@ function cvOnMf(c, d) {
   if (S?.cv !== c || !d || !c.mw) return;
   const w = c.mw; if (String(d.mi || '') !== w.i || String(d.m || '') !== w.m || Number(d.rq) !== w.at) return;
   if (d.er) { mdDone(c, null, String(d.er)); return; }
+  if (d.pt) { mfParts(c, w, d); return; }   // v2.2: bari file hisson mein
   let u8 = null; try { u8 = d.b && d.b.toUint8Array ? d.b.toUint8Array() : null; } catch {}
   if (!u8 || !u8.length) { mdDone(c, null, 'file khali aayi'); return; }
   mdDone(c, { u: URL.createObjectURL(new Blob([u8], { type: String(d.mt || 'application/octet-stream') })), mt: String(d.mt || '') });
+}
+// v2.2 (app v2.503.0): bari file (video) — PC ke hisse blueAccess/wsm-<i> jor kar; hisse parh kar mita
+async function mfParts(c, w, d) {
+  const n = Number(d.n) || 0, sz = Number(d.sz) || 0;
+  if (!n || n > 24) { mdDone(c, null, 'file ke hisse ghalat'); return; }
+  clearTimeout(w.t); w.t = setTimeout(() => { if (c.mw === w) mdDone(c, null, 'file poori nahi aayi — net dheema? dobara dabayein'); }, 60000 + Math.round(sz / 1048576) * 30000);
+  const pg = t => { if (c.mw !== w) return; c.md[w.i] = { w: 1, pg: t }; cvPaint(); };
+  if (!d.rd) { if (!w.go) pg('PC bhej raha…'); return; }
+  if (w.go) return; w.go = 1;
+  try {
+    const P = [];
+    for (let i = 0; i < n; i++) {
+      pg((i + 1) + '/' + n);
+      const x = await A.cloud.getWaSaafPart(i);
+      if (c.mw !== w || S?.cv !== c) return;
+      if (!x || Number(x.rq) !== w.at) throw Error('hissa ' + (i + 1) + ' nahi mila — dobara dabayein');
+      const u = x.b && x.b.toUint8Array ? x.b.toUint8Array() : null; if (!u || !u.length) throw Error('hissa ' + (i + 1) + ' khali');
+      P.push(u);
+    }
+    for (let i = 0; i < n; i++) A.cloud.delWaSaafPart(i);
+    mdDone(c, { u: URL.createObjectURL(new Blob(P, { type: String(d.mt || 'application/octet-stream') })), mt: String(d.mt || '') });
+  } catch (e) { if (c.mw === w) mdDone(c, null, msg(e)); }
 }
 function mxEl(c, v) {
   let el = c.el[v.i]; if (el) return el;
@@ -709,7 +732,7 @@ function partHTML(c, v) {
   const md = mdOf(c, v.i), loaded = !!(md && md.u), mx = `<span class="wcl-mx" data-wcl-mx="${esc(v.i)}"></span>`;
   const hdw = (v.k === 'i' || v.k === 's') && v.m && Number(v.z) > 0 && Number(v.z) <= HD_MAX && S?.sess;   // v1.4: PC khud HD bhejega
   const btn = lbl => v.m
-    ? (md && md.w ? `<button type="button" class="wcl-bmd" disabled>⏳ ${esc(lbl)}</button>`
+    ? (md && md.w ? `<button type="button" class="wcl-bmd" disabled>⏳ ${esc(md.pg ? md.pg + ' · ' : '')}${esc(lbl)}</button>`
       : `<button type="button" class="wcl-bmd" data-wcl-md="${esc(v.i)}">${esc(lbl)}${md && md.er ? ' · ↻' : ''}</button>${md && md.er ? `<div class="wcl-bfw">✕ ${esc(md.er)}</div>` : ''}`)
     : `<div class="wcl-bfw">${esc(lbl)} — ${esc(v.er || 'PC ne file nahi li')}</div>`;
   const th = v.th ? `<img class="wcl-bth" alt="" data-wcl-th="${esc(v.i)}" src="data:image/${v.tt === 'w' ? 'webp' : 'jpeg'};base64,${v.th}"${v.m ? ` data-wcl-md="${esc(v.i)}"` : ''}>` : '';
