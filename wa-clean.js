@@ -26,6 +26,8 @@
 //   foran saamne (⚡), asal chat peeche se. ⚡ pehla load 40 paigham · nayi baat / bheja / ✓✓ = waSaafChN (sirf badle paigham, poori chat dobara nahi).
 //   🖼 HD: PC asal tasveer / sticker khud bhejta hai (blueAccess/wsi-<id>, 900 KB tak) — dhundla namoona usi jagah HD se badal jata hai (dabana nahi).
 //   List band / tala = clearWaSaafView() lo 0 -> PC pehle se wali chats + HD tasveerein mita deta hai; phone ki blob yaad bhi saaf.
+// v1.7 (app v2.495.0, 13 Dec 2026, malik: 'auto delete nahi ho rahi'): 👻 wali chat Blue Khata mein parhna bhi 'parh liya' (cvSeen -> waSaafCv.sn ->
+//   PC wa-saaf v2.6 ghostMark) · '✕ nahi' ke saath wajah likhi + purana nishan 30 min baad nahi.
 // v1.6 (app v2.489.0, 12 Dec 2026, malik ki screenshot: 'ye sab ke chips khatam kar do' + 'do option hone chahiye — Snapchat jaisa delete aur mukammal
 //   delete' + 'jin ki chats hatai ho wo wapis aa jaye' + namoone par OK): saamne SIRF search + list. Haal ki lines / madad / Hataye hue ki alag list
 //   = ⋮ ke andar; koi masla ho to search ke andar EK chhota laal chip (warnTxt, dabao = ⋮ mein poori baat). Har chat par DO chip: 👻 Snapchat jaisa
@@ -63,7 +65,7 @@ function data() {
   chats.sort((a, b) => (G.has(b.k) ? 1 : 0) - (G.has(a.k) ? 1 : 0));
   return { chats, arch, archK: new Set(arch.map(a => a.k)), live };
 }
-const jbOf = k => { const jb = S?.D?.jb; return jb && jb.r && jb.r[k] ? jb.r[k] : null; };
+const jbOf = k => { const jb = S?.D?.jb; if (!jb || !jb.r || !jb.r[k]) return null; if (jb.st !== 'wk' && jb.done && Date.now() - jb.done > 30 * 60000) return null; return jb.r[k]; };   // v1.7: purana nishan 30 min baad nahi
 const busy = () => { const jb = S?.D?.jb; return !!(jb && jb.st === 'wk') || !!S?.sent; };
 const match = (o, q) => !q || norm(o.nm).includes(q) || norm(o.p).includes(q) || norm(pretty(o.p)).includes(q);
 
@@ -239,7 +241,7 @@ function jsHTML(k) {
   if (j[0] === 'q') return '<span class="wcl-js">⏳ line mein</span>';
   if (j[0] === 'wk') return `<span class="wcl-js">⏳ ${esc(j[1] || 'ho raha')}</span>`;   // v1.5: PC ka qadam
   if (j[0] === 'ok') return `<span class="wcl-js ok">✅ hati${Number(j[7]) ? ' · ' + Number(j[7]) + ' s' : ''}${Number(j[5]) ? ' · 📞 ' + Number(j[5]) : ''}</span>`;
-  return `<span class="wcl-js bad" title="${esc(j[1] || '')}">✕ nahi</span>`;
+  return `<span class="wcl-js bad" style="white-space:normal">✕ nahi${j[1] ? ' — ' + esc(String(j[1]).slice(0, 110)) : ''}</span>`;   // v1.7: wajah saamne
 }
 // v1.5: 👻 wali chat ka haal (PC rs.w = [[key, due, wv, q]])
 function ghTxt(k) {
@@ -422,11 +424,21 @@ function mergeTail(c) {
   const have = new Set(c.msgs.map(m => m.i)); c.tx = c.tx.filter(x => !(x.mid && have.has(x.mid)));
   return true;
 }
+// v1.7: 👻 wali chat app mein khuli + nazar aa rahi = 'parh liya' (PC 10 s baad hata deta hai)
+function cvSeen(c) {
+  try {
+    if (!S || S.cv !== c || !S.G || !S.G.has(c.k) || document.visibilityState !== 'visible') return;
+    let last = 0; for (const m of c.msgs) if (m && !m.f && Number(m.t) > last) last = Number(m.t);
+    const now = Date.now(); if (!last || last <= (c.snT || 0) || now - (c.snAt || 0) < 3000) return;
+    c.snT = last; c.snAt = now; A.cloud.setWaSaafCv({ sn: now, hb: now }).catch(() => { c.snT = 0; });
+  } catch {}
+}
 function cvOnChN(c, d) {
   if (S?.cv !== c || !d || String(d.k || '') !== c.k) return;
   let L = []; try { L = JSON.parse(d.j || '[]'); } catch {}
   c.tl = { at: Number(d.at) || 0, L: Array.isArray(L) ? L : [], tot: Number(d.tot) || 0 };
   if (mergeTail(c)) cvPaint();
+  cvSeen(c);
 }
 // 🖼 HD tasveer aayi — dhundla namoona usi jagah badlo (poori chat dobara nahi)
 function imgGot(L) {
@@ -473,6 +485,7 @@ function cvOpen(k) {
 function cvTick(c) {
   if (S?.cv !== c) return;
   const now = Date.now();
+  cvSeen(c);
   if (now - c.hbAt > 3 * 60000) { c.hbAt = now; A.cloud.setWaSaafCv({ hb: now }).catch(() => {}); }   // PC: 20 min chup = chat mita deta hai
   if (!c.real && !c.rf && now - c.at > 12000) { c.rf = now; A.cloud.setWaSaafCv({ rf: now, hb: now }).catch(() => {}); }   // ek dafa dobara maango
   let ch = false;
@@ -494,6 +507,7 @@ function cvOnCh(c, d, er) {
   const have = new Set(c.msgs.map(m => m.i)); c.tx = c.tx.filter(t => !(t.mid && have.has(t.mid)));
   c.loading = 0;
   cvPaint();
+  cvSeen(c);
 }
 function cvOnTx(c, d) {
   if (S?.cv !== c || !d) return;

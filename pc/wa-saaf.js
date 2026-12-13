@@ -62,7 +62,7 @@
 // =========================================================
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), { execFile } = require('child_process'), { pathToFileURL } = require('url');
-const VER = '2.5';
+const VER = '2.6';   // v2.6 (13 Dec 2026): 👻 app mein parha (waSaafCv.sn) bhi 'parh liya' — ghostMark
 const KEEP = 400, SHOW = 200, BEAT = 5 * 60000, DEBOUNCE = 30000, FRESH = 18 * 3600000;
 const MAX_MEDIA = 30 * 1048576, HS_MAX = 2 * 1048576, DISK_MAX = 8 * 1073741824;
 const NM = (() => { try { return require('./net-mode.js'); } catch { return { hs: () => false }; } })();
@@ -715,11 +715,16 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
   async function ghostRead(jid, tSec, s) {
     try {
       if (!GH.size || !jid || H.badJid(jid) || !/@(s\.whatsapp\.net|lid)$/.test(jid)) return;
-      const key = await keyOfJid(jid, s); if (!GH.has(key)) return;
-      const g = GR.get(key) || { cut: 0 };
-      g.cut = Math.max(g.cut, tSec || Math.floor(Date.now() / 1000)); g.rd = Date.now(); GR.set(key, g);
-      ghostSoon(key);
+      const key = await keyOfJid(jid, s); ghostMark(key, tSec);
     } catch (e) { log('⚠️ 👻 ' + e.message); }
+  }
+  // v2.6: parha (phone par YA Blue Khata ki khuli chat mein) -> 10 s baad hatao
+  function ghostMark(key, tSec, how) {
+    if (!key || !GH.has(key)) return false;
+    const g = GR.get(key) || { cut: 0 };
+    g.cut = Math.max(g.cut, tSec || Math.floor(Date.now() / 1000)); g.rd = Date.now(); GR.set(key, g);
+    if (how) log(`👻 ${key}: ${how}`);
+    ghostSoon(key); return true;
   }
   async function ghostPlayed(chat, ids, s) {
     try {
@@ -1010,6 +1015,9 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
     const n = Math.max(20, Math.min(CV_MAX, Number(d.n) || 40));
     if (k !== CV.k) { CV.k = k; CV.n = n; CV.sig = ''; CV.ow = ''; CV.dirty = new Set(); CV.mdDone = Number(d.mdAt) || 0; CV.oldDone = Number(d.old) || 0; CV.rf = Number(d.rf) || 0; log(`💬 app mein chat khuli: ${k}`); cvSoon(0); }
     else if (n !== CV.n) { CV.n = n; cvSoon(0); }
+    const sn = Number(d.sn) || 0;   // v2.6: app ne khuli chat mein paigham dikhaya
+    if (k !== CV.snK) { CV.snK = k; CV.sn = 0; }
+    if (sn > (CV.sn || 0) && Math.abs(Date.now() - sn) < 600000) { CV.sn = sn; try { ghostMark(k, Math.floor(Math.min(Date.now(), sn) / 1000), 'app mein parha'); } catch (e) { log('⚠️ 👻 app: ' + e.message); } }
     if ((Number(d.rf) || 0) > (CV.rf || 0)) { CV.rf = Number(d.rf); CV.sig = ''; cvSoon(0); }   // app: 'dobara lao' / 12 s mein chat nahi aayi
     const oa = Number(d.old) || 0;
     if (oa > CV.oldDone) {
@@ -1094,5 +1102,5 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
 
   appSoon();
   log(`🧹 wa-saaf v${VER} — ${Object.keys(C).length} chats yaad · ${CNT.size} ki copy · ${Object.keys(ST.arch).length} hatayi · Drive ${driveRoot() ? '✅' : '✕'} · Edge ${edgeExe() ? '✅' : '✕'}`);
-  return { note, attach, VER, pubNow: () => appSoon(true), _t: { hist, qLoad, chatMedia, dlOne, fetchMore, ghostRead, ghostPlayed, ghostPlan, GR: () => GR, PL: () => PL, RS: () => RS, GH: () => GH, setGH: g => { GH = new Set(g); }, MQ: () => MQ, lines, rows, archRows, build, fold, parseMsg, backup, saafOne, edgePdf, C: () => C, ST: () => ST, CNT: () => CNT, keyOf, cvView, cvApply, txApply, txOne, mfSend, sendJid, CV: () => CV, STS, PRE: () => PRE, IMG: () => IMG, prePub, cvTail, imgRun, sweep } };
+  return { note, attach, VER, pubNow: () => appSoon(true), _t: { hist, qLoad, chatMedia, dlOne, fetchMore, ghostRead, ghostMark, ghostPlayed, ghostPlan, GR: () => GR, PL: () => PL, RS: () => RS, GH: () => GH, setGH: g => { GH = new Set(g); }, MQ: () => MQ, lines, rows, archRows, build, fold, parseMsg, backup, saafOne, edgePdf, C: () => C, ST: () => ST, CNT: () => CNT, keyOf, cvView, cvApply, txApply, txOne, mfSend, sendJid, CV: () => CV, STS, PRE: () => PRE, IMG: () => IMG, prePub, cvTail, imgRun, sweep } };
 };
