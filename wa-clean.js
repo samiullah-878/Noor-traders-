@@ -429,7 +429,7 @@ function cvSeen(c) {
   try {
     if (!S || S.cv !== c || !S.G || !S.G.has(c.k) || document.visibilityState !== 'visible') return;
     let last = 0; for (const m of c.msgs) if (m && !m.f && Number(m.t) > last) last = Number(m.t);
-    const now = Date.now(); if (!last || last <= (c.snT || 0) || now - (c.snAt || 0) < 3000) return;
+    const now = Date.now(); if (!last || last <= (c.snT || 0) || now - (c.snAt || 0) < 500) return;   // v1.8: 3 s -> 0.5 s (foran)
     c.snT = last; c.snAt = now; A.cloud.setWaSaafCv({ sn: now, hb: now }).catch(() => { c.snT = 0; });
   } catch {}
 }

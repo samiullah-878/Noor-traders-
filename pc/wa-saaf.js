@@ -62,7 +62,7 @@
 // =========================================================
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), { execFile } = require('child_process'), { pathToFileURL } = require('url');
-const VER = '2.6';   // v2.6 (13 Dec 2026): 👻 app mein parha (waSaafCv.sn) bhi 'parh liya' — ghostMark
+const VER = '2.7';   // v2.7 (13 Dec 2026, malik: 'time kam kar do — foran delete' -> raasta 2): 👻 pehle chat hatao, PDF + Drive peeche se (ST.gp baqi list, PC dobara chale to khud) · intezar 1 s  //   // v2.6 (13 Dec 2026): 👻 app mein parha (waSaafCv.sn) bhi 'parh liya' — ghostMark
 const KEEP = 400, SHOW = 200, BEAT = 5 * 60000, DEBOUNCE = 30000, FRESH = 18 * 3600000;
 const MAX_MEDIA = 30 * 1048576, HS_MAX = 2 * 1048576, DISK_MAX = 8 * 1073741824;
 const NM = (() => { try { return require('./net-mode.js'); } catch { return { hs: () => false }; } })();
@@ -587,29 +587,41 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
     const s = await waitOpen(o.ghost ? 30000 : 180000); if (!s) return { st: 'err', wait: 1, why: 'malik ka WhatsApp PC se juda nahi' };
     // v2.2: 🔑 WhatsApp ki list poori na ho = hukum NAHI (pehle bina jaanch bheja tha — chat phone par nahi hati)
     step('🔑 WhatsApp se jaanch');
-    if (H.ks) { const R = await H.ks.ready('regular_high'); if (!R.ok) return { st: 'err', wait: 1, why: R.why }; }
+    if (H.ks && !o.pdfOnly) { const R = await H.ks.ready('regular_high'); if (!R.ok) return { st: 'err', wait: 1, why: R.why }; }
     const jids = await jidsOf(key, s);
-    if (!jids.length) return { st: 'err', why: 'is number ki chat ka pata nahi' };
+    if (!jids.length && !o.pdfOnly) return { st: 'err', why: 'is number ki chat ka pata nahi' };
     const nm = nmOf(key), cut = Number(o.cut) || 0;
     let F = { n: 0, why: '' }, MDR = { tot: 0, late: 0 };
+    // v2.7: 👻 = pehle hatao, phir files + PDF (peeche se). Aam hatana = pehle PDF (pehle jaisa).
+    const media = async () => {
+      step('📷 is chat ki tasveerein');
+      try { MDR = await chatMedia(key, o.ghost ? 15000 : 20000, !o.ghost); } catch (e) { log('⚠️ 🧹 files: ' + e.message); }
+      for (let i = MQ.length - 1; i >= 0; i--) if (MQ[i].key === key) { const j = MQ.splice(i, 1)[0]; append(key, { k: '_m', to: j.rid, er: 'waqt kam — file nahi li', u: '_m:' + j.rid }); }
+    };
+    let all = [], recs = [];
+    const c = CNT.get(key) || {};
+    const load = () => { all = readRecs(key); recs = cut ? all.filter(r => !MSGK.includes(r.k) || (r.t || 0) <= cut) : all; };
+    let bk = { ok: true, empty: 1 };
+    const mkPdf = async () => {
+      const note = o.ghost ? `👻 Snapchat jaisa — aap ne parha, PC ne foran hataya (${tmOf(Date.now())}).` : F.n ? `📜 Purani chat phone se mangwai — ${F.n} paigham mile.` : (c.n ? `📜 PC is chat ko ${dayOf((recs.find(r => MSGK.includes(r.k)) || { t: Date.now() / 1000 }).t * 1000)} se dekh raha tha; is se pehle ki chat phone se nahi mili (${F.why || '—'}).` : (o.redo ? '🔁 Pehli dafa chat phone par nahi hati thi (chabiyan) — dobara hatai. Purani PDF isi folder mein hai.' : ''));
+      step('📄 PDF ban rahi');
+      try { bk = await backup(key, recs, { nm, note: note + (MDR.late ? ` ⏱ ${MDR.late} file waqt par nahi aayi — sirf naam.` : '') }, false, !!o.ghost); } catch (e) { return 'backup nahi bana: ' + e.message; }
+      return bk.ok ? '' : 'backup nahi bana';
+    };
+    const gp0 = (ST.gp || {})[key] || 0;
     if (!o.ghost) {
       step('📜 phone se purani chat');
       try { F = await fetchMore(key, jids, s, { rounds: 1, wait: 8000 }); } catch (e) { F.why = e.message; }   // v2.5: 1 x 8 s (pehle 6 x 25 s)
+      await media(); load();
+      const e1 = await mkPdf(); if (e1) return { st: 'err', why: e1 };
+    } else {
+      load();
+      if (!recs.some(r => MSGK.includes(r.k) && r.k !== 'call') && !jids.some(j => C[j] && C[j].t && C[j].t <= cut)) { if (gp0) { delete ST.gp[key]; saveST(); } return { st: 'ok', n: 0, skip: 1 }; }   // 👻 hatane ko kuch nahi
+      if (!o.pdfOnly) { ST.gp = ST.gp || {}; ST.gp[key] = Math.max(gp0, cut || Math.floor(Date.now() / 1000)); saveST(); }   // PDF baqi — PC gire to bhi yaad
     }
-    step('📷 is chat ki tasveerein');
-    try { MDR = await chatMedia(key, o.ghost ? 15000 : 20000, !o.ghost); } catch (e) { log('⚠️ 🧹 files: ' + e.message); }   // v2.1: history ki file ab · v2.5: sirf isi chat ki
-    for (let i = MQ.length - 1; i >= 0; i--) if (MQ[i].key === key) { const j = MQ.splice(i, 1)[0]; append(key, { k: '_m', to: j.rid, er: 'waqt kam — file nahi li', u: '_m:' + j.rid }); }
-    const all = readRecs(key), c = CNT.get(key) || {};
-    const recs = cut ? all.filter(r => !MSGK.includes(r.k) || (r.t || 0) <= cut) : all;
-    if (o.ghost && !recs.some(r => MSGK.includes(r.k) && r.k !== 'call') && !jids.some(j => C[j] && C[j].t && C[j].t <= cut)) return { st: 'ok', n: 0, skip: 1 };   // 👻 hatane ko kuch nahi
-    const note = o.ghost ? `👻 Snapchat jaisa — aap ne parha, PC ne foran hataya (${tmOf(Date.now())}).` : F.n ? `📜 Purani chat phone se mangwai — ${F.n} paigham mile.` : (c.n ? `📜 PC is chat ko ${dayOf((recs.find(r => MSGK.includes(r.k)) || { t: Date.now() / 1000 }).t * 1000)} se dekh raha tha; is se pehle ki chat phone se nahi mili (${F.why || '—'}).` : (o.redo ? '🔁 Pehli dafa chat phone par nahi hati thi (chabiyan) — dobara hatai. Purani PDF isi folder mein hai.' : ''));
-    let bk = { ok: true, empty: 1 };
-    step('📄 PDF ban rahi');
-    try { bk = await backup(key, recs, { nm, note: note + (MDR.late ? ` ⏱ ${MDR.late} file waqt par nahi aayi — sirf naam.` : '') }, false, !!o.ghost); } catch (e) { return { st: 'err', why: 'backup nahi bana: ' + e.message }; }
-    if (!bk.ok) return { st: 'err', why: 'backup nahi bana' };
     let ok = 0, why = '';
     step('🧹 WhatsApp se hata raha');
-    for (const jid of jids) {
+    if (!o.pdfOnly) for (const jid of jids) {
       const w = H.ks ? H.ks.watch('regular_high') : null;
       try {
         await H.within(s.chatModify({ delete: true, lastMessages: lastOf(key, jid, cut) }, jid), 25000, 'chat hatana');
@@ -619,13 +631,21 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
         ok++;
       } catch (er) { if (w) w.stop(); why = String((er && er.message) || er).slice(0, 120); log(`⚠️ 🧹 ${jid.split('@')[1]}: ${why}`); }
     }
-    if (!ok) return { st: 'err', why: why || 'chat nahi hati', pdf: bk.pdf || '' };
+    if (!ok && !o.pdfOnly) { if (o.ghost) { if (gp0) ST.gp[key] = gp0; else delete ST.gp[key]; saveST(); } return { st: 'err', why: why || 'chat nahi hati', pdf: bk.pdf || '' }; }
+    const tDel = sec();
     // 📞 is chat wale ki WhatsApp calls (tareeqa seekha ho to)
-    let CL = { n: 0, why: '' }; try { CL = await callDel(key, jids, s); } catch (e) { CL.why = e.message; }
+    let CL = { n: 0, why: '' }; if (!o.pdfOnly) { try { CL = await callDel(key, jids, s); } catch (e) { CL.why = e.message; } }
     // v2.2: hukum ke baad list dobara taza — chabi gum = 'pakka nahi'
     let vf = 1, vwhy = '';
     step('✔️ pakki jaanch');
-    if (H.ks) { const R2 = await H.ks.ready('regular_high'); if (!R2.ok) { vf = 0; vwhy = R2.why; } }
+    if (H.ks && !o.pdfOnly) { const R2 = await H.ks.ready('regular_high'); if (!R2.ok) { vf = 0; vwhy = R2.why; } }
+    if (o.ghost) {   // v2.7: chat hat chuki — ab files + PDF. Na bane = PC ki copy wahin, ST.gp mein baqi (retryKick dobara)
+      if (!o.pdfOnly) log(`🧹 👻 ${key}: chat hatai ⏱ ${tDel} s — PDF ab ban rahi hai`);
+      await media(); load();
+      const e2 = await mkPdf();
+      if (e2) { if (!vf) { ST.redo = (ST.redo || []).filter(k => k !== key); ST.redo.push(key); saveST(); } appSoon(true); log(`⚠️ 👻 ${key}: PDF baqi — ${e2} (copy PC par mehfooz, khud dobara)`); return { st: vf ? 'ok' : 'err', n: ok, pend: 1, sec: sec(), why: 'chat hat gayi — PDF baqi (PC khud dobara banayega): ' + e2 }; }
+      if (ST.gp) delete ST.gp[key];
+    }
     // PC ki copy: cut ho to sirf us waqt TAK ki hatao (baad ka na-parha paigham rahe)
     const keep = cut ? all.filter(r => MSGK.includes(r.k) && (r.t || 0) > cut) : [];
     for (const j of jids) if (!cut || !C[j] || (C[j].t || 0) <= cut) delete C[j];
@@ -708,7 +728,7 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
     return keyOf(p, jid);
   }
   // v2.5: kab hategi — likhai / tasveer parhne ke 10 s baad · 🎤 aaya awaz ka paigham SUNNE ke baad (lambai + 3 s) · 'suni' na aaye = parhne ke 3 min baad
-  const GH_TXT = 10000, GH_PLAY = 3000, GH_WAIT = 180000;
+  const GH_TXT = 1000, GH_PLAY = 1000, GH_WAIT = 180000;   // v2.7: 10 s / 3 s -> 1 s (malik: 'foran')
   const PL = new Map();   // awaz paigham id -> kab suna (ms)
   const plMark = (id, ms) => { PL.set(String(id), ms); if (PL.size > 3000) PL.delete(PL.keys().next().value); };
   function ghWait() { const out = []; for (const [k, g] of GR) if (g.due) out.push([k, g.due, g.wv || 0, g.q ? 1 : 0]); return out.slice(0, 30); }
@@ -769,9 +789,20 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
   }
   // 🔁 pehle bina jaanch 'hati' likhi chats (ST.redo) + ruke 👻 — chabiyan theek hote hi
   if (!ST.v22) { ST.v22 = Date.now(); ST.redo = Object.entries(ST.arch).filter(([, a]) => (a.at || 0) > Date.parse('2026-12-10T19:00:00Z') && !a.vf).map(([k]) => k); for (const k of ST.redo) ST.arch[k].rd = 1; saveST(); if (ST.redo.length) log(`🔁 🧹 ${ST.redo.length} chat pehle phone par nahi hati thi — chabiyan theek hote hi dobara`); }
+  const GPN = new Map();
   function retryKick() {
     if (Q.busy || !H.open()) return;
     for (const [k, g] of GR) if (!g.q && g.wn) { g.wn = 0; ghostGo(k); }
+    // v2.7: 👻 hatai chat jis ki PDF reh gayi (PC band / net) — ab banao
+    const P = Object.keys(ST.gp || {}).filter(k => !(GR.get(k) || {}).q && (GPN.get(k) || 0) < 6);
+    if (P.length) enq(async () => {
+      for (const k of P) {
+        const cut = (ST.gp || {})[k]; if (!cut) continue;
+        let r; try { r = await saafOne(k, { ghost: true, cut, pdfOnly: 1 }); } catch (e) { r = { st: 'err', why: e.message }; }
+        if (r.st === 'ok' && !r.pend) { GPN.delete(k); log(`📄 👻 ${k}: baqi PDF ${r.skip ? 'ki zaroorat nahi' : 'ban gayi ✅'}`); continue; }
+        GPN.set(k, (GPN.get(k) || 0) + 1); log(`⏳ 📄 👻 ${k}: PDF abhi nahi — ${r.why || ''}`); if (r.wait) break;
+      }
+    });
     const L = (ST.redo || []).slice(); if (!L.length) return;
     enq(async () => {
       for (const k of L) {

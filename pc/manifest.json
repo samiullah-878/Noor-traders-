@@ -1,6 +1,6 @@
 {
- "version": "2026-12-13.5",
- "note": "wa-saaf v2.6 + wa-parchi v2.63: Snapchat jaisa — Blue Khata ki khuli chat mein parhna bhi parh liya (10 s baad hategi)",
+ "version": "2026-12-13.6",
+ "note": "wa-saaf v2.7 + wa-parchi v2.64: Snapchat jaisa — pehle chat hatao (parhne ke 1 s baad), PDF + Drive peeche se; PDF reh jaye to PC khud dobara banata hai",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "320384b7df414b86e4594f69c6555ba92263397f1b472883324e2cf84f6482d3",
@@ -98,7 +98,7 @@
   "gate-pass-auto.bat": "346f3aaa8be4f1923775d6d9ca364dbc12f7089ba50e90a68c750f98a0f4d751",
   "a4-print.js": "0545c10bb829e82917e906da8fd336fb9198d926ed1127fde6b2d167a143d6c3",
   "a4-print-auto.bat": "c306dc288a3ab7390fb51fac96175893a7fae3ac93b5e2e26c296621c78ec269",
-  "wa-parchi.js": "a38d19ac81c0fb16b8f1683107170fa45f5a642f8d00ba8ea33c2e002cbb2e71",
+  "wa-parchi.js": "bb3879d0f53f0ab513f23074756aafbc1fb6a76e3a921a969dbfb6adf691a6fa",
   "wa-parchi-auto.bat": "0d07e04e51af91a216b5f48e5b22d7e6bcdb0657e493a89ca4a6408dc8439c93",
   "wa-a4.ps1": "a3cb4977297cc149c6708aa6cefac05319966a5c7b529d6bad49d4ae3aa15fb5",
   "wa-pdf.ps1": "d525d18cac0b59539f41240ff4b3eefce6c116a8f1afeacb2c361656f714bf92",
@@ -134,7 +134,7 @@
   "vpost.js": "e644685e600f946d67a39345a27f606730e34d296ec988ab26acab8b38d228ac",
   "phone-rep.js": "f054744f396518234762161f6d5ec3c15b8af093aae6cc241ed5cd0e01a0fa26",
   "wa-ai.js": "023a6bfc91a57e0394809e26bd05c898eeba87d0f6ee263be872c6601b6fc195",
-  "wa-saaf.js": "fc126ab637aa13960a9e125cfaebd7c2a3c29a1805662134f3fc892576a8a5f7",
+  "wa-saaf.js": "0de09cc0f552ec26b08cb424e0890494a523b8d08ff96d4fe6901ea61f2816ee",
   "wa-keysafe.js": "a12f5570a8f3443f52f760f748d54253c307f1967815cea1bb9e6b0bcb7da5ae",
   "sig-quiet.js": "312db3aaad976fb4221e137cd067bff65d5ed305685084be723c8e191bf2be86",
   "pos-list.js": "670cc16ad179876a47788d9ed7afdffed6305d9402b0614170bc0be9479eab26"
