@@ -62,7 +62,7 @@
 // =========================================================
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), { execFile } = require('child_process'), { pathToFileURL } = require('url');
-const VER = '2.7';   // v2.7 (13 Dec 2026, malik: 'time kam kar do — foran delete' -> raasta 2): 👻 pehle chat hatao, PDF + Drive peeche se (ST.gp baqi list, PC dobara chale to khud) · intezar 1 s  //   // v2.6 (13 Dec 2026): 👻 app mein parha (waSaafCv.sn) bhi 'parh liya' — ghostMark
+const VER = '2.8';   // v2.8 (13 Dec raat, malik: 'abhi 3 minute se hataya nahi — thora slow' + OK): 'suni' ki khabar na aaye = awaz ki lambai + 10 s (pehle 3 min) · Blue Khata mein awaz chalai = suni · receipt ki qism log mein  //   // v2.7 (13 Dec 2026, malik: 'time kam kar do — foran delete' -> raasta 2): 👻 pehle chat hatao, PDF + Drive peeche se (ST.gp baqi list, PC dobara chale to khud) · intezar 1 s  //   // v2.6 (13 Dec 2026): 👻 app mein parha (waSaafCv.sn) bhi 'parh liya' — ghostMark
 const KEEP = 400, SHOW = 200, BEAT = 5 * 60000, DEBOUNCE = 30000, FRESH = 18 * 3600000;
 const MAX_MEDIA = 30 * 1048576, HS_MAX = 2 * 1048576, DISK_MAX = 8 * 1073741824;
 const NM = (() => { try { return require('./net-mode.js'); } catch { return { hs: () => false }; } })();
@@ -322,7 +322,9 @@ module.exports = function makeSaaf({ biz, BA, log, H }) {
         s.ws.on('CB:receipt', node => {
           try {
             if (!live()) return;
-            const a = (node && node.attrs) || {}; if (a.type !== 'played-self') return;
+            const a = (node && node.attrs) || {};
+            { const ty = String(a.type || 'delivery').slice(0, 24); RS.rt = RS.rt || {}; if (!RS.rt[ty]) { RS.rt[ty] = 1; log('🩺 WhatsApp receipt ki qism: ' + ty); } }
+            if (a.type !== 'played-self') return;
             const chat = String(a.recipient || a.from || ''); if (!chat || H.badJid(chat) || !/@(s\.whatsapp\.net|lid)$/.test(chat)) return;
             const ids = [a.id]; const l = Array.isArray(node.content) ? node.content[0] : null;
             if (l && Array.isArray(l.content)) for (const it of l.content) if (it && it.tag === 'item' && it.attrs && it.attrs.id) ids.push(it.attrs.id);
@@ -728,7 +730,7 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
     return keyOf(p, jid);
   }
   // v2.5: kab hategi — likhai / tasveer parhne ke 10 s baad · 🎤 aaya awaz ka paigham SUNNE ke baad (lambai + 3 s) · 'suni' na aaye = parhne ke 3 min baad
-  const GH_TXT = 1000, GH_PLAY = 1000, GH_WAIT = 180000;   // v2.7: 10 s / 3 s -> 1 s (malik: 'foran')
+  const GH_TXT = 1000, GH_PLAY = 1000, GH_WAIT = 180000, GH_NOPL = 10000, GH_DEF = 20000;   // v2.8: GH_NOPL = 'suni' ki khabar ke baghair awaz ki lambai ke baad · GH_DEF = lambai maloom na ho   // v2.7: 10 s / 3 s -> 1 s (malik: 'foran')
   const PL = new Map();   // awaz paigham id -> kab suna (ms)
   const plMark = (id, ms) => { PL.set(String(id), ms); if (PL.size > 3000) PL.delete(PL.keys().next().value); };
   function ghWait() { const out = []; for (const [k, g] of GR) if (g.due) out.push([k, g.due, g.wv || 0, g.q ? 1 : 0]); return out.slice(0, 30); }
@@ -763,13 +765,13 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
   function ghostPlan(key) {
     const g = GR.get(key); if (!g || g.q) return;
     const now = Date.now(), rd = g.rd || now;
-    let due = rd + GH_TXT, wv = 0;
+    let due = rd + GH_TXT, wv = 0, wd = 0;
     for (const r of readRecs(key)) {
       if (r.k !== 'a' || r.f || !r.id || (r.t || 0) > g.cut) continue;
       const p = PL.get(String(r.id));
-      if (p) due = Math.max(due, p + (Number(r.d) || 0) * 1000 + GH_PLAY); else wv++;
+      if (p) due = Math.max(due, p + (Number(r.d) || 0) * 1000 + GH_PLAY); else { wv++; wd += (Number(r.d) || 0) * 1000 || GH_DEF; }
     }
-    if (wv) due = Math.max(due, rd + GH_WAIT);
+    if (wv) due = Math.max(due, rd + Math.min(GH_WAIT, wd + GH_NOPL));   // v2.8: na-suni awazon ki kul lambai + 10 s (3 min se zyada kabhi nahi)
     g.due = due; g.wv = wv;
     clearTimeout(g.tm); g.tm = setTimeout(() => ghostGo(key), Math.max(500, due - now));
     appSoon(true);
@@ -1064,7 +1066,7 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
       });
     }
     const ma = Number(d.mdAt) || 0;
-    if (ma > CV.mdDone) { CV.mdDone = ma; mfSend(k, String(d.md || ''), String(d.mi || ''), ma).catch(e => log('⚠️ 💬 file: ' + e.message)); }
+    if (ma > CV.mdDone) { CV.mdDone = ma; try { const mi = String(d.mi || ''); if (mi && GH.has(k) && readRecs(k).some(r => r.k === 'a' && !r.f && String(r.id) === mi)) { plMark(mi, Date.now() + 2500); log('🎤 👻 ' + k + ': app mein awaz chalai'); if (GR.has(k)) ghostSoon(k); } } catch (e) { log('⚠️ 👻 app awaz: ' + e.message); } mfSend(k, String(d.md || ''), String(d.mi || ''), ma).catch(e => log('⚠️ 💬 file: ' + e.message)); }
   }
   async function mfSend(key, m, mi, at) {
     const put = o => H.within(MFD.set({ k: key, m, mi, at: Date.now(), rq: at, ...o }), 25000, 'file bhejna');
