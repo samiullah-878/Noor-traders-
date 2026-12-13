@@ -1,6 +1,6 @@
 {
- "version": "2026-12-13.11",
- "note": "wa-saaf v2.10: Foran ghayab tez (0.5 s, line mein aage)",
+ "version": "2026-12-13.12",
+ "note": "wa-saaf v2.11: Foran chat Blue Khata mein rahe + app se tasveer / video / awaz bhejna",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "320384b7df414b86e4594f69c6555ba92263397f1b472883324e2cf84f6482d3",
@@ -49,7 +49,7 @@
   "nt-print-auto.bat": "6d2d36d3e6db49986502bdf20df2dd3fe8d2bcce6aca4b807d7b8ed9294dccce",
   "nt-parchi.js": "935204c066591890c56988c8bb3a966a5a929e2486a0872a0830ed8424be2dfd",
   "ginti-wa.js": "1219afb85f81d4394952ce32ce617906540adf3a0bd92ea493ad7964dc9281c6",
-  "auto-backup.js": "77dff669f2228bb42d001e305dcf5952ca28568b647365eb9227bb01d45a4f8f",
+  "auto-backup.js": "2ed331ee7dceb8fb1909857d0ece07a2631e63ebcc05a92d0c93026cfe173a55",
   "auto-backup-auto.bat": "66868d07539895c23632ee8cebaa65bab5888098fe222b6a9cdd19528c12fe84",
   "nt-scan.js": "068a8aa131976aabbb52ef3adfea13628d8c59a65dff92f0726b92236cdab5c3",
   "urdu-names.js": "c8936805c94939117142539741645c7e335ecaef535a9bd89cc28ae798db572e",
@@ -98,7 +98,7 @@
   "gate-pass-auto.bat": "346f3aaa8be4f1923775d6d9ca364dbc12f7089ba50e90a68c750f98a0f4d751",
   "a4-print.js": "0545c10bb829e82917e906da8fd336fb9198d926ed1127fde6b2d167a143d6c3",
   "a4-print-auto.bat": "c306dc288a3ab7390fb51fac96175893a7fae3ac93b5e2e26c296621c78ec269",
-  "wa-parchi.js": "97faac0ff43f5162423b1efa4cf22881f80507e5ee0a49e35ec59b685bd1edcd",
+  "wa-parchi.js": "716c198f0ca9be2c9469c403486ce7d46c99aca1ca5732717e8b935cc3b6984d",
   "wa-parchi-auto.bat": "0d07e04e51af91a216b5f48e5b22d7e6bcdb0657e493a89ca4a6408dc8439c93",
   "wa-a4.ps1": "a3cb4977297cc149c6708aa6cefac05319966a5c7b529d6bad49d4ae3aa15fb5",
   "wa-pdf.ps1": "d525d18cac0b59539f41240ff4b3eefce6c116a8f1afeacb2c361656f714bf92",
@@ -134,7 +134,7 @@
   "vpost.js": "e644685e600f946d67a39345a27f606730e34d296ec988ab26acab8b38d228ac",
   "phone-rep.js": "f054744f396518234762161f6d5ec3c15b8af093aae6cc241ed5cd0e01a0fa26",
   "wa-ai.js": "023a6bfc91a57e0394809e26bd05c898eeba87d0f6ee263be872c6601b6fc195",
-  "wa-saaf.js": "5ce1641ee143ce72f651e8d88c6fc1aabb1e72000892210e8783dd67dfa3c470",
+  "wa-saaf.js": "a084b73b85f73ce927811644fb9dc8512505bcf715aeef6838a3d18a00720397",
   "wa-keysafe.js": "a12f5570a8f3443f52f760f748d54253c307f1967815cea1bb9e6b0bcb7da5ae",
   "sig-quiet.js": "312db3aaad976fb4221e137cd067bff65d5ed305685084be723c8e191bf2be86",
   "pos-list.js": "670cc16ad179876a47788d9ed7afdffed6305d9402b0614170bc0be9479eab26"

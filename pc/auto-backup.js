@@ -72,7 +72,7 @@ async function makeBackup(why) {
   fs.writeFileSync(path.join(out, f1), JSON.stringify(main));
   const extra = {};
   for (const c of ['blueAccess', 'appSales', 'appPurchases', 'notes', 'demands', 'gallaCalls', 'purchaseSuppliers', 'purchaseOrders', 'posLedger', 'tokens', 'entryPhotos', 'partyPhotos']) {
-    try { extra[c] = await readAll(c, c === 'blueAccess' ? (d => !/private|aiConfig|pushConfig|^waSaaf(Ch|ChN|Mf|Tx|Cv)$|^ws[pi]-/i.test(d.id)) : null); } catch (e) { extra[c] = { error: e.message }; }
+    try { extra[c] = await readAll(c, c === 'blueAccess' ? (d => !/private|aiConfig|pushConfig|^waSaaf(Ch|ChN|Mf|Tx|Cv)$|^ws[piu]-/i.test(d.id)) : null); } catch (e) { extra[c] = { error: e.message }; }
   }
   try { const fc = await base.collection('factory').doc('cfg').get(); extra.factoryCfg = fc.exists ? fc.data() : null; } catch (e) { extra.factoryCfg = { error: e.message }; }   // v1.9: 🏭 nuskhe (tasveer wale docs nahi — wo neeche alag)
   try { extra.factoryBatches = await readAll('factoryBatches'); } catch (e) { extra.factoryBatches = { error: e.message }; }

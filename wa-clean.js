@@ -165,11 +165,15 @@ html body dialog.wcl-dlg .wcl-sr.w .wcl-in{padding-right:218px!important}
 .wcl-baud{display:block;width:250px;max-width:100%;height:42px}.wcl-bvid{display:block;max-width:min(260px,100%);max-height:320px;border-radius:7px}
 html body dialog.wcl-dlg .wcl-bmd{display:inline-flex;align-items:center;min-height:32px!important;padding:3px 11px!important;border-radius:999px!important;border:1px solid #b5dccb!important;background:#fff!important;color:#075e54!important;font-size:13.5px!important;font-weight:700;margin:2px 4px 2px 0;text-decoration:none;white-space:nowrap}
 html body dialog.wcl-dlg .wcl-more{align-self:center;margin:4px 0}
-.wcl-cvf{flex:none;display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:6px;align-items:end;padding:6px 8px;background:#f0f2f5;border-top:1px solid #dfe6f2}
+.wcl-cvf{flex:none;display:grid;grid-template-columns:40px minmax(0,1fr) 40px 46px;gap:6px;align-items:end;padding:6px 8px;background:#f0f2f5;border-top:1px solid #dfe6f2}
 .wcl-cvst{grid-column:1/-1;font-size:12.5px;font-weight:700;color:#8f231b;background:#fff3f1;border:1px solid #f1c2bb;border-radius:10px;padding:4px 9px;line-height:1.35}
 html body dialog.wcl-dlg .wcl-ta{width:100%;min-height:44px!important;max-height:140px;resize:none;border-radius:22px!important;border:1px solid #d1d7db!important;padding:10px 14px!important;font-size:16px!important;line-height:1.35;background:#fff!important;color:#111b21!important;box-sizing:border-box;font-family:inherit;display:block}
 html body dialog.wcl-dlg .wcl-send{width:46px;height:46px!important;min-height:46px!important;padding:0!important;border-radius:999px!important;border:0!important;background:#00a884!important;color:#fff!important;font-size:20px!important;line-height:1}
 html body dialog.wcl-dlg .wcl-send:disabled{background:#9fb0aa!important}
+html body dialog.wcl-dlg .wcl-fb{width:40px;height:40px!important;min-height:40px!important;padding:0!important;border-radius:999px!important;border:1px solid #d1d7db!important;background:#fff!important;color:#1d3160!important;font-size:19px!important;line-height:1;align-self:end;margin-bottom:3px}
+html body dialog.wcl-dlg .wcl-fb:disabled{opacity:.45}
+.wcl-rec{grid-column:2/4;align-self:center;font-size:15px;font-weight:800;color:#c0392b;background:#fff;border:1.5px solid #f1c2bb;border-radius:22px;padding:10px 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wcl-bm{font-weight:800;color:#075e54}
 .wcl-cvmenu{position:absolute;right:8px;top:58px;z-index:5;width:min(330px,calc(100% - 16px));border:1px solid #c9d4e8;border-radius:16px;background:#fff;box-shadow:0 12px 30px rgba(10,20,50,.25);padding:10px;display:grid;gap:7px}
 .wcl-zoom{position:absolute;inset:0;z-index:9;background:rgba(0,0,0,.93);display:grid;place-items:center;cursor:zoom-out}.wcl-zoom img{max-width:100%;max-height:100%}
 `;
@@ -294,7 +298,7 @@ function rowHTML(o) {
   const num = o.nm && o.p ? esc(pretty(o.p)) + ' · ' : '';
   const l2 = a
     ? `${fg ? '<b style="color:#0d47a1">aate hi hategi</b> · ' : gh ? ghTxt(o.k) + ' · ' : ''}${num}🧹 ${esc(dt(a.at))}${a.c > 1 ? ' · ' + a.c + ' dafa' : ''}${a.cn ? ' · 📞 ' + a.cn + ' call' : ''}${a.st === 'r' ? ' · <b style="color:#8f231b">⏳ phone par nahi hati — dobara hategi</b>' : ''}`
-    : `${fw ? '<b style="color:#0d47a1">🔵 naya paigham — yahan parhein</b> · ' : fg ? '<b style="color:#0d47a1">aate hi phone se hat-ti hai</b> · ' : gh ? ghTxt(o.k) + ' · ' : ''}${num}${o.t ? esc(ago(o.t)) : ''}${o.n ? ' · 💬 ' + o.n : ''}${o.md ? ' · 📎 ' + o.md : ''}${why}`;
+    : `${fw ? '<b style="color:#0d47a1">sirf yahan hai — phone se hat chuki</b> · ' : fg ? '<b style="color:#0d47a1">aate hi phone se hat-ti hai</b> · ' : gh ? ghTxt(o.k) + ' · ' : ''}${num}${o.t ? esc(ago(o.t)) : ''}${o.n ? ' · 💬 ' + o.n : ''}${o.md ? ' · 📎 ' + o.md : ''}${why}`;
   const tag = (fg ? '<span class="wcl-tag fg">⚡ Foran</span>' : gh ? '<span class="wcl-tag gh">👻 Snapchat</span>' : '') + (a ? `<span class="wcl-tag ar">🗑 hatai${a.last ? ' · PDF' : ''}</span>` : '');
   const wa = waLink(o.p || (a && a.p) || '');
   const kk = esc(o.k), dis = gp ? ' disabled' : '';
@@ -303,10 +307,21 @@ function rowHTML(o) {
     const tg = `<button type="button" class="wcl-c fg${fg ? ' is-in' : ''}" data-wcl-f="${kk}"${dis}>${gp ? '⏳ …' : fg ? '⚡ Foran ghayab · ON' : '⚡ Foran ghayab'}</button>${fg ? '' : `<button type="button" class="wcl-c gh${gh ? ' is-in' : ''}" data-wcl-g="${kk}"${dis}>${gp ? '⏳ …' : gh ? '👻 Snapchat jaisa · ON' : '👻 Snapchat jaisa'}</button>`}`;
     chips = `<div class="wcl-rc">${a
       ? `${gh ? `<button type="button" class="wcl-c" data-wcl-u="${kk}"${dis}>${gp ? '⏳ …' : '↩ Aage na hatao'}</button>` : tg}${wa ? `<a class="wcl-chip grn" href="${esc(wa)}" target="_blank" rel="noopener">💬 WhatsApp mein baat</a>` : ''}`
-      : `<button type="button" class="wcl-c" data-wcl-o="${kk}">💬 Chat kholo</button>${tg}<button type="button" class="wcl-c red" data-wcl-d="${kk}">🗑 Mukammal delete</button>`}</div>`
+      : `<button type="button" class="wcl-c" data-wcl-o="${kk}">💬 Chat kholo</button>${tg}${fw ? `<button type="button" class="wcl-c red" data-wcl-x="${kk}">🧹 Yahan se bhi hatao</button>` : `<button type="button" class="wcl-c red" data-wcl-d="${kk}">🗑 Mukammal delete</button>`}`}</div>`
       + (a ? `<div class="wcl-note">📄 Purani chat: Drive › Blue Khata Backup › WhatsApp chats › <b>${esc(a.f || '')}</b>${a.last ? `<br>${esc(a.last)}` : '<br>Khali chat thi — PDF nahi.'}${a.cur ? `<br>🔁 Nayi baat (khud): ${esc(a.cur)}` : ''}<br>Hatai chat WhatsApp ke andar wapas nahi aati — purani baat sirf is PDF mein.${gh ? ' ↩ dabane se aage ki chat WhatsApp mein aam tarah rahegi.' : ''}</div>` : '');
   }
   return `<div class="wcl-r2${fg ? ' fg' : gh ? ' gh' : a ? ' ar' : ''}"><div class="wcl-rh"><div class="wcl-m" ${a ? 'data-wcl-h' : 'data-wcl-o'}="${kk}"><div class="wcl-l1x"><span class="wcl-l1">${esc(o.nm || pretty(o.p) || 'Bina number')}</span>${tag}</div><div class="wcl-l2">${l2}</div></div>${jsHTML(o.k)}<button type="button" class="wcl-dd${op ? ' is-in' : ''}" data-wcl-h="${kk}" aria-label="Is chat ke kaam">${op ? '▴' : '▾'}</button></div>${chips}</div>`;
+}
+// 🧹 v2.0 (app v2.501.0): ⚡ wali chat Blue Khata se bhi hatao — PC: PDF Drive mein + apni copy saaf (WhatsApp se pehle hi hat chuki)
+async function fwClear(key) {
+  if (!S) return;
+  if (busy()) { A.notice?.('⏳ PC pehla kaam kar raha hai — thori der mein'); return; }
+  const o = data().chats.find(x => x.k === key) || {}, nm = o.nm || pretty(o.p) || key;
+  if (!confirm(`🧹 ${nm}\n\nYeh chat Blue Khata se bhi hat jayegi. Pehle PC is ki PDF aap ki Google Drive mein banayega, phir yahan se saaf.\n\n⚡ Foran ghayab ON rahega — naya paigham aaye to chat yahan dobara banegi.\n\nTheek hai?`)) return;
+  const id = 'f' + Date.now();
+  S.sent = id; S.open = ''; bodyPaint();
+  try { await A.cloud.setWaSaafJob({ id, ps: [key], a: 'fw' }); A.notice?.('🧹 Hukum PC ko gaya — PDF ban kar yahan se hategi'); }
+  catch (e) { if (S) { S.sent = ''; bodyPaint(); } A.notice?.('✕ Hukum nahi gaya: ' + msg(e)); }
 }
 // ↩ v1.9: ⚡ + 👻 dono band = aage ki chat WhatsApp mein aam
 async function offBoth(key) {
@@ -404,7 +419,7 @@ async function foranToggle(key) {
   if (!S || S.gp.has(key)) return;
   const F = new Set(S.F || []), on = F.has(key);
   const o = data().chats.find(x => x.k === key) || {}, nm = o.nm || pretty(o.p) || key;
-  if (!on && !confirm(`⚡ ${nm}\n\nIs ka har paigham AATE hi (2-3 second) PC phone ke WhatsApp se hata dega — parhne ka intezar nahi. Paigham sirf yahan (Blue Khata) nazar aayega; yahan parh lein to PDF Drive mein ban jayegi.\n\nPC band ho to paigham WhatsApp mein para rahega jab tak PC na chale. WhatsApp calls nahi hat-tin.\n\nTheek hai?`)) return;
+  if (!on && !confirm(`⚡ ${nm}\n\nIs ka har paigham AATE hi (2-3 second) PC phone ke WhatsApp se hata dega — parhne ka intezar nahi. Chat sirf yahan (Blue Khata) rahegi — yahan parhein, yahan se jawab / tasveer / awaz bhejein. Yahan se hatana ho to chat ka ▾ → 🧹 Yahan se bhi hatao (PDF Drive mein).\n\nPC band ho to paigham WhatsApp mein para rahega jab tak PC na chale. WhatsApp calls nahi hat-tin.\n\nTheek hai?`)) return;
   if (on) F.delete(key); else F.add(key);
   S.gp.add(key); bodyPaint();
   try { await A.cloud.setWaSaafGh([...(S.G || [])], [...F]); A.notice?.(on ? '⚡ Band — ' + nm : '⚡ Chalu — ' + nm + ': aate hi phone se hategi'); }
@@ -657,8 +672,8 @@ function bubHTML(c, v) {
   return `<div class="wcl-b${v.f ? ' me' : ''}${v.k === 'call' ? ' call' : ''}">${b}</div>`;
 }
 function txHTML(t) {
-  const st = t.st === 'up' ? '⏳ phone se ja raha' : t.st === 'q' ? (t.slow ? '⚠️ PC ne abhi nahi uthaya — PC on hai?' : '🕓 PC ka intezar') : t.st === 'wk' ? '⏳ PC bhej raha' : t.st === 'ok' ? '✓ WhatsApp ko chala gaya' : '✕ NAHI gaya';
-  return `<div class="wcl-b me pend${t.st === 'err' ? ' bad' : ''}"><div class="wcl-bx" dir="auto">${esc(t.x)}</div><div class="wcl-bt">${esc(st)}</div>${t.st === 'err' ? `<div class="wcl-bfw" style="color:#8f231b">${esc(t.why || '')}</div><div class="wcl-mv"><button type="button" class="wcl-bmd" data-wcl-rt="${esc(t.id)}">↻ Dobara bhejo</button><button type="button" class="wcl-bmd" data-wcl-rx="${esc(t.id)}">✕ Hatao</button></div>` : ''}</div>`;
+  const st = t.st === 'up' ? (t.m ? `⏫ phone se ja rahi ${t.up || 0}/${t.n || 1}` : '⏳ phone se ja raha') : t.st === 'q' ? (t.slow ? '⚠️ PC ne abhi nahi uthaya — PC on hai?' : '🕓 PC ka intezar') : t.st === 'wk' ? '⏳ PC bhej raha' : t.st === 'ok' ? '✓ WhatsApp ko chala gaya' : '✕ NAHI gaya';
+  return `<div class="wcl-b me pend${t.st === 'err' ? ' bad' : ''}">${t.m ? `<div class="wcl-bm">${esc(t.lb || '')}</div>` : ''}${t.x ? `<div class="wcl-bx" dir="auto">${esc(t.x)}</div>` : ''}<div class="wcl-bt">${esc(st)}</div>${t.st === 'err' ? `<div class="wcl-bfw" style="color:#8f231b">${esc(t.why || '')}${t.m ? ' — dobara chun kar bhejein' : ''}</div><div class="wcl-mv">${t.m ? '' : `<button type="button" class="wcl-bmd" data-wcl-rt="${esc(t.id)}">↻ Dobara bhejo</button>`}<button type="button" class="wcl-bmd" data-wcl-rx="${esc(t.id)}">✕ Hatao</button></div>` : ''}</div>`;
 }
 function cvBodyHTML(c) {
   if (!c.D) return `<div class="wcl-empty">${c.err ? esc(c.err) : (c.late ? '⚪ PC ne chat nahi bheji — PC on hai? (naya update PC par 3-5 min mein khud lagta hai)' : '⏳ PC se chat aa rahi hai…')}</div>`;
@@ -710,7 +725,10 @@ function cvShell() {
   const box = $('wclCv'), keep = box ? box.scrollTop : null;
   d.innerHTML = `<div class="wcl-hd"><button type="button" class="wcl-x bk" data-wcl="back" aria-label="Wapas">‹</button><div><b dir="auto">${esc(c.nm || pretty(c.p) || 'Chat')}</b><small id="wclCvSub"></small></div><button type="button" class="wcl-x" data-wcl="cvm" aria-label="Mazeed">⋮</button></div>
     ${c.menu ? cvMenuHTML(c) : ''}<div class="wcl-cv" id="wclCv"></div>
-    <div class="wcl-cvf"><div class="wcl-cvst" id="wclCvSt" style="display:none"></div><textarea id="wclTx" class="wcl-ta" rows="1" maxlength="2000" placeholder="✍️ Jawab likhein…"></textarea><button type="button" class="wcl-send" id="wclSend" data-wcl="send" aria-label="Bhejo">➤</button></div>`;
+    <div class="wcl-cvf"><div class="wcl-cvst" id="wclCvSt" style="display:none"></div>${c.rec
+      ? `<button type="button" class="wcl-fb" data-wcl="recx" aria-label="Rehne do">✕</button><div class="wcl-rec" id="wclRec">⏺ 0:00 — record ho rahi hai</div><button type="button" class="wcl-send" data-wcl="recok" aria-label="Awaz bhejo">➤</button>`
+      : `<button type="button" class="wcl-fb" data-wcl="att" aria-label="Tasveer ya video">📎</button><textarea id="wclTx" class="wcl-ta" rows="1" maxlength="2000" placeholder="✍️ Jawab likhein…"></textarea><button type="button" class="wcl-fb" data-wcl="rec" aria-label="Awaz record">🎤</button><button type="button" class="wcl-send" id="wclSend" data-wcl="send" aria-label="Bhejo">➤</button>`}</div>`;
+  fiMount(d);
   const t2 = $('wclTx'); if (t2) { t2.value = c.draft || ''; grow(t2); if (tf) { try { t2.focus({ preventScroll: true }); } catch {} } }
   cvPaint();
   if (keep != null && !c.first) { const b2 = $('wclCv'); if (b2) b2.scrollTop = keep; }
@@ -730,8 +748,87 @@ async function cvSend(retry) {
   catch (e) { t.st = 'err'; t.why = 'phone se nahi gaya: ' + msg(e); }
   if (S?.cv === c) cvPaint();
 }
+// ---------- 📎 🎤 v2.0 (app v2.501.0): tasveer / video / awaz bhejna — aap ke apne number se, sirf jo aap khud bhejein ----------
+// app: file ke hisse blueAccess/wsu-<id>-<i> (700 KB) -> waSaafTx.q.<id>.m {t i|v|a, n, sz, sec} -> PC (wa-saaf v2.11) jor kar bhejta hai, hisse mita deta hai
+const UP_CH = 700 * 1024, UP_MAX = 10 * 1024 * 1024;
+let FI = null;
+function fiMount(d) {
+  if (!FI) { FI = document.createElement('input'); FI.type = 'file'; FI.accept = 'image/*,video/mp4,video/3gpp'; FI.style.display = 'none'; FI.addEventListener('change', () => { const f = FI.files && FI.files[0]; FI.value = ''; if (f && S?.cv) attGot(S.cv, f); }); }
+  if (FI.parentNode !== d) d.appendChild(FI);   // ek hi node — khirki dobara bane to bhi chuni file gum na ho
+}
+function attPick(c) { const op = cvOp(); if (op !== 1) { A.notice?.(op === 0 ? '🔴 WhatsApp PC se juda nahi' : '⚪ PC chup — abhi nahi ja sakta'); return; } if (FI) { FI.value = ''; FI.click(); } }
+function imgJpeg(file) {
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onerror = () => { URL.revokeObjectURL(u); rej(Error('tasveer nahi khuli')); };
+    im.onload = async () => {
+      try {
+        const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight, 1)), w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(im, 0, 0, w, h);
+        let q = 0.85, b = null;
+        for (;;) { b = await new Promise(r => cv.toBlob(r, 'image/jpeg', q)); if (!b) throw Error('tasveer nahi bani'); if (b.size <= UP_CH || q < 0.5) break; q -= 0.12; }
+        res(new Uint8Array(await b.arrayBuffer()));
+      } catch (e) { rej(e); } finally { URL.revokeObjectURL(u); }
+    };
+    im.src = u;
+  });
+}
+async function attGot(c, f) {
+  const nm = c.nm || pretty(c.p) || 'is chat', ta = $('wclTx'), cap = String(ta?.value || '').trim().slice(0, 1000), mb = (f.size / 1048576).toFixed(1);
+  const isI = /^image\//.test(f.type), isV = /^video\/(mp4|3gpp)/.test(f.type);
+  if (!isI && !isV) { A.notice?.('✕ Sirf tasveer ya MP4 video'); return; }
+  if (isV && f.size > UP_MAX) { A.notice?.(`✕ Video ${mb} MB hai — 10 MB tak hi ja sakti hai`); return; }
+  if (!confirm(`${isI ? '📷 Tasveer' : '🎬 Video (' + mb + ' MB)'} — ${nm} ko bhejein?${cap ? '\n\nSaath likha: ' + cap.slice(0, 80) : ''}`)) return;
+  let u8;
+  try { u8 = isI ? await imgJpeg(f) : new Uint8Array(await f.arrayBuffer()); } catch (e) { A.notice?.('✕ ' + msg(e)); return; }
+  if (S?.cv !== c) return;
+  if (cap && ta) { ta.value = ''; c.draft = ''; grow(ta); }
+  mSend(c, isI ? 'i' : 'v', u8, cap, 0, isI ? '📷 Tasveer' : '🎬 Video ' + mb + ' MB');
+}
+async function mSend(c, t, u8, x, sec, lb) {
+  const op = cvOp(); if (op !== 1) { A.notice?.(op === 0 ? '🔴 WhatsApp PC se juda nahi — nahi gaya' : '⚪ PC chup — nahi gaya'); return; }
+  if (!u8 || !u8.length) { A.notice?.('✕ File khali'); return; }
+  if (u8.length > UP_MAX) { A.notice?.('✕ 10 MB se bari — nahi ja sakti'); return; }
+  const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), n = Math.ceil(u8.length / UP_CH);
+  const tx = { id, x: x || '', at: Date.now(), st: 'up', why: '', mid: '', m: t, lb, up: 0, n };
+  c.tx.push(tx); if (S?.cv === c) cvPaint(true);
+  try {
+    for (let i = 0; i < n; i++) { await A.cloud.waSaafUp(id, i, u8.subarray(i * UP_CH, (i + 1) * UP_CH)); tx.up = i + 1; if (S?.cv === c) cvPaint(); }
+    tx.at = Date.now();
+    await A.cloud.waSaafSendM(id, c.k, x, { t, n, sz: u8.length, sec });
+    if (tx.st === 'up') tx.st = 'q';
+  } catch (e) { tx.st = 'err'; tx.why = 'phone se nahi gaya: ' + msg(e); A.cloud.waSaafUpDel(id, n); }
+  if (S?.cv === c) cvPaint();
+}
+async function recStart(c) {
+  if (c.rec) return;
+  const op = cvOp(); if (op !== 1) { A.notice?.(op === 0 ? '🔴 WhatsApp PC se juda nahi' : '⚪ PC chup — abhi nahi ja sakta'); return; }
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { A.notice?.('✕ Is phone / browser par awaz record nahi hoti'); return; }
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { A.notice?.('✕ Mic ki ijazat nahi mili'); return; }
+  const off = () => { try { st.getTracks().forEach(t => t.stop()); } catch {} };
+  if (S?.cv !== c || c.rec) { off(); return; }
+  const mt = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch { return false; } }) || '';
+  let mr; try { mr = new MediaRecorder(st, mt ? { mimeType: mt, audioBitsPerSecond: 32000 } : {}); } catch (e) { off(); A.notice?.('✕ Record shuru nahi hui: ' + msg(e)); return; }
+  const R = { mr, ch: [], t0: Date.now(), send: false, tm: null }; c.rec = R;
+  mr.ondataavailable = e => { if (e.data && e.data.size) R.ch.push(e.data); };
+  mr.onstop = async () => {
+    clearInterval(R.tm); off();
+    const sec = Math.round((Date.now() - R.t0) / 1000);
+    if (c.rec === R) c.rec = null;
+    if (S?.cv === c) cvShell();
+    if (!R.send || S?.cv !== c) return;
+    if (sec < 1 || !R.ch.length) { A.notice?.('✕ Awaz bohat chhoti'); return; }
+    let u8; try { u8 = new Uint8Array(await new Blob(R.ch).arrayBuffer()); } catch (e) { A.notice?.('✕ ' + msg(e)); return; }
+    mSend(c, 'a', u8, '', sec, '🎤 Awaz ' + (mmss(sec) || '0:01'));
+  };
+  try { mr.start(1000); } catch (e) { c.rec = null; off(); A.notice?.('✕ Record shuru nahi hui'); return; }
+  R.tm = setInterval(() => { const s = Math.round((Date.now() - R.t0) / 1000), e = $('wclRec'); if (e) e.textContent = '⏺ ' + (mmss(s) || '0:00') + ' — record ho rahi hai'; if (s >= 180) recStop(c, true); }, 500);
+  cvShell();
+}
+function recStop(c, send) { const R = c && c.rec; if (!R) return; R.send = !!send; try { if (R.mr.state !== 'inactive') R.mr.stop(); else R.mr.onstop(); } catch { c.rec = null; if (S?.cv === c) cvShell(); } }
 function cvStop() {
   const c = S?.cv; if (!c) return;
+  if (c.rec) recStop(c, false);
   try { c.un?.(); } catch {} try { c.unm?.(); } catch {} try { c.unt?.(); } catch {} try { c.unn?.(); } catch {}
   clearInterval(c.tick); if (c.mw) clearTimeout(c.mw.t);
   for (const el of Object.values(c.el)) { try { el.pause?.(); el.removeAttribute('src'); } catch {} }
@@ -743,6 +840,10 @@ async function cvClick(k, t) {
   const c = S?.cv; if (!c) return false;
   if (k.wcl === 'cvm') { c.menu = !c.menu; cvShell(); return true; }
   if (k.wcl === 'send') { cvSend(); return true; }
+  if (k.wcl === 'att') { attPick(c); return true; }
+  if (k.wcl === 'rec') { recStart(c); return true; }
+  if (k.wcl === 'recx') { recStop(c, false); return true; }
+  if (k.wcl === 'recok') { recStop(c, true); return true; }
   if (k.wcl === 'zx') { c.zoom = ''; cvPaint(); return true; }
   if (k.wcl === 'more') { c.n = Math.min(400, c.n + 60); c.loading = 1; cvPaint(); A.cloud.setWaSaafCv({ n: c.n, hb: Date.now() }).catch(e => { c.loading = 0; A.notice?.('✕ ' + msg(e)); cvPaint(); }); return true; }
   if (k.wcl === 'old') { c.menu = false; c.n = Math.min(400, c.n + 100); cvShell(); A.cloud.setWaSaafCv({ old: Date.now(), n: c.n, hb: Date.now() }).then(() => A.notice?.('📜 PC phone se purani chat maang raha hai — 1-2 min')).catch(e => A.notice?.('✕ ' + msg(e))); return true; }
@@ -766,7 +867,7 @@ function stepBack() {
 function close() { const d = dlg(); if (S?.cv) cvStop(); sessOff(); try { S?.un?.(); } catch {} try { S?.ung?.(); } catch {} S = null; if (d) { try { d.close(); } catch {} d.remove(); } }
 async function onClick(e) {
   const d = dlg(); if (!d || !S) return;
-  const t = e.target.closest?.('[data-wcl],[data-wcl-f],[data-wcl-fl],[data-wcl-u],[data-wcl-g],[data-wcl-d],[data-wcl-k],[data-wcl-t],[data-wcl-h],[data-wcl-o],[data-wcl-md],[data-wcl-z],[data-wcl-rt],[data-wcl-rx],a');
+  const t = e.target.closest?.('[data-wcl],[data-wcl-x],[data-wcl-f],[data-wcl-fl],[data-wcl-u],[data-wcl-g],[data-wcl-d],[data-wcl-k],[data-wcl-t],[data-wcl-h],[data-wcl-o],[data-wcl-md],[data-wcl-z],[data-wcl-rt],[data-wcl-rx],a');
   if (S.cv && S.cv.menu && !e.target.closest('.wcl-cvmenu,[data-wcl="cvm"]')) { S.cv.menu = false; cvShell(); return; }
   if (S.fo && !e.target.closest('.wcl-fd,[data-wcl="flt"]')) { S.fo = false; bodyPaint(); if (!t) return; }
   if (!t || !d.contains(t)) { if (S.menu && !e.target.closest('.wcl-menu,.wcl-in')) { S.menu = false; paint(); } return; }
@@ -782,6 +883,7 @@ async function onClick(e) {
   if (k.wcl === 'flt') { S.fo = !S.fo; bodyPaint(); return; }
   if (k.wclFl) { S.flt = k.wclFl; S.fo = false; S.open = ''; bodyPaint(); return; }
   if (k.wclU) { offBoth(k.wclU); return; }
+  if (k.wclX) { fwClear(k.wclX); return; }
   if (k.wclT) { S.tab = k.wclT; S.menu = false; S.fo = false; S.open = ''; paint(); return; }
   if (k.wcl === 'pub') { S.menu = false; paint(); try { await A.cloud.setWaSaafJob({ id: 'p' + Date.now(), a: 'pub', ps: [] }); A.notice?.('🔄 PC se taza list maangi'); } catch (er) { A.notice?.('✕ ' + msg(er)); } return; }
   if (k.wcl === 'code') { S.menu = false; S.code = true; S.cmsg = ''; paint(); setTimeout(() => $('wclK0')?.focus(), 40); return; }
@@ -818,4 +920,4 @@ export function open(ctx) {
 function loadLock() { S.lmsg = ''; A.cloud.getWaSaafLock().then(c => { if (!S) return; S.cfg = c || { gc: '', gs: '' }; paint(); }).catch(e => { if (!S) return; S.cfg = null; S.lmsg = '⚠️ Code ka haal nahi mila (' + msg(e) + ') — net dekh kar 🔄'; paint(); }); }
 // phone back / recents (app.js popstate + recent.js UP_CLOSE): ek qadam, phir band
 window.ntWclClose = () => { if (!S || !dlg()) return false; if (!stepBack()) close(); return true; };
-export const _t = { set: v => { S = v; }, bodyPaint, rowHTML, warnTxt, menuHTML, hashOf, pretty, waLink, data: () => data(), cvBodyHTML, bubHTML, partHTML, txHTML, dayS, tmS, cvOp, S: () => S, mergeTail, preUse, imgGot };
+export const _t = { txHTML2: txHTML, set: v => { S = v; }, bodyPaint, rowHTML, warnTxt, menuHTML, hashOf, pretty, waLink, data: () => data(), cvBodyHTML, bubHTML, partHTML, txHTML, dayS, tmS, cvOp, S: () => S, mergeTail, preUse, imgGot };
