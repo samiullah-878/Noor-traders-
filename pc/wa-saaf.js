@@ -62,7 +62,7 @@
 // =========================================================
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), { execFile } = require('child_process'), { pathToFileURL } = require('url');
-const VER = '2.13';   // v2.9 (13 Dec raat, malik: 'mobile kisi ke hath lage to chats na dekh paye — locked wala nahi' + OK): ⚡ Foran ghayab — waSaafGh.f wali chat ka paigham AATE hi WhatsApp se hata (delOnly), copy PC par jab tak app mein parha na jaye, phir PDF
+const VER = '2.14';   // v2.9 (13 Dec raat, malik: 'mobile kisi ke hath lage to chats na dekh paye — locked wala nahi' + OK): ⚡ Foran ghayab — waSaafGh.f wali chat ka paigham AATE hi WhatsApp se hata (delOnly), copy PC par jab tak app mein parha na jaye, phir PDF
 // pehle:   // v2.8 (13 Dec raat, malik: 'abhi 3 minute se hataya nahi — thora slow' + OK): 'suni' ki khabar na aaye = awaz ki lambai + 10 s (pehle 3 min) · Blue Khata mein awaz chalai = suni · receipt ki qism log mein  //   // v2.7 (13 Dec 2026, malik: 'time kam kar do — foran delete' -> raasta 2): 👻 pehle chat hatao, PDF + Drive peeche se (ST.gp baqi list, PC dobara chale to khud) · intezar 1 s  //   // v2.6 (13 Dec 2026): 👻 app mein parha (waSaafCv.sn) bhi 'parh liya' — ghostMark
 const KEEP = 400, SHOW = 200, BEAT = 5 * 60000, DEBOUNCE = 30000, FRESH = 18 * 3600000;
 const MAX_MEDIA = 30 * 1048576, HS_MAX = 2 * 1048576, DISK_MAX = 8 * 1073741824;
@@ -479,8 +479,8 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
       let b = '';
       if (o.fw) b += '<div class="fw">↪ Forward kiya hua</div>';
       if (o.q) { const qo = byId.get(o.q.id), me = qo ? !!qo.f : !!o.q.me; b += `<div class="q"><b>↩ ${me ? 'Aap' : esc(nm || 'Woh')}</b>${esc((qo && (qo.x || ({ i: '📷 Tasveer', a: '🎤 Awaz', v: '🎬 Video', s: '🙂 Sticker', d: '📄 ' + (qo.fn || 'File') })[qo.k])) || o.q.x || '…')}</div>`; }
-      if (o.del) b += '<div class="del">🚫 Yeh paigham hata diya gaya</div>';
-      else if (o.k === 't') b += `<div class="x" dir="auto">${esc(o.x || '')}</div>`;
+      if (o.del) b += '<div class="del">🚫 bhejne wale ne hata diya</div>';
+      if (o.k === 't') b += `<div class="x" dir="auto">${esc(o.x || '')}</div>`;
       else if (o.k === 'i') b += (o.m ? `<img class="i" src="${media(o.m)}">` : `<div class="f">📷 Tasveer${o.er ? ` <span class="er">(${esc(o.er)})</span>` : ''}</div>`) + (o.x ? `<div class="x" dir="auto">${esc(o.x)}</div>` : '');
       else if (o.k === 's') b += o.m ? `<img class="s" src="${media(o.m)}">` : '<div class="f">🙂 Sticker</div>';
       else if (o.k === 'v') b += (o.th ? `<img class="th" src="${media(o.th)}">` : '') + `<div class="f">🎬 Video${o.d ? ' ' + mmss(o.d) : ''}${o.m ? ` — file: ${esc(o.m)} (isi folder ke 'files' mein)` : (o.er ? ` <span class="er">(${esc(o.er)})</span>` : '')}</div>` + (o.x ? `<div class="x" dir="auto">${esc(o.x)}</div>` : '');
@@ -945,7 +945,7 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
     if (o.la || o.lo) { v.la = Number(o.la) || 0; v.lo = Number(o.lo) || 0; }
     if (o.m) v.m = o.m; else if (o.er) v.er = String(o.er).slice(0, 80);
     if (o.k === 'call') { v.v = o.v ? 1 : 0; if (o.miss) v.ms = 1; else if (o.ac && o.end && o.end > o.ac) v.bt = o.end - o.ac; }
-    if ((o.k === 'i' || o.k === 's') && o.m && !o.del && FNOK(o.m)) { try { v.z = fs.statSync(path.join(MD, key, o.m)).size; } catch {} }   // v2.4: HD aayegi? (900 KB tak)
+    if ((o.k === 'i' || o.k === 's') && o.m && FNOK(o.m)) { try { v.z = fs.statSync(path.join(MD, key, o.m)).size; } catch {} }   // v2.4: HD aayegi? (900 KB tak)
     const st = o.f ? STS.get(v.i) : 0; if (st) v.s = st;
     v._th = o.th || (o.k === 's' && o.m ? o.m : '');
     return v;
@@ -1002,7 +1002,7 @@ img.i{display:block;max-width:100%;max-height:115mm;border-radius:6px;margin-bot
     if (CV.k !== key) return;
     const have = new Set(IMG.q.map(j => j.id)); let n = 0;
     for (let i = L.length - 1; i >= 0 && n < IMG_N; i--) {
-      const o = L[i]; if (!o || !(o.k === 'i' || o.k === 's') || !o.m || o.del || IMG.done.has(String(o.id)) || have.has(String(o.id))) continue;
+      const o = L[i]; if (!o || !(o.k === 'i' || o.k === 's') || !o.m || IMG.done.has(String(o.id)) || have.has(String(o.id))) continue;
       IMG.q.push({ key, id: String(o.id), m: o.m }); n++;
     }
     if (n) imgRun();

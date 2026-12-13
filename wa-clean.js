@@ -756,8 +756,8 @@ function bubHTML(c, v) {
   let b = '';
   if (v.fw) b += '<div class="wcl-bfw">↪ Forward kiya hua</div>';
   if (v.q) b += `<div class="wcl-bq"><b>${v.q.me ? 'Aap' : esc(nm)}</b>${esc(v.q.x || '…')}</div>`;
-  if (v.del) b += '<div class="wcl-bdel">🚫 Yeh paigham hata diya gaya</div>' + (v.x ? `<div class="wcl-bx del" dir="auto">${esc(v.x)}</div>` : '');
-  else b += partHTML(c, v);
+  if (v.del) b += '<div class="wcl-bdel">🚫 bhejne wale ne hata diya</div>';
+  b += partHTML(c, v);
   if (v.re) b += `<div class="wcl-bre">${esc(v.re)}</div>`;
   const s = Number(v.s) || 0, tk = v.f ? (s >= 4 ? '<span class="wcl-tk rd">✓✓</span>' : s === 3 ? '<span class="wcl-tk">✓✓</span>' : '<span class="wcl-tk">✓</span>') : '';
   b += `<div class="wcl-bt">${v.ed ? 'badla · ' : ''}${esc(tmS(v.t))}${tk}</div>`;
