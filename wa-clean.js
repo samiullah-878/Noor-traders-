@@ -64,6 +64,7 @@ function data() {
   for (const k of G) if (!have.has(k)) chats.push({ k, p: /^\d/.test(k) ? k : '', nm: '', t: 0, n: 0, md: 0 });
   const F = S?.F || new Set(), on = k => (G.has(k) || F.has(k)) ? 1 : 0;
   for (const k of F) if (!have.has(k)) { have.add(k); chats.push({ k, p: /^\d/.test(k) ? k : '', nm: '', t: 0, n: 0, md: 0 }); }
+  const N = S?.N || {}; for (const o of chats) if (!o.nm && N[o.k]) o.nm = String(N[o.k]).slice(0, 40);   // v2.1: pehle se lagaye contact ka naam
   chats.sort((a, b) => on(b.k) - on(a.k));
   return { chats, arch, archK: new Set(arch.map(a => a.k)), live };
 }
@@ -82,6 +83,16 @@ html body dialog.wcl-dlg button{font-family:inherit}
 html body dialog.wcl-dlg .wcl-x{flex:none;width:36px;min-height:36px!important;padding:0!important;border-radius:999px!important;border:1px solid #ffffff55!important;background:#ffffff1f!important;color:#fff!important;font-size:16px}
 html body dialog.wcl-dlg .wcl-x.bk{font-size:24px;line-height:1;padding-bottom:3px!important}
 .wcl-scroll{flex:1 1 auto;overflow-y:auto;padding:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-content:start}
+html body dialog.wcl-dlg .wcl-add{flex:none;width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;padding:0!important;border-radius:999px!important;border:1px solid #0b5c4f!important;background:linear-gradient(180deg,#12806e,#0b5c4f)!important;color:#fff!important;font-size:18px!important;font-weight:800;line-height:1}
+html body dialog.wcl-dlg .wcl-add.is-in{background:#fff!important;color:#0b5c4f!important}
+.wcl-ad{margin:6px 0;padding:9px;border:1px solid #cfe0db;border-radius:14px;background:#fff;display:grid;gap:7px;grid-template-columns:minmax(0,1fr)}
+.wcl-ad b{font-size:14px}.wcl-ad small{font-size:12.5px;color:#56637d;font-weight:600}
+.wcl-adr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 40px;gap:6px}
+html body dialog.wcl-dlg .wcl-adr input{min-width:0;height:38px!important;min-height:38px!important;border-radius:11px!important;border:1px solid #c9d4e8!important;padding:0 10px!important;font-size:15px!important;background:#f7f9fd!important;color:#1b2b4b!important}
+.wcl-adl{display:flex;flex-wrap:wrap;gap:5px}
+.wcl-adl span{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:3px 4px 3px 10px;border-radius:999px;background:#eef3fb;border:1px solid #c9d4e8;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body dialog.wcl-dlg .wcl-adl button{width:22px!important;min-width:22px!important;height:22px!important;min-height:22px!important;padding:0!important;border-radius:999px!important;border:0!important;background:#dfe6f3!important;color:#1d3160!important;font-size:12px!important}
+.wcl-adb{display:flex;flex-wrap:wrap;gap:6px}
 .wcl-sr{position:relative}
 html body dialog.wcl-dlg .wcl-in{width:100%;min-height:40px!important;border-radius:999px!important;border:1.5px solid #c9d4e8!important;padding:4px 92px 4px 14px!important;font-size:16px!important;background:#fff!important;color:#1b2b4b!important;box-sizing:border-box}
 html body dialog.wcl-dlg .wcl-in.code{padding:4px 14px!important;letter-spacing:4px;text-align:center}
@@ -140,8 +151,8 @@ html body dialog.wcl-dlg .wcl-c.gh.is-in{background:linear-gradient(135deg,#6a3f
 html body dialog.wcl-dlg .wcl-c.red{color:#8f231b!important;border-color:#f1c2bb!important;background:linear-gradient(180deg,#fff,#fff3f1)!important}
 html body dialog.wcl-dlg .wcl-c:disabled{opacity:.55}
 html body dialog.wcl-dlg .wcl-warn{position:absolute;right:5px;top:5px;height:30px!important;min-height:30px!important;max-width:58%;padding:0 10px!important;border-radius:999px!important;border:1px solid #f1c2bb!important;background:linear-gradient(180deg,#fff,#fff3f1)!important;color:#8f231b!important;font-size:12.5px!important;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html body dialog.wcl-dlg .wcl-sr .wcl-in{padding-right:104px!important}
-html body dialog.wcl-dlg .wcl-sr.w .wcl-in{padding-right:218px!important}
+html body dialog.wcl-dlg .wcl-sr .wcl-in{padding-right:140px!important}
+html body dialog.wcl-dlg .wcl-sr.w .wcl-in{padding-right:254px!important}
 .wcl-lk{display:grid;gap:9px;max-width:360px;margin:24px auto;padding:16px;background:#fff;border:1.5px solid #dfe6f2;border-radius:18px;text-align:center}
 .wcl-lk b{font-size:17px}
 .wcl-empty{padding:26px 14px;text-align:center;color:#5b6885;font-size:14px;line-height:1.5}
@@ -226,7 +237,7 @@ function listen() {
   if (!S || S.un) return;
   try { S.un = A.cloud.listenWaSaaf((d, er) => { if (!S) return; if (er) { S.err = '✕ List nahi khuli: ' + msg(er); } else { S.D = d || {}; S.err = ''; const jb = S.D.jb; if (S.sent && jb && jb.id === S.sent) S.sent = ''; } bodyPaint(); if (S.cv) cvStat(); }); }
   catch (e) { S.err = '✕ ' + msg(e); }
-  try { S.ung = A.cloud.listenWaSaafGh((d, er) => { if (!S || er) return; S.G = new Set(Array.isArray(d?.g) ? d.g.map(String) : []); S.F = new Set(Array.isArray(d?.f) ? d.f.map(String) : []); S.gp.clear(); bodyPaint(); }); } catch {}   // v1.2: 👻 · v1.8: ⚡ S.F
+  try { S.ung = A.cloud.listenWaSaafGh((d, er) => { if (!S || er) return; S.G = new Set(Array.isArray(d?.g) ? d.g.map(String) : []); S.F = new Set(Array.isArray(d?.f) ? d.f.map(String) : []); S.N = (d && d.nm && typeof d.nm === 'object') ? d.nm : {}; S.gp.clear(); bodyPaint(); }); } catch {}   // v1.2: 👻 · v1.8: ⚡ S.F
 }
 function stHTML() {
   if (!S.D) return '<div class="wcl-st">⏳ PC ki list aa rahi hai…</div>';
@@ -296,9 +307,10 @@ function rowHTML(o) {
   const fw = fg && S.D && S.D.rs && Array.isArray(S.D.rs.fw) && S.D.rs.fw.map(String).includes(o.k);
   const why = j && j[0] === 'err' && j[1] ? ` · <b style="color:#8f231b">${esc(j[1])}</b>` : '';
   const num = o.nm && o.p ? esc(pretty(o.p)) + ' · ' : '';
+  const pre = !a && !o.t && !o.n && gh;   // v2.1: pehle se laga — abhi koi chat nahi
   const l2 = a
     ? `${fg ? '<b style="color:#0d47a1">aate hi hategi</b> · ' : gh ? ghTxt(o.k) + ' · ' : ''}${num}🧹 ${esc(dt(a.at))}${a.c > 1 ? ' · ' + a.c + ' dafa' : ''}${a.cn ? ' · 📞 ' + a.cn + ' call' : ''}${a.st === 'r' ? ' · <b style="color:#8f231b">⏳ phone par nahi hati — dobara hategi</b>' : ''}`
-    : `${fw ? '<b style="color:#0d47a1">sirf yahan hai — phone se hat chuki</b> · ' : fg ? '<b style="color:#0d47a1">aate hi phone se hat-ti hai</b> · ' : gh ? ghTxt(o.k) + ' · ' : ''}${num}${o.t ? esc(ago(o.t)) : ''}${o.n ? ' · 💬 ' + o.n : ''}${o.md ? ' · 📎 ' + o.md : ''}${why}`;
+    : `${fw ? '<b style="color:#0d47a1">sirf yahan hai — phone se hat chuki</b> · ' : fg ? '<b style="color:#0d47a1">aate hi phone se hat-ti hai</b> · ' : gh ? ghTxt(o.k) + ' · ' : ''}${num}${pre ? 'abhi koi chat nahi — pehle se laga hai' : ''}${o.t ? esc(ago(o.t)) : ''}${o.n ? ' · 💬 ' + o.n : ''}${o.md ? ' · 📎 ' + o.md : ''}${why}`;
   const tag = (fg ? '<span class="wcl-tag fg">⚡ Foran</span>' : gh ? '<span class="wcl-tag gh">👻 Snapchat</span>' : '') + (a ? `<span class="wcl-tag ar">🗑 hatai${a.last ? ' · PDF' : ''}</span>` : '');
   const wa = waLink(o.p || (a && a.p) || '');
   const kk = esc(o.k), dis = gp ? ' disabled' : '';
@@ -307,10 +319,66 @@ function rowHTML(o) {
     const tg = `<button type="button" class="wcl-c fg${fg ? ' is-in' : ''}" data-wcl-f="${kk}"${dis}>${gp ? '⏳ …' : fg ? '⚡ Foran ghayab · ON' : '⚡ Foran ghayab'}</button>${fg ? '' : `<button type="button" class="wcl-c gh${gh ? ' is-in' : ''}" data-wcl-g="${kk}"${dis}>${gp ? '⏳ …' : gh ? '👻 Snapchat jaisa · ON' : '👻 Snapchat jaisa'}</button>`}`;
     chips = `<div class="wcl-rc">${a
       ? `${gh ? `<button type="button" class="wcl-c" data-wcl-u="${kk}"${dis}>${gp ? '⏳ …' : '↩ Aage na hatao'}</button>` : tg}${wa ? `<a class="wcl-chip grn" href="${esc(wa)}" target="_blank" rel="noopener">💬 WhatsApp mein baat</a>` : ''}`
+      : pre ? `${tg}<button type="button" class="wcl-c" data-wcl-u="${kk}"${dis}>${gp ? '⏳ …' : '↩ List se hatao'}</button>${wa ? `<a class="wcl-chip grn" href="${esc(wa)}" target="_blank" rel="noopener">💬 WhatsApp mein baat</a>` : ''}`
       : `<button type="button" class="wcl-c" data-wcl-o="${kk}">💬 Chat kholo</button>${tg}${fw ? `<button type="button" class="wcl-c red" data-wcl-x="${kk}">🧹 Yahan se bhi hatao</button>` : `<button type="button" class="wcl-c red" data-wcl-d="${kk}">🗑 Mukammal delete</button>`}`}</div>`
       + (a ? `<div class="wcl-note">📄 Purani chat: Drive › Blue Khata Backup › WhatsApp chats › <b>${esc(a.f || '')}</b>${a.last ? `<br>${esc(a.last)}` : '<br>Khali chat thi — PDF nahi.'}${a.cur ? `<br>🔁 Nayi baat (khud): ${esc(a.cur)}` : ''}<br>Hatai chat WhatsApp ke andar wapas nahi aati — purani baat sirf is PDF mein.${gh ? ' ↩ dabane se aage ki chat WhatsApp mein aam tarah rahegi.' : ''}</div>` : '');
   }
-  return `<div class="wcl-r2${fg ? ' fg' : gh ? ' gh' : a ? ' ar' : ''}"><div class="wcl-rh"><div class="wcl-m" ${a ? 'data-wcl-h' : 'data-wcl-o'}="${kk}"><div class="wcl-l1x"><span class="wcl-l1">${esc(o.nm || pretty(o.p) || 'Bina number')}</span>${tag}</div><div class="wcl-l2">${l2}</div></div>${jsHTML(o.k)}<button type="button" class="wcl-dd${op ? ' is-in' : ''}" data-wcl-h="${kk}" aria-label="Is chat ke kaam">${op ? '▴' : '▾'}</button></div>${chips}</div>`;
+  return `<div class="wcl-r2${fg ? ' fg' : gh ? ' gh' : a ? ' ar' : ''}"><div class="wcl-rh"><div class="wcl-m" ${a || pre ? 'data-wcl-h' : 'data-wcl-o'}="${kk}"><div class="wcl-l1x"><span class="wcl-l1">${esc(o.nm || pretty(o.p) || 'Bina number')}</span>${tag}</div><div class="wcl-l2">${l2}</div></div>${jsHTML(o.k)}<button type="button" class="wcl-dd${op ? ' is-in' : ''}" data-wcl-h="${kk}" aria-label="Is chat ke kaam">${op ? '▴' : '▾'}</button></div>${chips}</div>`;
+}
+// ＋ v2.1 (app v2.502.0): naya contact PEHLE SE ⚡ / 👻 par — phone ki contact list (Android) ya number likh kar. Key = PC wala normPh (03… / bahar ka country code ke saath)
+const UD = s => String(s || '').replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 1776)).replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 1632));
+function phKey(x) {
+  let d = UD(x).replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2);
+  if (d.length === 12 && d.startsWith('92')) d = '0' + d.slice(2); else if (d.length === 10 && d.startsWith('3')) d = '0' + d;
+  return (/^03\d{9}$/.test(d) || (/^[1-9]\d{9,12}$/.test(d) && !/^92/.test(d))) ? d : '';
+}
+const nmClean = s => String(s || '').replace(/[\t\n\r|"\\{}<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+const canPick = () => { try { return !!(navigator.contacts && navigator.contacts.select); } catch { return false; } };
+function adHTML() {
+  const a = S.ad; if (!a) return '';
+  const b = a.busy ? ' disabled' : '';
+  return `<div class="wcl-ad"><b>＋ Naya contact pehle se lagao</b>
+    <div class="wcl-adr"><input id="wclAn" type="tel" inputmode="tel" autocomplete="off" placeholder="Number 0300… / +966…"><input id="wclAm" type="text" autocomplete="off" placeholder="Naam (marzi)"><button type="button" class="wcl-add" data-wcl="adn" aria-label="List mein daalo">＋</button></div>
+    <div class="wcl-adb">${canPick() ? `<button type="button" class="wcl-c" data-wcl="adp"${b}>👤 Contact chuno</button>` : '<small>👤 Contact list sirf Android phone par khulti hai — yahan number likhein.</small>'}</div>
+    ${a.L.length ? `<div class="wcl-adl">${a.L.map((o, i) => `<span>${esc(o.nm || pretty(o.k))}<button type="button" data-wcl-ax="${i}" aria-label="Hatao">✕</button></span>`).join('')}</div>` : ''}
+    ${a.msg ? `<small style="color:#8f231b">${esc(a.msg)}</small>` : ''}
+    <div class="wcl-adb"><button type="button" class="wcl-c fg" data-wcl-am="f"${b}>${a.busy === 'f' ? '⏳ …' : '⚡ Foran ghayab lagao'}</button><button type="button" class="wcl-c gh" data-wcl-am="g"${b}>${a.busy === 'g' ? '⏳ …' : '👻 Snapchat jaisa lagao'}</button><button type="button" class="wcl-c" data-wcl="add">✕ Band</button></div>
+    <small>Is number ka pehla paigham aate hi yehi qaida chalega. PC band ho to PC chalne par.</small></div>`;
+}
+function adPaint() {
+  const e = $('wclAd'); if (!e || !S) return;
+  if (!S.ad || S.tab === 'h') { e.innerHTML = ''; return; }
+  const n = $('wclAn'), m = $('wclAm'), nv = n ? n.value : '', mv = m ? m.value : '', fo = document.activeElement && document.activeElement.id;
+  e.innerHTML = adHTML();
+  if ($('wclAn')) $('wclAn').value = S.ad.keep ? nv : ''; if ($('wclAm')) $('wclAm').value = S.ad.keep ? mv : ''; S.ad.keep = true;
+  if (fo === 'wclAn' || fo === 'wclAm') { try { $(fo)?.focus({ preventScroll: true }); } catch {} }
+}
+function adPut(k, nm) { const a = S.ad; if (!a || !k) return false; const o = a.L.find(x => x.k === k); if (o) { if (nm && !o.nm) o.nm = nm; return true; } if (a.L.length >= 20) { a.msg = 'Ek dafa mein 20 tak.'; return false; } a.L.push({ k, nm }); return true; }
+function adTyped() {
+  const a = S.ad, n = $('wclAn'), m = $('wclAm'); if (!a || !n) return true;
+  const raw = n.value.trim(); if (!raw) return true;
+  const k = phKey(raw); if (!k) { a.msg = 'Number sahi nahi — 03001234567 ya bahar ka +966… country code ke saath likhein.'; return false; }
+  a.msg = ''; if (adPut(k, nmClean(m ? m.value : ''))) { a.keep = false; return true; } return false;
+}
+async function adPick() {
+  const a = S.ad; if (!a || !canPick()) return;
+  let R = []; try { R = await navigator.contacts.select(['name', 'tel'], { multiple: true }); } catch (e) { if (S && S.ad) { S.ad.msg = 'Contact list nahi khuli — number likh kar lagayein.'; adPaint(); } return; }
+  if (!S || !S.ad) return; let bad = 0;
+  for (const c of R || []) { let k = ''; for (const t of (c && c.tel) || []) { k = phKey(t); if (k) break; } if (k) adPut(k, nmClean(c && c.name && c.name[0])); else bad++; }
+  S.ad.msg = bad ? bad + ' contact ka number sahi nahi tha — chhor diya.' : ''; adPaint();
+}
+async function adApply(mode) {
+  const a = S.ad; if (!a || a.busy) return;
+  if (!adTyped()) { adPaint(); return; }
+  if (!a.L.length) { a.msg = 'Pehle number likhein ya contact chunein.'; adPaint(); return; }
+  const G = new Set(S.G || []), F = new Set(S.F || []);
+  for (const o of a.L) { if (mode === 'f') F.add(o.k); else if (!F.has(o.k)) G.add(o.k); }
+  if (G.size > 100 || F.size > 100) { a.msg = 'Hadd 100 contact — pehle kuch band karein.'; adPaint(); return; }
+  const nm = {}; for (const [k, v] of Object.entries(S.N || {})) if ((G.has(k) || F.has(k)) && v) nm[k] = nmClean(v);
+  for (const o of a.L) if (o.nm) nm[o.k] = o.nm;
+  const n = a.L.length; a.busy = mode; a.msg = ''; adPaint();
+  try { await A.cloud.setWaSaafGh([...G], [...F], nm); if (S) { S.ad = null; S.flt = 'all'; bodyPaint(); } A.notice?.((mode === 'f' ? '⚡ ' : '👻 ') + n + ' contact pehle se lag gaya'); }
+  catch (e) { if (S && S.ad) { S.ad.busy = ''; S.ad.msg = '✕ ' + msg(e); adPaint(); } }
 }
 // 🧹 v2.0 (app v2.501.0): ⚡ wali chat Blue Khata se bhi hatao — PC: PDF Drive mein + apni copy saaf (WhatsApp se pehle hi hat chuki)
 async function fwClear(key) {
@@ -363,9 +431,10 @@ function bodyPaint() {
   h += L.length ? L.slice(0, 400).map(o => rowHTML(o)).join('') : `<div class="wcl-empty">${hT ? (q ? 'Koi nahi mila.' : 'Koi hatai hui chat nahi.') : S.D && S.D.at ? (q || f !== 'all' ? 'Koi nahi mila.' : S.D.hl && Number(S.D.hl.ok) === 0 ? 'List khali — upar laal chip dabayein.' : 'PC ne abhi koi chat nahi dekhi. Naya paigham aate hi yahan aayegi — ya 📲 WhatsApp Parchi Sale → ⋮ → ⚙️ WhatsApp setting → ① 🔢 Pin se dobara jorein: phir haal ki saari chats khud aa jayengi.') : (S.D ? '⏳ …' : '')}</div>`;
   e.innerHTML = h;
   const w = $('wclWarn'), wt = warnTxt(), cur = (FLT.find(x => x[0] === f) || FLT[0])[1];
-  if (w) { w.innerHTML = (wt ? `<button type="button" class="wcl-warn" data-wcl="menu" title="Poori baat">${esc(wt)}</button>` : '') + (hT ? `<button type="button" class="wcl-flt is-in" data-wcl-t="c">🗑 Hatai · ${hat.length} ✕</button>` : `<button type="button" class="wcl-flt${f !== 'all' ? ' is-in' : ''}" data-wcl="flt">${esc(f === 'all' ? 'Filter' : cur.split(' ').slice(0, 2).join(' '))} ▾</button>`); $('wclSr')?.classList.toggle('w', !!wt); }
+  if (w) { w.innerHTML = (wt ? `<button type="button" class="wcl-warn" data-wcl="menu" title="Poori baat">${esc(wt)}</button>` : '') + (hT ? '' : `<button type="button" class="wcl-add${S.ad ? ' is-in' : ''}" data-wcl="add" aria-label="Naya contact pehle se lagao">＋</button>`) + (hT ? `<button type="button" class="wcl-flt is-in" data-wcl-t="c">🗑 Hatai · ${hat.length} ✕</button>` : `<button type="button" class="wcl-flt${f !== 'all' ? ' is-in' : ''}" data-wcl="flt">${esc(f === 'all' ? 'Filter' : cur.split(' ').slice(0, 2).join(' '))} ▾</button>`); $('wclSr')?.classList.toggle('w', !!wt); }
   const fd = $('wclFd'); if (fd) { fd.style.display = (S.fo && !hT) ? '' : 'none'; fd.innerHTML = (S.fo && !hT) ? FLT.map(x => `<button type="button" class="wcl-fi${x[0] === f ? ' is-in' : ''}" data-wcl-fl="${x[0]}"><span>${x[0] === f ? '✓ ' : ''}${esc(x[1])}</span><i>${base.filter(o => fltOk(o, x[0])).length}</i></button>`).join('') + `<button type="button" class="wcl-fi" data-wcl-t="h"><span>🗑 Hatai hui chats</span><i>${hat.length}</i></button>` : ''; }
   const sub = $('wclSub'); if (sub) sub.textContent = hT ? `🗑 Hatai hui chats · ${hat.length}` : `${d.live} chats · ⚡ ${S.F ? S.F.size : 0} · 👻 ${S.G ? S.G.size : 0}${S.D && S.D.at ? ' · 🖥 ' + ago(S.D.at) : ''}`;
+  adPaint();
   ftPaint();
 }
 function ftPaint() {
@@ -385,7 +454,7 @@ function paint() {
   }
   if (S.cv) { cvShell(); return; }   // v1.3: 💬 chat
   d.innerHTML = `<div class="wcl-hd"><button type="button" class="wcl-x bk" data-wcl="back" aria-label="Wapas">‹</button><div><b>🧹 WhatsApp saaf</b><small id="wclSub"></small></div><button type="button" class="wcl-x" data-wcl="menu" aria-label="Mazeed">⋮</button></div>
-    <div class="wcl-scroll">${S.menu ? menuHTML(data()) : ''}${S.code ? codeHTML() : ''}<div class="wcl-sr" id="wclSr"><input class="wcl-in" id="wclQ" type="search" placeholder="🔍 Naam / number" value="${esc(S.q || '')}"><span id="wclWarn" class="wcl-rt"></span></div><div id="wclFd" class="wcl-fd" style="display:none"></div><div id="wclBody" style="display:grid;gap:6px"></div></div>
+    <div class="wcl-scroll">${S.menu ? menuHTML(data()) : ''}${S.code ? codeHTML() : ''}<div class="wcl-sr" id="wclSr"><input class="wcl-in" id="wclQ" type="search" placeholder="🔍 Naam / number" value="${esc(S.q || '')}"><span id="wclWarn" class="wcl-rt"></span></div><div id="wclFd" class="wcl-fd" style="display:none"></div><div id="wclAd"></div><div id="wclBody" style="display:grid;gap:6px"></div></div>
     <div class="wcl-ft" id="wclFt" style="display:none"></div>`;
   bodyPaint();
   if (qf) { const q2 = $('wclQ'); if (q2) { try { q2.focus({ preventScroll: true }); q2.setSelectionRange(q2.value.length, q2.value.length); } catch {} } }
@@ -867,7 +936,7 @@ function stepBack() {
 function close() { const d = dlg(); if (S?.cv) cvStop(); sessOff(); try { S?.un?.(); } catch {} try { S?.ung?.(); } catch {} S = null; if (d) { try { d.close(); } catch {} d.remove(); } }
 async function onClick(e) {
   const d = dlg(); if (!d || !S) return;
-  const t = e.target.closest?.('[data-wcl],[data-wcl-x],[data-wcl-f],[data-wcl-fl],[data-wcl-u],[data-wcl-g],[data-wcl-d],[data-wcl-k],[data-wcl-t],[data-wcl-h],[data-wcl-o],[data-wcl-md],[data-wcl-z],[data-wcl-rt],[data-wcl-rx],a');
+  const t = e.target.closest?.('[data-wcl],[data-wcl-x],[data-wcl-f],[data-wcl-fl],[data-wcl-u],[data-wcl-am],[data-wcl-ax],[data-wcl-g],[data-wcl-d],[data-wcl-k],[data-wcl-t],[data-wcl-h],[data-wcl-o],[data-wcl-md],[data-wcl-z],[data-wcl-rt],[data-wcl-rx],a');
   if (S.cv && S.cv.menu && !e.target.closest('.wcl-cvmenu,[data-wcl="cvm"]')) { S.cv.menu = false; cvShell(); return; }
   if (S.fo && !e.target.closest('.wcl-fd,[data-wcl="flt"]')) { S.fo = false; bodyPaint(); if (!t) return; }
   if (!t || !d.contains(t)) { if (S.menu && !e.target.closest('.wcl-menu,.wcl-in')) { S.menu = false; paint(); } return; }
@@ -880,6 +949,11 @@ async function onClick(e) {
   if (k.wcl === 'mk') { makeCode(); return; }
   if (k.wcl === 're') { loadLock(); paint(); return; }
   if (k.wcl === 'menu') { S.menu = !S.menu; paint(); return; }
+  if (k.wcl === 'add') { S.ad = S.ad ? null : { L: [], msg: '', busy: '', keep: false }; S.fo = false; bodyPaint(); if (S.ad) setTimeout(() => $('wclAn')?.focus(), 40); return; }
+  if (k.wcl === 'adn') { adTyped(); adPaint(); return; }
+  if (k.wcl === 'adp') { adPick(); return; }
+  if (k.wclAm) { adApply(k.wclAm); return; }
+  if (k.wclAx != null && S.ad) { S.ad.L.splice(Number(k.wclAx), 1); adPaint(); return; }
   if (k.wcl === 'flt') { S.fo = !S.fo; bodyPaint(); return; }
   if (k.wclFl) { S.flt = k.wclFl; S.fo = false; S.open = ''; bodyPaint(); return; }
   if (k.wclU) { offBoth(k.wclU); return; }
@@ -920,4 +994,4 @@ export function open(ctx) {
 function loadLock() { S.lmsg = ''; A.cloud.getWaSaafLock().then(c => { if (!S) return; S.cfg = c || { gc: '', gs: '' }; paint(); }).catch(e => { if (!S) return; S.cfg = null; S.lmsg = '⚠️ Code ka haal nahi mila (' + msg(e) + ') — net dekh kar 🔄'; paint(); }); }
 // phone back / recents (app.js popstate + recent.js UP_CLOSE): ek qadam, phir band
 window.ntWclClose = () => { if (!S || !dlg()) return false; if (!stepBack()) close(); return true; };
-export const _t = { txHTML2: txHTML, set: v => { S = v; }, bodyPaint, rowHTML, warnTxt, menuHTML, hashOf, pretty, waLink, data: () => data(), cvBodyHTML, bubHTML, partHTML, txHTML, dayS, tmS, cvOp, S: () => S, mergeTail, preUse, imgGot };
+export const _t = { phKey, adHTML, txHTML2: txHTML, set: v => { S = v; }, bodyPaint, rowHTML, warnTxt, menuHTML, hashOf, pretty, waLink, data: () => data(), cvBodyHTML, bubHTML, partHTML, txHTML, dayS, tmS, cvOp, S: () => S, mergeTail, preUse, imgGot };
