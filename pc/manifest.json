@@ -1,6 +1,6 @@
 {
- "version": "2026-12-13.15",
- "note": "wa-saaf v2.14: hataya gaya paigham asal shakal mein",
+ "version": "2026-12-13.16",
+ "note": "wa-parchi v2.73: WhatsApp ke paigham atakne ki jaanch + handler transaction se bahar",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "320384b7df414b86e4594f69c6555ba92263397f1b472883324e2cf84f6482d3",
@@ -98,7 +98,7 @@
   "gate-pass-auto.bat": "346f3aaa8be4f1923775d6d9ca364dbc12f7089ba50e90a68c750f98a0f4d751",
   "a4-print.js": "0545c10bb829e82917e906da8fd336fb9198d926ed1127fde6b2d167a143d6c3",
   "a4-print-auto.bat": "c306dc288a3ab7390fb51fac96175893a7fae3ac93b5e2e26c296621c78ec269",
-  "wa-parchi.js": "3fda3c4eebbf3eb73c38febd6427ec433b138c1fec48598a44215c3eff3dcc7c",
+  "wa-parchi.js": "35299576404840c8d94f1e2359704c6b74da9672650194d1998a2bed4a4dae4f",
   "wa-parchi-auto.bat": "0d07e04e51af91a216b5f48e5b22d7e6bcdb0657e493a89ca4a6408dc8439c93",
   "wa-a4.ps1": "a3cb4977297cc149c6708aa6cefac05319966a5c7b529d6bad49d4ae3aa15fb5",
   "wa-pdf.ps1": "d525d18cac0b59539f41240ff4b3eefce6c116a8f1afeacb2c361656f714bf92",
