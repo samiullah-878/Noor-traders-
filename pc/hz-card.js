@@ -13,7 +13,7 @@
 //   · aaj ki list (kiosk + app) hzDay/<din> — sirf code, naam, kaam, waqt (number nahi)
 // AI: sirf kaam ki tasveer jaanchne mein (Gemini, blueAccess/aiConfig — key kabhi log mein nahi). Hazri / warning / faisla = qaide, AI nahi.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const VER = '1.10';   // v1.10 (14 Dec 2026): outDecided(…, msg) — hz-wa ka ⌛ 10 min khud-cancel kiosk par apni likhai   // v1.9 (14 Dec 2026): publish() aaj ki list hz-wa ke onDay ko bhi deta hai (🖥 hz-bahar — bina login bahar jane ki screen)   // purana v1.8   // v1.8 (9 Dec 2026, malik: 'larkon ko paigham — 9 baje tak dukan pohancho warna shaam ko late · kal late / nahi aaye + time par walon ko shukriya · subah 8 baje'): subahTick — hzSet.sb / sbt (default ON, 08:00), pichhla kaam ka din hazri ke 'month' se (L / A / P), haal blueAccess/hzSb   // v1.7 (9 Dec 2026, malik: 'upar Hazri par click = scan se hazri · Checkout ka button · ek dafa dabaya to chalta rahe'): kiosk ka chuna tareeqa hzScan.m ('in' = sirf hazri, 'co' = seedhi chhutti — jaldi bhi, bina sawal, scan wale ke naam se early:1 okBy) · na ho = purana Auto   // v1.6 (6 Dec 2026): bharose wala scanner (hzSet.ts) = selfie link nahi   // v1.5 (5 Dec 2026): hzCmd 'att' (calendar se hazri) · kaam ka link / ⏳ duty khatam ke baad nahi   // v1.4 (5 Dec 2026, malik: 'tasveerein zyada bhi lag sakein · kaam ki pic malik ko bhejo'): kaam ki tasveerein 5 -> 10 (MAXP)
+const VER = '1.11';   // v1.11 (14 Dec 2026, malik: 'jo log bahar hon wo neeche aayein aur un ka time stop watch jaisa chale'): aaj ki list (hzDay) ki bahar wali qatar mein `ot` = bahar jane ka waqt (ms) — card / ijazat ka asal waqt (l.ot), warna hazri app ke record (r.b) ka HH:MM   // purana: v1.10 (14 Dec 2026): outDecided(…, msg) — hz-wa ka ⌛ 10 min khud-cancel kiosk par apni likhai   // v1.9 (14 Dec 2026): publish() aaj ki list hz-wa ke onDay ko bhi deta hai (🖥 hz-bahar — bina login bahar jane ki screen)   // purana v1.8   // v1.8 (9 Dec 2026, malik: 'larkon ko paigham — 9 baje tak dukan pohancho warna shaam ko late · kal late / nahi aaye + time par walon ko shukriya · subah 8 baje'): subahTick — hzSet.sb / sbt (default ON, 08:00), pichhla kaam ka din hazri ke 'month' se (L / A / P), haal blueAccess/hzSb   // v1.7 (9 Dec 2026, malik: 'upar Hazri par click = scan se hazri · Checkout ka button · ek dafa dabaya to chalta rahe'): kiosk ka chuna tareeqa hzScan.m ('in' = sirf hazri, 'co' = seedhi chhutti — jaldi bhi, bina sawal, scan wale ke naam se early:1 okBy) · na ho = purana Auto   // v1.6 (6 Dec 2026): bharose wala scanner (hzSet.ts) = selfie link nahi   // v1.5 (5 Dec 2026): hzCmd 'att' (calendar se hazri) · kaam ka link / ⏳ duty khatam ke baad nahi   // v1.4 (5 Dec 2026, malik: 'tasveerein zyada bhi lag sakein · kaam ki pic malik ko bhejo'): kaam ki tasveerein 5 -> 10 (MAXP)
 const MAXP = 10;
 // v1.3 (1 Dec 2026, malik: 'kaam wale reminder ki tasveer mein multiple pics lagayi ja sakein · sab larkon ki selfie bhi saath mein aaye · card print par bhi'):
 //   · kaam: link se 5 tak tasveerein (hzUp/<token> {im, n} + hzUp/<token>/p/<1..4>) -> Gemini sab ek saath -> hzKaamLog {im, pn} + hzKaamLog/<id>/p/<i>
@@ -176,7 +176,7 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
       if (!r.ok && r.err === 'had') { l.o = String(r.t || 'had'); stSave(); return res(ref, { ...base, st: 'x', k: 'had', r: `🏠 Aaj ki chhutti pehle ho chuki — ${t12(r.t)}` }); }
       if (!r.ok && r.err === 'noin') { l.i = null; stSave(); return res(ref, { ...base, st: 'x', k: 'err', r: '✕ Aaj hazri hi nahi lagi', s: 'pehle ✅ Hazri chun kar scan karein' }); }
       if (!r.ok) return res(ref, { ...base, st: 'x', k: 'err', r: '⚠️ ' + errTxt(r.err) });
-      l.o = String(r.t); l.out = null; if (tr) l.of = 1; stSave(); pubSoon();
+      l.o = String(r.t); l.out = null; l.ot = null; if (tr) l.of = 1; stSave(); pubSoon();
       await res(ref, { ...base, st: 'ok', k: 'co', r: `🏠 Chhutti — ${t12(r.t)}`, s: `jaldi (duty ${t12(coOf(row0))} tak) · ${by}` + (r.in ? ` · aaye the ${t12(r.in)}` : '') });
       const link = cfg.sf && !tr ? await linkMake(st, 'o') : '';
       await toLarka(`hzc-o-${today()}-${st.phone.slice(-6)}`, st.phone, `🏠 *${st.name}* — chhutti ${t12(r.t)}. Khuda hafiz.` + (link ? `\n\n🤳 Chhutti ki selfie (${cfg.sm} min mein):\n${link}` : ''));
@@ -199,8 +199,8 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
     if (what === 'back') {
       let txt = '';
       const r = await goBack(st, { by: 'Card · ' + by, wid: ref.id, card: true, reply: t => { txt = t; } });
-      if (r === null) { l.out = null; stSave(); return act(ref, st, d, depth + 1); }
-      l.out = null; stSave(); pubSoon();
+      if (r === null) { l.out = null; l.ot = null; stSave(); return act(ref, st, d, depth + 1); }
+      l.out = null; l.ot = null; stSave(); pubSoon();
       await res(ref, { ...base, st: 'ok', k: 'back', r: '↩️ Wapas aa gaye', s: String(txt || '').replace(/^[^\w]*\s*/, '').slice(0, 90) });
       return;
     }
@@ -228,7 +228,7 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
     let txt = '';
     await goOut(st, ri, { by: 'Card · ' + by, wid: ref.id, card: true, sid: ref.id, reply: t => { txt = t; } });
     const ok = /^✅/.test(txt), wait = /^⏳/.test(txt), was = /pehle se BAHAR/.test(txt);
-    if (ok || was) { l.out = reasons[ri][0]; stSave(); pubSoon(); }
+    if (ok || was) { l.out = reasons[ri][0]; if (ok) l.ot = Date.now(); stSave(); pubSoon(); }   // v1.11: ot = bahar jane ka waqt (stop watch)
     await res(ref, { ...base, st: ok || was ? 'ok' : wait ? 'wait' : 'x', k: wait ? 'wait' : 'out', r: ok ? `🚶 Bahar — ${reasons[ri][0]}` : wait ? '⏳ Malik / Mubeen se ijazat maangi' : was ? '🚶 Pehle se bahar likha hai' : '⚠️ Nahi hua', s: String(txt || '').split('\n')[0].replace(/^[^\w]*\s*/, '').slice(0, 90) });
     if (wait) await toLarka(`hzc-w-${ref.id}`, st.phone, `⏳ *${st.name}* — ${reasons[ri][0]} ke liye ijazat maangi hai. Jawab yahin WhatsApp par aayega.`);
   }
@@ -259,7 +259,7 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
   // card se bahar ki request par malik ka faisla (hz-wa decide) -> kiosk ka doc + larka
   async function outDecided(job, okd, me, msg) {
     if (job.hs) await res(SC.doc(String(job.hs)), okd ? { st: 'ok', k: 'out', r: `🚶 Ijazat mili (${me.n}) — ${job.hr || 'bahar'}` } : { st: 'x', k: 'out', r: msg ? String(msg) : `🚫 ${me.n} ne bahar jane ki ijazat nahi di` });
-    if (okd && job.hp) { const S = st0(); (S.loc[String(job.hp)] || (S.loc[String(job.hp)] = {})).out = String(job.hr || 'bahar'); stSave(); pubSoon(); }
+    if (okd && job.hp) { const S = st0(); const L0 = S.loc[String(job.hp)] || (S.loc[String(job.hp)] = {}); L0.out = String(job.hr || 'bahar'); L0.ot = Date.now(); stSave(); pubSoon(); }
   }
   const errTxt = e => e === 'nokey' ? 'Hazri app abhi juri nahi (Blue Khata → Reports → "Hazri app jorein").' : e === 'key' ? 'Hazri app ki chaabi ghalat — dobara jorein.' : e === 'staff' ? 'Yeh larka hazri app mein nahi.' : String(e || 'masla').slice(0, 60);
 
@@ -340,6 +340,7 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
 
   // ---------- ⚠️ hazri na lagi / 📋 kaam / aaj ki list (har 30 s, hz-wa tick se) ----------
   let pubT = null, pubLast = '';
+  const hmMs = s => { const m = /^(\d{1,2}):(\d{2})/.exec(String(s || '')); if (!m) return 0; const d = new Date(); d.setHours(Number(m[1]), Number(m[2]), 0, 0); const t = d.getTime(); return t > Date.now() + 60000 ? 0 : t; };   // v1.11: hazri ka 'HH:MM' -> aaj ka ms
   const pubSoon = () => { clearTimeout(pubT); pubT = setTimeout(() => publish().catch(e => log('⚠️ hzDay: ' + e.message)), 1200); };
   async function publish() {
     const h = hz(), S = st0(), c = await codesGet(), W = await warnGet();
@@ -348,7 +349,8 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
       const l = S.loc[r.p] || {}, out = Object.prototype.hasOwnProperty.call(l, 'out') ? l.out : ((r.b || []).find(b => Number(b[2]) < 0) || [])[3];
       const o = { c: Number(c.m[r.p]), n: String(r.n || '').slice(0, 40), r: String(r.r || '').slice(0, 24) };
       const i = pick(l, r, 'i'), oo = pick(l, r, 'o'); if (i) o.i = String(i).slice(0, 5); if (oo) o.o = String(oo).slice(0, 5);
-      if (out) o.out = String(out === true ? 'bahar' : out).slice(0, 20);
+      if (out) { o.out = String(out === true ? 'bahar' : out).slice(0, 20);
+        const bo = (r.b || []).filter(b => Number(b[2]) < 0).pop(), ot = l.out && Number(l.ot) > 0 ? Number(l.ot) : bo ? hmMs(bo[1]) : 0; if (ot) o.ot = ot; }   // v1.11: bahar kab gaya (🖥 screen ka stop watch)
       if (r.l) o.l = Number(r.l) || 0; if (r.lv) o.lv = r.lv; if (r.off) o.off = 1; if (l.sf || r.sf) o.sf = 1; if (l.of || r.of) o.of = 1;
       if (r.v) o.v = r.v; if (r.e) o.e = String(r.e).slice(0, 5); if (S.wn[r.p]) o.w1 = 1; if (S.told[r.p]) o.tb = String(S.told[r.p]).slice(0, 20);
       const wn = (W[r.p] || []).length; if (wn) o.wn = wn;

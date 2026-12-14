@@ -13,7 +13,7 @@
 // v1.9 (9 Dec, malik: 'jo aik dafa code ho wohi rahe, baar baar change na ho'): naya code SIRF jab hzCodes server se parh liya ho (net ki ghalti = khali list
 //   = sab ko 1 se dobara number — yeh raasta band) + TRANSACTION (taza doc): jis phone ka code pehle se hai us ka number KABHI nahi likha jata, next = max(next, sab se bara + 1).
 const fs = require('fs'), path = require('path');
-const VER = '1.15';   // v1.15 (14 Dec 2026, malik ki bahar screen tasveer: 'request nahi ja rahi' — Wasif / Wishal / Zohaib ki purani request hazri app mein baqi thi = nayi par sirf ⏳, ijazat dene walon ko kuch nahi): baqi request par larka dobara maange (WhatsApp / card / screen) = WOHI request 🔔 yaad-dihani ke saath ijazat dene walon ko DOBARA (us par 1 / 2 chalta hai, `remindOut`, 2 min mein ek dafa); PC ki yaad se bahar wali purani baqi request (hazri-day q) bhi ⌛ 10 min wale hisaab mein (`pqAdd` ad 1, faisla ho chuka = GONE). AI nahi.
+const VER = '1.16';   // v1.16 (14 Dec 2026): bMark(code, s, x) — 🖥 bahar screen ko ijazat ke waqt wajah + minute (stop watch)   // purana: v1.15 (14 Dec 2026, malik ki bahar screen tasveer: 'request nahi ja rahi' — Wasif / Wishal / Zohaib ki purani request hazri app mein baqi thi = nayi par sirf ⏳, ijazat dene walon ko kuch nahi): baqi request par larka dobara maange (WhatsApp / card / screen) = WOHI request 🔔 yaad-dihani ke saath ijazat dene walon ko DOBARA (us par 1 / 2 chalta hai, `remindOut`, 2 min mein ek dafa); PC ki yaad se bahar wali purani baqi request (hazri-day q) bhi ⌛ 10 min wale hisaab mein (`pqAdd` ad 1, faisla ho chuka = GONE). AI nahi.
 // purana: VER '1.14'   // v1.14 (14 Dec 2026, malik: '10 minute tak jawab na milne par request auto cancel ho jaye'): ⌛ bahar jane ki request (WhatsApp code / card / screen / hazri app) 10 min (AUTO_MIN) tak 1 / 2 na mile = PC khud hazri app ko a 'no' (by AUTO_BY) — larke ko paigham, screen / kiosk ka ⏳ hata, ijazat dene walon ko khabar. Yaad hz-pend.json (PC dobara chale tab bhi). 60 min se purani (PC band raha) = chup-chaap cancel. Baad mein 1 likha = 'pehle ho chuka — MANA (Auto)'. AI nahi.
 // purana: VER '1.13'   // v1.13 (14 Dec 2026, malik ki tasveer: Mubeen ke 'nahi' ke baad larke ne dobara 43-100 bheja = '⏳ jawab abhi nahi aaya' — 'hamesha request hi samjhi jaye' + 'ek PC ki desktop screen par larkon ke naam, click = request'):
 //   (1) hazri-day.json ka q / b (hazri app se der se taza) par request KABHI mat roko — seedha hazri app (goOut -> a 'out'): sach mein baqi = 'pending', sach mein bahar = 'out'.
@@ -203,12 +203,12 @@ function makeHz({ biz, log, put, dir, who, norm, now }) {
     const [reason, minutes] = Array.isArray(ri) ? ri : REASONS[ri], [r] = await Promise.all([call({ a: 'out', phone: st.phone, reason, minutes, free: FREE, by: ctx.by }), outAp().catch(() => null)]);   // v1.7: list saath garam
     const tag = `${st.code} ${st.name}`, wid = String(ctx.wid || Date.now()).replace(/[^a-zA-Z0-9]/g, '').slice(0, 30);
     if (!r.ok) {
-      if (r.err === 'out') { outNow.add(st.phone); bMark(st.code, 'o'); return ctx.reply(`ℹ️ ${tag} pehle se BAHAR likha hai. Wapas aa gaye ho to dobara ${ctx.card ? 'card scan karein' : ctx.page ? 'screen par apna naam dabayein' : st.code + ' likhein'}.`); }
+      if (r.err === 'out') { outNow.add(st.phone); bMark(st.code, 'o', { old: 1 }); return ctx.reply(`ℹ️ ${tag} pehle se BAHAR likha hai. Wapas aa gaye ho to dobara ${ctx.card ? 'card scan karein' : ctx.page ? 'screen par apna naam dabayein' : st.code + ' likhein'}.`); }
       if (r.err === 'pending') { bMark(st.code, 'q'); return remindOut(st, reason, minutes, ctx, tag); }   // v1.15: 🔔 wohi baqi request dobara ijazat dene walon ko
       log('hz out: ' + r.err); return ctx.reply('⚠️ ' + errText(r.err));
     }
     if (r.st === 'approved') {
-      outNow.add(st.phone); bMark(st.code, 'o');
+      outNow.add(st.phone); bMark(st.code, 'o', { r: reason, m: minutes });
       await ctx.reply(`✅ ${tag}: ijazat hai — ${reason}.\nWapas aa kar ${ctx.card ? 'card scan karein' : ctx.page ? 'screen par apna naam dabayein' : st.code + ' likhein'}.`);
       if (ctx.card) await putL(`hzc-o-${wid}`, { to: st.phone, kind: 'hz', txt: `🚶 *${st.name}* — bahar: ${reason} (${t12(clock())}). Wapas aa kar card scan karein.` });
       return tellOut(`hzo-${wid}`, `🚶 ${tag} bahar gaya — ${reason} · ${t12(clock())}\n(aaj ki ${nth(Number(r.n) || 1)} — khud manzoor)`, null, ctx.from);
@@ -278,7 +278,7 @@ function makeHz({ biz, log, put, dir, who, norm, now }) {
       ? `📝 *IJAZAT NAMA*\n\nNaam: *${tag}*\nWajah: ${job.hr || '-'}\n` + (hm ? `Waqt: ${hm} min · ${t12(t0)} se ${t12(new Date(t0.getTime() + hm * 60000))} tak\n` : `Gaya: ${t12(t0)}\n`) + `Ijazat: ${me.n}\n\nWapas aa kar *${job.hc}* likhein${job.hp ? ' (ya card scan karein)' : job.hb ? ' (ya screen par apna naam dabayein)' : ''}.`
       : `🚫 *${tag}* — ${me.n} ne bahar jane ki ijazat NAHI di${job.hr ? ' (' + job.hr + ')' : ''}.` }), 'nama');
     else if (job.hj && ctx.sendJid) { try { await ctx.sendJid(String(job.hj), okd ? `✅ ${tag}: ${me.n} ne ijazat de di — ja sakte ho.\nWapas aa kar ${job.hc} likhein.` : `🚫 ${tag}: ${me.n} ne ijazat nahi di.`); } catch (e) { log('hz larke ko jawab: ' + e.message); } }
-    bMark(job.hc, okd ? 'o' : '');   // v1.13: 🖥 screen par haal (WhatsApp wali request ka bhi)
+    bMark(job.hc, okd ? 'o' : '', okd ? { r: job.hr, m: hm } : null);   // v1.16: wajah + minute (stop watch) · v1.13: 🖥 screen par haal (WhatsApp wali request ka bhi)
     if (job.hb && BAH) bg(BAH.decided(String(job.hb), okd, me.n, Number(job.hc)), 'screen');   // v1.13: 🖥 screen wali request par bhi faisla
     bg(back(okd ? `✅ ${tag} ko ijazat de di${job.hr ? ' (' + job.hr + ')' : ''}.` : `🚫 ${tag} ko ijazat nahi di.`), 'tasdeeq');
     for (const a of oap) if (a.p !== me.p) bg(put(`hzd-${wid}-${a.p.slice(-4)}`, { to: a.p, nm: a.n, kind: a.mg ? 'hz' : 'rem', txt: okd ? `ℹ️ ${me.n} ne ${tag} ko bahar jane ki ijazat de di${job.hr ? ' (' + job.hr + ')' : ''}.` : `ℹ️ ${me.n} ne ${tag} ko mana kar diya.` }), 'khabar');
@@ -420,10 +420,10 @@ function makeHz({ biz, log, put, dir, who, norm, now }) {
   }
   const isStaff = p => !!(codes && codes.m && Object.prototype.hasOwnProperty.call(codes.m, String(p || '')));
   let CARD = null, BAH = null;
-  function bMark(code, s) { try { if (BAH && Number(code) > 0) BAH.mark(Number(code), s); } catch {} }
+  function bMark(code, s, x) { try { if (BAH && Number(code) > 0) BAH.mark(Number(code), s, x); } catch {} }
   try { CARD = require('./hz-card.js')({ biz, log, put, dir, hz, call, approvers, codesGet, tell, goOut, goBack, reasons: REASONS, now, onDay: d => { if (BAH) BAH.day(d); } }); log('🪪 hz-card v' + CARD.ver + ' chalu'); }
   catch (e) { log('⚠️ hz-card.js nahi chala: ' + e.message); }
-  try { BAH = require('./hz-bahar.js')({ biz, log, codesGet, byCode, goOut, goBack, outc: OUTC }); log('🖥 hz-bahar v' + BAH.ver + ' chalu'); }   // v1.13: bina login bahar jane ki screen
+  try { BAH = require('./hz-bahar.js')({ biz, log, codesGet, byCode, goOut, goBack, outc: OUTC, reasons: REASONS }); log('🖥 hz-bahar v' + BAH.ver + ' chalu'); }   // v1.13: bina login bahar jane ki screen
   catch (e) { log('⚠️ hz-bahar.js nahi chala: ' + e.message); }
   codesGet().catch(() => {});
   // v1.6: app ke chips '📲 Codes bhejo' / '🔗 Scan link Mubeen ko' (sirf malik likh sakta hai — blueAccess)
