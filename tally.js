@@ -103,8 +103,8 @@ function queue() {
 function counts() {
   const td = dayKey(0); let ok = 0, bad = 0, wait = 0, err = 0;
   for (const t of tallies.values()) if (dOk(t.day) && (!fPc || String(t.pc || '') === fPc)) { if (t.ok) ok++; else bad++; }
-  const on0 = Number(pcSt?.on0) || 0;   // v2.209.1: sirf aaj ke bill (PC kal ke nahi kaatta) + camera ON hone ke baad wale — warna jhoota "429 ban rahi"
-  for (const [id, b] of bills) { if (b.x || !inQ(b) || tallies.has(id) || b._d !== td || (fPc && String(b.pc || '') !== fPc)) continue; const c = clips.get(id); if (!c || c.st === 'wait') { if (!on0 || Number(b.ct || b.pt) >= on0 - 10 * 60000) wait++; } else if (c.st === 'err' || c.st === 'skip') err++; }
+  const on0 = Number(pcSt?.on0) || 0, bvOff = Number(pcSt?.bv) === 0;   // v2.209.1 · v2.507.0: bvOff = 🧾 bill ki video band: sirf aaj ke bill (PC kal ke nahi kaatta) + camera ON hone ke baad wale — warna jhoota "429 ban rahi"
+  for (const [id, b] of bills) { if (b.x || !inQ(b) || tallies.has(id) || b._d !== td || (fPc && String(b.pc || '') !== fPc)) continue; const c = clips.get(id); if (!c || c.st === 'wait') { if (!bvOff && (!on0 || Number(b.ct || b.pt) >= on0 - 10 * 60000)) wait++; } else if (c.st === 'err' || c.st === 'skip') err++; }
   let kalQ = 0; if (fDay === 'aaj') { const k = dayKey(1); for (const [id, b] of bills) { if (b._d !== k || b.x || tallies.has(id) || !inQ(b) || (fPc && String(b.pc || '') !== fPc)) continue; if (clips.get(id)?.st === 'ok') kalQ++; } }
   if (fDay === 'kal') { wait = 0; err = 0; }
   return { ok, bad, wait, err, kalQ, q: queue().length };
@@ -284,6 +284,7 @@ function paintPc() {
   if (!pcSt) s = '';
   else if (Date.now() - (Number(pcSt.at) || 0) > 5 * 60000) s = '🖥 PC chup (' + ago(pcSt.at) + ')';
   else if (!pcSt.on) s = '⚙️ camera band — ' + (pcSt.err || 'setup');
+  else if (Number(pcSt.bv) === 0) s = '🧾 Bill ki video OFF (⚙️ Camera setup)';   // 'band' lafz nahi — warna ⚠ chip
   else if (pcSt.test && !pcSt.test.ok) s = '🔎 Rabta ✕ (' + tm(pcSt.test.at) + ') ' + (pcSt.test.web ? pcSt.test.web + ' · ' : '') + (pcSt.test.err || '');
   else if (pcSt.err) s = '⚠ ' + pcSt.err;
   else { const ln = pcSt.ln || {}, a = ln.a || {}, bb = ln.b || {};   // v2.332.0: PC bill-clip v2.12 ki do line
@@ -295,7 +296,7 @@ function paintPc() {
 // ---------- 🏠 v2.373.0: MENU = Nigrani ki pehli screen ----------
 function homeCards() {
   const off = tOff(), c = off ? null : counts(), L = [], add = (show, k, i, t, sub) => { if (show) L.push([k, i, t, sub]); };
-  add(!off, 'tally', '👀', 'Bill tally', c ? `${c.q} bill baqi${c.wait ? ' · ⏳ ' + c.wait + ' ban rahi' : ''}` : '');
+  add(!off, 'tally', '👀', 'Bill tally', c ? (Number(pcSt?.bv) === 0 && !c.q ? '🧾 Bill ki video band' : `${c.q} bill baqi${c.wait ? ' · ⏳ ' + c.wait + ' ban rahi' : ''}`) : '');
   add(canK('nz.live'), 'cam', '🔴', 'Live camera', 'counter / godam ki seedhi video');
   add(canK('nz.wa'), 'wa', '📲', 'Video WhatsApp par', 'bill number → malik + Mubeen');
   add(isOwner(), 'wg', '👥', 'Group videos', 'har bill + 📼 sab cameras group mein');
@@ -332,7 +333,7 @@ function paint() {
   const main = $('btMain'), btns = $('btBtns'); if (!main) return;
   if (!cur) {
     const dl = fDay === 'kal' ? 'Kal' : 'Aaj';
-    const why = c.wait ? `⏳ ${c.wait} bill ki clip ban rahi hai (PC 1-2 min lagata hai) — khud aa jayegi.` : c.err ? `✕ ${c.err} bill ki clip nahi bani — malik ⚙️ / PC dekhe.` : fDay === 'kal' ? 'Kal ka koi bill baqi nahi (clip 2 din baad khud mit jati hai).' : `${dl} ke sab bill tally ho gaye 👏 — naya bill post hote hi yahan aayega.`;
+    const why = Number(pcSt?.bv) === 0 && fDay !== 'kal' ? '🧾 Bill ki video band hai — chalani ho to malik ⚙️ Camera setup mein ON kare.' : c.wait ? `⏳ ${c.wait} bill ki clip ban rahi hai (PC 1-2 min lagata hai) — khud aa jayegi.` : c.err ? `✕ ${c.err} bill ki clip nahi bani — malik ⚙️ / PC dekhe.` : fDay === 'kal' ? 'Kal ka koi bill baqi nahi (clip 2 din baad khud mit jati hai).' : `${dl} ke sab bill tally ho gaye 👏 — naya bill post hote hi yahan aayega.`;
     main.innerHTML = `<div class="bt-empty"><div class="bt-big">${c.wait ? '⏳' : c.err ? '⚠' : '✅'}</div><p>${esc(why)}</p><div class="bt-erow">${c.kalQ ? `<button type="button" class="bt-sm go" data-bt-dayv="kal">📅 Kal ke ${c.kalQ} bill dekhein</button>` : ''}${fDay !== 'aaj' ? `<button type="button" class="bt-sm go" data-bt-dayv="aaj">📅 Aaj par wapas</button>` : ''}${lastDone ? `<button type="button" class="bt-sm" data-bt-undo="1">↩ Pichla bill dobara dekho</button>` : ''}</div></div>`;
     paintBtns(true); return;
   }
@@ -482,7 +483,7 @@ async function onClick(e) {
   if (t.closest('[data-bt-live]')) { window.ntNazarLive?.(); return; }
 }
 
-function openCam() { const td = dayKey(0), L = [...new Set([...[...bills.values()].filter(b => b._d === td && b.pc).sort((a, b) => (Number(b.ct || b.pt) || 0) - (Number(a.ct || a.pt) || 0)).map(b => String(b.pc)), ...(Array.isArray(pcSt?.pcs) ? pcSt.pcs.map(String) : []), ...xcN()])];   /* v2.222.0: camera setting ke counter bhi (bina bill ke live) · v2.329.0: 📹 mazeed cameras bhi */ import('./live.js?v=2.506.0').then(m => m.openLive({ cloud, notice, list: L, cur: fPc, xc: xcN(), sab: canK('nz.sab') /* v2.360.0: 🎛 sab cameras ek screen */ })).catch(e => notice('Live nahi khula: ' + (e?.message || e))); }   // v2.373.0: menu card + ⋮ dono se
+function openCam() { const td = dayKey(0), L = [...new Set([...[...bills.values()].filter(b => b._d === td && b.pc).sort((a, b) => (Number(b.ct || b.pt) || 0) - (Number(a.ct || a.pt) || 0)).map(b => String(b.pc)), ...(Array.isArray(pcSt?.pcs) ? pcSt.pcs.map(String) : []), ...xcN()])];   /* v2.222.0: camera setting ke counter bhi (bina bill ke live) · v2.329.0: 📹 mazeed cameras bhi */ import('./live.js?v=2.507.0').then(m => m.openLive({ cloud, notice, list: L, cur: fPc, xc: xcN(), sab: canK('nz.sab') /* v2.360.0: 🎛 sab cameras ek screen */ })).catch(e => notice('Live nahi khula: ' + (e?.message || e))); }   // v2.373.0: menu card + ⋮ dono se
 // ---------- apni khirki (dialog) — phone back = band ----------
 const xcN = () => (Array.isArray(pcSt?.cams) ? pcSt.cams : []).filter(c => c && c.n && !c.c).map(c => String(c.n));   // v2.329.0: 📹 mazeed cameras (PC bill-clip v2.10)
 function dlg() {
@@ -809,7 +810,7 @@ async function openSetup() {
       <p class="bt-sub">PC har counter ke camera ki live video apne paas 1-1 min ke tukron mein rakhta hai aur har POSTED bill ki clip (print se <b>pehle</b> + <b>baad</b> ke second, default 5 min) usi se foran banata hai; tukre na hon to NVR ki recording se. NVR ka password sirf malik ke login mein (Firestore malik-only).</p>
       <div class="bt-row"><button type="button" class="bt-tg${cf.on !== false && cf.ip ? ' on' : ''}" data-tg="on">${cf.on !== false && cf.ip ? '🟢 ON' : '⚫ Band'}</button>
         <button type="button" class="bt-tg${!/hik/i.test(cf.kind || '') ? ' on' : ''}" data-kind="dahua">Dahua (DMSS)</button><button type="button" class="bt-tg${/hik/i.test(cf.kind || '') ? ' on' : ''}" data-kind="hik">Hikvision</button>
-        <button type="button" class="bt-tg${cf.sub === 0 ? '' : ' on'}" data-tg="sub">${cf.sub === 0 ? 'Main stream' : 'Sub stream (halki)'}</button><button type="button" class="bt-tg${cf.wa === false ? '' : ' on'}" data-tg="wa">${cf.wa === false ? '📲 Band ho to WhatsApp: nahi' : '📲 Band ho to WhatsApp'}</button></div>
+        <button type="button" class="bt-tg${cf.sub === 0 ? '' : ' on'}" data-tg="sub">${cf.sub === 0 ? 'Main stream' : 'Sub stream (halki)'}</button><button type="button" class="bt-tg${cf.wa === false ? '' : ' on'}" data-tg="wa">${cf.wa === false ? '📲 Band ho to WhatsApp: nahi' : '📲 Band ho to WhatsApp'}</button><button type="button" class="bt-tg${Number(cf.bv) === 0 ? '' : ' on'}" data-tg="bv" title="BAND = har bill ki video nahi banti (Bill tally + 👥 group). Gate pass godam video, Live, recording, 'video <bill>' wahi. 📼 Sab cameras ki video jaldi (~1 min intezar)">${Number(cf.bv) === 0 ? '🧾 Bill ki video: BAND' : '🧾 Bill ki video: ON'}</button></div>
       <div class="bt-ihead">🎯 Clip kahan se shuru ho</div>
       <p class="bt-sub">⏱ Video ka waqt SIRF 🔤 OCR se: pehli item POS screen par aane se 4 s pehle → aakhri item / print ke baad (neeche likhe second). OCR na mile = print se 20 s pehle, video ke upar 'OCR nahi chal raha' + wajah. PC items aane tak 3 min ruk sakta hai.</p>
       <div class="bt-grid">${inp('ip', 'NVR ka IP (LAN)', cf.ip)}${inp('port', 'RTSP port', cf.port || 554, 'number')}${inp('user', 'NVR user', cf.user || 'admin')}${inp('pw', 'NVR password', cf.pw, 'password')}
@@ -872,6 +873,7 @@ async function openSetup() {
     const x = ev.target.closest('[data-xx]'); if (x) { x.closest('[data-xc]').remove(); fPaint(); } };   // v2.346.0: 🎞 HD chip
   d.querySelector('[data-tg="on"]').onclick = ev => { on = !on; ev.currentTarget.classList.toggle('on', on); ev.currentTarget.textContent = on ? '🟢 ON' : '⚫ Band'; };
   let gpv = cf.gpv !== false; d.querySelector('[data-tg="gpv"]').onclick = ev => { gpv = !gpv; ev.currentTarget.classList.toggle('on', gpv); ev.currentTarget.textContent = gpv ? '🟢 ON' : '⚫ Band'; };   // v2.337.0
+  let bvOn = Number(cf.bv) !== 0; d.querySelector('[data-tg="bv"]').onclick = ev => { bvOn = !bvOn; ev.currentTarget.classList.toggle('on', bvOn); ev.currentTarget.textContent = bvOn ? '🧾 Bill ki video: ON' : '🧾 Bill ki video: BAND'; };   // v2.507.0: PC bill-clip v2.37 / live-cam v2.18
   let waA = cf.wa !== false; d.querySelector('[data-tg="wa"]').onclick = ev => { waA = !waA; ev.currentTarget.classList.toggle('on', waA); ev.currentTarget.textContent = waA ? '📲 Band ho to WhatsApp' : '📲 Band ho to WhatsApp: nahi'; };   // v2.399.0: recording 10 min ruke = malik ko WhatsApp, har ghante
   d.querySelector('[data-tg="sub"]').onclick = ev => { sub = sub ? 0 : 1; ev.currentTarget.classList.toggle('on', !!sub); ev.currentTarget.textContent = sub ? 'Sub stream (halki)' : 'Main stream'; };
   d.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { kind = b.dataset.kind; d.querySelectorAll('[data-kind]').forEach(x => x.classList.toggle('on', x === b)); });
@@ -897,7 +899,7 @@ async function openSetup() {
       if (!n && !c) return; if (!n || !(c > 0 && c < 900)) { xBad = xBad || `"${n || '?'}" ka naam / channel adhoora`; return; } if (seenX.has(n.toLowerCase()) || pcs.has(n)) { xBad = xBad || `"${n}" naam dohra hai`; return; } seenX.add(n.toLowerCase()); xc.push({ n, ch: c, r: r.querySelector('[data-xr]').classList.contains('on') ? 1 : 0 }); const hv = r.querySelector('[data-xhd]')?.dataset.xhd; if (hv === 'hd' || hv === 'lo') hdc.push({ ch: c, hd: hv === 'hd' ? 1 : 0 }); });
     if (xBad) { notice('📹 ' + xBad); return; }
     const gc = []; d.querySelectorAll('select[data-gc]').forEach(sl => { const v = String(sl.value || ''); if (v) gc.push({ g: Number(sl.dataset.gc), c: v.slice(0, 30), i: Number(sl.dataset.gi) === 2 ? 2 : 1 }); });   // v2.337.0: 🚪 list (merge mein poori badalti) · v2.338.0: i = 1 / 2 camera
-    const out = { xc, hdc, gc, gpv, wa: waA, on, onAt: on ? ((cf.on !== false && cf.ip && cf.onAt) ? cf.onAt : Date.now()) : 0, kind, sub, ip: String(g('ip')).trim(), port: Number(g('port')) || 554, user: String(g('user')).trim() || 'admin', pw: String(g('pw')), pre, pst: String(g('pst')).trim() === '' ? 4 : Math.max(0, Math.min(90, Math.round(Number(g('pst')) || 0))), keep: Number(g('keep')) || 2, rkd: (Number(cf.rkd) > 0 && Number(cf.rkd) < 1 && Number(g('rkd')) === Number(cf.rkd)) ? Number(cf.rkd) : Math.max(1, Math.min(90, Math.round(Number(g('rkd')) || 10))), rep: String(g('rep')).trim() || '20:30', ch };
+    const out = { xc, hdc, gc, gpv, wa: waA, bv: bvOn ? 1 : 0, on, onAt: on ? ((cf.on !== false && cf.ip && cf.onAt) ? cf.onAt : Date.now()) : 0, kind, sub, ip: String(g('ip')).trim(), port: Number(g('port')) || 554, user: String(g('user')).trim() || 'admin', pw: String(g('pw')), pre, pst: String(g('pst')).trim() === '' ? 4 : Math.max(0, Math.min(90, Math.round(Number(g('pst')) || 0))), keep: Number(g('keep')) || 2, rkd: (Number(cf.rkd) > 0 && Number(cf.rkd) < 1 && Number(g('rkd')) === Number(cf.rkd)) ? Number(cf.rkd) : Math.max(1, Math.min(90, Math.round(Number(g('rkd')) || 10))), rep: String(g('rep')).trim() || '20:30', ch };
     ev.currentTarget.disabled = true;
     const sb = ev.currentTarget, gone = (Array.isArray(cf.xc) ? cf.xc : []).filter(z => z && z.n && !xc.some(y => y.ch === Number(z.ch)));   // v2.403.0: jo camera is Save mein hate
     try { await cloud.setBillClipCfg(out); notice(`💾 Save — ${xc.length} camera${gone.length ? ' · hataye: ' + gone.map(z => z.n).join(', ') : ''} · PC 30 s mein uthata hai`); d.close();

@@ -85,7 +85,7 @@ const NM = (() => { try { return require('./net-mode.js'); } catch (e) { return 
 if (require.main !== module && process.env.LIVE_MO_TEST) { module.exports = { moGrid, moFilter, srFilter, srBuild, srGrid, srTs, dlDiff, iceOf }; return; }   // v1.9: sirf test (sandbox) — doctor kabhi require nahi karta
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47844, VER = '2.17';   // v2.17 (7 Dec, malik: 'jo camera ha wo full size ma Aina chahaie'): 📼 group recording mein sirf wo camera jin ki recording mili — khali khane nahi, 1 camera = 640x360 poori, band camera caption mein '📵 band'   // v2.16 (1 Dec raat, malik: 'camera sirf WiFi par'): 📱 PC hotspot par = live / 🎛 / ⏪ ka naya hukum saaf paigham se mana, chalti live band · zinda v1.2   // v2.15 (29 Nov): 📶 HALKI — mosaic (🎛 / 🏬) kam raftar + 4 fps jab koi dekhne wala 'lite' maange (liveReq id 'lite…')
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47844, VER = '2.18';   // v2.18 (14 Dec, malik: 'bill wali video band · es ka time peeche kar do'): 📼 billClip.bv 0 = sab cameras ki recording par bill ke naam ki patti nahi + intezar 4 min se ~1 min (SR_LAG0 70 s) — video tukra khatam hone ke 1-5 min baad   // v2.17 (7 Dec, malik: 'jo camera ha wo full size ma Aina chahaie'): 📼 group recording mein sirf wo camera jin ki recording mili — khali khane nahi, 1 camera = 640x360 poori, band camera caption mein '📵 band'   // v2.16 (1 Dec raat, malik: 'camera sirf WiFi par'): 📱 PC hotspot par = live / 🎛 / ⏪ ka naya hukum saaf paigham se mana, chalti live band · zinda v1.2   // v2.15 (29 Nov): 📶 HALKI — mosaic (🎛 / 🏬) kam raftar + 4 fps jab koi dekhne wala 'lite' maange (liveReq id 'lite…')
 //   // v2.14 (29 Nov): 🛰 serial (sn) wala camera HATA — sirf IP wala seedha camera
 //  
 const CLIP_MODS = path.join(DIR, 'clip-mods'), MODS = path.join(DIR, 'live-mods');
@@ -189,7 +189,7 @@ biz.collection('blueAccess').doc('turnKey').onSnapshot(s => {
 let CF = { on: false, kind: 'dahua', ip: '', port: 554, user: 'admin', pw: '', ch: {} }, cfSig = '', AUTHBAD = 0;
 biz.collection('blueAccess').doc('billClip').onSnapshot(s => {
   const d = s.exists ? s.data() || {} : {};
-  CF = { on: d.on !== false && !!d.ip, onSw: d.on !== false, kind: /hik/i.test(d.kind || '') ? 'hik' : 'dahua', ip: String(d.ip || '').trim(), port: Math.max(1, Math.min(65535, Number(d.port) || 554)),
+  CF = { on: d.on !== false && !!d.ip, onSw: d.on !== false, bv: !(d.bv === 0 || d.bv === '0' || d.bv === false), kind: /hik/i.test(d.kind || '') ? 'hik' : 'dahua', ip: String(d.ip || '').trim(), port: Math.max(1, Math.min(65535, Number(d.port) || 554)),
     user: String(d.user || 'admin').trim(), pw: String(d.pw || ''), ch: (d.ch && typeof d.ch === 'object') ? d.ch : {},
     xc: (Array.isArray(d.xc) ? d.xc : []).map(x => { x = x || {}; const o = { n: String(x.n || '').replace(/\s+/g, ' ').trim().slice(0, 30), ch: Math.floor(Number(x.ch) || 0), r: x.r ? 1 : 0 }; const ip = String(x.ip || '').trim(), sn = String(x.sn || '').trim().toUpperCase(); if (/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) { o.ip = ip; o.port = Math.max(1, Math.min(65535, Number(x.port) || 554)); o.u = String(x.u || 'admin').trim() || 'admin'; o.pw = String(x.pw || ''); } return o; }).filter(x => x.n && x.ch > 0 && x.ch < 1000 && !(x.ch >= 900 && !x.ip)).slice(0, 16),   // v1.8 · v2.11: 🌐 seedha camera (ip) — bill-clip v2.24 jaisa
     gc: (Array.isArray(d.gc) ? d.gc : []).map(x => ({ g: Math.floor(Number(x && x.g) || 0), c: String((x && x.c) || '').trim().slice(0, 30), i: Number(x && x.i) === 2 ? 2 : 1 })).filter(x => x.g > 0 && x.c && x.c !== '-') };   // v1.9: 🏬 gate pass godam camera
@@ -614,7 +614,7 @@ function startDelayed(codec, kind, ch, nm) {   // kind: a = 🎛 sab · g = 🏬
 // v2.7 (24 Nov, malik: 'PC khud se banaye jo kuch minute peeche chale'): ab LIVE line se NAHI — PC ki apni recording files (bill-clip ke band 1-min tukre)
 // se har 5 min ka tukra BAAD mein (2-7 min peeche), PC ka 'kam zaroori' darja (below normal) — har waqt 9 camera chalane ka bojh khatam, video saaf.
 // Setting wahi blueAccess/sabRec (sirf malik). Jis camera ki recording na ho us ka khana khali (jagah pakki).
-const SR_SEG = 300, SR_LAG = 240000, SR_BACK = 50 * 60000, SR_FILE = path.join(DIR, 'sab-rec-sent.json'), SR_WAM = path.join(DIR, 'wa-media'), SR_RE = /^sab-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})\.mp4$/;
+const SR_SEG = 300, SR_LAG = 240000, SR_LAG0 = 70000, srLag = () => (CF.bv === false ? SR_LAG0 : SR_LAG), SR_BACK = 50 * 60000, SR_FILE = path.join(DIR, 'sab-rec-sent.json'), SR_WAM = path.join(DIR, 'wa-media'), SR_RE = /^sab-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})\.mp4$/;
 let SR = { on: false, g: '', gn: '', kd: 2, st: 480, end: 1320 }, srJob = null, srCleanAt = 0, srNoTxt = false, srBoot = false, srFence = 0;
 const srFail = {};
 // v2.4: phone khara = ek column (7 tak), 8-9 = 2 column; khana camera ginti ke hisaab se
@@ -770,7 +770,7 @@ function srCovered(t0) {   // is 5 min ka hissa pehle se bheja ja chuka (purani 
   return false;
 }
 function srNext(now) {   // agla 5 min ka hissa jo banana hai (purana pehle — group mein tarteeb)
-  const last = srSlot(now - SR_LAG) - SR_SEG * 1000, dir = srDir();
+  const last = srSlot(now - srLag()) - SR_SEG * 1000, dir = srDir();   // v2.18: bill ki video BAND = 4 min ki jagah ~1 min intezar
   for (let t0 = last - SR_BACK; t0 <= last; t0 += SR_SEG * 1000) {
     const n = srName(t0), m = srMinOf(t0);
     if (m < SR.st || m >= SR.end) continue;
@@ -794,10 +794,10 @@ async function srMake(t0) {
   const job = srJob = { n, t0, at: Date.now(), tx: false, bt: false, nc: 0, nl }; srSt.job = srHm(t0);   // v2.10: pehle hi — bill dekhte waqt doosra tukra shuru na ho
   const T = srTs(L.length), tx = srTexts(L), out = path.join(tmp, n), fsc = path.join(tmp, n + '.f.txt');
   let bt = null;
-  if (tx && Date.now() - srNoBill > 3600000) {   // v2.10: 🧾 counter khane par bill ki items (rate nahi)
+  if (tx && CF.bv !== false && Date.now() - srNoBill > 3600000) {   // v2.10: 🧾 counter khane par bill ki items (rate nahi)
     try { const r = await srBills(L, t0, t1), x = srBillTxt(r.P, t0, T, tx); bt = x.bt; srSt.bn = x.nb; srSt.bw = x.nb ? '' : r.why; }
     catch (e) { srSt.bn = 0; srSt.bw = 'bill nahi parhe (' + String(e && e.message).slice(0, 40) + ')'; }
-  } else { srSt.bn = 0; srSt.bw = tx ? 'bill ke naam 1 ghante ke liye band (pichhli video nahi bani thi)' : ''; }
+  } else { srSt.bn = 0; srSt.bw = CF.bv === false ? 'bill ki video band (⚙️ Camera setup) — bill ke naam nahi' : tx ? 'bill ke naam 1 ghante ke liye band (pichhli video nahi bani thi)' : ''; }
   if (srJob !== job) return;
   const b = srBuild(L, cov, t0, t1, tmp, T, ALL_FPS, tx, bt);
   job.tx = !!tx; job.bt = !!bt; job.nc = b.ok.filter(Boolean).length;
@@ -944,7 +944,7 @@ let ST = { err: '' }, stAt = 0;
 async function pushSt(force) {
   if (!force && Date.now() - stAt < 20000) return; stAt = Date.now();
   const cams = [...pipes.values()].map(p => ({ ch: p.ch, n: p.tracks.size, on: p.ff ? 1 : 0, err: p.err || '' }));
-  try { await biz.collection('blueAccess').doc('liveCamPc').set({ at: Date.now(), ver: VER, host: os.hostname(), ok: W ? 1 : 0, ff: ffPath() ? 1 : 0, err: AUTHBAD ? 'NVR 401 — ruka' : ST.err.slice(0, 160), v: viewers.size, cams, mo: moList().map(x => x.n), all: allList().map(x => x.n), sr: { on: SR.on ? 1 : 0, g: SR.g ? 1 : 0, kd: SR.kd, rec: srSt.rec, n: srSt.n, err: String(srSt.err || '').slice(0, 140), last: srSt.last, at: srSt.at, sent: srSt.sent, f: 1, job: srSt.job || '', mk: srSt.mk || 0, made: srSt.made || '', bn: srSt.bn || 0, bw: String(srSt.bw || '').slice(0, 80), lg: '4-9' }, tu: { ok: TU.ok ? 1 : 0, err: TU.err, at: TU.at, exp: TU.exp, k: TK ? 1 : 0, k4: TK ? TK.id.slice(-4) : '' } }, { merge: true }); } catch (e) { log('⚠️ haal: ' + e.message); }   // v1.9: mo = godam cameras · v2.9: tu = 🔁 relay ka haal (chaabi kabhi nahi)
+  try { await biz.collection('blueAccess').doc('liveCamPc').set({ at: Date.now(), ver: VER, host: os.hostname(), ok: W ? 1 : 0, ff: ffPath() ? 1 : 0, err: AUTHBAD ? 'NVR 401 — ruka' : ST.err.slice(0, 160), v: viewers.size, cams, mo: moList().map(x => x.n), all: allList().map(x => x.n), sr: { on: SR.on ? 1 : 0, g: SR.g ? 1 : 0, kd: SR.kd, rec: srSt.rec, n: srSt.n, err: String(srSt.err || '').slice(0, 140), last: srSt.last, at: srSt.at, sent: srSt.sent, f: 1, job: srSt.job || '', mk: srSt.mk || 0, made: srSt.made || '', bn: srSt.bn || 0, bw: String(srSt.bw || '').slice(0, 80), lg: CF.bv === false ? '1-5' : '4-9' }, tu: { ok: TU.ok ? 1 : 0, err: TU.err, at: TU.at, exp: TU.exp, k: TK ? 1 : 0, k4: TK ? TK.id.slice(-4) : '' } }, { merge: true }); } catch (e) { log('⚠️ haal: ' + e.message); }   // v1.9: mo = godam cameras · v2.9: tu = 🔁 relay ka haal (chaabi kabhi nahi)
 }
 
 function main() {

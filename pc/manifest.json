@@ -1,6 +1,6 @@
 {
- "version": "2026-12-14.9",
- "note": "sync.js v5: bill 00003062 (Sheikh naiem karachi) ek dafa duplicate khate (pos-party) se asal khate mein (posLinks se, sirf EK mila to). Baqi bill pehle jaise. AI nahi.",
+ "version": "2026-12-14.10",
+ "note": "bill-clip v2.37 + live-cam v2.18: ⚙️ Camera setup ka chip 🧾 Bill ki video ON / BAND (billClip.bv). BAND = har bill ki video nahi (tally + group), 📼 sab cameras ki video par bill ki patti nahi aur intezar 4 min se ~1 min. AI nahi.",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "aa7d92add620e29a1bcbd27ffe89bcf5198b79366d194c8bc09c1aa1d82f3e7a",
@@ -109,9 +109,9 @@
   "rate-change-auto.bat": "d7200a332dba717aaceb9126e0d03b70efddc262832bd4e6f1ae57070c0b40f9",
   "wa-out.js": "428a96f6bbf21a6e17e05dbd40ea298424231af41304362408987db400aaa4dc",
   "wa-out-auto.bat": "0e360898f98b844136dbe917ab27295ac020c0e79d59a2ec40e39c5e5aefde66",
-  "bill-clip.js": "cbcae55fd214eff83b71bec424960abe17d62e5ca542f8f98655b30a8a78fe91",
+  "bill-clip.js": "9cde38d2b371c67c21980e8fabfc17f3d1ce19da6cbdc6a15a628754c3f22b5a",
   "bill-clip-auto.bat": "c6fa1db0ce55a1617105ee4fb3bc63978dd6741cbbf79694b720d8bf6265e8ce",
-  "live-cam.js": "915c22e8201477387a0c0e12c84982fc4df2f6ec35172a57c9f65f3b6ccc063d",
+  "live-cam.js": "75a6f4d767a810833b762d4729a6c8c41b80b8c28e542ef3872488fb700de1b7",
   "live-cam-auto.bat": "3a2ca07837301b56b6a6982297e75aa615895f1f66a92475d2f3d4b5b19f1620",
   "pc-vault.js": "6c27772a3b21166eecabdf7079615a394b1a9831a11e3622330809d5ecdf3abd",
   "pc-vault-auto.bat": "c0d229711363b773afae13e395629bea306ac8ae4ccac509ee0cd049d2338fd7",
