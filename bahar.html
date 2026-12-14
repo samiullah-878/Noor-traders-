@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ur" translate="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#13285a"><meta name="robots" content="noindex">
+<title>Noor Traders — Bahar jane ki ijazat</title>
+<!-- bahar.html v1.0 (2026-12-14, app v2.505.0) — 🖥 BAHAR JANE KI SCREEN (bina login, dukan ke PC ka desktop)
+     Malik (14 Dec): "ek PC par laga do — desktop ki screen par · larka click kare, upar sab larkon ke naam, aur wo request WhatsApp se bhej sake ·
+     us screen ka link mujhe de dena · default bina password ka open ho".
+     Link = bahar.html#<khufia chaabi> (malik ki app: Hazri ⋮ → 🖥 Bahar screen ka link). hzBahar/<chaabi> = aaj ke hazir larkon ke [code, naam, haal] (PC pc/hz-bahar.js
+     likhe — number / tasveer NAHI). Naam -> wajah -> hzBahar/<chaabi>/r/<id> {c, a o|b, w, at} sirf naya (rules) -> PC WAHI WhatsApp raasta (ijazat dene walon ko 1 / 2,
+     ijazat nama larke ke WhatsApp par) -> jawab usi doc mein -> yahan ⏳ / ✅ / 🚫. Chaabi badli = purana link band. AI nahi. -->
+<style>
+*{box-sizing:border-box}html{background:#0d1d44}html,body{margin:0;min-height:100dvh;background:linear-gradient(170deg,#0b1838,#16337a 60%,#1f47a8);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 18px;background:#0b1838e6;border-bottom:1px solid #ffffff1f;backdrop-filter:blur(8px)}
+.top>*{flex-shrink:0}.top b{font-size:18px;letter-spacing:.08em;white-space:nowrap}.top .t{flex-shrink:1;min-width:0;font-size:clamp(15px,2.2vw,22px);font-weight:800;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .ck{margin-left:auto;font-size:clamp(18px,2.4vw,26px);font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:800;white-space:nowrap;background:#ffffff1c;border:1px solid #ffffff33}
+.pill.ok{background:#1f8a4c55;border-color:#6fe0a066}.pill.al{background:#b3261e77;border-color:#ff9b8f88}
+.fs{width:38px;height:38px;border-radius:999px;border:1px solid #ffffff44;background:#ffffff18;color:#fff;font-size:18px;display:inline-flex;align-items:center;justify-content:center}
+.w{padding:16px 18px 40px;max-width:1500px;margin:0 auto}
+.note{margin:0 0 12px;padding:10px 14px;border-radius:14px;background:#00000033;font-size:15px;line-height:1.45}.note.al{background:#b3261e66}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:12px}
+.n{position:relative;display:flex;align-items:center;gap:12px;min-height:96px;padding:14px 16px;border-radius:20px;border:1px solid #ffffff30;background:linear-gradient(#ffffff1f,#ffffff0d);color:#fff;text-align:left;box-shadow:0 8px 22px #0004;transition:transform .08s}
+.n:active{transform:scale(.97)}.n .c{flex:0 0 auto;min-width:54px;height:54px;padding:0 8px;border-radius:999px;background:linear-gradient(#f2c94c,#d9ab25);color:#13285a;font-weight:900;font-size:22px;display:flex;align-items:center;justify-content:center}
+.n .nm{min-width:0;font-size:clamp(19px,1.9vw,24px);font-weight:800;line-height:1.2;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.n .tx{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px}.n .s{height:26px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:800;display:inline-flex;align-items:center;white-space:nowrap}
+.n.q{border-color:#f2c94caa;background:linear-gradient(#f2c94c33,#f2c94c14)}.n.q .s{background:#f2c94c;color:#13285a}
+.n.o{border-color:#6fe0a0aa;background:linear-gradient(#1f8a4c55,#1f8a4c22)}.n.o .s{background:#2fb36a;color:#fff}
+.ov{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:18px;background:#071230e8;backdrop-filter:blur(6px)}
+.pn{width:min(860px,100%);max-height:100%;overflow:auto;border-radius:26px;border:1px solid #ffffff33;background:linear-gradient(170deg,#10265d,#1b3c8f);padding:22px;box-shadow:0 30px 80px #000a}
+.pn h1{margin:0 0 4px;font-size:clamp(24px,3.4vw,36px);display:flex;align-items:center;gap:12px}.pn h1 .c{min-width:58px;height:58px;padding:0 10px;border-radius:999px;background:linear-gradient(#f2c94c,#d9ab25);color:#13285a;font-size:26px;display:inline-flex;align-items:center;justify-content:center}
+.pn p{margin:8px 0;font-size:17px;line-height:1.5;opacity:.92}
+.rs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:12px;margin:16px 0}
+.r{display:flex;align-items:center;gap:12px;min-height:84px;padding:12px 16px;border-radius:18px;border:0;background:linear-gradient(#fff,#e6ecfb);color:#13285a;text-align:left;box-shadow:0 8px 22px #0005}
+.r i{font-style:normal;font-size:34px}.r b{display:block;font-size:22px}.r small{display:block;font-size:15px;opacity:.75;font-weight:700}
+.r.bk{grid-column:1/-1;background:linear-gradient(#22a862,#17703c);color:#fff}.r.bk small{opacity:.9}
+.x{display:flex;align-items:center;justify-content:center;width:100%;height:58px;margin-top:6px;border-radius:16px;border:1px solid #ffffff44;background:#ffffff1a;color:#fff;font-size:19px;font-weight:800}
+.big{font-size:72px;text-align:center;line-height:1.1;margin:6px 0}.res{text-align:center}.res p{font-size:clamp(19px,2.4vw,24px);font-weight:700;white-space:pre-line}
+.toast{position:fixed;left:50%;top:76px;z-index:30;transform:translateX(-50%);max-width:min(760px,92vw);padding:14px 20px;border-radius:18px;font-size:clamp(17px,2vw,22px);font-weight:800;box-shadow:0 18px 40px #0008;background:#17703c}
+.toast.no{background:#b3261e}
+.empty{padding:40px 10px;text-align:center;font-size:20px;opacity:.85}
+@media (max-width:560px){.top{padding:10px 12px;gap:8px}.top .t{display:none}.top b{font-size:15px}.n{min-height:80px}}
+</style></head><body>
+<div class="top"><b>NOOR TRADERS</b><span class="t">🚶 Bahar jane ki ijazat</span><span class="ck" id="ck"></span><span class="pill" id="pc">⏳</span><button type="button" class="fs" id="fs" title="Poori screen">⛶</button></div>
+<div class="w"><div id="nt"></div><div class="g" id="g"><div class="empty">⏳ Screen khul rahi hai…</div></div></div>
+<div id="ov"></div><div id="ts"></div>
+<script type="module">
+import { firebaseConfig as F, BUSINESS_ID } from './config.js?v=2.505.0';
+const $ = s => document.querySelector(s);
+const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const K = (location.hash || '').slice(1).replace(/[^A-Za-z0-9]/g, '');
+const base = `https://firestore.googleapis.com/v1/projects/${F.projectId}/databases/(default)/documents/businesses/${BUSINESS_ID}`;
+// wajah ke code — PC pc/hz-wa.js OUTC jaise (wahi number) — badlo to dono jagah
+const RS = [[100, '🚻', 'Bathroom', 5], [101, '🍽', 'Khana', 30], [102, '🕌', 'Namaz', 20], [103, '🏦', 'Bank', 45], [104, '🏠', 'Ghar', 60], [105, '🛒', 'Dukan ka kaam', 60]];
+const val = f => f ? (f.stringValue ?? (f.integerValue != null ? Number(f.integerValue) : f.doubleValue ?? f.booleanValue ?? null)) : null;
+const T0 = Date.now();
+let L = [], meta = {}, dead = '', open = null, idleT = null, mine = {};
+try { mine = JSON.parse(localStorage.getItem('nt-bahar-mine') || '{}') || {}; } catch { mine = {}; }
+const saveMine = () => { try { localStorage.setItem('nt-bahar-mine', JSON.stringify(mine)); } catch {} };
+const rid = () => { const a = crypto.getRandomValues(new Uint8Array(20)), A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'; return [...a].map(x => A[x % 62]).join(''); };
+const t12 = t => t.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true });
+function clock() { $('#ck').textContent = t12(new Date()); }
+clock(); setInterval(clock, 10000);
+$('#fs').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch {} };
+let wl = null; const wake = async () => { try { if ('wakeLock' in navigator && !document.hidden) wl = await navigator.wakeLock.request('screen'); } catch {} };
+wake(); document.addEventListener('visibilitychange', () => { if (!document.hidden) { wake(); load(); } });
+
+function stOf(c) {   // PC ki list + is screen ki apni requests (PC ka jawab aane tak)
+  const m = mine[c]; if (m && Date.now() - m.at < 30 * 60000 && !(m.pt && Number(meta.at) > m.pt + 2000) && ['q', 'o', ''].includes(m.s)) return m.s;   // PC ki list is ke baad taza ho gayi = wohi sahi
+  const x = L.find(r => r[0] === c); return x ? x[2] : '';
+}
+function paint() {
+  const g = $('#g'), nt = $('#nt'), pc = $('#pc');
+  if (dead) { g.innerHTML = `<div class="empty">⚠️ ${esc(dead)}</div>`; nt.innerHTML = ''; pc.className = 'pill al'; pc.textContent = '✕ band'; return; }
+  const age = meta.at ? Math.round((Date.now() - meta.at) / 60000) : null, chup = age == null || age > 10;
+  pc.className = 'pill ' + (chup ? 'al' : 'ok'); pc.textContent = chup ? '⚠️ PC chup' : '🟢 tayyar';
+  nt.innerHTML = (chup ? `<p class="note al">⚠️ Dukan ka PC ${age == null ? 'abhi tak' : age + ' min se'} jawab nahi de raha — request jayegi magar PC chalne par hi aage barhegi.</p>` : '')
+    + (meta.cl ? '<p class="note">🔒 Aaj hazri app mein dukan BAND (chutti) likhi hai.</p>' : '')
+    + (meta.nd ? '<p class="note">ℹ️ Aaj ki hazri abhi nahi aayi — sab larke dikh rahe hain.</p>' : '');
+  if (!L.length) { g.innerHTML = '<div class="empty">Abhi koi hazir larka nahi. Hazri lagne ke baad naam yahan aayenge.</div>'; return; }
+  g.innerHTML = L.map(([c, n]) => { const s = stOf(c); return `<button type="button" class="n${s ? ' ' + s : ''}" data-c="${c}"><span class="c">${c}</span><span class="tx"><span class="nm">${esc(n)}</span>${s === 'q' ? '<span class="s">⏳ jawab ka intezar</span>' : s === 'o' ? '<span class="s">🚶 bahar hai</span>' : ''}</span></button>`; }).join('');
+}
+async function load() {
+  if (K.length < 32) { dead = 'Link adhoora hai — malik se poora link lein.'; return paint(); }
+  if (document.hidden) return;
+  try {
+    const r = await fetch(`${base}/hzBahar/${K}?key=${F.apiKey}`, { cache: 'no-store' });
+    if (r.status === 404 || r.status === 403) { dead = 'Yeh link band ho chuka hai (naya link bana hai). Malik se naya link lein.'; return paint(); }
+    if (!r.ok) throw Error('http ' + r.status);
+    const f = (await r.json()).fields || {};
+    try { L = JSON.parse(val(f.j) || '[]').filter(x => Array.isArray(x) && Number(x[0]) > 0); } catch { L = []; }
+    meta = { at: Number(val(f.at)) || 0, cl: Number(val(f.cl)) || 0, nd: Number(val(f.nd)) || 0 }; dead = '';
+  } catch { const pc = $('#pc'); pc.className = 'pill al'; pc.textContent = '📶 net nahi'; return; }
+  if (!open) paint();
+}
+load(); setInterval(load, 12000);
+setInterval(() => { if (!open && Date.now() - T0 > 6 * 3600000) location.reload(); }, 60000);   // 6 ghante baad taza (naya version)
+
+// ---------- naam -> wajah ----------
+const close = () => { open = null; clearTimeout(idleT); $('#ov').innerHTML = ''; paint(); };
+const idle = ms => { clearTimeout(idleT); idleT = setTimeout(close, ms); };
+function panel(c) {
+  const x = L.find(r => r[0] === c); if (!x) return; open = { c, n: x[1] }; const s = stOf(c);
+  $('#ov').innerHTML = `<div class="ov" data-bg="1"><div class="pn"><h1><span class="c">${c}</span>${esc(x[1])}</h1>
+    ${s === 'o' ? `<p>🚶 Aap <b>bahar</b> likhe hain.</p><div class="rs"><button type="button" class="r bk" data-b="1"><i>↩</i><span><b>Main wapas aa gaya</b><small>wapsi lag jayegi</small></span></button></div>`
+      : `${s === 'q' ? '<p>⏳ Aap ki pichhli request ka jawab abhi nahi aaya. Nayi wajah dabayein to dobara poochha jayega.</p>' : '<p>Bahar kyun jana hai? Ek button dabayein:</p>'}
+      <div class="rs">${RS.map(r => `<button type="button" class="r" data-w="${r[0]}"><i>${r[1]}</i><span><b>${r[2]}</b><small>${r[3]} minute</small></span></button>`).join('')}</div>`}
+    <button type="button" class="x" data-x="1">‹ Wapas</button></div></div>`;
+  idle(30000);
+}
+function result(big, txt, ms) { $('#ov').innerHTML = `<div class="ov" data-bg="1"><div class="pn res"><div class="big">${big}</div><p>${esc(txt)}</p><button type="button" class="x" data-x="1">✓ Theek hai</button></div></div>`; idle(ms); }
+const post = (id, fields) => fetch(`${base}/hzBahar/${K}/r?documentId=${id}&key=${F.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
+const getReq = async id => { const r = await fetch(`${base}/hzBahar/${K}/r/${id}?key=${F.apiKey}`, { cache: 'no-store' }); if (!r.ok) return null; const f = (await r.json()).fields || {}; return { st: val(f.st) || '', r: val(f.r) || '', pt: Number(val(f.pt)) || 0 }; };
+async function send(a, w) {
+  const o = open; if (!o) return; const id = rid();
+  result('⏳', a === 'b' ? 'Wapsi bhej rahe hain…' : 'Request bhej rahe hain…', 60000);
+  let r; try { r = await post(id, { c: { integerValue: String(o.c) }, a: { stringValue: a }, w: { integerValue: String(w || 0) }, at: { integerValue: String(Date.now()) } }); }
+  catch { return result('📶', 'Internet nahi — dobara dabayein.', 8000); }
+  if (r.status === 403) { dead = 'Yeh link band ho chuka hai. Malik se naya link lein.'; close(); return; }
+  if (!r.ok) return result('⚠️', `Nahi gayi (${r.status}) — dobara dabayein.`, 8000);
+  mine[o.c] = { id, at: Date.now(), s: a === 'b' ? '' : 'q', n: o.n }; saveMine();
+  result('⏳', a === 'b' ? 'Wapsi PC ko bhej di…' : 'Request PC ko bhej di — WhatsApp par ijazat maangi ja rahi hai…', 60000);
+  const t0 = Date.now();
+  for (;;) {
+    await new Promise(z => setTimeout(z, 1500));
+    if (!open || open.c !== o.c) return;
+    let d = null; try { d = await getReq(id); } catch {}
+    if (d && d.st) {
+      mine[o.c] = { ...mine[o.c], s: d.st === 'q' ? 'q' : d.st === 'ok' ? (a === 'b' ? '' : 'o') : d.st === 'no' ? '' : (mine[o.c].s), pt: d.pt }; if (d.st === 'x' || d.st === 'i') delete mine[o.c]; saveMine();
+      const big = d.st === 'ok' ? '✅' : d.st === 'q' ? '⏳' : d.st === 'no' ? '🚫' : d.st === 'i' ? 'ℹ️' : '⚠️';
+      return result(big, d.r.replace(/^[⏳✅🚫ℹ️⚠️✋⌛\s]+/u, '') + (d.st === 'q' ? '\n\nJawab aap ke WhatsApp par aayega — yahan naam par bhi dikhega.' : ''), d.st === 'q' ? 9000 : 7000);
+    }
+    if (Date.now() - t0 > 25000) return result('⚠️', 'Dukan ke PC ne abhi jawab nahi diya. Request save hai — PC chalte hi aage jayegi. Malik / Mubeen ko bata dein.', 10000);
+  }
+}
+// ---------- pichhli requests ka faisla (larka screen ke paas ho to foran pata chale) ----------
+function toast(txt, no) { const t = $('#ts'); t.innerHTML = `<div class="toast${no ? ' no' : ''}">${esc(txt)}</div>`; setTimeout(() => { t.innerHTML = ''; }, 12000); }
+setInterval(async () => {
+  if (document.hidden) return;
+  for (const c of Object.keys(mine)) {
+    const m = mine[c]; if (!m || Date.now() - m.at > 30 * 60000) { delete mine[c]; saveMine(); continue; }
+    if (m.s !== 'q') continue;
+    let d = null; try { d = await getReq(m.id); } catch {} if (!d) continue;
+    if (d.st === 'ok' || d.st === 'no') { m.s = d.st === 'ok' ? 'o' : ''; m.pt = d.pt; saveMine(); toast(`${d.st === 'ok' ? '✅' : '🚫'} ${c} ${m.n || ''} — ${d.r.replace(/^[✅🚫\s]+/u, '')}`, d.st === 'no'); if (!open) paint(); }
+  }
+}, 6000);
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,[data-bg]'); if (!t) return;
+  if (t.dataset.c) return panel(Number(t.dataset.c));
+  if (t.dataset.w) return send('o', Number(t.dataset.w));
+  if (t.dataset.b) return send('b', 0);
+  if (t.dataset.x) return close();
+  if (t.dataset.bg && e.target === t) return close();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) close(); });
+</script></body></html>

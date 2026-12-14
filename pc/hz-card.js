@@ -13,7 +13,7 @@
 //   · aaj ki list (kiosk + app) hzDay/<din> — sirf code, naam, kaam, waqt (number nahi)
 // AI: sirf kaam ki tasveer jaanchne mein (Gemini, blueAccess/aiConfig — key kabhi log mein nahi). Hazri / warning / faisla = qaide, AI nahi.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const VER = '1.8';   // v1.8 (9 Dec 2026, malik: 'larkon ko paigham — 9 baje tak dukan pohancho warna shaam ko late · kal late / nahi aaye + time par walon ko shukriya · subah 8 baje'): subahTick — hzSet.sb / sbt (default ON, 08:00), pichhla kaam ka din hazri ke 'month' se (L / A / P), haal blueAccess/hzSb   // v1.7 (9 Dec 2026, malik: 'upar Hazri par click = scan se hazri · Checkout ka button · ek dafa dabaya to chalta rahe'): kiosk ka chuna tareeqa hzScan.m ('in' = sirf hazri, 'co' = seedhi chhutti — jaldi bhi, bina sawal, scan wale ke naam se early:1 okBy) · na ho = purana Auto   // v1.6 (6 Dec 2026): bharose wala scanner (hzSet.ts) = selfie link nahi   // v1.5 (5 Dec 2026): hzCmd 'att' (calendar se hazri) · kaam ka link / ⏳ duty khatam ke baad nahi   // v1.4 (5 Dec 2026, malik: 'tasveerein zyada bhi lag sakein · kaam ki pic malik ko bhejo'): kaam ki tasveerein 5 -> 10 (MAXP)
+const VER = '1.9';   // v1.9 (14 Dec 2026): publish() aaj ki list hz-wa ke onDay ko bhi deta hai (🖥 hz-bahar — bina login bahar jane ki screen)   // purana v1.8   // v1.8 (9 Dec 2026, malik: 'larkon ko paigham — 9 baje tak dukan pohancho warna shaam ko late · kal late / nahi aaye + time par walon ko shukriya · subah 8 baje'): subahTick — hzSet.sb / sbt (default ON, 08:00), pichhla kaam ka din hazri ke 'month' se (L / A / P), haal blueAccess/hzSb   // v1.7 (9 Dec 2026, malik: 'upar Hazri par click = scan se hazri · Checkout ka button · ek dafa dabaya to chalta rahe'): kiosk ka chuna tareeqa hzScan.m ('in' = sirf hazri, 'co' = seedhi chhutti — jaldi bhi, bina sawal, scan wale ke naam se early:1 okBy) · na ho = purana Auto   // v1.6 (6 Dec 2026): bharose wala scanner (hzSet.ts) = selfie link nahi   // v1.5 (5 Dec 2026): hzCmd 'att' (calendar se hazri) · kaam ka link / ⏳ duty khatam ke baad nahi   // v1.4 (5 Dec 2026, malik: 'tasveerein zyada bhi lag sakein · kaam ki pic malik ko bhejo'): kaam ki tasveerein 5 -> 10 (MAXP)
 const MAXP = 10;
 // v1.3 (1 Dec 2026, malik: 'kaam wale reminder ki tasveer mein multiple pics lagayi ja sakein · sab larkon ki selfie bhi saath mein aaye · card print par bhi'):
 //   · kaam: link se 5 tak tasveerein (hzUp/<token> {im, n} + hzUp/<token>/p/<1..4>) -> Gemini sab ek saath -> hzKaamLog {im, pn} + hzKaamLog/<id>/p/<i>
@@ -66,7 +66,7 @@ function decide(row, l, now, co) {
   return 'ask';
 }
 
-function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tell, goOut, goBack, reasons, now }) {
+function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tell, goOut, goBack, reasons, now, onDay }) {
   const BA = biz.collection('blueAccess'), SC = biz.collection('hzScan'), HL = biz.collection('hzLink'), HU = biz.collection('hzUp');
   const HK = biz.collection('hzKaam'), KL = biz.collection('hzKaamLog'), HD = biz.collection('hzDay');
   const HC = biz.collection('hzCmd'), HM = biz.collection('hzMon'), KH = biz.collection('blueKhata');
@@ -354,6 +354,7 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
       const wn = (W[r.p] || []).length; if (wn) o.wn = wn;
       if (r.q) o.q = 1; return o; }).sort((a, b) => a.c - b.c);
     const doc = { d: today(), at: Date.now(), co: cfg.co, sf: cfg.sf ? 1 : 0, closed: h && h.closed ? 1 : 0, hzAt: h ? Number(h.at) || 0 : 0, rows, ver: VER };
+    if (typeof onDay === 'function') { try { onDay(doc); } catch (e) { log('⚠️ hz onDay: ' + e.message); } }   // v1.9: 🖥 bahar screen (hz-bahar) ko aaj ki list
     const sig = JSON.stringify({ ...doc, at: Math.floor(Date.now() / 300000) }); if (sig === pubLast) return; pubLast = sig;   // badla ho ya 5 min = likho (app 'PC chup' pehchane)
     await HD.doc(doc.d).set(doc);
   }

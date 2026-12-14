@@ -1,3 +1,4 @@
+// 14 Dec 2026: hz-wa v1.13 + hz-card v1.9 + hz-bahar v1.0 (🖥 bahar jane ki screen · 'nahi' ke baad dobara = nayi request) — yeh file sirf dobara shuru ke liye chhui.
 // 12 Dec 2026 (v1.56): 📄 PDF + 'Print' (caption / PDF par reply) -> waIn (mt application/pdf) -> wa-parchi pdfDo -> A4.
 // =========================================================
 // 12 Dec 2026: hz-wa v1.12 (ijazat nama ka thermal print) — yeh file sirf dobara shuru ke liye chhui.

@@ -23,7 +23,7 @@
 // v2.426.0 (1 Dec raat, malik: 'kaam wale reminder ki tasveer mein multiple pics · sab larkon ki selfie bhi saath mein aaye · card print par bhi' +
 //   'Larkon ke khate mein naam sahi se nahi aa raha'): 🙂 hzPic/<code> (hazri app ki profile tasveer, PC hz-card v1.3) -> list / scan / cards / khate mein gol
 //   tasveer + card (PDF / print) par baayein tasveer · 📋 kaam: 5 tak tasveerein (hzKaamLog.pn + /p, kholne par) · khate: mashware neeche apni line mein. AI nahi.
-import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.504.0';
+import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.505.0';
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -88,7 +88,7 @@ function watch() {
 }
 
 // ---------- haal + ⋮ ----------
-const TITLES = { list: '👥 Hazri', kiosk: '📷 Card scan', cards: '🪪 Cards', set: '⏰ Duty + qaide', kaam: '📋 Kaam', warn: '⚠️ Warnings', khate: '📒 Larkon ke khate', rep: '📊 Mahine ki report' };
+const TITLES = { list: '👥 Hazri', kiosk: '📷 Card scan', cards: '🪪 Cards', set: '⏰ Duty + qaide', bahar: '🖥 Bahar jane ki screen', kaam: '📋 Kaam', warn: '⚠️ Warnings', khate: '📒 Larkon ke khate', rep: '📊 Mahine ki report' };
 function head() {
   const back = `<button type="button" class="gn-chip gn-bk" data-hz-back="1">‹</button>`;
   const mi = (k, t, on) => `<button type="button" class="gn-mi${on ? ' is-in' : ''}" data-hz-v="${k}">${t}</button>`;
@@ -98,7 +98,7 @@ function head() {
     ${menu ? `<div class="gn-menu">${mi('list', '👥 Aaj ki list', view === 'list')}${mi('kiosk', '📷 Card scan (kiosk)', view === 'kiosk')}
       ${own ? mi('cards', '🪪 Larkon ke cards (PDF)', view === 'cards') : ''}${canKaam ? mi('kaam', '📋 Kaam + reminder', view === 'kaam') : ''}
       ${canKaam ? mi('rep', '📊 Mahine ki report (sab larke)', view === 'rep') : ''}${own ? mi('khate', '📒 Larkon ke khate', view === 'khate') : ''}
-      ${own ? mi('warn', '⚠️ Warnings', view === 'warn') + mi('set', '⏰ Duty ka waqt (Juma alag) / qaide', view === 'set') : ''}
+      ${own ? mi('warn', '⚠️ Warnings', view === 'warn') + mi('set', '⏰ Duty ka waqt (Juma alag) / qaide', view === 'set') + mi('bahar', '🖥 Bahar jane ki screen (link)', view === 'bahar') : ''}
       <button type="button" class="gn-mi" data-hz-help="1">❓ Kaise kaam karta hai</button></div>` : ''}</div>`;
 }
 function helpHTML() {
@@ -547,7 +547,7 @@ function setHTML() {
     <div class="gn-list">${toRows}</div>
     <h4 class="hz-h">👔 Bahar jane ki ijazat kaun de</h4>
     <div class="gn-row"><button type="button" class="gn-chip" data-hz-apo="1">👔 Ijazat dene wale (<b id="hzApN">${set.apL.length || 'Malik + Mubeen'}</b>) ${apOpen ? '▴' : '▾'}</button>
-      <button type="button" class="gn-chip" data-hz-send="codes">📲 Codes bhejo</button><button type="button" class="gn-chip" data-hz-send="scan">🔗 Scan link Mubeen ko</button>${sendHTML()}</div>
+      <button type="button" class="gn-chip" data-hz-send="codes">📲 Codes bhejo</button><button type="button" class="gn-chip" data-hz-send="scan">🔗 Scan link Mubeen ko</button><button type="button" class="gn-chip" data-hz-v="bahar">🖥 Bahar screen</button>${sendHTML()}</div>
     ${apOpen ? `<div class="hz-pick"><input type="search" class="gn-in" placeholder="🔍 naam / code" data-hz-apq="1"><div class="hz-pl" id="hzApL">${apOpts(L).map(x => `<button type="button" class="gn-tg${set.apL.includes(x[0]) ? ' is-in' : ''}" data-hz-ap="${x[0]}" data-q="${esc((x[0] + ' ' + x[1]).toLowerCase())}">${esc(x[1])}</button>`).join('')}</div></div>`
       : `<p class="gn-mut hz-pat">${set.apL.length ? '👔 ' + esc(apOpts(L).filter(x => set.apL.includes(x[0])).map(x => x[1]).join(' · ')) : '👑 Koi nahi chuna = Malik + Mubeen'}</p>`}
     <p class="gn-mut">Larka Business number par <b>code-wajah</b> likhe (jaise <b>1-100</b> = bathroom 5 min) → request <b>sab chune hue</b> logon ke WhatsApp par → jo pehle reply kare: <b>1</b> = ijazat di (larke ko 📝 Ijazat nama) · <b>2</b> = nahi di. Wapsi ki khabar sirf ijazat dene wale ko.</p>
@@ -593,6 +593,48 @@ async function tsTap(nm, btn) {
   set.tsL = L; btn.classList.toggle('is-in', L.includes(k)); const n = $('hzTsN'); if (n) n.textContent = L.length;
   try { await cloud.setHzBA('hzSet', { ts: L }); }
   catch (e) { set.tsL = old; paintBody(); notice('Save nahi hua: ' + (e?.message || e)); }
+}
+// ---------- 🖥 bahar jane ki screen (v2.505.0, malik 14 Dec: 'ek PC ki desktop screen par larkon ke naam — click = request WhatsApp se · link mujhe · default bina password') ----------
+//   bahar.html#<khufia chaabi> — chaabi blueAccess/hzBahar {k} (sirf malik); PC pc/hz-bahar.js hzBahar/<k> par aaj ke hazir larkon ke naam likhta hai (number nahi).
+//   🔄 Naya link = purana foran band (PC purana doc + requests mita deta hai). Link chat / GitHub mein nahi — sirf yahan se copy / malik ke WhatsApp par.
+let bh = { k: '', ld: false, pc: null, err: '' };
+const bhUrl = k => new URL('bahar.html', location.href.split('#')[0].replace(/[^/]*$/, '')).href + '#' + k;
+async function bhPc() { if (!bh.k || !cloud.getHzBahar) { bh.pc = null; return; } try { bh.pc = await cloud.getHzBahar(bh.k); } catch { bh.pc = null; } }
+async function baharLoad() {
+  bh.err = '';
+  if (own && !sendUn) { try { sendUn = cloud.listenHzBA('hzSend', d => { sendSt = d; const n = $('hzSend'); if (n) n.outerHTML = sendHTML(); }); unsubs.push(() => { try { sendUn && sendUn(); } catch {} sendUn = null; }); } catch {} }
+  try { const d = await cloud.getHzBA('hzBahar'); bh.k = /^[A-Za-z0-9]{32,64}$/.test(String(d.k || '')) ? String(d.k) : ''; await bhPc(); }
+  catch (e) { bh.err = String(e?.message || e); }
+  bh.ld = true; if (view === 'bahar') paintBody();
+}
+function baharHTML() {
+  if (!bh.ld) return '<div class="gn-empty">⏳</div>';
+  if (bh.err) return `<p class="gn-warn">${esc(bh.err)}</p>`;
+  const how = '<p class="gn-mut">Dukan ke kisi PC par yeh link kholein, phir <b>F11</b> (poori screen). Larka apna <b>naam dabaye → wajah</b> → request ijazat dene walon ke WhatsApp par (jawab 1 / 2 pehle jaisa, ijazat nama larke ke WhatsApp par). Wapas aa kar wohi naam → "Main wapas aa gaya". Login / password nahi.</p>';
+  if (!bh.k) return `<h4 class="hz-h">🖥 Bahar jane ki screen (bina login)</h4>${how}<div class="gn-row"><button type="button" class="gn-save is-in" data-hz-bh="new">🔗 Link banao</button></div>`;
+  const P = bh.pc, age = P && P.at ? Math.round((Date.now() - Number(P.at)) / 60000) : null; let n = 0; try { n = P && P.j ? JSON.parse(P.j).length : 0; } catch {}
+  const pcl = !P ? '<p class="gn-warn">⏳ PC ne abhi screen tayyar nahi ki — dukan ka server PC on ho to 1-2 minute mein (PC 3-5 min mein naya version bhi khud leta hai).</p>'
+    : `<p class="gn-mut hz-pat">${age != null && age <= 10 ? '🟢' : '⚠️'} PC: ${n} larke screen par · ${age == null ? '' : age < 2 ? 'abhi' : age + ' min pehle'}${age != null && age > 10 ? ' — PC chup? (server PC dekhein)' : ''}${P.nd ? ' · aaj ki hazri abhi nahi aayi (sab larke)' : ''}</p>`;
+  return `<h4 class="hz-h">🖥 Bahar jane ki screen (bina login)</h4>${how}
+    <p class="gn-mut hz-pat">🔗 …/bahar.html#${esc(bh.k.slice(0, 4))}•••••${esc(bh.k.slice(-4))}</p>
+    <div class="gn-row"><button type="button" class="gn-save is-in" data-hz-bh="copy">📋 Copy</button><button type="button" class="gn-chip" data-hz-bh="open">🖥 Kholo</button><button type="button" class="gn-chip" data-hz-bh="wa">📲 Mere WhatsApp par</button><button type="button" class="gn-chip" data-hz-bh="renew">🔄 Naya link</button><button type="button" class="gn-chip" data-hz-bh="re">↻</button>${sendHTML()}</div>
+    ${pcl}
+    <p class="gn-mut">⚠️ Yeh link sirf dukan ke PC par rakhein — jis ke paas link ho wo larkon ke naam se request bhej sakta hai (faisla phir bhi aap / Mubeen ka). Bahar chala jaye to <b>🔄 Naya link</b> — purana foran band.</p>`;
+}
+async function bhAct(a) {
+  if (a === 're') { await bhPc(); paintBody(); return; }
+  if (a === 'new' || a === 'renew') {
+    if (a === 'renew' && !confirm('Purana link foran band ho jayega (dukan ke PC par naya link kholna parega). Naya link banayein?')) return;
+    const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', k = [...crypto.getRandomValues(new Uint8Array(40))].map(x => A[x % 62]).join('');
+    try { await cloud.setHzBA('hzBahar', { k }, false); bh.k = k; bh.pc = null; notice('✅ Link ban gaya — PC 1-2 minute mein screen tayyar karega'); }
+    catch (e) { notice('Link nahi bana: ' + (e?.message || e)); return; }
+    paintBody(); [8000, 25000, 70000].forEach(ms => setTimeout(async () => { if (view === 'bahar' && bh.k === k) { await bhPc(); paintBody(); } }, ms)); return;
+  }
+  if (!bh.k) return;
+  const url = bhUrl(bh.k);
+  if (a === 'copy') { try { await navigator.clipboard.writeText(url); notice('📋 Link copy ho gaya — PC par paste kar ke kholein'); } catch { prompt('Link copy karein:', url); } return; }
+  if (a === 'open') { window.open(url, '_blank', 'noopener'); return; }
+  if (a === 'wa') { sendGo('bahar'); return; }
 }
 // 📲 Codes bhejo / 🔗 Scan link — blueAccess/hzSend {id, a, at, st new} -> PC hz-wa jawab usi doc mein {st ok|x, r}
 const sendHTML = () => { const d = sendSt, mine = d && sendId && d.id === sendId; if (!mine) return '<span id="hzSend"></span>';
@@ -784,6 +826,7 @@ function bodyHTML() {
   const top = help ? helpHTML() : '';
   if (view === 'cards') return top + cardsHTML();
   if (view === 'set') return top + setHTML();
+  if (view === 'bahar') return top + baharHTML();
   if (view === 'warn') return top + warnHTML();
   if (view === 'kaam') return top + kaamHTML();
   if (view === 'khate') return top + khateHTML();
@@ -808,7 +851,7 @@ function go(v) {
   if (v === 'set') du = null;
   paint();
   if (v === 'set' || v === 'rep' || v === 'khate') { if (!mon.unsub || (v !== 'rep' && mon.ym !== ymNow())) monWatch(ymNow()); }
-  if (v === 'kiosk') kioskStart(); else if (v === 'cards') cardsLoad(); else if (v === 'set' || v === 'khate') setLoad(); else if (v === 'warn') warnLoad(); else if ((v === 'list' || v === 'kaam') && own) setLoad();
+  if (v === 'kiosk') kioskStart(); else if (v === 'cards') cardsLoad(); else if (v === 'set' || v === 'khate') setLoad(); else if (v === 'bahar') baharLoad(); else if (v === 'warn') warnLoad(); else if ((v === 'list' || v === 'kaam') && own) setLoad();
 }
 function onClick(e) {
   const t = e.target, g = s => t.closest(s);
@@ -837,6 +880,7 @@ function onClick(e) {
   if ((b = g('[data-hz-ap]'))) { apTap(b.dataset.hzAp, b); return; }
   if ((b = g('[data-hz-ts]'))) { tsTap(b.dataset.hzTs, b); return; }
   if ((b = g('[data-hz-send]'))) { sendGo(b.dataset.hzSend); return; }
+  if ((b = g('[data-hz-bh]'))) { bhAct(b.dataset.hzBh); return; }
   if ((b = g('[data-hz-set]'))) { const [k, v] = b.dataset.hzSet.split('|'); set[k] = Number(v); paintBody(); return; }
   if ((b = g('[data-hz-tg]'))) { const k = b.dataset.hzTg; set[k] = set[k] === false; paintBody(); return; }
   if (g('[data-hz-save]')) { setSave(); return; }
