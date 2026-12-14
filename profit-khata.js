@@ -5,8 +5,14 @@
 //   nafa = andaza, WAHI jo raat ki report: bill − POS COGS, warna line × khareed rate) · paisa. Pichhle 2 mahine PC khud bharta hai.
 // Kharcha: app ki entries — app.js kharchaRows (kharcha khate ki entries ka asar + purani 'expense' / transfer se kharcha) — ek jagah.
 // Sirf HISAAB — POS / kisi khate mein koi entry / voucher nahi banta. blueAccess = rules mein sirf malik. AI nahi.
+// v1.1 (app v2.514.0, 15 Dec, malik: 'Din ka nafa par click karein to har bill ka nafa aa jaye'): 📈 Din ka nafa dabao = us din ke HAR bill ka nafa
+//   (blueAccess/pbBills-<din>, PC raat-report v3.2 — roz 7 bje 3 din, warna app maange: reportConfig.pbReq) · ghaate wale upar (⏱ Waqt se chip) ·
+//   bill dabao = items (tadad · rate · khareed · nafa, ghaata laal). ⋮ '🔄 Sab din dobara' (reportConfig.pbAll -> haal profitBook.rd). Hisaab WAHI din wala.
 let C = null;
-const S = { rng: 'm', f: '', t: '', q: '', dd: false, menu: false, pr: '' };
+const S = { rng: 'm', f: '', t: '', q: '', dd: false, menu: false, pr: '', bd: '', bq: '', bo: 'g', bx: -1, rdAsk: 0 };
+const BL = { d: '', doc: undefined, un: null, asked: 0, pa: -1, B: null, tm: 0 };   // khule din ke bills (listener)
+const f0 = v => Math.round(Number(v) || 0).toLocaleString('en-PK');   // rupay -> '12,345'
+const sg = v => (Number(v) < 0 ? '−' : '+') + f0(Math.abs(Number(v) || 0));
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const p2 = n => String(n).padStart(2, '0'), dk = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -52,7 +58,7 @@ function build() {
 
 // ---- screen ----
 function rowHTML(r) {
-  if (r.k === 'p') return `<div class="pfk-r pf"><span class="x">📈 Din ka nafa<small>Sale Rs ${n0(r.s)} · ${r.n} bill</small></span><i class="k"></i><i class="n">${r.v < 0 ? '−' : '+'}${n0(Math.abs(r.v))}</i><b class="${r.b < 0 ? 'neg' : ''}">${r.b < 0 ? '−' : ''}${n0(Math.abs(r.b))}</b></div>`;
+  if (r.k === 'p') return `<div class="pfk-r pf" data-pfk-day="${esc(r.d)}" role="button" tabindex="0"><span class="x">📈 Din ka nafa <i class="pfk-go">bill ›</i><small>Sale Rs ${n0(r.s)} · ${r.n} bill</small></span><i class="k"></i><i class="n">${r.v < 0 ? '−' : '+'}${n0(Math.abs(r.v))}</i><b class="${r.b < 0 ? 'neg' : ''}">${r.b < 0 ? '−' : ''}${n0(Math.abs(r.b))}</b></div>`;
   return `<div class="pfk-r kx"><span class="x">🧾 ${esc(r.nm)}<small>${esc([hmOf(r.t), r.note].filter(Boolean).join(' · ')).slice(0, 140)}</small></span><i class="k">${r.v < 0 ? '+' : '−'}${n0(Math.abs(r.v))}</i><i class="n"></i><b class="${r.b < 0 ? 'neg' : ''}">${r.b < 0 ? '−' : ''}${n0(Math.abs(r.b))}</b></div>`;
 }
 function bodyHTML(R) {
@@ -73,35 +79,108 @@ function bodyHTML(R) {
   return out;
 }
 function html() {
+  if (S.bd) return billsHTML();
   const R = build();
   const ddl = S.dd ? `<div class="pfk-ddl">${RNG.map(([k, l]) => `<button type="button" class="${S.rng === k ? 'is-in' : ''}" data-pfk-rng="${k}">${l}${S.rng === k ? ' ✓' : ''}</button>`).join('')}
     ${S.rng === 'c' ? `<div class="pfk-dates"><input type="date" data-pfk-f value="${esc(S.f || R.f)}"><span>se</span><input type="date" data-pfk-t value="${esc(S.t || R.t)}"><button type="button" class="is-in" data-pfk-go="1">✓ Dikhao</button></div>` : ''}</div>` : '';
-  const menu = S.menu ? `<div class="pfk-menu"><button type="button" data-pfk-pdf="1">📄 PDF <small>kholo + bhejo</small></button><button type="button" data-pfk-th="1">${S.pr || '🖨 Thermal print'} <small>dukan ka printer</small></button>
+  const menu = S.menu ? `<div class="pfk-menu"><button type="button" data-pfk-pdf="1">📄 PDF <small>kholo + bhejo</small></button><button type="button" data-pfk-th="1">${S.pr || '🖨 Thermal print'} <small>dukan ka printer</small></button><button type="button" data-pfk-redo="1">🔄 Sab din dobara <small>item ke ABHI ke khareed rate se (PC ~1-2 min)</small></button>
     <p class="pfk-how">💡 Nafa = POS ki sale − khareed rate (andaza, raat ki report jaisa) · roz ${H0() > 12 ? H0() - 12 : H0()} bje shop PC khud likhta hai (kal ${H0() > 12 ? H0() - 12 : H0()} bje se aaj ${H0() > 12 ? H0() - 12 : H0()} bje tak ke bill). Kharcha = kharcha khaton ki entries. Sirf hisaab — POS / khate mein kuch nahi banta. AI nahi.</p></div>` : '';
   return `<div class="sld-hd"><button type="button" class="cl" data-pfk-back="1" aria-label="Wapas">‹</button><div class="sld-ti"><b>💰 Profit khata <i class="pfk-auto">AUTO</i></b><small>Roz ${H0() > 12 ? H0() - 12 : H0()} bje nafa · us din ka kharcha minus</small></div><button type="button" class="cl${S.menu ? ' is-in' : ''}" data-pfk-menu="1" aria-label="Aur">⋮</button></div>${menu}
     <div class="pfk-hero"><div class="pfk-h1"><small>Asal nafa (bacha) · ${esc(rngLab())}</small><b class="${R.net < 0 ? 'neg' : ''}">${R.net < 0 ? '− ' : ''}Rs ${n0(Math.abs(R.net))}</b></div>
-      <div class="pfk-h2">📈 Nafa <b class="pos">Rs ${n0(R.P)}</b> − 🧾 Kharcha <b class="neg">Rs ${n0(R.X)}</b> · ${R.nD} din</div></div>
+      <div class="pfk-h2">📈 Nafa <b class="pos">Rs ${n0(R.P)}</b> − 🧾 Kharcha <b class="neg">Rs ${n0(R.X)}</b> · ${R.nD} din</div>${rdHTML()}</div>
     <div class="pfk-find"><label class="pfk-q"><span>🔍</span><input type="search" data-pfk-q="1" placeholder="Kharcha dhoondo" value="${esc(S.q)}" autocomplete="off"><button type="button" class="pfk-dt${S.dd ? ' is-in' : ''}" data-pfk-dd="1">📅 ${esc(rngLab())} ▾</button></label>${ddl}</div>
     <div class="pfk-th"><span>Tafseel</span><i class="k">Kharcha</i><i class="n">Nafa</i><b>Baqaya</b></div>
     <div class="pfk-scroll" data-pfk-body="1">${bodyHTML(R)}</div>`;
 }
-function paint() { const d = dlg(); if (!d) return; const sc = d.querySelector('.pfk-scroll'), y = sc ? sc.scrollTop : 0, foc = document.activeElement?.matches?.('[data-pfk-q]');
-  d.innerHTML = html(); const s2 = d.querySelector('.pfk-scroll'); if (s2 && y) s2.scrollTop = y; if (foc) { const i = d.querySelector('[data-pfk-q]'); if (i) { i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch {} } } }
+function paint(top) { const d = dlg(); if (!d) return; const sc = d.querySelector('.pfk-scroll'), y = sc && !top ? sc.scrollTop : 0, ae = document.activeElement, foc = ae?.matches?.('#pfkDlg [data-pfk-q]') ? '[data-pfk-q]' : ae?.matches?.('#pfkDlg [data-pfk-bq]') ? '[data-pfk-bq]' : '';
+  d.innerHTML = html(); const s2 = d.querySelector('.pfk-scroll'); if (s2 && y) s2.scrollTop = y; if (foc) { const i = d.querySelector(foc); if (i) { i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch {} } } }
 function paintBody() { const b = dlg()?.querySelector('[data-pfk-body]'); if (b) b.innerHTML = bodyHTML(build()); }
+
+// ---- v1.1: din ke har bill ka nafa ----
+function rdHTML() {
+  const rd = (C?.book() || {}).rd || null, now = Date.now();
+  if (rd && Number(rd.at) >= S.rdAsk && rd.st === 'wk') return `<div class="pfk-rd">🔄 Sab din dobara ban rahe hain — ${Number(rd.left) || 0} din baqi…</div>`;
+  if (rd && rd.st === 'ok' && now - (Number(rd.done) || 0) < 10 * 60000) return `<div class="pfk-rd ok">✅ Sab din dobara ban gaye (item ke abhi ke khareed rate se)</div>`;
+  if (S.rdAsk && (!rd || Number(rd.at) < S.rdAsk)) return now - S.rdAsk < 120000 ? `<div class="pfk-rd">⏳ Shop PC ko bheja — 30 sec mein shuru hoga…</div>` : `<div class="pfk-rd bad">⚠️ Shop PC ne 2 min mein nahi pakra — PC on hai?</div>`;
+  return '';
+}
+function billsParse() {
+  const x = BL.doc; if (!x || !x.j) { BL.B = null; BL.pa = -1; return null; }
+  if (BL.pa === Number(x.a) && BL.B) return BL.B;
+  let B = []; try { B = JSON.parse(x.j) || []; } catch { B = []; }
+  BL.B = B.map((b, i) => ({ i, no: String(b[0] || ''), t: Number(b[1]) || 0, pt: String(b[2] || ''), s: Number(b[3]) || 0, nf: Number(b[4]) || 0, L: Array.isArray(b[5]) ? b[5] : [] }));
+  BL.pa = Number(x.a); return BL.B;
+}
+function billsState() {   // '' = data hai · warna intezar / ghalti ki likhai
+  const x = BL.doc;
+  if (x === undefined) return '⏳ Bills parh rahe hain…';
+  if (x && x.j) return '';
+  if (x && x.err && !(BL.asked && Number(x.a) < BL.asked)) return '';   // nayi ghalti dikhao · purani ghalti = naye jawab ka intezar
+  if (!BL.asked) return '⏳ Bills parh rahe hain…';
+  return Date.now() - BL.asked < 90000 ? '⏳ Shop PC is din ke bills bana raha hai — 30-60 sec…' : '⚠️ Shop PC ne 90 sec mein jawab nahi diya — PC on hai?';
+}
+function billsBodyHTML() {
+  const x = BL.doc, wait = billsState();
+  if (wait) return `<p class="pfk-note">${esc(wait)}</p>${/⚠️/.test(wait) ? '<p class="pfk-bre-w"><button type="button" class="pfk-dt" data-pfk-bre="1">↻ Dobara maango</button></p>' : ''}`;
+  if (x && x.err && !x.j) return `<p class="pfk-note">✕ PC: ${esc(x.err)}</p><p class="pfk-bre-w"><button type="button" class="pfk-dt" data-pfk-bre="1">↻ Dobara maango</button></p>`;
+  const B = billsParse() || [], q = S.bq.trim().toLowerCase();
+  let L = B.filter(b => !q || b.no.toLowerCase().includes(q) || b.pt.toLowerCase().includes(q) || b.L.some(l => String(l[0] || '').toLowerCase().includes(q)));
+  L = L.slice().sort(S.bo === 'g' ? (a, b) => a.nf - b.nf || b.t - a.t : (a, b) => b.t - a.t);
+  if (!B.length) return '<p class="pfk-none">Is din koi bill nahi</p>';
+  if (!L.length) return '<p class="pfk-none">Is talaash mein koi bill nahi mila</p>';
+  return L.map(b => {
+    const pc = b.s ? Math.round(b.nf / b.s * 1000) / 10 : 0, op = S.bx === b.i;
+    let o = `<div class="pfk-b${b.nf < 0 ? ' ng' : ''}${op ? ' op' : ''}" data-pfk-bill="${b.i}" role="button" tabindex="0"><span class="x"><b>#${esc(b.no)}</b><small>${esc([b.t ? hmOf(b.t) : '', b.pt].filter(Boolean).join(' · '))}</small></span><span class="v"><b class="${b.nf < 0 ? 'neg' : 'pos'}">${sg(b.nf)}</b><small>Sale ${f0(b.s)} · ${pc}%</small></span></div>`;
+    if (op) {
+      if (!b.L.length) o += `<div class="pfk-it"><p class="pfk-none">${x && x.cut ? 'Is din bills bohat zyada the — sirf ghaate wale bills ke items rakhe gaye' : 'Is bill ki items nahi mili'}</p></div>`;
+      else o += `<div class="pfk-it"><div class="pfk-ih"><span>Item</span><i>Tadad</i><i>Rate</i><i>Khareed</i><b>Nafa</b></div>` + b.L.map(l => { const q2 = Number(l[1]) || 0, r = Number(l[2]) || 0, c = Number(l[3]) || 0, n = q2 * (r - c);
+        return `<div class="pfk-il${n < 0 ? ' ng' : ''}"><span>${esc(l[0])}</span><i>${q2.toLocaleString('en-PK', { maximumFractionDigits: 3 })}</i><i>${f0(r)}</i><i class="${c > r ? 'neg' : ''}">${c.toLocaleString('en-PK', { maximumFractionDigits: 2 })}</i><b class="${n < 0 ? 'neg' : 'pos'}">${sg(n)}</b></div>`; }).join('') +
+        `<p class="pfk-ifoot">Khareed = item ka ABHI ka khareed rate (fi piece). Bill ki chhoot / gol raqam ki wajah se items ka jor bill ke nafa se thora alag ho sakta hai.</p></div>`;
+    }
+    return o;
+  }).join('');
+}
+function billsHTML() {
+  const B = billsParse(), bk = ((C.book() || {}).d || {})[S.bd] || {};
+  const s = B ? B.reduce((n, b) => n + b.s, 0) : (Number(bk.s) || 0) / 100, nf = B ? B.reduce((n, b) => n + b.nf, 0) : (Number(bk.p) || 0) / 100, ng = B ? B.filter(b => b.nf < 0).length : 0, nb = B ? B.length : Number(bk.n) || 0;
+  return `<div class="sld-hd"><button type="button" class="cl" data-pfk-back="1" aria-label="Wapas">‹</button><div class="sld-ti"><b>📈 ${esc(dayLab(S.bd))} · Din ka nafa</b><small>Har bill ka nafa · bill dabao = items</small></div></div>
+    <div class="pfk-hero"><div class="pfk-h1"><small>${nb} bill · Sale Rs ${f0(s)}${ng ? ` · <span class="neg">🔻 ${ng} ghaate mein</span>` : ''}</small><b class="${nf < 0 ? 'neg' : ''}">${nf < 0 ? '− ' : ''}Rs ${f0(Math.abs(nf))}</b></div></div>
+    <div class="pfk-find"><label class="pfk-q"><span>🔍</span><input type="search" data-pfk-bq="1" placeholder="Bill no / party / item" value="${esc(S.bq)}" autocomplete="off"><button type="button" class="pfk-dt" data-pfk-bo="1">${S.bo === 'g' ? '🔻 Ghaata pehle' : '⏱ Waqt se'}</button></label></div>
+    <div class="pfk-scroll" data-pfk-bbody="1">${billsBodyHTML()}</div>`;
+}
+function paintBB() { const b = dlg()?.querySelector('[data-pfk-bbody]'); if (b) b.innerHTML = billsBodyHTML(); else paint(); }
+function billsAsk() { BL.asked = Date.now(); C.cloud.askPbBills?.(BL.d).catch(e => C.notice('Bills nahi maange: ' + (e?.message || e))); clearTimeout(BL.tm); BL.tm = setTimeout(() => { if (S.bd && dlg()?.open) paint(); }, 92000); }
+function billsOpen(day) {
+  billsClose(); S.bd = day; S.bq = ''; S.bx = -1; S.dd = false; S.menu = false; BL.d = day; BL.doc = undefined; BL.asked = 0; BL.B = null; BL.pa = -1;
+  if (!C.cloud.listenPbBills) { BL.doc = { err: 'App update karein' }; paint(true); return; }
+  BL.un = C.cloud.listenPbBills(day, (x, err) => {
+    if (BL.d !== day) return;
+    if (x === undefined) { BL.doc = { err: 'Parh nahi saka: ' + (err?.message || err || '') }; paintBB(); return; }
+    BL.doc = x;
+    const bk = ((C.book() || {}).d || {})[day], stale = x && x.j && bk && Number(bk.a) - Number(x.a) > 60000;
+    if ((!x || stale) && !BL.asked) billsAsk();
+    paintBB();
+  });
+  paint(true);
+}
+function billsClose() { try { BL.un?.(); } catch {} BL.un = null; BL.d = ''; clearTimeout(BL.tm); S.bd = ''; S.bx = -1; }
 
 export function pfkSetup(ctx) {
   C = ctx; if (pfkSetup.on) return; pfkSetup.on = true;
   document.addEventListener('click', onClick);
   document.addEventListener('input', e => { const i = e.target?.closest?.('#pfkDlg [data-pfk-q]'); if (!i || !C) return; S.q = String(i.value || ''); clearTimeout(pfkSetup.t); pfkSetup.t = setTimeout(paintBody, 150); });
+  document.addEventListener('input', e => { const i = e.target?.closest?.('#pfkDlg [data-pfk-bq]'); if (!i || !C) return; S.bq = String(i.value || ''); S.bx = -1; clearTimeout(pfkSetup.t2); pfkSetup.t2 = setTimeout(paintBB, 150); });   // v1.1
+  document.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const r = e.target?.closest?.('#pfkDlg [data-pfk-day],#pfkDlg [data-pfk-bill]'); if (!r) return; e.preventDefault(); r.click(); });
   window.addEventListener('sam-pf', () => { if (dlg()?.open && !document.activeElement?.matches?.('#pfkDlg input')) paint(); });
-  window.ntPfkClose = () => { const d = dlg(); if (!d || !d.open) return false; if (S.dd || S.menu) { S.dd = false; S.menu = false; paint(); return true; } d.close(); return true; };
+  window.ntPfkClose = () => { const d = dlg(); if (!d || !d.open) return false; if (S.dd || S.menu) { S.dd = false; S.menu = false; paint(); return true; } if (S.bd) { billsClose(); paint(); return true; } d.close(); return true; };   // v1.1: bills -> din ki list (ek qadam)
 }
 export function pfkOpen() {
   if (!C) return;
   let d = dlg();
   if (!d) { d = document.createElement('dialog'); d.id = 'pfkDlg'; d.className = 'sld-dlg pfk-dlg'; document.body.appendChild(d);
-    d.addEventListener('cancel', e => { if (S.dd || S.menu) { e.preventDefault(); window.ntPfkClose(); } }); }
-  S.dd = false; S.menu = false; S.pr = '';
+    d.addEventListener('cancel', e => { if (S.dd || S.menu || S.bd) { e.preventDefault(); window.ntPfkClose(); } });
+    d.addEventListener('close', () => { if (d.open) return; if (S.dd || S.menu || S.bd) { window.ntPfkClose(); try { d.showModal(); } catch {} } else billsClose(); }); }   // v1.1: Android back khirki khud band kare = ek qadam
+  billsClose(); S.dd = false; S.menu = false; S.pr = '';
   paint(); if (!d.open) d.showModal();
 }
 
@@ -131,9 +210,15 @@ async function thGo(R) {
   } catch (e) { C.notice('❌ Print nahi gaya: ' + (e?.message || e)); end('✕'); }
 }
 function onClick(e) {
-  const t = e.target.closest?.('#pfkDlg [data-pfk-back],#pfkDlg [data-pfk-menu],#pfkDlg [data-pfk-dd],#pfkDlg [data-pfk-rng],#pfkDlg [data-pfk-go],#pfkDlg [data-pfk-pdf],#pfkDlg [data-pfk-th]'); if (!t || !C) return;
+  const t = e.target.closest?.('#pfkDlg [data-pfk-back],#pfkDlg [data-pfk-menu],#pfkDlg [data-pfk-dd],#pfkDlg [data-pfk-rng],#pfkDlg [data-pfk-go],#pfkDlg [data-pfk-pdf],#pfkDlg [data-pfk-th],#pfkDlg [data-pfk-day],#pfkDlg [data-pfk-bill],#pfkDlg [data-pfk-bo],#pfkDlg [data-pfk-bre],#pfkDlg [data-pfk-redo]'); if (!t || !C) return;
   e.preventDefault(); const d = t.dataset;
   if (d.pfkBack) { window.ntPfkClose(); return; }
+  if (d.pfkDay) { billsOpen(d.pfkDay); return; }   // v1.1
+  if (d.pfkBill != null) { const i = Number(d.pfkBill); S.bx = S.bx === i ? -1 : i; paintBB(); return; }
+  if (d.pfkBo) { S.bo = S.bo === 'g' ? 't' : 'g'; S.bx = -1; const b = t; b.textContent = S.bo === 'g' ? '🔻 Ghaata pehle' : '⏱ Waqt se'; paintBB(); return; }
+  if (d.pfkBre) { billsAsk(); paintBB(); return; }
+  if (d.pfkRedo) { if (!confirm('Pichhle 62 din ka nafa dobara banega — har item ke ABHI ke khareed rate se.\n\nPehle ghalat rate (jaise shafee ghee) theek kar lein. Shop PC par ~1-2 minute.\n\nChalayein?')) return;
+    S.menu = false; S.rdAsk = Date.now(); paint(); C.cloud.askPbAll?.().then(at => { if (at) S.rdAsk = at; }).catch(er => { S.rdAsk = 0; C.notice('Nahi bheja: ' + (er?.message || er)); paint(); }); setTimeout(() => { if (dlg()?.open) paint(); }, 121000); return; }
   if (d.pfkMenu) { S.menu = !S.menu; S.dd = false; paint(); return; }
   if (d.pfkDd) { S.dd = !S.dd; S.menu = false; paint(); return; }
   if (d.pfkRng) { S.rng = d.pfkRng; if (S.rng === 'c') { const [f, t2] = span(); S.f = S.f || f; S.t = S.t || t2; paint(); return; } S.dd = false; paint(); return; }
@@ -142,4 +227,4 @@ function onClick(e) {
   if (d.pfkPdf) { S.menu = false; dlg()?.close(); C.pdf(pdfHTML(R), 'Profit khata ' + rngLab()); return; }
   if (d.pfkTh) { if (!S.pr) thGo(R); return; }
 }
-export const _t = { span, build, pdfHTML, slipText, S, setC: c => { C = c; } };
+export const _t = { span, build, pdfHTML, slipText, S, BL, billsHTML, billsBodyHTML, billsOpen, billsClose, rdHTML, setC: c => { C = c; } };

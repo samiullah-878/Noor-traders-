@@ -10041,3 +10041,21 @@ html body dialog.pfk-dlg .pfk-menu>button{min-height:38px!important;padding:4px 
 .pfk-wait{padding:7px 10px;font-size:12.5px;font-weight:700;color:#8a6400;background:#fffbea;border-bottom:1px solid #f3e3a8}
 .pfk-note{margin:6px 8px;padding:7px 10px;border-radius:10px;background:#fff7e0;border:1px solid #f1d98a;color:#6d5000;font-size:12.5px;line-height:1.4}
 .pfk-none{margin:24px 10px;text-align:center;color:#7b8aa1;font-size:13.5px}
+/* v2.514.0: 📈 Din ka nafa -> har bill ka nafa (profit-khata v1.1) */
+.pfk-r.pf[data-pfk-day]{cursor:pointer}.pfk-r.pf[data-pfk-day]:active{background:#e3f6ea}
+.pfk-go{font-style:normal;font-size:10.5px;font-weight:800;color:#1d3f8f;background:#e8eefb;border:1px solid #c9d5ee;border-radius:999px;padding:0 7px;margin-left:4px;vertical-align:middle}
+.pfk-rd{font-size:12px;font-weight:700;color:#1d3f8f}.pfk-rd.ok{color:#0f7a43}.pfk-rd.bad{color:#c8283b}
+.pfk-h1 small .neg{color:#c8283b;font-weight:800}
+.pfk-b{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid #edf1f7;background:#fff;cursor:pointer;border-left:3px solid transparent}
+.pfk-b.ng{background:#fff4f4;border-left-color:#e0424f}.pfk-b.op{background:#eef3fc;border-left-color:#2c57b8}.pfk-b:active{filter:brightness(.97)}
+.pfk-b .x{min-width:0;overflow:hidden}.pfk-b .x b{font-weight:800;color:#1b2b4b;font-size:13.5px}
+.pfk-b small{display:block;font-size:11px;color:#7b8aa1;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pfk-b .v{text-align:right;white-space:nowrap}.pfk-b .v b{font-size:15px;font-weight:900}.pfk-b .v b.pos{color:#0f7a43}.pfk-b .v b.neg{color:#c8283b}
+.pfk-it{padding:4px 8px 8px;background:#f6f8fd;border-bottom:1px solid #d5def0}
+.pfk-ih,.pfk-il{display:grid;grid-template-columns:minmax(0,1fr) 46px 52px 58px 62px;gap:4px;align-items:center;font-size:12px}
+.pfk-ih{font-size:10.5px;font-weight:800;color:#5b6b82;padding:3px 4px;border-bottom:1px solid #d5def0}
+.pfk-il{padding:4px;border-bottom:1px dashed #e2e8f2;color:#1b2b4b}.pfk-il.ng{background:#ffecec;border-radius:6px}
+.pfk-ih i,.pfk-il i,.pfk-ih b,.pfk-il b{font-style:normal;text-align:right;white-space:nowrap}.pfk-il span{min-width:0;font-weight:700;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pfk-il i.neg,.pfk-il b.neg{color:#c8283b;font-weight:800}.pfk-il b.pos{color:#0f7a43;font-weight:800}
+.pfk-ifoot{margin:6px 2px 0;font-size:11px;color:#6b7c93;line-height:1.4}
+.pfk-bre-w{margin:4px 10px;text-align:center}

@@ -23,7 +23,8 @@ const os = require('os');
 const net = require('net');
 const path = require('path');
 
-const VER = '3.1';   // 2026-12-14 (v3.1): 💰 Profit khata (app v2.510.0) — roz 7 bje tak ka nafa blueAccess/profitBook (paisa, din = kal 7 bje se aaj 7 bje), pichhle 62 din khud bhare, sirf SELECT · AI nahi
+const VER = '3.2';   // 2026-12-15 (v3.2): 💰 Profit khata BILL-WISE — har bill ka nafa + items blueAccess/pbBills-<din> (roz 7 bje 3 din + app ke maangne par reportConfig.pbReq) · '🔄 Sab din dobara' (reportConfig.pbAll, haal profitBook.rd) · sirf SELECT · AI nahi
+const VER_31 = '3.1';   // 2026-12-14 (v3.1): 💰 Profit khata (app v2.510.0) — roz 7 bje tak ka nafa blueAccess/profitBook (paisa, din = kal 7 bje se aaj 7 bje), pichhle 62 din khud bhare, sirf SELECT · AI nahi
 const VER_30 = '3.0';   // 2026-12-09 (v3.0): 🤖 shaam ki Daily Sale report mein 'WhatsApp AI' hissa (malik ke number par aaj kitni parchi / shikayat / paisa / haal · baqi shikayatein) — reportConfig.waA, data blueAccess/waAiLog (wa-ai v1.1 st.k) + waAiSk + waAiDone   // 2026-12-09 (v2.9): 📷 ghante wali Daily Sale PDF mein bill / samaan ki tasveerein (us ghante ki nayi; hon to PDF, warna tasveer) + wa-a4.ps1 'Rd' alias ki ghalti theek   // 2026-12-06 (v2.8): 📸 har ghante Daily Sale ke hisaab ki TASVEER malik ke WhatsApp par (hrSend — wa-a4.ps1 -Mode daily; tasveer na bane = PDF; kuch na badla = nahi) · reportConfig hrOn / hrFrom / hrTo, waOnly 'q' = abhi · 2026-12-02 (v2.7): 📄 WhatsApp ki har report PDF mein (pdf-lines — lines wali table) + chhota caption; reply 'print' = poori likhai thermal (pt) · (v2.6): 🧹 Chhoot / Discount khata (app v2.425.0 Khata zero) udhaar report mein NAHI
 // (pehle) 2026-11-17 (v2.5): closing cash / farq HATA (malik: 'closing cash ki ab zaroorat nahi') -> Aaj ka change + Galle mein hona
 // v1.9 (14 Nov, malik ki screenshot: '✕ Report nahi bani: Invalid column name COGS'): POS ke dbo.Sale mein COGS ka khana HAI HI NAHI — har report isi par girti thi.
@@ -656,37 +657,80 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
   // Kab: 7 bje ke baad pehla chakkar = aaj + kal + parson dobara (bill badle / wapsi) · baqi chakkar = pichhle 62 din mein jo din nahi bana, EK fi chakkar.
   const PB_H = 19, PB_DAYS = 62;
   let pbHave = null;
-  async function pbCalc(day) {
+  // v3.2 (15 Dec, malik: 'Din ka nafa par click karein to har bill ka nafa aa jaye'): withBills = us din ke har bill ka nafa + items
+  //   -> blueAccess/pbBills-<din> {d, j: JSON [[SaleNo, waqt ms, party, sale, nafa, [[item, tadad, rate, khareed fi pc]...]]...], n, cut, a} (RUPAY).
+  //   Hisaab BILKUL din ke nafa jaisa (ek hi loop) — bill ka nafa = sale − khareed (item ka ABHI ka rate). Din ka total dobara bane aur bills na bane = purani bills doc MITAO
+  //   (app dekhe to PC se nayi maange) — dono kabhi alag na hon. Sirf SELECT.
+  async function pbCalc(day, withBills) {
     const p = await getPool();
     const b = new Date(day + 'T00:00:00'); b.setHours(PB_H, 0, 0, 0); const a = new Date(b); a.setDate(a.getDate() - 1);
     const cg = await colOf(p, 'dbo.Sale', 'COGS'), cogsSel = cg ? 's.[' + cg.replace(/]/g, ']]') + '] AS COGS' : 'CAST(NULL AS FLOAT) AS COGS';
-    const bills = (await p.request().input('a', sql.DateTime, a).input('b', sql.DateTime, b).query(`SELECT s.SaleID, s.TotalSale, s.DocStatusID, ${cogsSel}, pt.PartyName
+    const bills = (await p.request().input('a', sql.DateTime, a).input('b', sql.DateTime, b).query(`SELECT s.SaleID, s.TotalSale, s.DocStatusID, ${cogsSel}, pt.PartyName${withBills ? ', s.SaleNo, s.SaleDate, s.CreatedOn' : ''}
       FROM dbo.Sale s LEFT JOIN dbo.Party pt ON pt.PartyID = s.PartyID WHERE s.SaleDate >= @a AND s.SaleDate < @b`)).recordset;
     const lines = (await p.request().input('a', sql.DateTime, a).input('b', sql.DateTime, b).query(`SELECT d.SaleID, d.Qty, ISNULL(i.PackQty,0) AS Pack,
-      ISNULL(NULLIF(r.SaleRate,0), i.SaleRate) AS SR, ISNULL(NULLIF(r.PurchaseRate,0), i.PurchaseRate) AS PR
+      ISNULL(NULLIF(r.SaleRate,0), i.SaleRate) AS SR, ISNULL(NULLIF(r.PurchaseRate,0), i.PurchaseRate) AS PR${withBills ? ', d.Rate AS LR, d.Cost AS DC, i.ItemName AS NM' : ''}
       FROM dbo.SaleDetail d JOIN dbo.Sale s ON s.SaleID = d.SaleID JOIN dbo.Items i ON i.ItemID = d.ItemID LEFT JOIN dbo.ItemBranchRate r ON r.ItemID = d.ItemID AND r.BranchID = 1
       WHERE s.SaleDate >= @a AND s.SaleDate < @b`)).recordset;
     const lBy = new Map(); for (const l of lines) { const k = Number(l.SaleID); if (!lBy.has(k)) lBy.set(k, []); lBy.get(k).push(l); }
-    let n = 0, total = 0, profit = 0;
+    let n = 0, total = 0, profit = 0, dcJor = 0, lcJor = 0; const B = [];
     for (const x of bills) {
       if (Number(x.DocStatusID) === 3 || SKIP_RX.test(String(x.PartyName || '').trim())) continue;
       const t = Number(x.TotalSale) || 0; n++; total += t;
-      let lc = 0; for (const l of lBy.get(Number(x.SaleID)) || []) { const pk = Number(l.Pack) || 0, sr = Number(l.SR) || 0; lc += (Number(l.Qty) || 0) * pieceCost(perPiece(l.PR, pk, sr), pk, sr); }
-      const cogs = Number(x.COGS) || 0; profit += cogs > 0 ? t - cogs : t - lc;
+      let lc = 0; const L = [];
+      for (const l of lBy.get(Number(x.SaleID)) || []) { const pk = Number(l.Pack) || 0, sr = Number(l.SR) || 0, q = Number(l.Qty) || 0, pc = pieceCost(perPiece(l.PR, pk, sr), pk, sr); lc += q * pc;
+        if (withBills) { L.push([String(l.NM || '').trim().slice(0, 48), r3(q), r2(l.LR), r2(pc)]); dcJor += q * (Number(l.DC) || 0); } }
+      const cogs = Number(x.COGS) || 0, nf = cogs > 0 ? t - cogs : t - lc; profit += nf; lcJor += lc;
+      if (withBills) { const w = x.CreatedOn || x.SaleDate; B.push([String(x.SaleNo || x.SaleID).trim(), w ? new Date(w).getTime() : 0, String(x.PartyName || '').trim().slice(0, 40), r2(t), r2(nf), L]); }
     }
-    return { p: Math.round(profit * 100), s: Math.round(total * 100), n, a: Date.now() };
+    const out = { p: Math.round(profit * 100), s: Math.round(total * 100), n, a: Date.now() };
+    if (withBills) { out.B = B; log(`💰 ${day} bill-wise: ${B.length} bill · khareed (abhi ka rate) ${rs(lcJor)} · POS 'Cost' khana ${rs(dcJor)}`); }   // jaanch: POS ka Cost khana kaam ka hai ya nahi (aage purane rate ke liye)
+    return out;
   }
-  async function pbTick(t) {
+  async function pbBillsPut(day, B) {
+    let j = JSON.stringify(B), cut = 0;
+    if (j.length > 880000) { cut = 1; j = JSON.stringify(B.map(b => (b[4] < 0 ? b : b.slice(0, 5).concat([[]])))); }   // bari: sirf ghaate wale bills ke items
+    if (j.length > 880000) { cut = 2; j = JSON.stringify(B.map(b => b.slice(0, 5).concat([[]]))); }
+    await access.doc('pbBills-' + day).set({ d: day, j, n: B.length, cut, a: Date.now(), v: VER });
+  }
+  const pbBillsDel = async day => { try { await access.doc('pbBills-' + day).delete(); } catch {} };
+  async function pbTick(t, cfg) {
     const ref = access.doc('profitBook');
     if (!pbHave) { const d = await ref.get(); pbHave = new Set(Object.keys((d.exists && (d.data() || {}).d) || {})); }
-    const day = dayOf(t), after = t.getHours() >= PB_H, put = async (dd, x) => { await ref.set({ d: { [dd]: x }, h: PB_H, at: Date.now(), v: VER }, { merge: true }); pbHave.add(dd); };
+    const day = dayOf(t), after = t.getHours() >= PB_H;
+    const put = async (dd, x) => { const { B, ...tot } = x; await ref.set({ d: { [dd]: tot }, h: PB_H, at: Date.now(), v: VER }, { merge: true }); pbHave.add(dd); if (B) await pbBillsPut(dd, B); else await pbBillsDel(dd); };
+    const FV = (() => { try { return require('firebase-admin/firestore').FieldValue; } catch { return null; } })();
+    const okDay = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+    // v3.2: app ne kisi din ke bills maange (reportConfig.pbReq {din: waqt}) — har chakkar 3 din tak, jawab = pbBills-<din>
+    const rq = Object.entries((cfg && cfg.pbReq) || {}).filter(([k]) => okDay(k)).slice(0, 3);
+    for (const [dd, at] of rq) {
+      try { const x = await pbCalc(dd, true); await put(dd, x); log(`💰 ${dd} ke bills app ne maange — ${x.n} bill · nafa ${rs(x.p / 100)}`); }
+      catch (e) { log(`💰 ${dd} ke bills nahi bane: ` + e.message); try { await access.doc('pbBills-' + dd).set({ d: dd, err: String(e.message || e).slice(0, 200), a: Date.now(), v: VER }); } catch {} }
+      try { await access.doc('reportConfig').update(FV ? { ['pbReq.' + dd]: FV.delete() } : { ['pbReq.' + dd]: 0 }); } catch {}
+      void at;
+    }
+    if (rq.length) return;
+    // v3.2: '🔄 Sab din dobara' (reportConfig.pbAll = waqt) — sab din ka nafa dobara (item ka abhi ka rate), har chakkar ~20 s; haal profitBook.rd {at, left, n}
     const st = readSt();
+    if (Number(cfg && cfg.pbAll) > (Number(st.pbAllAt) || 0)) {
+      const days = []; let dd = after ? day : prevDay(day); for (let i = 0; i < PB_DAYS; i++) { days.push(dd); dd = prevDay(dd); }
+      st.pbAllAt = Number(cfg.pbAll); st.pbRedo = days; saveSt(st); log(`💰 sab din dobara — ${days.length} din (app ka hukum)`);
+      await ref.set({ rd: { at: Number(cfg.pbAll), left: days.length, n: days.length, st: 'wk' } }, { merge: true });
+    }
+    const s0 = readSt();
+    if (Array.isArray(s0.pbRedo) && s0.pbRedo.length) {
+      const t0 = Date.now(), L = s0.pbRedo.slice(); let done = 0;
+      while (L.length && Date.now() - t0 < 20000) { const d1 = L.shift(); if (okDay(d1)) { const x = await pbCalc(d1, false); await put(d1, x); done++; } }
+      const s2 = readSt(); s2.pbRedo = L; saveSt(s2);
+      await ref.set({ rd: { at: Number(s2.pbAllAt) || 0, left: L.length, n: PB_DAYS, st: L.length ? 'wk' : 'ok', done: L.length ? 0 : Date.now() } }, { merge: true });
+      log(`💰 dobara: ${done} din bane · ${L.length} baqi`); return;
+    }
     if (after && st.pbDay !== day) {
-      const out = []; for (const dd of [day, prevDay(day), prevDay(prevDay(day))]) { const x = await pbCalc(dd); await put(dd, x); out.push(`${dd} ${rs(x.p / 100)}`); }
+      const out = []; for (const dd of [day, prevDay(day), prevDay(prevDay(day))]) { const x = await pbCalc(dd, true); await put(dd, x); out.push(`${dd} ${rs(x.p / 100)}`); }
+      { let od = day; for (let i = 0; i < PB_DAYS; i++) od = prevDay(od); for (let i = 0; i < 10; i++) { od = prevDay(od); await pbBillsDel(od); } }   // 62 din se purani bills docs saaf
       const s2 = readSt(); s2.pbDay = day; saveSt(s2); log(`💰 profit khata (7 bje): ${out.join(' · ')}`); return;
     }
     let dd = after ? day : prevDay(day);
-    for (let i = 0; i < PB_DAYS; i++) { if (!pbHave.has(dd)) { const x = await pbCalc(dd); await put(dd, x); log(`💰 profit ${dd} (purana din): ${rs(x.p / 100)} · ${x.n} bill`); return; } dd = prevDay(dd); }
+    for (let i = 0; i < PB_DAYS; i++) { if (!pbHave.has(dd)) { const x = await pbCalc(dd, false); await put(dd, x); log(`💰 profit ${dd} (purana din): ${rs(x.p / 100)} · ${x.n} bill`); return; } dd = prevDay(dd); }
   }
   let busy = false, lastAlive = 0;
   async function tick() {
@@ -703,13 +747,13 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
       if (cfg.reportOn !== false && cfg.waOn !== false && cfg.waH !== false && hzRead() && due(cfg.hzTime || '10:00', 'hzDay', 3)) { st.hzDay = day; saveSt(st); await hzSend('subah', false); }
       if (cfg.reportOn !== false && cfg.waOn !== false && cfg.waU !== false && due(cfg.udTime || '10:00', 'udDay', 10)) { st.udDay = day; saveSt(st); await udSend('subah'); }
       { const hk = hrDue(cfg, t, readSt()); if (hk) { const s2 = readSt(); s2.hrKey = hk; saveSt(s2); try { await hrSend('har ghante', false); } catch (e) { log('📸 ghante ki tasveer: ' + e.message); try { await access.doc('reportWa').set({ hErr: String((e && e.message) || e).slice(0, 200), hAt: Date.now() }, { merge: true }); } catch {} } } }
-      try { await pbTick(t); } catch (e) { log('💰 profit khata: ' + e.message); }   // v3.1
+      try { await pbTick(t, cfg); } catch (e) { log('💰 profit khata: ' + e.message); }   // v3.1 · v3.2 bill-wise + dobara
       if (Date.now() - lastAlive > 5 * 60000) { lastAlive = Date.now(); try { await access.doc('reportConfig').set({ alive: Date.now(), ver: VER }, { merge: true }); } catch {} }   // app: "PC zinda"
       onBeat?.();   // v1.1: dhadkan SIRF tab jab chakkar poora hua
     } catch (e) { log('masla: ' + e.message); if (e?.code === 16 || /UNAUTHENTICATED/.test(String(e?.message))) process.exit(1); }
     finally { clearTimeout(dog); busy = false; }
   }
-  return { buildAlert, buildReport, runAlert, runReport, tick, cfgGet, hzText, hzPull, hzSend, udCalc, udText, udSend, hrData, hrParts, hrSend, hrDue };
+  return { pbCalc, pbTick, buildAlert, buildReport, runAlert, runReport, tick, cfgGet, hzText, hzPull, hzSend, udCalc, udText, udSend, hrData, hrParts, hrSend, hrDue };
 }
 
 module.exports = { makeReporter, dailyOf, perPiece, pieceCost, isWs, phone92, DEF };
