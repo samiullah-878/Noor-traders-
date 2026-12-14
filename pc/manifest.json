@@ -1,6 +1,6 @@
 {
- "version": "2026-12-15.2",
-  "note": "raat-report v3.2: Profit khata BILL-WISE (har bill ka nafa + items blueAccess/pbBills-<din>, app ke maangne par reportConfig.pbReq, Sab din dobara reportConfig.pbAll); auto-backup v2.8 pbBills backup mein nahi",
+ "version": "2026-12-15.3",
+  "note": "raat-report v3.3: Profit khata POS nafa (SaleDetail.Cost = bill ke waqt ka khareed) + ghaate ki wajah + muft (Bonus) ki khareed + sab 62 din ke bills pehle se (ek dafa khud dobara) — sirf SELECT",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "aa7d92add620e29a1bcbd27ffe89bcf5198b79366d194c8bc09c1aa1d82f3e7a",
@@ -56,7 +56,7 @@
   "urdu-shape.js": "ebe13a89fa07b6cc827dcc8b30d527ffb4db214e8fd06bc7934e8535deaa7441",
   "nt-posui.js": "4f1a7356befb70f9aa55402e689b9fa4e7835081d9efb6784c6176421f328568",
   "purchase-parchi.js": "3d232618a6c5639ba2a69d2bfa824c89de4ce0c260a23b55d5efe7d248d65db6",
-  "raat-report.js": "c94ae341beb2b47da19d7c4699da9a97ad14d2093890cf8d20126bc0dfa15034",
+  "raat-report.js": "d65fd10f823bd027465ec1523e9f1e9bb0d062d0b898919785df7262428e0810",
   "report-auto.bat": "867f58bc2fee20409d1682975ebaa305d5cf287a3dad6e1cd3e4f08708130af8",
   "kh-wa.js": "99e2306609242619da84a138fc4396ddabb7e635ecd89a1b747f5e4ba1a1abd0",
   "hz-wa.js": "9ca7561ed5fbb2835b9c836e726929e01fc17cc62d69e4944328e18082dc21a1",

@@ -10059,3 +10059,9 @@ html body dialog.pfk-dlg .pfk-menu>button{min-height:38px!important;padding:4px 
 .pfk-il i.neg,.pfk-il b.neg{color:#c8283b;font-weight:800}.pfk-il b.pos{color:#0f7a43;font-weight:800}
 .pfk-ifoot{margin:6px 2px 0;font-size:11px;color:#6b7c93;line-height:1.4}
 .pfk-bre-w{margin:4px 10px;text-align:center}
+/* v2.515.0: 🖥 POS nafa chip + ghaate ki wajah (profit-khata v1.2) */
+.pfk-r .x small em.pfk-ppl{font-style:normal;font-weight:800;color:#1d3f8f}
+.pfk-b small em.pfk-wy{font-style:normal;font-weight:800;color:#c8283b}
+.pfk-why{margin:0;padding:6px 10px;font-size:12px;font-weight:700;line-height:1.4;color:#9b1c2c;background:#fff0f0;border-bottom:1px solid #f3c9cf}
+html body dialog.pfk-dlg .pfk-q .pfk-dt{padding:0 9px!important;max-width:42%}
+.pfk-hero .pfk-h2 b.pos{color:#0f7a43}.pfk-hero .pfk-h2 b.neg{color:#c8283b}
