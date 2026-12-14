@@ -11959,3 +11959,17 @@ Malik (photo: v1.4 wali thermal jaisi kaali-safed tasveer): 'ya tasveer rangeen 
 - Malik ko bataya: shafee ghee bechna 20,792 / ctn (1,332 / pc) vs khareed 6,350 = 227% · bill 3063 khareed 6,300 -> 20,466 — POS mein rate ghalat laga lagta hai (check).
 - Node test (purSpec, mock bill) PASS; PowerShell yahan nahi chalta — asal PC par azmaya nahi. Pehli tasveer malik ki screenshot se jaancho;
   na bane to log mein '📸 purchase tasveer nahi bani' + PowerShell ki ghalti. AI nahi.
+
+
+=== v2.510.0 (14 Dec 2026) — 📒 Khata list: 4 card + 🟡/🔴 Dasti chips + 💰 Profit khata · PC raat-report v3.1 ===
+Malik: 'dasti wale khate peele + peela chip = sirf dasti, laal chip = bina dasti' · 'upar 4 chips (mulazim + harcha) · harcha profit se minus ·
+  alehda Profit khata — roz 7 bje tak ka nafa auto, us din ka harcha minus · daily / weekly / monthly / apni tareekh · upar ki jagah utni hi' ·
+  'Profit khata only malik, mulazim ko kahin nahi'. (Namoona 'Namoona Khata 4 card aur Profit khata.png' par OK.)
+- app.js: kTab(p) (Customer / Supplier / Mulazim = hzc / Kharcha = kharcha · Customers se kharcha + mulazim khate bahar), dsOk / dsF (sam-dsf),
+  dsfMount (search ke andar .dsf-sw), kharchaRows(es, f, t), pfStart (cloud.listenProfitBook), pkRowHTML, pfkLoad; baqayaHTML = .bq-grid.g4 2x2 chhote card;
+  partyRowHTML .ds-acct + '💼 Dasti'; list / topChips / report rows kTab + dsOk; CAP kh.dflt (default ON); back hook ntPfkClose (app + recent.js UP_CLOSE).
+- index.html nav tabs: + 👥 Mulazim + 🧾 Kharcha. style.css: g4 cards, dsf chips, ds-acct, pfk-acct, pfk-dlg.
+- profit-khata.js v1.0 (naya): sirf malik; data blueAccess/profitBook (PC) + kharchaRows (app); range chip neeche list; table + din ki patti; PDF / thermal.
+- PC raat-report v3.1: pbCalc(day) (din = kal 19:00 se aaj 19:00 tak ke bill, nafa = buildReport wala hisaab) + pbTick (7 bje ke baad aaj/kal/parson,
+  warna pichhle 62 din ka ek gum din fi 30 s chakkar) -> blueAccess/profitBook {d:{din:{p,s,n,a}} paisa, h:19}. Sirf SELECT.
+- Rules nahi badle (blueAccess generic = sirf malik). Node + Chrome harness test PASS; asal PC par azmaya nahi. AI nahi.

@@ -9954,3 +9954,68 @@ html body #dialogBody #trMulti .trm-l button{width:28px!important;height:28px!im
 html body #dialogBody #trMulti .trm-l.ok{background:rgba(22,163,74,.1);border-color:rgba(22,163,74,.35)}
 html body #dialogBody #trMulti .trm-l i{font-style:normal;color:#15803d;font-weight:800}
 html body #dialogBody #trMulti .trm-t{text-align:right;font-size:13px;padding:2px 4px 8px;opacity:.85}
+/* v2.510.0: 📒 Khata list — 4 chhote card (Customers · Suppliers · 👥 Mulazim · 🧾 Kharcha), 2 line, jagah pehle jitni */
+html body #summary .bq-wrap .bq-grid.g4{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+html body main header #summary .bq-wrap .bq-grid.g4 .bq-card,html body #summary .bq-wrap .bq-grid.g4 .bq-card{padding:6px 10px 6px 13px!important;gap:0!important;border-radius:13px!important;min-height:0!important;box-shadow:inset 4px 0 0 var(--bqc,#64748b),0 4px 12px #12203b14!important;display:grid!important;grid-template-columns:minmax(0,1fr)}
+html body #summary .bq-wrap .bq-grid.g4 .bq-card .bq-h{font-size:11.5px!important;line-height:15px!important;margin:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body #summary .bq-wrap .bq-grid.g4 .bq-card .bq-l2{font-size:11.5px!important;line-height:18px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#6b7c93!important}
+html body #summary .bq-wrap .bq-grid.g4 .bq-card .bq-l2 b{font-size:14px;font-weight:800}
+html body #summary .bq-wrap .bq-grid.g4 .bq-card.bq-hid .bq-l2 b{letter-spacing:.1em;color:#9aa8bd!important}
+html body #summary .bq-card.bq-k-Customer{--bqc:#c8283b}
+html body #summary .bq-card.bq-k-Supplier{--bqc:#14895a}
+html body #summary .bq-card.bq-k-Mulazim{--bqc:#7b4fd6}
+html body #summary .bq-card.bq-k-Kharcha{--bqc:#14a3a0}
+html.dk body #summary .bq-wrap .bq-grid.g4 .bq-card .bq-l2{color:var(--ink2)!important}
+/* 🟡 / 🔴 Dasti chips — search ke andar daayein (nayi qatar nahi) */
+html body label.search.has-dsf{position:relative}
+html body label.search.has-dsf input{padding-right:158px!important}
+html body label.search .dsf-sw{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;gap:4px;z-index:2}
+html body label.search .dsf-sw button{height:28px!important;min-height:0!important;min-width:0!important;padding:0 8px!important;border-radius:999px!important;font-size:11.5px!important;font-weight:800!important;line-height:1!important;white-space:nowrap;display:flex;align-items:center;gap:3px;box-shadow:0 1px 3px rgba(15,23,42,.12)!important;cursor:pointer}
+html body label.search .dsf-sw button b{font-weight:800;opacity:.85}
+html body label.search .dsf-sw .dsf-y{background:linear-gradient(#fff6cf,#ffe98c)!important;border:1px solid #e8c440!important;color:#7a5a00!important}
+html body label.search .dsf-sw .dsf-n{background:linear-gradient(#ffe7ea,#ffd0d6)!important;border:1px solid #f0a2ad!important;color:#a3192c!important}
+html body label.search .dsf-sw button.is-in{box-shadow:0 0 0 2px #1d3f8f!important}
+html body label.search .dsf-sw .dsf-y.is-in{background:linear-gradient(#ffd84a,#f2c200)!important;color:#4a3600!important}
+html body label.search .dsf-sw .dsf-n.is-in{background:linear-gradient(#f87185,#d6293f)!important;color:#fff!important;border-color:#b91c1c!important}
+/* 💼 dasti khata = peeli line */
+html body .party.ds-acct{background:linear-gradient(90deg,#fff6d1,#fffbea 60%,#fff)!important;border-color:#f0d777!important;box-shadow:inset 5px 0 0 #f2c200,0 6px 14px -12px rgba(140,100,0,.5)!important}
+html body .party.ds-acct .avatar{background:linear-gradient(145deg,#ffe680,#f2c200)!important;color:#5a4200!important}
+html body .party.ds-acct .name small{color:#8a6400!important;font-weight:700}
+html.dk body .party.ds-acct{background:linear-gradient(90deg,rgba(242,194,0,.22),rgba(242,194,0,.06) 60%,transparent)!important}
+/* 💰 Profit khata — list mein sunehri qatar (sirf malik, Kharcha card ke andar) */
+html body .party.pfk-acct{width:100%;background:linear-gradient(90deg,#fff3c4,#fffaf0 60%,#fff)!important;border:1px solid #e6c766!important;box-shadow:inset 5px 0 0 #d4a017,0 6px 14px -12px rgba(140,100,0,.55)!important}
+html body .party.pfk-acct .avatar{display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#ffd54a,#c98e00)!important;color:#fff!important;font-size:19px!important}
+html body .party.pfk-acct .name small{color:#8a6400!important;font-weight:700}
+html body .pfk-auto{font-style:normal;font-size:9.5px;font-weight:900;letter-spacing:.05em;padding:1px 6px;border-radius:999px;background:#1d3f8f;color:#fff;vertical-align:middle;margin-left:4px}
+html.dk body .party.pfk-acct{background:linear-gradient(90deg,rgba(212,160,23,.28),rgba(212,160,23,.06) 60%,transparent)!important}
+/* 💰 Profit khata khirki (apni dialog, sld-dlg ka dhancha) */
+dialog.pfk-dlg .pfk-hero{flex:none;padding:8px 12px;background:linear-gradient(135deg,#fff3c4,#fffaf0);border-bottom:1px solid #ecd9a0;display:grid;gap:2px}
+.pfk-h1{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.pfk-h1 small{font-size:12px;color:#7a5a00;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pfk-h1 b{font-size:22px;font-weight:900;color:#0f7a43;white-space:nowrap}.pfk-h1 b.neg{color:#c8283b}
+.pfk-h2{font-size:12.5px;color:#4b5563;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pfk-h2 b{font-weight:800}.pfk-h2 .pos{color:#0f7a43}.pfk-h2 .neg{color:#c8283b}
+.pfk-find{flex:none;padding:6px 8px;background:#fff;border-bottom:1px solid #e2e8f2;position:relative}
+.pfk-q{display:flex;align-items:center;gap:6px;position:relative;background:#f4f7fc;border:1px solid #d5def0;border-radius:999px;padding:0 6px 0 12px;min-height:40px}
+.pfk-q span{opacity:.6}.pfk-q input{flex:1 1 auto;min-width:0;border:0!important;background:transparent!important;font-size:14.5px;outline:0;padding:6px 0!important;box-shadow:none!important}
+html body dialog.pfk-dlg .pfk-dt{flex:none;height:30px!important;min-height:0!important;padding:0 10px!important;border-radius:999px!important;border:1px solid #c9d5ee!important;background:linear-gradient(180deg,#fff,#eef3fc)!important;color:#243f77!important;font-weight:800;font-size:12.5px;white-space:nowrap;max-width:58%;overflow:hidden;text-overflow:ellipsis}
+html body dialog.pfk-dlg .pfk-dt.is-in{background:linear-gradient(135deg,#2c57b8,#1d3f8f)!important;color:#fff!important}
+.pfk-ddl{position:absolute;right:10px;top:calc(100% - 4px);z-index:5;background:#fff;border:1px solid #d5def0;border-radius:14px;box-shadow:0 14px 30px rgba(12,24,60,.22);padding:6px;display:grid;gap:4px;min-width:200px}
+html body dialog.pfk-dlg .pfk-ddl>button{min-height:36px!important;padding:4px 12px!important;border-radius:10px!important;border:0!important;background:#f6f8fd!important;color:#1b2b4b!important;text-align:left;font-weight:700;font-size:14px}
+html body dialog.pfk-dlg .pfk-ddl>button.is-in{background:linear-gradient(135deg,#2c57b8,#1d3f8f)!important;color:#fff!important}
+.pfk-dates{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;padding:4px 2px}.pfk-dates input{min-height:34px;padding:2px 6px;border:1px solid #c9d5ee;border-radius:10px;font-size:14px;background:#fff;color:#1b2b4b;min-width:0}
+html body dialog.pfk-dlg .pfk-dates button{min-height:34px!important;padding:3px 12px!important;border-radius:999px!important;border:1px solid #1d3f8f!important;background:linear-gradient(135deg,#2c57b8,#1d3f8f)!important;color:#fff!important;font-weight:800}
+.pfk-menu{flex:none;padding:8px 10px;background:#fff;border-bottom:1px solid #d5def0;display:grid;gap:6px}
+html body dialog.pfk-dlg .pfk-menu>button{min-height:38px!important;padding:4px 12px!important;border-radius:12px!important;border:1px solid #d5def0!important;background:linear-gradient(180deg,#fff,#f2f6fd)!important;color:#1b2b4b!important;font-weight:800;font-size:14px;text-align:left}
+.pfk-menu>button small{font-weight:600;color:#6b7c93;margin-left:4px}.pfk-how{margin:2px 0 0;font-size:12px;color:#5b6b82;line-height:1.45}
+.pfk-th,.pfk-r{display:grid;grid-template-columns:minmax(0,1fr) 70px 70px 80px;gap:4px;align-items:center}
+.pfk-th{flex:none;padding:5px 10px;background:#eef2f9;border-bottom:1px solid #d5def0;font-size:11.5px;font-weight:800;color:#44566f}
+.pfk-th i,.pfk-r i{font-style:normal;text-align:right}.pfk-th b,.pfk-r b{text-align:right}.pfk-th .k{color:#c8283b}.pfk-th .n{color:#0f7a43}
+.pfk-scroll{flex:1 1 auto;overflow-y:auto;padding:0 0 18px}
+.pfk-r{padding:6px 10px;border-bottom:1px solid #edf1f7;background:#fff;font-size:12.5px}
+.pfk-r .x{min-width:0;font-weight:700;color:#1b2b4b;overflow:hidden}.pfk-r .x small{display:block;font-weight:500;font-size:11px;color:#7b8aa1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pfk-r .k{color:#c8283b;font-weight:800}.pfk-r .n{color:#0f7a43;font-weight:800}.pfk-r b{font-weight:800;color:#1b2b4b}.pfk-r b.neg{color:#c8283b}
+.pfk-r.pf{background:linear-gradient(90deg,#effbf3,#fff)}
+.pfk-dh{display:flex;justify-content:space-between;align-items:center;padding:5px 10px;background:#f6f1df;border-bottom:1px solid #ecd9a0;font-size:12px;font-weight:800;color:#6d5000;position:sticky;top:0;z-index:1}
+.pfk-dh .pos{color:#0f7a43}.pfk-dh .neg{color:#c8283b}
+.pfk-wait{padding:7px 10px;font-size:12.5px;font-weight:700;color:#8a6400;background:#fffbea;border-bottom:1px solid #f3e3a8}
+.pfk-note{margin:6px 8px;padding:7px 10px;border-radius:10px;background:#fff7e0;border:1px solid #f1d98a;color:#6d5000;font-size:12.5px;line-height:1.4}
+.pfk-none{margin:24px 10px;text-align:center;color:#7b8aa1;font-size:13.5px}

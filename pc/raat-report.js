@@ -23,7 +23,8 @@ const os = require('os');
 const net = require('net');
 const path = require('path');
 
-const VER = '3.0';   // 2026-12-09 (v3.0): 🤖 shaam ki Daily Sale report mein 'WhatsApp AI' hissa (malik ke number par aaj kitni parchi / shikayat / paisa / haal · baqi shikayatein) — reportConfig.waA, data blueAccess/waAiLog (wa-ai v1.1 st.k) + waAiSk + waAiDone   // 2026-12-09 (v2.9): 📷 ghante wali Daily Sale PDF mein bill / samaan ki tasveerein (us ghante ki nayi; hon to PDF, warna tasveer) + wa-a4.ps1 'Rd' alias ki ghalti theek   // 2026-12-06 (v2.8): 📸 har ghante Daily Sale ke hisaab ki TASVEER malik ke WhatsApp par (hrSend — wa-a4.ps1 -Mode daily; tasveer na bane = PDF; kuch na badla = nahi) · reportConfig hrOn / hrFrom / hrTo, waOnly 'q' = abhi · 2026-12-02 (v2.7): 📄 WhatsApp ki har report PDF mein (pdf-lines — lines wali table) + chhota caption; reply 'print' = poori likhai thermal (pt) · (v2.6): 🧹 Chhoot / Discount khata (app v2.425.0 Khata zero) udhaar report mein NAHI
+const VER = '3.1';   // 2026-12-14 (v3.1): 💰 Profit khata (app v2.510.0) — roz 7 bje tak ka nafa blueAccess/profitBook (paisa, din = kal 7 bje se aaj 7 bje), pichhle 62 din khud bhare, sirf SELECT · AI nahi
+const VER_30 = '3.0';   // 2026-12-09 (v3.0): 🤖 shaam ki Daily Sale report mein 'WhatsApp AI' hissa (malik ke number par aaj kitni parchi / shikayat / paisa / haal · baqi shikayatein) — reportConfig.waA, data blueAccess/waAiLog (wa-ai v1.1 st.k) + waAiSk + waAiDone   // 2026-12-09 (v2.9): 📷 ghante wali Daily Sale PDF mein bill / samaan ki tasveerein (us ghante ki nayi; hon to PDF, warna tasveer) + wa-a4.ps1 'Rd' alias ki ghalti theek   // 2026-12-06 (v2.8): 📸 har ghante Daily Sale ke hisaab ki TASVEER malik ke WhatsApp par (hrSend — wa-a4.ps1 -Mode daily; tasveer na bane = PDF; kuch na badla = nahi) · reportConfig hrOn / hrFrom / hrTo, waOnly 'q' = abhi · 2026-12-02 (v2.7): 📄 WhatsApp ki har report PDF mein (pdf-lines — lines wali table) + chhota caption; reply 'print' = poori likhai thermal (pt) · (v2.6): 🧹 Chhoot / Discount khata (app v2.425.0 Khata zero) udhaar report mein NAHI
 // (pehle) 2026-11-17 (v2.5): closing cash / farq HATA (malik: 'closing cash ki ab zaroorat nahi') -> Aaj ka change + Galle mein hona
 // v1.9 (14 Nov, malik ki screenshot: '✕ Report nahi bani: Invalid column name COGS'): POS ke dbo.Sale mein COGS ka khana HAI HI NAHI — har report isi par girti thi.
 //   Ab colOf() pehle sys.columns dekhta hai (asal naam, bari / chhoti likhai); na ho = NULL -> nafa line ke khareed rate se (pehle se bana hisaab).
@@ -648,6 +649,45 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
     try { const x = await pushOwner(`🌙 Aaj ki report (${new Date(day + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })})`, body, 'report-' + day, LINK + '?report=' + day); log(`push: ${x?.successCount ?? 0} phone`); } catch (e) { log('push masla: ' + e.message); }
     return r;
   }
+  // ---------- 💰 v3.1: Profit khata (app v2.510.0, malik 14 Dec: 'alehda account profit ka — daily 7 bje tak ka profit auto, us din ka harcha minus') ----------
+  // Din D = (D-1 7 bje se D 7 bje tak ke POS bill) — 7 bje ke baad wala bill agle din mein, koi bill chhoot-ta nahi. Nafa ka hisaab WAHI jo buildReport
+  // (bill − COGS, warna line × khareed rate; cancel / andar ka lena-dena bahar) — ek badlo to doosra. Sirf SELECT.
+  // -> blueAccess/profitBook {d: {<din>: {p, s, n, a}} (PAISA), h: 19} — rules mein sirf malik parhta hai. Kharcha app khud ghatati hai (app ki entries).
+  // Kab: 7 bje ke baad pehla chakkar = aaj + kal + parson dobara (bill badle / wapsi) · baqi chakkar = pichhle 62 din mein jo din nahi bana, EK fi chakkar.
+  const PB_H = 19, PB_DAYS = 62;
+  let pbHave = null;
+  async function pbCalc(day) {
+    const p = await getPool();
+    const b = new Date(day + 'T00:00:00'); b.setHours(PB_H, 0, 0, 0); const a = new Date(b); a.setDate(a.getDate() - 1);
+    const cg = await colOf(p, 'dbo.Sale', 'COGS'), cogsSel = cg ? 's.[' + cg.replace(/]/g, ']]') + '] AS COGS' : 'CAST(NULL AS FLOAT) AS COGS';
+    const bills = (await p.request().input('a', sql.DateTime, a).input('b', sql.DateTime, b).query(`SELECT s.SaleID, s.TotalSale, s.DocStatusID, ${cogsSel}, pt.PartyName
+      FROM dbo.Sale s LEFT JOIN dbo.Party pt ON pt.PartyID = s.PartyID WHERE s.SaleDate >= @a AND s.SaleDate < @b`)).recordset;
+    const lines = (await p.request().input('a', sql.DateTime, a).input('b', sql.DateTime, b).query(`SELECT d.SaleID, d.Qty, ISNULL(i.PackQty,0) AS Pack,
+      ISNULL(NULLIF(r.SaleRate,0), i.SaleRate) AS SR, ISNULL(NULLIF(r.PurchaseRate,0), i.PurchaseRate) AS PR
+      FROM dbo.SaleDetail d JOIN dbo.Sale s ON s.SaleID = d.SaleID JOIN dbo.Items i ON i.ItemID = d.ItemID LEFT JOIN dbo.ItemBranchRate r ON r.ItemID = d.ItemID AND r.BranchID = 1
+      WHERE s.SaleDate >= @a AND s.SaleDate < @b`)).recordset;
+    const lBy = new Map(); for (const l of lines) { const k = Number(l.SaleID); if (!lBy.has(k)) lBy.set(k, []); lBy.get(k).push(l); }
+    let n = 0, total = 0, profit = 0;
+    for (const x of bills) {
+      if (Number(x.DocStatusID) === 3 || SKIP_RX.test(String(x.PartyName || '').trim())) continue;
+      const t = Number(x.TotalSale) || 0; n++; total += t;
+      let lc = 0; for (const l of lBy.get(Number(x.SaleID)) || []) { const pk = Number(l.Pack) || 0, sr = Number(l.SR) || 0; lc += (Number(l.Qty) || 0) * pieceCost(perPiece(l.PR, pk, sr), pk, sr); }
+      const cogs = Number(x.COGS) || 0; profit += cogs > 0 ? t - cogs : t - lc;
+    }
+    return { p: Math.round(profit * 100), s: Math.round(total * 100), n, a: Date.now() };
+  }
+  async function pbTick(t) {
+    const ref = access.doc('profitBook');
+    if (!pbHave) { const d = await ref.get(); pbHave = new Set(Object.keys((d.exists && (d.data() || {}).d) || {})); }
+    const day = dayOf(t), after = t.getHours() >= PB_H, put = async (dd, x) => { await ref.set({ d: { [dd]: x }, h: PB_H, at: Date.now(), v: VER }, { merge: true }); pbHave.add(dd); };
+    const st = readSt();
+    if (after && st.pbDay !== day) {
+      const out = []; for (const dd of [day, prevDay(day), prevDay(prevDay(day))]) { const x = await pbCalc(dd); await put(dd, x); out.push(`${dd} ${rs(x.p / 100)}`); }
+      const s2 = readSt(); s2.pbDay = day; saveSt(s2); log(`💰 profit khata (7 bje): ${out.join(' · ')}`); return;
+    }
+    let dd = after ? day : prevDay(day);
+    for (let i = 0; i < PB_DAYS; i++) { if (!pbHave.has(dd)) { const x = await pbCalc(dd); await put(dd, x); log(`💰 profit ${dd} (purana din): ${rs(x.p / 100)} · ${x.n} bill`); return; } dd = prevDay(dd); }
+  }
   let busy = false, lastAlive = 0;
   async function tick() {
     if (busy) return; busy = true;
@@ -663,6 +703,7 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
       if (cfg.reportOn !== false && cfg.waOn !== false && cfg.waH !== false && hzRead() && due(cfg.hzTime || '10:00', 'hzDay', 3)) { st.hzDay = day; saveSt(st); await hzSend('subah', false); }
       if (cfg.reportOn !== false && cfg.waOn !== false && cfg.waU !== false && due(cfg.udTime || '10:00', 'udDay', 10)) { st.udDay = day; saveSt(st); await udSend('subah'); }
       { const hk = hrDue(cfg, t, readSt()); if (hk) { const s2 = readSt(); s2.hrKey = hk; saveSt(s2); try { await hrSend('har ghante', false); } catch (e) { log('📸 ghante ki tasveer: ' + e.message); try { await access.doc('reportWa').set({ hErr: String((e && e.message) || e).slice(0, 200), hAt: Date.now() }, { merge: true }); } catch {} } } }
+      try { await pbTick(t); } catch (e) { log('💰 profit khata: ' + e.message); }   // v3.1
       if (Date.now() - lastAlive > 5 * 60000) { lastAlive = Date.now(); try { await access.doc('reportConfig').set({ alive: Date.now(), ver: VER }, { merge: true }); } catch {} }   // app: "PC zinda"
       onBeat?.();   // v1.1: dhadkan SIRF tab jab chakkar poora hua
     } catch (e) { log('masla: ' + e.message); if (e?.code === 16 || /UNAUTHENTICATED/.test(String(e?.message))) process.exit(1); }
