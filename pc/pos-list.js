@@ -1,4 +1,9 @@
 // =========================================================
+//  pos-list.js  v2.0 (2026-12-14) — malik: 'POS ka code dekh kar sab hamari screens ke saath · local server apna · database ka structure dekh lo'
+//    (plan ka Qadam 0, OK): v1 ki fehrist + (0) HAALAT: SQL ka version / edition, database ki files ka size (Express = 10 GB fi database),
+//    instance ke sab database ka size, PC ki RAM / CPU / disk / LAN IP (local server ke liye) · (7) sale / purchase / voucher / stock / transfer /
+//    party / account / item / return / adjust / post / ledger wale PROCEDURES KI LIKHAI (har ek 15000 harf tak, password jaisi likhai ***)
+//    · (8) TRIGGERS KI LIKHAI. Ab bhi kisi table ki QATAR (data) nahi parhi jati, POS mein kuch nahi likhta. V 2 = PC khud dobara chalata hai.
 //  pos-list.js  v1.0 (2026-12-13) — 📋 POS KI POORI LIST (SIRF PARHNA — POS mein kuch nahi likhta)
 //  Malik (13 Dec 2026): 'POS hata kar Blue Khata apne SQL par' -> pehla qadam = POS ke SAARE tables / khane / ginti ki list.
 //    Plan par 'Ok' + 'Auto lag dena'.
@@ -11,7 +16,10 @@
 //  Chalana: rate-change.js shuru ke 40 s baad ek dafa (V badle ya PC badle to dobara). SQL password / connection kahin nahi chhapta.
 // =========================================================
 const fs = require('fs'), path = require('path'), os = require('os');
-const V = 1, PART = 250000, MAXP = 12;
+const V = 2, PART = 250000, MAXP = 12, DEF_CAP = 15000, MAX_DEFS = 90;
+const KEY_RX = /sale|purchase|voucher|stock|transfer|party|account|item|return|adjust|post|ledger|branch|cash|receiv/i;
+// password / pin jaisi likhai kabhi file mein nahi
+const mask = t => String(t || '').replace(/(pass\w*|pwd|secret|token)(\s*[=:]\s*)('[^']*'|"[^"]*"|[^\s,;)]+)/gi, '$1$2***');
 const q = async (pool, t, ms) => { const rq = pool.request(); rq.timeout = ms || 30000; return (await rq.query(t)).recordset; };
 const cut = (v, n) => { const s = String(v === null || v === undefined ? '' : v); return s.length > n ? s.slice(0, n) + '…' : s; };
 // qism ka chhota naam: nvarchar(50) · decimal(18,2) · int
@@ -41,13 +49,34 @@ const SQL_MODS = `SELECT SCHEMA_NAME(schema_id) AS S, name AS T, object_id AS O,
 const SQL_PARAMS = `SELECT p.object_id AS O, p.parameter_id AS I, p.name AS C, ty.name AS Y, p.max_length AS L, p.precision AS P, p.scale AS X, p.is_output AS U
   FROM sys.parameters p JOIN sys.types ty ON ty.user_type_id = p.user_type_id JOIN sys.objects o ON o.object_id = p.object_id
   WHERE o.type IN ('P', 'FN', 'IF', 'TF') AND o.is_ms_shipped = 0`;
-const SQL_TRG = `SELECT tr.name AS T, OBJECT_SCHEMA_NAME(tr.parent_id) + '.' + OBJECT_NAME(tr.parent_id) AS P, tr.is_disabled AS D, tr.is_instead_of_trigger AS X
+const SQL_TRG = `SELECT tr.name AS T, OBJECT_SCHEMA_NAME(tr.parent_id) + '.' + OBJECT_NAME(tr.parent_id) AS P, tr.is_disabled AS D, tr.is_instead_of_trigger AS X, tr.object_id AS O
   FROM sys.triggers tr WHERE tr.parent_class = 1 AND tr.is_ms_shipped = 0`;
+// v2: haalat — SQL ka version, database ki files, instance ke sab database (MB)
+const SQL_SYS = `SELECT CAST(SERVERPROPERTY('ProductVersion') AS nvarchar(40)) AS V, CAST(SERVERPROPERTY('Edition') AS nvarchar(120)) AS E,
+    CAST(SERVERPROPERTY('ProductLevel') AS nvarchar(20)) AS L, CAST(SERVERPROPERTY('ServerName') AS nvarchar(120)) AS S`;
+const SQL_FILES = `SELECT name AS N, type_desc AS T, CAST(size AS bigint) * 8 / 1024 AS MB, CAST(FILEPROPERTY(name, 'SpaceUsed') AS bigint) * 8 / 1024 AS U, max_size AS X
+  FROM sys.database_files`;
+const SQL_DBS = `SELECT DB_NAME(database_id) AS D, SUM(CASE WHEN type = 0 THEN CAST(size AS bigint) ELSE 0 END) * 8 / 1024 AS DMB,
+    SUM(CASE WHEN type = 1 THEN CAST(size AS bigint) ELSE 0 END) * 8 / 1024 AS LMB FROM sys.master_files GROUP BY database_id`;
+// v2: PC ki haalat (local server ke liye) — RAM / CPU / disk / LAN IP. Password / setting kuch nahi.
+function pcInfo() {
+  const o = { ram: 0, free: 0, cpu: 0, cpuName: '', node: process.version, ip: [], disks: [] };
+  try { o.ram = Math.round(os.totalmem() / 1048576); o.free = Math.round(os.freemem() / 1048576); } catch {}
+  try { const c = os.cpus() || []; o.cpu = c.length; o.cpuName = cut(c[0] && c[0].model || '', 60); } catch {}
+  try { const ni = os.networkInterfaces(); for (const k of Object.keys(ni)) for (const a of ni[k] || []) if (a && a.family === 'IPv4' && !a.internal) o.ip.push(k + ': ' + a.address); } catch {}
+  if (typeof fs.statfsSync === 'function') for (const d of 'CDEFG') {
+    try { const st = fs.statfsSync(d + ':\\'); o.disks.push({ d, tot: Math.round(st.blocks * st.bsize / 1073741824), free: Math.round(st.bavail * st.bsize / 1073741824) }); } catch {}
+  }
+  return o;
+}
 
 async function scan(pool) {
-  const o = { db: '', tables: [], views: [], procs: [], funcs: [], fks: [], trgs: [], err: [] };
+  const o = { db: '', sys: null, files: [], dbs: [], pc: pcInfo(), tables: [], views: [], procs: [], funcs: [], fks: [], trgs: [], defs: [], tdefs: [], defsAll: 0, err: [] };
   const safe = async (k, t) => { try { return await q(pool, t); } catch (e) { o.err.push(k + ': ' + cut(e.message || e, 140)); return []; } };
   try { o.db = String((await q(pool, 'SELECT DB_NAME() AS D'))[0].D || ''); } catch (e) { o.err.push('db: ' + cut(e.message || e, 140)); }
+  o.sys = (await safe('sys', SQL_SYS))[0] || null;
+  o.files = await safe('files', SQL_FILES);
+  o.dbs = (await safe('dbs', SQL_DBS)).sort((a, b) => (Number(b.DMB) || 0) - (Number(a.DMB) || 0));
   const tb = await safe('tables', SQL_TABLES), cols = await safe('cols', SQL_COLS), pk = await safe('pk', SQL_PK);
   const pkSet = new Set(pk.map(r => r.O + ':' + r.I)), byObj = new Map();
   for (const c of cols) { if (!byObj.has(c.O)) byObj.set(c.O, []); byObj.get(c.O).push(c); }
@@ -63,19 +92,38 @@ async function scan(pool) {
   }
   o.procs.sort((a, b) => a.n.localeCompare(b.n)); o.funcs.sort((a, b) => a.n.localeCompare(b.n));
   o.fks = (await safe('fk', SQL_FK)).map(r => r.A + '.' + r.AC + ' -> ' + r.B + '.' + r.BC).sort();
-  o.trgs = (await safe('trg', SQL_TRG)).map(r => r.T + ' @ ' + r.P + (r.X ? ' (instead of)' : '') + (r.D ? ' (band)' : '')).sort();
+  const trg = await safe('trg', SQL_TRG);
+  o.trgs = trg.map(r => r.T + ' @ ' + r.P + (r.X ? ' (instead of)' : '') + (r.D ? ' (band)' : '')).sort();
+  // v2: kaam wale procedures + sab triggers ki likhai (object_id hindsa hai — SQL mein seedha, koi likhai nahi jurti)
+  const def = async (k, id) => { const r = await safe('def ' + k, 'SELECT OBJECT_DEFINITION(' + Math.floor(Number(id) || 0) + ') AS D'); return r[0] && r[0].D ? String(r[0].D) : ''; };
+  const capT = t => { t = mask(t); return t.length > DEF_CAP ? t.slice(0, DEF_CAP) + '\r\n… (' + (t.length - DEF_CAP) + ' harf aur — kaate)' : t; };
+  const keyMods = mods.filter(m => m.K === 'P' && KEY_RX.test(m.T)).sort((a, b) => String(a.T).localeCompare(String(b.T)));
+  o.defsAll = keyMods.length;
+  for (const m of keyMods.slice(0, MAX_DEFS)) o.defs.push({ n: m.S + '.' + m.T, t: capT(await def(m.T, m.O)) });
+  for (const r of trg) o.tdefs.push({ n: r.T + ' @ ' + r.P, t: capT(await def(r.T, r.O)) });
   return o;
 }
 function counts(o) {
   return { tables: o.tables.length, used: o.tables.filter(t => t.rows > 0).length, cols: o.tables.reduce((s, t) => s + t.cols.length, 0),
-    views: o.views.length, procs: o.procs.length, funcs: o.funcs.length, fks: o.fks.length, trgs: o.trgs.length };
+    views: o.views.length, procs: o.procs.length, funcs: o.funcs.length, fks: o.fks.length, trgs: o.trgs.length,
+    mb: o.files.filter(f => /ROWS/i.test(f.T)).reduce((s, f) => s + (Number(f.MB) || 0), 0), defs: o.defs.length, ram: o.pc ? o.pc.ram : 0 };
 }
 function text(o, at) {
   const n = counts(o), L = [];
   L.push('POS KI POORI LIST  (pos-list v' + V + ')');
   L.push('PC: ' + os.hostname() + ' · database: ' + (o.db || '?') + ' · ' + new Date(at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC');
-  L.push('Sirf naam aur ginti — kisi table ka data nahi parha gaya, POS mein kuch nahi badla.');
+  L.push('Sirf naam, ginti, size aur procedures ki likhai — kisi table ka data (qatar) nahi parha gaya, POS mein kuch nahi badla.');
   L.push('Tables ' + n.tables + ' (data wali ' + n.used + ') · khane ' + n.cols + ' · views ' + n.views + ' · procedures ' + n.procs + ' · functions ' + n.funcs + ' · FK ' + n.fks + ' · triggers ' + n.trgs);
+  // v2: 0. haalat
+  const s0 = o.sys || {}, pc = o.pc || {};
+  L.push('', '== 0. HAALAT ==');
+  L.push('SQL: ' + (s0.E || '?') + ' · version ' + (s0.V || '?') + ' ' + (s0.L || '') + ' · server ' + (s0.S || '?'));
+  for (const f of o.files) L.push('  file ' + f.N + ' (' + f.T + '): ' + f.MB + ' MB' + (f.U != null ? ' · istemal ' + f.U + ' MB' : '') + (Number(f.X) === -1 ? ' · hadd nahi' : ''));
+  L.push('Is database ka data: ' + n.mb + ' MB' + (/express/i.test(s0.E || '') ? ' (Express ki hadd 10240 MB fi database)' : ''));
+  if (o.dbs.length) { L.push('Is SQL ke sab database (data MB / log MB):'); for (const d of o.dbs) L.push('  ' + d.D + ': ' + d.DMB + ' / ' + d.LMB); }
+  L.push('PC: RAM ' + pc.ram + ' MB (khali ' + pc.free + ') · CPU ' + pc.cpu + ' · ' + (pc.cpuName || '') + ' · Node ' + pc.node);
+  for (const d of pc.disks || []) L.push('  disk ' + d.d + ': ' + d.free + ' GB khali / ' + d.tot + ' GB');
+  if ((pc.ip || []).length) L.push('LAN IP: ' + pc.ip.join(' · '));
   L.push('', '== 1. TABLES (zyada qataron wali pehle) ==');
   for (const t of o.tables) { L.push('', t.n + '  —  ' + t.rows + ' qatar · ' + t.cols.length + ' khane'); for (const c of t.cols) L.push('    ' + c); }
   L.push('', '== 2. FOREIGN KEYS (kaun si table kis se juri hai) =='); for (const f of o.fks) L.push(f);
@@ -83,6 +131,11 @@ function text(o, at) {
   L.push('', '== 4. PROCEDURES =='); for (const p of o.procs) L.push(p.n + '(' + p.ps.join(', ') + ')');
   L.push('', '== 5. FUNCTIONS =='); for (const p of o.funcs) L.push(p.n + '(' + p.ps.join(', ') + ')');
   L.push('', '== 6. TRIGGERS =='); for (const t of o.trgs) L.push(t);
+  // v2: likhai
+  L.push('', '== 7. PROCEDURES KI LIKHAI (sale / purchase / voucher / stock / transfer / party / account / item / return / post — ' + o.defs.length + ' / ' + o.defsAll + ', har ek ' + DEF_CAP + ' harf tak) ==');
+  for (const d of o.defs) L.push('', '-------- ' + d.n + ' --------', d.t || '(likhai nahi mili)');
+  L.push('', '== 8. TRIGGERS KI LIKHAI ==');
+  for (const d of o.tdefs) L.push('', '-------- ' + d.n + ' --------', d.t || '(likhai nahi mili)');
   if (o.err.length) L.push('', '== jo hissa nahi parha ja saka ==', ...o.err);
   return L.join('\r\n') + '\r\n';
 }
@@ -90,14 +143,14 @@ async function run(pool, col, log) {
   try {
     const ref = col.doc('posList'), old = (await ref.get()).data() || {};
     if (Number(old.v) === V && old.host === os.hostname()) return;
-    log('📋 POS ki poori list shuru (sirf parhna — naam aur ginti)…');
+    log('📋 POS ki poori list v' + V + ' shuru (sirf parhna — naam, ginti, size, procedures ki likhai)…');
     const at = Date.now(), o = await scan(pool), n = counts(o), t = text(o, at);
     try { fs.writeFileSync(path.join(__dirname, 'pos-list.txt'), t); } catch (e) { log('📋 list file: ' + (e.message || e)); }
     const parts = []; for (let i = 0; i < t.length && parts.length < MAXP; i += PART) parts.push(t.slice(i, i + PART));
     for (let i = 0; i < parts.length; i++) await col.doc('posListP' + i).set({ i, t: parts[i] });
     // tables hi na milin = nakaam: v 0 rakho taake agli dafa (service dobara shuru) phir koshish ho
     await ref.set({ at, host: os.hostname(), v: n.tables ? V : 0, n, parts: parts.length, len: t.length, cutAt: t.length > PART * MAXP ? PART * MAXP : 0, err: o.err.slice(0, 10) });
-    log(`📋 POS list v${V}: tables ${n.tables} (data wali ${n.used}) · khane ${n.cols} · procedures ${n.procs} · views ${n.views} · triggers ${n.trgs} · ${Math.round(t.length / 1024)} KB · ${parts.length} hisse${o.err.length ? ' · ghalti ' + o.err.length : ''}`);
+    log(`📋 POS list v${V}: tables ${n.tables} (data wali ${n.used}) · khane ${n.cols} · procedures ${n.procs} (likhai ${n.defs}) · views ${n.views} · triggers ${n.trgs} · data ${n.mb} MB · RAM ${n.ram} MB · ${Math.round(t.length / 1024)} KB · ${parts.length} hisse${o.err.length ? ' · ghalti ' + o.err.length : ''}`);
   } catch (e) { log('📋 pos-list: ' + (e.message || e)); }
 }
-module.exports = { run, V, _t: { scan, text, typ, counts } };
+module.exports = { run, V, _t: { scan, text, typ, counts, pcInfo, mask } };

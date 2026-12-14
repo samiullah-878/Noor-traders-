@@ -7883,3 +7883,19 @@ Malik: 'dasti wale khate peele + peela chip = sirf dasti, laal chip = bina dasti
 - 📋 = number copy (0301-4466123). Number nahi / adhoora = dono chip halke + paigham 'khate mein number likhein'.
 - ☰ Dasti payment list (dasti-chk.js v1.2) ki har qatar par bhi yehi do chip (ctx.waChips = dsWaHTML).
 - CAP kh.dwa (default ON). PC / rules nahi badle. AI nahi.
+
+=== v2.512.0 (14 Dec 2026) — 📋 POS database ka naqsha v2 (PC pos-list v2.0 + rate-change v1.10) ===
+(malik: 'POS ka code dekh kar sab hamari screens ke saath · local server apna bana lain ge' -> plan -> 'Tm kaam start karo .... Data base ka structure dekh lo' = Qadam 0)
+- pos-list v1.0 (13 Dec, doosri chat) pehle se sirf fehrist banata tha (tables / khane / ginti / procedures ke naam).
+- v2.0 mein izafa (SIRF parhna, kisi table ki QATAR / data nahi, POS mein kuch nahi likhta):
+  0. HAALAT: SQL edition / version, POS database ki files (MB, istemal), is SQL ke sab database ka size (Express = 10 GB fi database),
+     PC ki RAM / CPU / disk (C-G, Node 18.15+) / LAN IP — local server ke faisle ke liye.
+  7. sale / purchase / voucher / stock / transfer / party / account / item / return / adjust / post / ledger / branch / cash / receiv
+     naam wale PROCEDURES KI LIKHAI (OBJECT_DEFINITION, 90 tak, har ek 15000 harf) — POS ke apne procedures se kaam karne ka naqsha.
+  8. TRIGGERS KI LIKHAI (sab).
+- Password jaisi likhai (pass* / pwd / secret / token = '…') file mein *** (mask). Login wale procedures (KEY_RX mein nahi) ki likhai nahi.
+- V 2 = PC rate-change dobara chalne ke 40 s baad khud nayi list (purani V 1 thi). Nateeja wahi: C:\khata-sync\pos-list.txt + blueAccess/posList / posListP*.
+- App Settings -> PC scripts -> 📋 POS ki poori list: naya line 💽 Database MB · 📜 likhai ginti · 🖥 RAM.
+- List GitHub par KABHI nahi (repo public) — malik app se ⬇️ file le kar chat mein bheje.
+- Agla qadam (malik ke OK par): list dekh kar local server + apni screens ka pakka naqsha (kaun sa procedure kis screen ke liye).
+- AI nahi.
