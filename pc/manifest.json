@@ -1,6 +1,6 @@
 {
- "version": "2026-12-14.14",
-  "note": "pos-list v2.0 (rate-change v1.10, app v2.512.0): POS database ka naqsha + haalat (SQL version / size, RAM / disk / LAN IP) + sale / purchase / voucher / stock procedures aur triggers ki likhai -> C:\\khata-sync\\pos-list.txt + blueAccess/posList · sirf parhna, POS mein kuch nahi likhta · AI nahi",
+ "version": "2026-12-14.15",
+  "note": "pos-list v2.1 (rate-change v1.11): zaroori procedures ki likhai PEHLE (Sale -> Return -> Purchase -> Voucher -> Transfer -> Stock -> Item -> Party -> Account), hadd 90 -> 250, + functions ki likhai (uf_GetMax* bill / voucher number) -> C:\\khata-sync\\pos-list.txt + blueAccess/posList · sirf parhna, POS mein kuch nahi likhta · AI nahi",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "aa7d92add620e29a1bcbd27ffe89bcf5198b79366d194c8bc09c1aa1d82f3e7a",
@@ -105,7 +105,7 @@
   "wa-pdf.ps1": "d525d18cac0b59539f41240ff4b3eefce6c116a8f1afeacb2c361656f714bf92",
   "dhoond.mjs": "967ba20504d1f0cfd9fb7c126800cd7767213989693d3516741983375fd4a4b3",
   "pos-jaanch.js": "fb67fcb4b1650b83ccdb2ab04a0ddb2d6e66842aa14618264647f5d3804f27e4",
-  "rate-change.js": "c65e60ddcb7f66c169f04cb71abc1da5f1ed5af10416f655a6f0cd91ecbb85c1",
+  "rate-change.js": "3815215fc03918b61b60ec61a08b98fab59e268593ca0b477a61dac9a701fe75",
   "rate-change-auto.bat": "d7200a332dba717aaceb9126e0d03b70efddc262832bd4e6f1ae57070c0b40f9",
   "wa-out.js": "428a96f6bbf21a6e17e05dbd40ea298424231af41304362408987db400aaa4dc",
   "wa-out-auto.bat": "0e360898f98b844136dbe917ab27295ac020c0e79d59a2ec40e39c5e5aefde66",
@@ -139,7 +139,7 @@
   "wa-saaf.js": "f647343b1cc1a27861dddf02cd1378d5dd8b108b148d14f4c88a3fe4d4e4021c",
   "wa-keysafe.js": "a12f5570a8f3443f52f760f748d54253c307f1967815cea1bb9e6b0bcb7da5ae",
   "sig-quiet.js": "312db3aaad976fb4221e137cd067bff65d5ed305685084be723c8e191bf2be86",
-  "pos-list.js": "2e28895f3fb0eb0b014ac33fea6cfb58f3e9719c1838be4e45824721bb8b96fa"
+  "pos-list.js": "80d448534ef6192bccc2cc4510181b6ef34a9db641a0aed3c0b23cd3e35b250a"
  },
  "services": [
   {

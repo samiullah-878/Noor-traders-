@@ -1,4 +1,7 @@
 // =========================================================
+//  pos-list.js  v2.1 (2026-12-14 raat, malik: v2.0 ki list mein Sale / Purchase / Voucher wale procedures kat gaye — ABC tarteeb + 90 ki hadd = Item par ruk gayi
+//    -> 'Ok kar do'): zaroori procedures PEHLE (Sale -> Return -> Purchase -> Voucher -> Transfer -> Stock -> Item -> Party -> Account), hadd 250,
+//    + FUNCTIONS KI LIKHAI (bill / voucher number banane wale uf_GetMax* — naye server ke liye zaroori). Ab bhi sirf parhna.
 //  pos-list.js  v2.0 (2026-12-14) — malik: 'POS ka code dekh kar sab hamari screens ke saath · local server apna · database ka structure dekh lo'
 //    (plan ka Qadam 0, OK): v1 ki fehrist + (0) HAALAT: SQL ka version / edition, database ki files ka size (Express = 10 GB fi database),
 //    instance ke sab database ka size, PC ki RAM / CPU / disk / LAN IP (local server ke liye) · (7) sale / purchase / voucher / stock / transfer /
@@ -16,7 +19,11 @@
 //  Chalana: rate-change.js shuru ke 40 s baad ek dafa (V badle ya PC badle to dobara). SQL password / connection kahin nahi chhapta.
 // =========================================================
 const fs = require('fs'), path = require('path'), os = require('os');
-const V = 2, PART = 250000, MAXP = 12, DEF_CAP = 15000, MAX_DEFS = 90;
+const V = 2.1, PART = 250000, MAXP = 12, DEF_CAP = 15000, MAX_DEFS = 250;   // v2.1: 90 -> 250
+// v2.1: likhai ki tarteeb — jo naye server / apni screens ke liye sab se zaroori (pehle wale pehle), baqi ABC
+const PRI = [/^usp_Sale_|^usp_SaleDetail_/i, /^usp_SaleReturn/i, /^usp_Purchase_|^usp_PurchaseDetail_/i, /^usp_PurchaseReturn/i, /^usp_Voucher/i,
+  /^usp_StockTransfer/i, /^usp_StockLedger/i, /ItemBranchRate|ItemBatchStock|ItemSubCode/i, /^usp_Items?_/i, /^usp_Party/i, /^usp_Account/i, /^usp_Adjustment/i];
+const rank = n => { const i = PRI.findIndex(r => r.test(String(n))); return i < 0 ? PRI.length : i; };
 const KEY_RX = /sale|purchase|voucher|stock|transfer|party|account|item|return|adjust|post|ledger|branch|cash|receiv/i;
 // password / pin jaisi likhai kabhi file mein nahi
 const mask = t => String(t || '').replace(/(pass\w*|pwd|secret|token)(\s*[=:]\s*)('[^']*'|"[^"]*"|[^\s,;)]+)/gi, '$1$2***');
@@ -71,7 +78,7 @@ function pcInfo() {
 }
 
 async function scan(pool) {
-  const o = { db: '', sys: null, files: [], dbs: [], pc: pcInfo(), tables: [], views: [], procs: [], funcs: [], fks: [], trgs: [], defs: [], tdefs: [], defsAll: 0, err: [] };
+  const o = { db: '', sys: null, files: [], dbs: [], pc: pcInfo(), tables: [], views: [], procs: [], funcs: [], fks: [], trgs: [], defs: [], tdefs: [], fdefs: [], defsAll: 0, err: [] };
   const safe = async (k, t) => { try { return await q(pool, t); } catch (e) { o.err.push(k + ': ' + cut(e.message || e, 140)); return []; } };
   try { o.db = String((await q(pool, 'SELECT DB_NAME() AS D'))[0].D || ''); } catch (e) { o.err.push('db: ' + cut(e.message || e, 140)); }
   o.sys = (await safe('sys', SQL_SYS))[0] || null;
@@ -97,16 +104,18 @@ async function scan(pool) {
   // v2: kaam wale procedures + sab triggers ki likhai (object_id hindsa hai — SQL mein seedha, koi likhai nahi jurti)
   const def = async (k, id) => { const r = await safe('def ' + k, 'SELECT OBJECT_DEFINITION(' + Math.floor(Number(id) || 0) + ') AS D'); return r[0] && r[0].D ? String(r[0].D) : ''; };
   const capT = t => { t = mask(t); return t.length > DEF_CAP ? t.slice(0, DEF_CAP) + '\r\n… (' + (t.length - DEF_CAP) + ' harf aur — kaate)' : t; };
-  const keyMods = mods.filter(m => m.K === 'P' && KEY_RX.test(m.T)).sort((a, b) => String(a.T).localeCompare(String(b.T)));
+  const keyMods = mods.filter(m => m.K === 'P' && KEY_RX.test(m.T)).sort((a, b) => rank(a.T) - rank(b.T) || String(a.T).localeCompare(String(b.T)));   // v2.1
   o.defsAll = keyMods.length;
   for (const m of keyMods.slice(0, MAX_DEFS)) o.defs.push({ n: m.S + '.' + m.T, t: capT(await def(m.T, m.O)) });
   for (const r of trg) o.tdefs.push({ n: r.T + ' @ ' + r.P, t: capT(await def(r.T, r.O)) });
+  // v2.1: sab functions ki likhai (bill / voucher number, saal — chhoti hoti hain)
+  for (const m of mods.filter(x => x.K !== 'P').sort((a, b) => String(a.T).localeCompare(String(b.T)))) o.fdefs.push({ n: m.S + '.' + m.T, t: capT(await def(m.T, m.O)) });
   return o;
 }
 function counts(o) {
   return { tables: o.tables.length, used: o.tables.filter(t => t.rows > 0).length, cols: o.tables.reduce((s, t) => s + t.cols.length, 0),
     views: o.views.length, procs: o.procs.length, funcs: o.funcs.length, fks: o.fks.length, trgs: o.trgs.length,
-    mb: o.files.filter(f => /ROWS/i.test(f.T)).reduce((s, f) => s + (Number(f.MB) || 0), 0), defs: o.defs.length, ram: o.pc ? o.pc.ram : 0 };
+    mb: o.files.filter(f => /ROWS/i.test(f.T)).reduce((s, f) => s + (Number(f.MB) || 0), 0), defs: o.defs.length, fdefs: o.fdefs.length, ram: o.pc ? o.pc.ram : 0 };
 }
 function text(o, at) {
   const n = counts(o), L = [];
@@ -132,8 +141,10 @@ function text(o, at) {
   L.push('', '== 5. FUNCTIONS =='); for (const p of o.funcs) L.push(p.n + '(' + p.ps.join(', ') + ')');
   L.push('', '== 6. TRIGGERS =='); for (const t of o.trgs) L.push(t);
   // v2: likhai
-  L.push('', '== 7. PROCEDURES KI LIKHAI (sale / purchase / voucher / stock / transfer / party / account / item / return / post — ' + o.defs.length + ' / ' + o.defsAll + ', har ek ' + DEF_CAP + ' harf tak) ==');
+  L.push('', '== 7. PROCEDURES KI LIKHAI (zaroori pehle: sale -> return -> purchase -> voucher -> transfer -> stock -> item -> party -> account, phir baqi — ' + o.defs.length + ' / ' + o.defsAll + ', har ek ' + DEF_CAP + ' harf tak) ==');
   for (const d of o.defs) L.push('', '-------- ' + d.n + ' --------', d.t || '(likhai nahi mili)');
+  L.push('', '== 7b. FUNCTIONS KI LIKHAI (' + o.fdefs.length + ') ==');   // v2.1
+  for (const d of o.fdefs) L.push('', '-------- ' + d.n + ' --------', d.t || '(likhai nahi mili)');
   L.push('', '== 8. TRIGGERS KI LIKHAI ==');
   for (const d of o.tdefs) L.push('', '-------- ' + d.n + ' --------', d.t || '(likhai nahi mili)');
   if (o.err.length) L.push('', '== jo hissa nahi parha ja saka ==', ...o.err);
@@ -150,7 +161,7 @@ async function run(pool, col, log) {
     for (let i = 0; i < parts.length; i++) await col.doc('posListP' + i).set({ i, t: parts[i] });
     // tables hi na milin = nakaam: v 0 rakho taake agli dafa (service dobara shuru) phir koshish ho
     await ref.set({ at, host: os.hostname(), v: n.tables ? V : 0, n, parts: parts.length, len: t.length, cutAt: t.length > PART * MAXP ? PART * MAXP : 0, err: o.err.slice(0, 10) });
-    log(`📋 POS list v${V}: tables ${n.tables} (data wali ${n.used}) · khane ${n.cols} · procedures ${n.procs} (likhai ${n.defs}) · views ${n.views} · triggers ${n.trgs} · data ${n.mb} MB · RAM ${n.ram} MB · ${Math.round(t.length / 1024)} KB · ${parts.length} hisse${o.err.length ? ' · ghalti ' + o.err.length : ''}`);
+    log(`📋 POS list v${V}: tables ${n.tables} (data wali ${n.used}) · khane ${n.cols} · procedures ${n.procs} (likhai ${n.defs}) · functions ki likhai ${n.fdefs} · views ${n.views} · triggers ${n.trgs} · data ${n.mb} MB · RAM ${n.ram} MB · ${Math.round(t.length / 1024)} KB · ${parts.length} hisse${o.err.length ? ' · ghalti ' + o.err.length : ''}`);
   } catch (e) { log('📋 pos-list: ' + (e.message || e)); }
 }
 module.exports = { run, V, _t: { scan, text, typ, counts, pcInfo, mask } };
