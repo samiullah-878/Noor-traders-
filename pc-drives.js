@@ -106,10 +106,14 @@ function html() {
     else info += `<p class="pdv-ln g">✓ ${dl(days)} ≈ ${gb(need)} — aaram se aa jayegi</p>`;
     if (dk.est) info += '<p class="pdv-note">≈ = abhi 1 din se kam recording hai, kal tak pakka hisaab.</p>';
   } else info = '<p class="pdv-note">⏳ Roz kitne GB lagte hain — recording ke 10-20 min baad yahan.</p>';
-  return `<div class="pdv-box">${hd}<p class="pdv-note">Camera ki recording kis hard par rahe — drive par tap karein.</p>
+  // v2.513.0: 🗑 C: ki purani recording ek dafa (malik 15 Dec) — PC billClipPc.wp {n, gb, left, at, done}
+  const wp = pc.wp, cUse = (pc.drv.find(x => x.d === 'C') || {}).use || 0;
+  if (wp && wp.at) info += `<p class="pdv-ln ${wp.left ? 'w' : 'g'}">🗑 C: ki purani recording mitai: ${Number(wp.n) || 0} tukre · ${Number(wp.gb) || 0} GB${wp.left ? ` · ${wp.left} abhi baqi (khud dobara)` : ''} · ${esc(ago(wp.at))}</p>`;
+  else if (act && act !== 'C' && cUse > 0) info += `<p class="pdv-ln w">⏳ C: ki purani recording, ${esc(act)}: par recording chalne ke 2 min baad khud mitegi</p>`;
+  return `<div class="pdv-box">${hd}<p class="pdv-note">Camera ki recording kis hard par rahe — drive par tap karein. Koi na chuna ho to D: khud.</p>
     <div class="pdv-list">${rows}</div>
     <div class="pdv-days"><span>📅 Kitne din rakhein</span>${chips}</div>${info}
-    <p class="pdv-note">Drive badli to purani recording wahin se ${dl(days)} pure kar ke khud mitegi (move nahi hoti). Bill video / WhatsApp waqt ki video / ginti dono jagah se chalti hai. AI nahi.</p></div>`;
+    <p class="pdv-note">Purani recording ${dl(days)} pure kar ke khud mitegi (move nahi hoti). C: wali purani recording ek dafa mit jati hai. Bill video / WhatsApp waqt ki video / ginti chalti rehti hai. AI nahi.</p></div>`;
 }
 function paint() { const b = box(); if (b) b.innerHTML = html(); }
 

@@ -8768,7 +8768,7 @@ html body #dialogBody .pdv-c.is-in{border-color:#2f62c9!important;background:lin
 html body #dialogBody .pdv-c.sm{min-height:30px!important;padding:2px 9px!important}
 html body #dialogBody .pdv-c:disabled{opacity:.6}
 html body #dialogBody .pdv-ln{margin:0;font-size:13.5px;line-height:1.35;color:#24324a;overflow-wrap:anywhere}
-html body #dialogBody .pdv-ln.g{color:#0f6b3d}html body #dialogBody .pdv-ln.r{color:#b3261e;font-weight:700}
+html body #dialogBody .pdv-ln.g{color:#0f6b3d}html body #dialogBody .pdv-ln.w{color:#9a5b00;font-weight:600}html.dk body #dialogBody .pdv-ln.w{color:#ffcc80}html body #dialogBody .pdv-ln.r{color:#b3261e;font-weight:700}
 html body #dialogBody .pdv-note{margin:0;font-size:12px;color:#5b6577;line-height:1.4}
 html.dk body #dialogBody .pdv-box{background:linear-gradient(#1c2433,#151c28);border-color:#2c3a52}html.dk body #dialogBody .pdv-ln,html.dk body #dialogBody .pdv-days>span,html.dk body #dialogBody .pdv-hd b{color:#dbe4f3}
 html.dk body #dialogBody .pdv-ln.r,html.dk body #dialogBody .pdv-st.r{color:#ff8a80}html.dk body #dialogBody .pdv-ln.g,html.dk body #dialogBody .pdv-st.g{color:#7ee2a8}html.dk body #dialogBody .pdv-bar{background:#33425c}html.dk body #dialogBody .pdv-c:not(.is-in){background:linear-gradient(#26324a,#1d2739)!important;color:#dbe4f3!important;border-color:#3a4a66!important}

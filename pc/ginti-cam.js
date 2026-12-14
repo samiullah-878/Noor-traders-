@@ -38,7 +38,7 @@ const path = require('path');
 const { spawn, exec } = require('child_process');
 const { pathToFileURL } = require('url');
 
-const VER = '2.2';   // v2.2 (1 Dec raat): zinda v1.2 — toota listener / atka rabta = kaam poora kar ke khud dobara ·   // v2.1 (22 Nov): 🤖 AI ka switch gintiCam.ai (default BAND) · v2.0 (22 Nov): 🧍 pose + 🙂 chehra (ginti-ai.js) · v1.1 (20 Nov): 💽 recording kisi bhi drive par ho (malik ka chuna, rec-dir.js) — sab jagah se parhta hai
+const VER = '2.3';   // v2.3 (15 Dec): sirf rec-dir v1.1 (khali chunao = D:) ke liye dobara shuru · prev:   // v2.2 (1 Dec raat): zinda v1.2 — toota listener / atka rabta = kaam poora kar ke khud dobara ·   // v2.1 (22 Nov): 🤖 AI ka switch gintiCam.ai (default BAND) · v2.0 (22 Nov): 🧍 pose + 🙂 chehra (ginti-ai.js) · v1.1 (20 Nov): 💽 recording kisi bhi drive par ho (malik ka chuna, rec-dir.js) — sab jagah se parhta hai
 const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47846;
 const MODS = path.join(DIR, 'ginti-mods'), CLIP_MODS = path.join(DIR, 'clip-mods'), REC = path.join(DIR, 'clip-rec'), TMP = path.join(DIR, 'ginti-tmp');
 const MODEL = path.join(DIR, 'ginti-model.onnx'), STATE = path.join(DIR, 'ginti-state.json');

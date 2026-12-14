@@ -20,14 +20,17 @@ const letter = v => { const d = String(v || '').trim().toUpperCase().slice(0, 1)
 const ownOf = dir => WIN ? (path.parse(path.resolve(dir)).root || 'C').slice(0, 1).toUpperCase() : '';
 
 // asal jagah (likhne wali): { root, d, err }
+// v1.1 (15 Dec 2026, malik: 'D par default save honi chahie'): malik ne koi drive na chuna ho to D: (maujood ho) — na mile / na likh sake = chup purani jagah
+//   (default par koi ghalti ka paigham nahi; malik ka CHUNA drive na mile tab hi err).
+const defD = () => { if (!WIN) return ''; try { return fs.existsSync('D:\\') ? 'D' : ''; } catch { return ''; } };
 function active(dir, drv) {
-  const def = path.join(dir, 'clip-rec'), d = letter(drv), own = ownOf(dir);
+  const def = path.join(dir, 'clip-rec'), chosen = letter(drv), d = chosen || defD(), own = ownOf(dir);
   if (!d || d === own) return { root: def, d: own || '', err: '' };
   const b = base(d);
   if (!b) return { root: def, d: own, err: '' };
-  if (!fs.existsSync(b)) return { root: def, d: own, err: `${d}: drive nahi mili — recording ${own ? own + ': par' : 'purani jagah'}` };
+  if (!fs.existsSync(b)) return { root: def, d: own, err: chosen ? `${d}: drive nahi mili — recording ${own ? own + ': par' : 'purani jagah'}` : '' };
   const root = WIN ? path.join(b, 'NT-Recording', 'clip-rec') : path.join(b, 'NT-Recording', 'clip-rec');
-  try { fs.mkdirSync(root, { recursive: true }); } catch (e) { return { root: def, d: own, err: `${d}: par folder nahi ban saka (${String(e.code || e.message).slice(0, 40)}) — recording ${own ? own + ': par' : 'purani jagah'}` }; }
+  try { fs.mkdirSync(root, { recursive: true }); } catch (e) { return { root: def, d: own, err: chosen ? `${d}: par folder nahi ban saka (${String(e.code || e.message).slice(0, 40)}) — recording ${own ? own + ': par' : 'purani jagah'}` : '' }; }
   return { root, d, err: '' };
 }
 
@@ -57,4 +60,4 @@ function segFiles(rts, ch) {
 const t0Of = n => { const m = n.match(/^s-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/); return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime() : 0; };
 const driveOf = p => WIN ? (path.parse(path.resolve(p)).root || '').slice(0, 1).toUpperCase() : (process.env.NT_DRV_ROOT && path.resolve(p).startsWith(path.resolve(process.env.NT_DRV_ROOT) + path.sep) ? path.relative(process.env.NT_DRV_ROOT, p).split(path.sep)[0] : 'C');
 
-module.exports = { active, roots, segFiles, t0Of, driveOf, letter, base, VER: '1.0' };
+module.exports = { active, roots, segFiles, t0Of, driveOf, letter, base, defD, VER: '1.1' };
