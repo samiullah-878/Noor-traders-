@@ -19,9 +19,11 @@
 //  v1.1 (9 Dec, malik: '3-4' — order ka haal + shaam ka khulasa): 📦 haal = 'mera saman kahan / kab / bill bana?' → Print auto list (8 ghante) se haal
 //    (⏳ parchi mili · ▶️ Mubeen ne start · ✅ bill ban gaya — raqam KABHI nahi) · list mein nahi = sirf app · jawab WAHI reply() (💬 Jawab ON ho to).
 //    ST.k = aaj har qism ki ginti → raat-report shaam ki Daily Sale report mein '🤖 WhatsApp AI' hissa.
+//  v1.2 (14 Dec, malik: 'AI only parchiya saman wali dekhain, bas baqi kuch bhi nahi · voice bhi nahi' + OK): 🖼 CF.im 'Sirf saman ki parchi' (default ON) —
+//    likha paigham / voice AI ko jate hi NAHI (take false = purane raaste); tasveer parchi na nikle = kuch nahi (shikayat / sawal / haal / jawab nahi). im band = pehle jaisa.
 // =========================================================
 'use strict';
-const VER = '1.1';
+const VER = '1.2';
 const FRESH = 10 * 60000, FB_MODEL = 'gemini-3.8-flash', SIGN = '\n\n_— Noor Traders · 🤖 auto jawab_';
 const KINDS = ['parchi', 'shikayat', 'sawal', 'haal', 'paisa', 'aam'];
 const SMALL_RE = /^(ok+|okay|oky|okk|k|kk|theek|thik|theek hai|thik hai|ji|jee|g|haan|han|hmm+|acha|achha|accha|shukriya|shukria|thanks?|thank you|thx|ty|jazakallah|jazak allah|ameen|aameen|walaikum ?salam|wa ?alaikum ?(us)? ?salam|salam|assalam ?o? ?alaikum|aoa|ok ji|ji ok|done|good|nice|sahi|bilkul)[\s.!?]*$/i;
@@ -71,10 +73,10 @@ function parseOut(raw) {
 
 module.exports = function make({ BA, log, H, opt = {} }) {
   // ---------- ⚙️ setting (app) ----------
-  let CF = { on: true, pa: true, sk: true, vo: true, jw: false, hm: 300, jm: 40, skip: new Set(), ilm: '' }, cfReady = false;
+  let CF = { on: true, im: true, pa: true, sk: true, vo: true, jw: false, hm: 300, jm: 40, skip: new Set(), ilm: '' }, cfReady = false;
   BA.doc('waAi').onSnapshot(s => {
     const d = (s.exists && s.data()) || {};
-    CF = { on: d.on !== false, pa: d.pa !== false, sk: d.sk !== false, vo: d.vo !== false, jw: d.jw === true, hm: clamp(d.hm, 20, 3000, 300), jm: clamp(d.jm, 1, 300, 40),
+    CF = { on: d.on !== false, im: d.im !== false, pa: d.pa !== false, sk: d.sk !== false, vo: d.vo !== false, jw: d.jw === true, hm: clamp(d.hm, 20, 3000, 300), jm: clamp(d.jm, 1, 300, 40),
       skip: new Set(arr(d.skip).map(H.normPh).filter(Boolean)), ilm: String(d.ilm || '').slice(0, 800) };
     cfReady = true;
   }, e => { log('⚠️ waAi setting: ' + e.message); cfReady = true; });
@@ -91,7 +93,7 @@ module.exports = function make({ BA, log, H, opt = {} }) {
   const ST = { d: dayOf(), n: 0, j: 0, ti: 0, to: 0, x: 0, k: {} };
   const stDay = () => { const d = dayOf(); if (ST.d !== d) Object.assign(ST, { d, n: 0, j: 0, ti: 0, to: 0, x: 0, k: {} }); };
   let wq = Promise.resolve(), saveT = null, skT = null;
-  const saveLog = () => { clearTimeout(saveT); saveT = setTimeout(() => { const snap = { j: JSON.stringify(LOG.slice(0, 80)), st: { ...ST, k: { ...ST.k } }, at: Date.now(), ver: VER, me: H.me(), jw: CF.jw, on: CF.on };
+  const saveLog = () => { clearTimeout(saveT); saveT = setTimeout(() => { const snap = { j: JSON.stringify(LOG.slice(0, 80)), st: { ...ST, k: { ...ST.k } }, at: Date.now(), ver: VER, me: H.me(), jw: CF.jw, on: CF.on, im: CF.im };
     wq = wq.then(() => BA.doc('waAiLog').set(snap)).catch(e => log('⚠️ waAiLog likha nahi: ' + e.message)); }, 1200); };
   const saveSk = () => { clearTimeout(skT); skT = setTimeout(() => { const snap = { j: JSON.stringify(SK.slice(0, 60)), at: Date.now() };
     wq = wq.then(() => BA.doc('waAiSk').set(snap)).catch(e => log('⚠️ waAiSk likha nahi: ' + e.message)); }, 800); };
@@ -203,6 +205,7 @@ module.exports = function make({ BA, log, H, opt = {} }) {
   }
   async function act(J, e, R, im, buf, g) {
     const S = H.S(), nm = e.nm || '', who = (nm ? nm + ' · ' : '') + H.phPretty(J.from);
+    if (CF.im && R.t !== 'parchi') { e.d.push('🖼 saman ki parchi nahi — kuch nahi (Sirf parchi ON)'); return; }   // v1.2
     if (R.t === 'parchi') {
       if (!CF.pa) { e.d.push('🧾 parchi — auto print BAND (⚙️)'); return; }
       if (J.kind === 'img') {
@@ -255,7 +258,7 @@ module.exports = function make({ BA, log, H, opt = {} }) {
       const ts = H.ts(m) || Date.now(); if (Date.now() - ts > FRESH) return false;
       const c = H.norm(m.message) || {};
       const kind = H.imgOf(c) ? 'img' : c.audioMessage ? 'voice' : H.txtOf(c) ? 'txt' : '';
-      if (!kind || (kind === 'voice' && !CF.vo)) return false;
+      if (!kind || (CF.im && kind !== 'img') || (kind === 'voice' && !CF.vo)) return false;   // v1.2: 🖼 sirf tasveer (likhai / voice AI ko nahi)
       if (H.ready) await H.ready();   // ijazat wali list (waParchi) pehle aa jaye
       const S = H.S(), from = await H.senderPh(m, s);
       if (!from || ours(from, S) || CF.skip.has(from)) return false;

@@ -16,7 +16,7 @@ const intl = p => /^03\d{9}$/.test(String(p || '')) ? '92' + p.slice(1) : String
 const wkey = w => String(w || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80);
 const normPh = x => { let d = String(x || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 12 && d.startsWith('92')) d = '0' + d.slice(2); else if (d.length === 10 && d.startsWith('3')) d = '0' + d; return /^03\d{9}$/.test(d) || /^[1-9]\d{9,12}$/.test(d) ? d : ''; };
 const jp = s => { try { const v = JSON.parse(s || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
-const cfgOf = d => { d = d || {}; return { on: d.on !== false, pa: d.pa !== false, sk: d.sk !== false, vo: d.vo !== false, jw: d.jw === true, hm: Number(d.hm) || 300, jm: Number(d.jm) || 40, skip: Array.isArray(d.skip) ? d.skip.slice() : [], ilm: String(d.ilm || '') }; };
+const cfgOf = d => { d = d || {}; return { on: d.on !== false, im: d.im !== false, pa: d.pa !== false, sk: d.sk !== false, vo: d.vo !== false, jw: d.jw === true, hm: Number(d.hm) || 300, jm: Number(d.jm) || 40, skip: Array.isArray(d.skip) ? d.skip.slice() : [], ilm: String(d.ilm || '') }; };
 const root = () => document.querySelector('#dialogBody [data-wxa-root]');
 const G = '🤖 WhatsApp AI';
 
@@ -104,7 +104,9 @@ function setHTML() {
   const sv = SV.st ? `<p class="wxa-sv ${SV.st === '✕' ? 'bad' : SV.st === '✅' ? 'ok' : ''}">${SV.st === '⏳' ? '⏳ Save ho raha…' : SV.st === '✅' ? '✅ Save ho gaya — PC par foran lagta hai' : '✕ ' + esc(SV.t)}</p>` : '';
   return `${sv}<div class="wxa-tgs">
     ${tg('on', '🤖', 'AI chalu', 'Gahak ke AAYE paigham AI dekhe (sirf 1:1 chat — group / status kabhi nahi)')}
+    ${tg('im', '🖼', 'Sirf saman ki parchi', 'AI sirf TASVEER dekhe — likha paigham / voice AI ko nahi · tasveer parchi na nikle = kuch nahi (shikayat / jawab bhi nahi). Band = pehle jaisa sab.')}
     ${tg('pa', '🧾', 'Parchi khud print', 'Tasveer = A4 print (gahak ka number upar) · likhi / voice = parchi order · Mubeen + gahak ko paigham (Print auto)')}
+    ${c.im ? '<small class="wxa-mut">🖼 Sirf saman ki parchi ON hai — neeche ke 📣 / 🎙 / 💬 abhi nahi chalte.</small>' : ''}
     ${tg('sk', '📣', 'Shikayat ka alert', 'Aap + Mubeen ko WhatsApp (dukan ke number se) + 📣 list')}
     ${tg('vo', '🎙', 'Voice note sunna', 'AI voice sun kar likhai banaye (4 min tak)')}
     ${tg('jw', '💬', 'Jawab — aap ke number se', 'Sirf dukan ki maloomat wale sawal + shikayat ki rasid + 📦 order ka haal (Print auto list se). Rate / stock / udhaar ka jawab KABHI nahi. Pehla hafta BAND rakhein.')}

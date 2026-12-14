@@ -7776,3 +7776,12 @@ Malik: 'Purchase bill ka reply ma Ok likhain to wo post + check list se hat jaiy
   • Ruk: purani tasveer (bill baad mein badla = bara n) · mita / cancel (rp-pmx, entry deleted / posStatus 3) · wohi post pehle se chal raha. Har haal ka jawab waOut pmok-* malik ko.
   • 6 s = ⏳ · 8 min PC chup = hukum 'expired' (transaction; baad mein bina check ke post na ho). Business phone se khud reply bhi (puOwn). Group PDF par nahi.
 Jaanch: naqli Firestore 11 PASS (sahi Ok, ghalat banda, doosra paigham, dohra, purani tasveer, pehle se check, post fail, mita, Business phone, group). Asal WhatsApp / POS par azmaya nahi. AI nahi.
+
+
+=== v2.506.0 (14 Dec 2026) — 🖼 WhatsApp AI = SIRF SAMAN KI PARCHI (PC wa-ai v1.2 + wa-parchi v2.75) ===
+Malik: 'Ai only parchiya saman wali dekhain .. Bas baqi kuch b ni · Voices bi nahi' (plan OK).
+  • blueAccess/waAi.im (default ON) — app 🤖 WhatsApp AI setting ka pehla chip '🖼 Sirf saman ki parchi' (cloud.setWaAi im).
+  • PC wa-ai take(): im ON = sirf tasveer AI ko; likha paigham / voice note = false (purane raaste, AI nahi).
+  • act(): im ON + parchi nahi = kuch nahi (na shikayat alert, na sawal / haal ka jawab) — sirf app ki list mein '🖼 saman ki parchi nahi'.
+  • Parchi nikle = pehle jaisa (A4 print + Print auto: Mubeen + gahak ko paigham). im band = pehle wala poora AI.
+Jaanch: naqli test 4 PASS (likhai nahi, voice nahi, tasveer haan, im band = likhai haan). Asal WhatsApp par azmaya nahi. AI: sirf tasveer pehchanna (Gemini).
