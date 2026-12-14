@@ -1,5 +1,9 @@
 // ============================================================
-//  Noor Traders - POS se Blue Khata sync  (version 4)
+//  Noor Traders - POS se Blue Khata sync  (version 5)
+//  v5 (2026-12-14): ↪ EK DAFA — malik: "wo purchase wala bill apps ma la doo · only wohi aik bill". Bill 00003062 (Sheikh naiem karachi) sync.js ne
+//     duplicate khate (pos-party-<PartyID>) mein daala tha. Sirf ISI bill ki entry (pos-<PurchaseID>) asal khate mein jati hai — asal khata = posLinks
+//     'party:<id>' jis ka posPartyId wahi POS party ho (sirf EK mile, pos-party- nahi, delete nahi). SQL sirf parhta hai. updatedBy 'pos-sync-fix'
+//     (v4 raasta aage sirf raqam / tareekh / haal badlega — khata wapas nahi). Baqi bill / aage ke bill pehle jaise. Nateeja sync-log + fix-move-done.json. AI nahi.
 //  v4 (2026-12-06): ✏️ POS mein EDIT hua bill — khate ki entry app mein chhui ho (tasveer / reminder / Edit) tab bhi raqam / tareekh / post ka haal POS jaisa
 //     (pehle 'aap ki edit ki hui' keh kar hamesha chhor deta: bill 00002964 POS 24,050, khata 14,430). Sirf AAJ ke baad edit hue bill (malik: purani entries mat chhero). AI nahi.
 //  v3 (2026-10-26): ⛔ POS mein CANCEL hua purchase bill = khate ki entry bhi 🗑 (deleted, posStatus 3, note "⛔ POS mein CANCEL").
@@ -38,6 +42,8 @@ const CANCEL_FILE = './cancel-done.json';    // v3: jo cancel pehle hi khate se 
 // ---------- neeche kuch badalne ki zaroorat nahi ----------
 
 const STATE_FILE = './last-sync.json';
+const FIX_BILLS = ['00003062'];               // v5: sirf yeh bill (malik ka hukum)
+const FIX_FILE = './fix-move-done.json';
 const WRITER = 'pos-sync';
 
 const readLastSync = () => {
@@ -115,6 +121,33 @@ async function cancelEntries(col, cancelled) {
   if (n || linked) console.log('Cancel bills khate se hataye :', n, linked ? '(judi payment par nishan: ' + linked + ')' : '');
 }
 
+// v5: ↪ duplicate khate (pos-party-N) wala EK bill asal (posLinks se jure) khate mein — sirf FIX_BILLS
+const readFixDone = () => { try { return JSON.parse(fs.readFileSync(FIX_FILE, 'utf8')) || {}; } catch { return {}; } };
+async function fixMove(db, col, fixRows, done) {
+  const links = db.collection('businesses').doc(BUSINESS_ID).collection('posLinks');
+  for (const no of Object.keys(fixRows)) {
+    const rows = fixRows[no] || [], say = t => { console.log('↪ Bill ' + no + ': ' + t); done[no] = t; };
+    if (rows.length !== 1) { say('POS mein ' + rows.length + ' chalu bill mile — kuch nahi badla'); continue; }
+    const r = rows[0], dup = 'pos-party-' + r.PartyID, ref = col.doc('pos-' + r.PurchaseID);
+    const snap = await ref.get();
+    if (!snap.exists) { console.log('↪ Bill ' + no + ': khate mein entry abhi nahi — agle chakkar'); continue; }
+    const e = snap.data() || {};
+    if (e.deleted) { say('entry hatai hui hai — kuch nahi badla'); continue; }
+    if (e.partyId !== dup) { say('pehle se khata ' + e.partyId + ' mein — kuch nahi badla'); continue; }
+    const ids = new Set();
+    for (const v of [Number(r.PartyID), String(r.PartyID)]) {
+      const q = await links.where('posPartyId', '==', v).get();
+      q.forEach(d => { const id = String(d.id); if (id.startsWith('party:') && !/^party:pos-party-/.test(id)) ids.add(id.slice(6)); });
+    }
+    const own = [];
+    for (const id of ids) { const p = await col.doc(id).get(); if (p.exists && p.data().type === 'party' && !p.data().deleted) own.push({ id, name: p.data().name }); }
+    if (own.length !== 1) { say('asal khata ' + own.length + ' mile (' + own.map(o => o.name).join(', ') + ') — kuch nahi badla'); continue; }
+    await ref.update({ partyId: own[0].id, posMovedFrom: dup, posMovedAt: Date.now(), updatedBy: 'pos-sync-fix', updatedAt: Date.now(), rev: (Number(e.rev) || 1) + 1 });
+    say('Rs ' + ((Number(e.amount) || 0) / 100).toLocaleString('en-PK') + ' — ' + dup + ' se asal khate "' + own[0].name + '" (' + own[0].id + ') mein ✅');
+  }
+  try { fs.writeFileSync(FIX_FILE, JSON.stringify(done)); } catch {}
+}
+
 async function main() {
   const since = readLastSync();
   const firstRun = !fs.existsSync(STATE_FILE);
@@ -146,6 +179,17 @@ async function main() {
   let cancelled = [];
   try { cancelled = (await pool.request().input('fromDate', sql.Date, new Date(Date.now() - CANCEL_DAYS * 864e5)).query(Q_CANCELLED)).recordset; }
   catch (e) { console.log('Cancel bills nahi parhe: ' + e.message); }
+
+  // v5: ↪ ek dafa wale bill (sirf parhna)
+  const fixDone = readFixDone(), fixRows = {};
+  for (const no of FIX_BILLS) {
+    if (fixDone[no]) continue;
+    try {
+      fixRows[no] = (await pool.request().input('n', sql.VarChar(30), no).query(
+        "SELECT PurchaseID, PurchaseNo, PartyID, DocStatusID FROM dbo.Purchase WHERE RIGHT('00000000' + LTRIM(RTRIM(PurchaseNo)), 8) = RIGHT('00000000' + @n, 8)")).recordset
+        .filter(r => Number(r.DocStatusID) !== 3);
+    } catch (e) { console.log('↪ Bill ' + no + ' parha nahi: ' + e.message); }
+  }
 
   await pool.close();
 
@@ -234,6 +278,7 @@ async function main() {
   }
 
   saveLastSync(newest);
+  try { await fixMove(db, col, fixRows, fixDone); } catch (e) { console.log('↪ Bill khate mein le jane mein masla: ' + e.message); }
   try { await cancelEntries(col, cancelled); } catch (e) { console.log('Cancel entries masla: ' + e.message); }
 
   console.log('Naye supplier accounts :', madeParty);

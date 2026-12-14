@@ -1,6 +1,6 @@
 {
- "version": "2026-12-14.8",
- "note": "hz-card v1.11 + hz-wa v1.16 + hz-bahar v1.3 + wa-out v1.60: bahar screen par bahar wale neeche alag hissa + stop watch (list mein kab gaya / wajah / minute)",
+ "version": "2026-12-14.9",
+ "note": "sync.js v5: bill 00003062 (Sheikh naiem karachi) ek dafa duplicate khate (pos-party) se asal khate mein (posLinks se, sirf EK mila to). Baqi bill pehle jaise. AI nahi.",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "aa7d92add620e29a1bcbd27ffe89bcf5198b79366d194c8bc09c1aa1d82f3e7a",
@@ -29,7 +29,7 @@
   "subcode-sync.js": "7b8ebb8ca0f04228243b4b0463e8e8e631bf5798f81bdb756f96f58a978da41b",
   "sync-bills.js": "aa5df1d80de2df1ed0952617dd77cf9fcb62bb189921a641d80d73b74dd2ea49",
   "sync-stock.js": "27bdde02e2d339a8430e19d48e297ee23f6abff073e21b8f0db3281fc53eb7d8",
-  "sync.js": "b0b506307d8ef21a6a60a7b8637d00784caa5160d4ce1405a986221c06a9882d",
+  "sync.js": "17e7360e3b030cf01e227dcec2f44682cd2464910f53d6cb5764e4d571e5a31a",
   "transfer-auto.bat": "bc22e9e1dee01b646f4153fb971535dcf5c3fe8d4b84bb0bd55c451971ddb4f7",
   "transfer-dekho-auto.bat": "a7ea0955221df6e712737467a9d39e110c867f1f2526f8572fc76955625156ee",
   "transfer-dekho.js": "d30502e0190fa92f4ecd65000446718d84a3c52ed7daa90dc46279c28052a461",
