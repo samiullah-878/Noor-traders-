@@ -11973,3 +11973,10 @@ Malik: 'dasti wale khate peele + peela chip = sirf dasti, laal chip = bina dasti
 - PC raat-report v3.1: pbCalc(day) (din = kal 19:00 se aaj 19:00 tak ke bill, nafa = buildReport wala hisaab) + pbTick (7 bje ke baad aaj/kal/parson,
   warna pichhle 62 din ka ek gum din fi 30 s chakkar) -> blueAccess/profitBook {d:{din:{p,s,n,a}} paisa, h:19}. Sirf SELECT.
 - Rules nahi badle (blueAccess generic = sirf malik). Node + Chrome harness test PASS; asal PC par azmaya nahi. AI nahi.
+
+[v2.511.0 · 14 Dec 2026] 💼 Dasti list patli + 💬 WhatsApp / 📋 number copy (malik: 'Die account wala kaam qaida ke hisaab se' + 'WhatsApp SMS chip + number copy, WhatsApp na ho to' + OK)
+- Khata list: 🟡 Dasti chip ON = har khata 2 patli lines (app.js dsRowHTML): naam + baqaya / category + number + 💬 📋 chips.
+- 💬 = us gahak ki WhatsApp chat (wa.me) — paigham pehle se: baqaya Rs X, Roman + Urdu (dsWaMsg). Send insaan khud dabata hai.
+- 📋 = number copy (0301-4466123). Number nahi / adhoora = dono chip halke + paigham 'khate mein number likhein'.
+- ☰ Dasti payment list (dasti-chk.js v1.2) ki har qatar par bhi yehi do chip (ctx.waChips = dsWaHTML).
+- CAP kh.dwa (default ON). PC / rules nahi badle. AI nahi.
