@@ -85,7 +85,7 @@ const path = require('path');
 // v1.2 (8 Nov): .alive heartbeat (zinda.js) — doctor latki hui wa-out ko dobara chalaye (pehle .alive nahi tha: atka node 'zinda' dikhta, naya bat lock (3) par band, app mein 'PC chup')
 const ZINDA = (() => { try { return require('./zinda.js')(__filename, { fsExit: true, snapExit: true }); } catch (e) { const f = path.join(__dirname, path.basename(__filename, '.js') + '.alive'); setInterval(() => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }, 30000); return { guard: fn => fn }; } })();
 const { pathToFileURL } = require('url');
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.56';   // v1.55 (11 Dec raat): 🔒 sig-quiet.js — libsignal ka 'Closing session' / 'Removing old closed session' poora SessionEntry (privKey, rootKey) log mein chhapta tha (wa-out-log mein 7606 dafa) — ab chhupa, sirf ginti   // v1.54 (10 Dec, GHALTI): jura link = registered YA account (linkedOf) — QR / naye PIN wala link tootne par ruk jata   // v1.53 (9 Dec): hz-card v1.8 (🌅 subah paigham larkon ko) — yeh file sirf dobara shuru ke liye chhui   // v1.52 (9 Dec): 📄 pf = wa-media ki bp-*.pdf (raat-report ki ghante wali PDF + tasveerein — Firestore 1 MB se bari)   // v1.51 (9 Dec): hz-wa v1.8 — card ki tasveer larkon ke number par   // v1.50 (6 Dec): hazri ke paigham (larka / ijazat dene wala) 0.3 s faasla (pehle 0.6) + hz-wa v1.7 (request pehle, ijazat nama pehle, sab ek saath)   // v1.48 (2 Dec): 🖨 Business phone par gahak ki chat mein parchi par apna reply 'print' / 'print auto' = A4 + Print auto (ownPrint, gahak = usi chat ka number)   // v1.47 (2 Dec): 👥 gate pass / transfer note group mein + group mein reply 1 / 2 · 🛒 purchase PDF (pur-wa)   // v1.46 (2 Dec): 📦 TN WhatsApp (tn-wa.js) — godam ke number par transfer note, reply 1 / 2 (sirf jis ko paigham gaya) · pdf-lines (lines wali PDF)   // v1.45 (1 Dec raat): kh-wa v1.18 — 'reports' menu 9 = 📋 Stock report (ginti PDF), sirf malik + ginti report wale number
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.57';   // v1.57 (14 Dec): 🛒 purchase tasveer par malik ka reply 'Ok' = POS post + ✔ bill check (pur-ok.js)   // v1.55 (11 Dec raat): 🔒 sig-quiet.js — libsignal ka 'Closing session' / 'Removing old closed session' poora SessionEntry (privKey, rootKey) log mein chhapta tha (wa-out-log mein 7606 dafa) — ab chhupa, sirf ginti   // v1.54 (10 Dec, GHALTI): jura link = registered YA account (linkedOf) — QR / naye PIN wala link tootne par ruk jata   // v1.53 (9 Dec): hz-card v1.8 (🌅 subah paigham larkon ko) — yeh file sirf dobara shuru ke liye chhui   // v1.52 (9 Dec): 📄 pf = wa-media ki bp-*.pdf (raat-report ki ghante wali PDF + tasveerein — Firestore 1 MB se bari)   // v1.51 (9 Dec): hz-wa v1.8 — card ki tasveer larkon ke number par   // v1.50 (6 Dec): hazri ke paigham (larka / ijazat dene wala) 0.3 s faasla (pehle 0.6) + hz-wa v1.7 (request pehle, ijazat nama pehle, sab ek saath)   // v1.48 (2 Dec): 🖨 Business phone par gahak ki chat mein parchi par apna reply 'print' / 'print auto' = A4 + Print auto (ownPrint, gahak = usi chat ka number)   // v1.47 (2 Dec): 👥 gate pass / transfer note group mein + group mein reply 1 / 2 · 🛒 purchase PDF (pur-wa)   // v1.46 (2 Dec): 📦 TN WhatsApp (tn-wa.js) — godam ke number par transfer note, reply 1 / 2 (sirf jis ko paigham gaya) · pdf-lines (lines wali PDF)   // v1.45 (1 Dec raat): kh-wa v1.18 — 'reports' menu 9 = 📋 Stock report (ginti PDF), sirf malik + ginti report wale number
 const NM = (() => { try { return require('./net-mode.js'); } catch (e) { return { hs: () => false, say: () => '', onChange: () => () => {} }; } })();   // v2.423.0: 📶 hotspot par camera ka kaam nahi
 const MODS = path.join(DIR, 'wa-mods'), AUTH_DIR = path.join(DIR, 'wa-auth-out'), PKG = '@whiskeysockets/baileys';
 // v2.54 / wa-out v1.54 (10 Dec 2026, GHALTI): Baileys ka naya version creds.registered KABHI true nahi karta (QR / PIN dono) — jura hua link pehchanna = registered YA account (pairing kamyab hote hi account banta hai)
@@ -569,6 +569,15 @@ async function main() {
     } catch (e) { if (!/already exists|ALREADY_EXISTS/i.test(String(e.message || e))) { log('⚠️ report print: ' + e.message); await gpPut('rpx-' + mid, { to: gpMalik, nm: 'Malik', kind: 'rem', txt: '✕ Report print ka hukum nahi gaya: ' + String(e.message || e).slice(0, 80) }); } }
     return true;
   }
+  // v1.57 (14 Dec, malik: 'purchase bill ke reply mein Ok = post + check list se hat jaye'): 🛒 pur-ok.js — malik ki purchase tasveer (rp-pm-…) par SIRF malik ka 'Ok'
+  //   -> postJobs (transfer-sync ka WAHI post raasta) -> post ho jaye tab billChecks (✔). Lamba kaam peeche — onMsgs nahi rukta. AI nahi.
+  let PUOK = null; try { PUOK = require('./pur-ok.js')({ biz, Q, log, FieldValue, malik: () => gpMalik, gpPut }); } catch (e) { log('⚠️ pur-ok.js nahi chala: ' + e.message); }
+  async function puOwn(m, s) {   // malik Business phone se hi purchase tasveer par reply 'Ok' likhe
+    const id = String((m.key && m.key.id) || ''); if (!PUOK || !id || /^3EB0/i.test(id) || ownSent.has(id)) return;
+    let c = m.message; c = (c.ephemeralMessage && c.ephemeralMessage.message) || c;
+    const x = c.extendedTextMessage, tx = String((x && x.text) || '').trim(); if (!x || !tx || tx.length > 12 || !PUOK.OK_RE.test(tx)) return;
+    await PUOK.handle(m, c, tx, true, fromNum, s);
+  }
   // v1.30: 📦 Loading ginti — bina note alarm (waOut 'gi-…') par malik ka reply → gintiEv.rep (baqi kaam ginti-cam.js). true = yeh ginti ka jawab tha.
   const giSeen = new Set();
   async function giReply(m, c, tx, s, fromMe) {
@@ -603,7 +612,7 @@ async function main() {
   async function onMsgs(ms, s, typ) {
     for (const m of ms || []) {
       try {
-        if (m && m.key && m.key.fromMe && m.message) { billTry(m, s).catch(e => log('⚠️ bill: ' + ((e && e.message) || e))); ownPrint(m, s).then(t => t ? null : ownNum(m, s)).catch(e => log('⚠️ apna reply: ' + ((e && e.message) || e))); giOwn(m, s).catch(e => log('⚠️ ginti jawab: ' + ((e && e.message) || e))); hzOwn(m, s).catch(e => log('⚠️ hazri jawab: ' + ((e && e.message) || e))); repOwn(m, s).catch(e => log('⚠️ report print: ' + ((e && e.message) || e))); continue; }   // v1.19: 🧾 apna reply "bill" · v1.20: 👤 apna reply mein number (intezar nahi — baqi paigham na rukein)
+        if (m && m.key && m.key.fromMe && m.message) { billTry(m, s).catch(e => log('⚠️ bill: ' + ((e && e.message) || e))); ownPrint(m, s).then(t => t ? null : ownNum(m, s)).catch(e => log('⚠️ apna reply: ' + ((e && e.message) || e))); giOwn(m, s).catch(e => log('⚠️ ginti jawab: ' + ((e && e.message) || e))); hzOwn(m, s).catch(e => log('⚠️ hazri jawab: ' + ((e && e.message) || e))); repOwn(m, s).catch(e => log('⚠️ report print: ' + ((e && e.message) || e))); puOwn(m, s).catch(e => log('⚠️ purchase Ok: ' + ((e && e.message) || e))); continue; }   // v1.19: 🧾 apna reply "bill" · v1.20: 👤 apna reply mein number (intezar nahi — baqi paigham na rukein)
         if (typ && typ !== 'notify') continue;
         if (!m || !m.key || m.key.fromMe || !m.message) continue;
         let c = m.message; c = (c.ephemeralMessage && c.ephemeralMessage.message) || (c.viewOnceMessage && c.viewOnceMessage.message) || c;
@@ -614,6 +623,7 @@ async function main() {
         }
         if (ktx && ktx.length <= 3 && await gpReply(m, c, ktx, s)) continue;
         if (ktx && ktx.length <= 3 && TNW && await TNW.reply(m, c, ktx, s, { fromNum, grpFrom, grpName })) continue;   // v1.46: 📦 transfer note ka jawab (1 / 2)   // v1.18: 🚪 gate pass ka jawab (1 / 2) — sirf gate numbers, sirf gate paigham par reply
+        if (PUOK && ktx && ktx.length <= 12 && PUOK.OK_RE.test(ktx) && await PUOK.handle(m, c, ktx, false, fromNum, s)) continue;   // v1.57: 🛒 purchase tasveer par malik ka Ok = post + check
         if (ktx && ktx.length <= 8 && await repPrint(m, c, ktx, s, false)) continue;   // v1.24: 🖨 report par reply print -> thermal (sirf malik)
         if (ktx && ktx.length <= 60 && await giReply(m, c, ktx, s, false)) continue;   // v1.30: 📦 Loading ginti alarm ka jawab (sirf malik)
         if (ktx && (ktx.length <= 30 || (ktx.length <= 160 && /^\s*(?:ha[zj]i?r[iy]\s|\d{1,3}(?:[\s,]+\d{1,3})*\s*$)/i.test(ktx))) && await hzIn(m, c, ktx, s, false)) continue;

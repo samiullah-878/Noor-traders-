@@ -7766,3 +7766,13 @@ Naya (malik: 'ek PC ki desktop screen par larkon ke naam, click = request WhatsA
   • Rules 2.133: hzBahar/{k} get (k 32+) · r/{id} create sirf {c int 1-999, a o|b, w int 0-199, at int} + chaabi ka doc maujood; baqi sirf malik / PC.
   • App: hazri.js view 'bahar' (+ ⏰ Duty + qaide mein '🖥 Bahar screen' chip) · cloud.getHzBahar · hzSend a 'bahar' = link malik ke apne WhatsApp par (hz-wa sendCmd).
 Jaanch: naqli Firestore — hz-bahar 18 PASS, hz-wa + hz-card + hz-bahar saath 12 PASS (purani q ke bawajood nayi request, nahi ke baad dobara, screen ki request ka faisla); Chrome mein page (PC + phone) tasveerein theek. Asal PC / WhatsApp par azmaya nahi. AI nahi.
+
+
+=== PC wa-out v1.57 + pur-ok.js v1.0 (14 Dec 2026) — 🛒 PURCHASE TASVEER PAR 'Ok' = POS POST + ✔ BILL CHECK ===
+Malik: 'Purchase bill ka reply ma Ok likhain to wo post + check list se hat jaiya, or post bi ho jaiya' (plan OK).
+  • pc/pur-ok.js (wa-out ke andar ka module): malik ke number par pur-wa ki purchase tasveer (waOut rp-pm-<PurchaseID>-<n>-<safha>) par SIRF malik ka reply ok / okk / okay.
+  • postJobs/wa<id>-<msg> {op post, items [{kind purchase, purchaseId}], status new, by 'wa-malik', wa 1} -> transfer-sync handlePost (WAHI usp_Voucher_Post; pehle se posted = ok).
+  • done ke baad hi billChecks/pos-<id> {at, by 'wa-malik', n 'Malik (WhatsApp)', billNo, date, pid, amt, ts} (create; pehle se ho to wahi). Post fail = check nahi.
+  • Ruk: purani tasveer (bill baad mein badla = bara n) · mita / cancel (rp-pmx, entry deleted / posStatus 3) · wohi post pehle se chal raha. Har haal ka jawab waOut pmok-* malik ko.
+  • 6 s = ⏳ · 8 min PC chup = hukum 'expired' (transaction; baad mein bina check ke post na ho). Business phone se khud reply bhi (puOwn). Group PDF par nahi.
+Jaanch: naqli Firestore 11 PASS (sahi Ok, ghalat banda, doosra paigham, dohra, purani tasveer, pehle se check, post fail, mita, Business phone, group). Asal WhatsApp / POS par azmaya nahi. AI nahi.

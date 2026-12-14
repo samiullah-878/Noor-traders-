@@ -1,6 +1,6 @@
 {
- "version": "2026-12-14.1",
- "note": "hz-wa v1.13 + hz-card v1.9 + hz-bahar v1.0: bina login bahar jane ki screen + 'nahi' ke baad dobara = nayi request",
+ "version": "2026-12-14.2",
+ "note": "wa-out v1.57 + pur-ok v1.0: purchase tasveer par malik ka reply 'Ok' = POS post + bill check",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "320384b7df414b86e4594f69c6555ba92263397f1b472883324e2cf84f6482d3",
@@ -107,7 +107,7 @@
   "pos-jaanch.js": "fb67fcb4b1650b83ccdb2ab04a0ddb2d6e66842aa14618264647f5d3804f27e4",
   "rate-change.js": "c10a36fc44d91d5dc4b22ae9b56601d6a4185c7bff77ba5a50e1c4345abde1bd",
   "rate-change-auto.bat": "d7200a332dba717aaceb9126e0d03b70efddc262832bd4e6f1ae57070c0b40f9",
-  "wa-out.js": "0793ce7a910d4dc0a4b8f5c49bceb5fafe3a4f1e15ff4da022e18b507839feed",
+  "wa-out.js": "70a84aeeee8b9935823851130fc1a7556884eec5d195174a1890a75a4a964d62",
   "wa-out-auto.bat": "0e360898f98b844136dbe917ab27295ac020c0e79d59a2ec40e39c5e5aefde66",
   "bill-clip.js": "cbcae55fd214eff83b71bec424960abe17d62e5ca542f8f98655b30a8a78fe91",
   "bill-clip-auto.bat": "c6fa1db0ce55a1617105ee4fb3bc63978dd6741cbbf79694b720d8bf6265e8ce",
@@ -130,6 +130,7 @@
   "pdf-lines.js": "5c16302396e0ba283885b399b092edab26f36e6ed7e334a1122e2330d021502a",
   "tn-wa.js": "588626bdcc64767b3f9efe692bb27e483516b93b3eb3d7e4505395ed14dd897f",
   "pur-wa.js": "33aa1e2ae032d9030a494e9992e6eb8e5d7d0251a7311099176d25e94331dd5b",
+  "pur-ok.js": "2cb036aefdb1cfc314a770adca21c44734b286cfa2b709068694ae6ce08ac43b",
   "ret-ledger.js": "f72a5e54b0e4698f4207fda9a0f5621e7d73f121ae9d6505e463a2af5f61fd7e",
   "admin-wa.js": "7639f57977c0afb94cf4756388aad8a182cdd0b2c2e8258c74165d8060cc234d",
   "vpost.js": "e644685e600f946d67a39345a27f606730e34d296ec988ab26acab8b38d228ac",
