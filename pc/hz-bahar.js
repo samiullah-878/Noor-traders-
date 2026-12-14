@@ -10,7 +10,8 @@
 //   hz-wa decide() faisla hone par decided() bulata hai (waOut doc ka `hb` = request ka path).
 // Hifazat (link bahar chala jaye to spam na ho): minute mein 6 request (sab mila kar) · ek larke ki 20 s mein ek · 10 min purani request nahi ·
 //   1 din purani request docs khud mitti hain. AI nahi.
-const VER = '1.1';   // v1.1 (14 Dec 2026): decided(…, msg) — hz-wa ka ⌛ 10 min khud-cancel apni likhai bhejta hai
+const VER = '1.2';   // v1.2 (14 Dec 2026): har screen request log mein (code · wapsi / wajah · nateeja) — 'request nahi ja rahi' ki wajah log se
+// purana: VER '1.1'   // v1.1 (14 Dec 2026): decided(…, msg) — hz-wa ka ⌛ 10 min khud-cancel apni likhai bhejta hai
 const okKey = k => /^[A-Za-z0-9]{32,64}$/.test(String(k || ''));
 const pad2 = n => String(n).padStart(2, '0');
 const dayOf = t => `${t.getFullYear()}-${pad2(t.getMonth() + 1)}-${pad2(t.getDate())}`;
@@ -69,7 +70,8 @@ function makeBahar({ biz, log, codesGet, byCode, goOut, goBack, outc }) {
   // page ki ek request
   async function one(ref, d) {
     const id = ref.id; if (d.st || seen.has(id)) return; seen.add(id); if (seen.size > 600) seen.delete(seen.values().next().value);
-    const now = Date.now(), done = (st, r) => ref.set({ st, r: String(r || '').slice(0, 300), pt: Date.now() }, { merge: true }).catch(e => log('🖥 bahar jawab: ' + e.message));
+    const lg = `${Number(d.c) || '?'}${d.a === 'b' ? ' wapsi' : ' wajah ' + (Number(d.w) || '?')}`;
+    const now = Date.now(), done = (st, r) => (log(`🖥 bahar ${lg} → ${st}: ${String(r || '').replace(/\s+/g, ' ').slice(0, 110)}`), ref.set({ st, r: String(r || '').slice(0, 300), pt: Date.now() }, { merge: true }).catch(e => log('🖥 bahar jawab: ' + e.message)));
     if (!(Number(d.at) > now - 10 * 60000)) return done('x', '⌛ Purani request — dobara dabayein.');
     while (win.length && now - win[0] > 60000) win.shift();
     if (win.length >= 6) return done('x', '✋ Abhi bohat request aayi hain — 1 minute baad dobara dabayein.');

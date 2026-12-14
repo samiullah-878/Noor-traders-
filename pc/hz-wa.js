@@ -13,7 +13,8 @@
 // v1.9 (9 Dec, malik: 'jo aik dafa code ho wohi rahe, baar baar change na ho'): naya code SIRF jab hzCodes server se parh liya ho (net ki ghalti = khali list
 //   = sab ko 1 se dobara number — yeh raasta band) + TRANSACTION (taza doc): jis phone ka code pehle se hai us ka number KABHI nahi likha jata, next = max(next, sab se bara + 1).
 const fs = require('fs'), path = require('path');
-const VER = '1.14';   // v1.14 (14 Dec 2026, malik: '10 minute tak jawab na milne par request auto cancel ho jaye'): ⌛ bahar jane ki request (WhatsApp code / card / screen / hazri app) 10 min (AUTO_MIN) tak 1 / 2 na mile = PC khud hazri app ko a 'no' (by AUTO_BY) — larke ko paigham, screen / kiosk ka ⏳ hata, ijazat dene walon ko khabar. Yaad hz-pend.json (PC dobara chale tab bhi). 60 min se purani (PC band raha) = chup-chaap cancel. Baad mein 1 likha = 'pehle ho chuka — MANA (Auto)'. AI nahi.
+const VER = '1.15';   // v1.15 (14 Dec 2026, malik ki bahar screen tasveer: 'request nahi ja rahi' — Wasif / Wishal / Zohaib ki purani request hazri app mein baqi thi = nayi par sirf ⏳, ijazat dene walon ko kuch nahi): baqi request par larka dobara maange (WhatsApp / card / screen) = WOHI request 🔔 yaad-dihani ke saath ijazat dene walon ko DOBARA (us par 1 / 2 chalta hai, `remindOut`, 2 min mein ek dafa); PC ki yaad se bahar wali purani baqi request (hazri-day q) bhi ⌛ 10 min wale hisaab mein (`pqAdd` ad 1, faisla ho chuka = GONE). AI nahi.
+// purana: VER '1.14'   // v1.14 (14 Dec 2026, malik: '10 minute tak jawab na milne par request auto cancel ho jaye'): ⌛ bahar jane ki request (WhatsApp code / card / screen / hazri app) 10 min (AUTO_MIN) tak 1 / 2 na mile = PC khud hazri app ko a 'no' (by AUTO_BY) — larke ko paigham, screen / kiosk ka ⏳ hata, ijazat dene walon ko khabar. Yaad hz-pend.json (PC dobara chale tab bhi). 60 min se purani (PC band raha) = chup-chaap cancel. Baad mein 1 likha = 'pehle ho chuka — MANA (Auto)'. AI nahi.
 // purana: VER '1.13'   // v1.13 (14 Dec 2026, malik ki tasveer: Mubeen ke 'nahi' ke baad larke ne dobara 43-100 bheja = '⏳ jawab abhi nahi aaya' — 'hamesha request hi samjhi jaye' + 'ek PC ki desktop screen par larkon ke naam, click = request'):
 //   (1) hazri-day.json ka q / b (hazri app se der se taza) par request KABHI mat roko — seedha hazri app (goOut -> a 'out'): sach mein baqi = 'pending', sach mein bahar = 'out'.
 //   (2) 🖥 bahar.html (bina login, khufia chaabi) — hz-bahar.js: page ki request WAHI goOut / goBack se; faisla (decide) page par bhi (waOut doc ka `hb`).
@@ -34,6 +35,7 @@ const VER = '1.14';   // v1.14 (14 Dec 2026, malik: '10 minute tak jawab na miln
 const URL_IN = 'https://asia-south1-nt-traders.cloudfunctions.net/bluein';
 const REASONS = [['Khana', 30], ['Namaz', 20], ['Bank', 45], ['Ghar', 60], ['Dukan ka kaam', 60], ['Aur', 30]];
 const FREE = 0;
+const REM_GAP = 120000;   // v1.15: 🔔 ek baqi request ki yaad-dihani 2 min mein ek dafa
 const AUTO_MIN = 10, AUTO_BY = 'Auto (10 min jawab nahi)', AUTO_QUIET = 60;   // v1.14: ⌛ itne min baad request khud cancel · 60 min se purani = bina paigham
 const OUTC = { 100: ['Bathroom', 5], 101: ['Khana', 30], 102: ['Namaz', 20], 103: ['Bank', 45], 104: ['Ghar', 60], 105: ['Dukan ka kaam', 60] };
 const OUT2 = /^\s*(\d{1,3})\s*[-–_.\/ ]\s*(\d{3})\s*$/, CSEND = /^\s*codes?\s*(bhejo|bhej\s*do|send)\s*$/i, CS_VER = 2;
@@ -64,8 +66,9 @@ function makeHz({ biz, log, put, dir, who, norm, now }) {
   const pqFile = path.join(dir, 'hz-pend.json'); let PQ = null;
   const pqLoad = () => { if (!PQ) { try { PQ = JSON.parse(fs.readFileSync(pqFile, 'utf8')) || {}; } catch { PQ = {}; } } return PQ; };
   const pqSave = () => { try { fs.writeFileSync(pqFile, JSON.stringify(PQ || {})); } catch (e) { log('hz pend file: ' + e.message); } };
-  function pqAdd(id, o) { const q = pqLoad(); id = String(id || ''); if (!id || q[id]) return; q[id] = { at: Date.now(), ...o }; const ks = Object.keys(q); if (ks.length > 120) for (const k of ks.slice(0, ks.length - 100)) delete q[k]; pqSave(); }
-  function pqDel(id) { const q = pqLoad(); id = String(id || ''); if (id && q[id]) { delete q[id]; pqSave(); } }
+  const GONE = new Set(), remAt = new Map();   // v1.15: GONE = faisla / cancel ho chuki (dobara PQ mein nahi) · remAt = 🔔 aakhri yaad-dihani
+  function pqAdd(id, o) { const q = pqLoad(); id = String(id || ''); if (!id || q[id] || GONE.has(id)) return; q[id] = { at: Date.now(), ...o }; const ks = Object.keys(q); if (ks.length > 120) for (const k of ks.slice(0, ks.length - 100)) delete q[k]; pqSave(); }
+  function pqDel(id) { const q = pqLoad(); id = String(id || ''); if (id) GONE.add(id); if (GONE.size > 400) GONE.delete(GONE.values().next().value); if (id && q[id]) { delete q[id]; pqSave(); } }
   const pqLeft = phone => { const q = pqLoad(); let best = null; for (const x of Object.values(q)) if (x && x.p === phone && (!best || x.at > best.at)) best = x; return best ? Math.max(1, Math.ceil(AUTO_MIN - (Date.now() - Number(best.at || 0)) / 60000)) : 0; };
   const today = () => dayOf(clock());
   const hz = () => { if (Date.now() - dayAt > 4000) { dayAt = Date.now(); try { day = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { day = null; } } return day && day.d === today() && Array.isArray(day.rows) ? day : null; };
@@ -201,7 +204,7 @@ function makeHz({ biz, log, put, dir, who, norm, now }) {
     const tag = `${st.code} ${st.name}`, wid = String(ctx.wid || Date.now()).replace(/[^a-zA-Z0-9]/g, '').slice(0, 30);
     if (!r.ok) {
       if (r.err === 'out') { outNow.add(st.phone); bMark(st.code, 'o'); return ctx.reply(`ℹ️ ${tag} pehle se BAHAR likha hai. Wapas aa gaye ho to dobara ${ctx.card ? 'card scan karein' : ctx.page ? 'screen par apna naam dabayein' : st.code + ' likhein'}.`); }
-      if (r.err === 'pending') { bMark(st.code, 'q'); const lf = pqLeft(st.phone); return ctx.reply(`⏳ ${tag} ki pehli request ka jawab abhi nahi aaya — intezar karein.` + (lf ? `\n(${lf} min mein jawab na aaya to khud cancel ho jayegi, phir dobara bhej sakte ho.)` : '')); }
+      if (r.err === 'pending') { bMark(st.code, 'q'); return remindOut(st, reason, minutes, ctx, tag); }   // v1.15: 🔔 wohi baqi request dobara ijazat dene walon ko
       log('hz out: ' + r.err); return ctx.reply('⚠️ ' + errText(r.err));
     }
     if (r.st === 'approved') {
@@ -215,6 +218,26 @@ function makeHz({ biz, log, put, dir, who, norm, now }) {
     pqAdd(r.id, { c: st.code, n: st.name, p: st.phone, r: reason, m: Number(minutes) || 0, ...(ctx.card ? { hp: st.phone, hs: String(ctx.sid || '') } : {}), ...(ctx.hb ? { hb: String(ctx.hb) } : {}) });   // v1.14: ⌛ 10 min ka hisaab
     const nm = await apName(); bMark(st.code, 'q');
     await Promise.all([rq, Promise.resolve(ctx.reply(`⏳ ${tag}: ${reason} (${minutes} min) ki ijazat ${nm} se maangi hai — jawab aap ke number par aayega.`)).catch(e => log('hz jawab: ' + e.message))]);
+  }
+  // v1.15: 🔔 baqi request par larka dobara maange = WOHI request (hazri id) ijazat dene walon ko dobara — us par 1 / 2 chalta hai (decide: waOut hq)
+  async function remindOut(st, reason, minutes, ctx, tag) {
+    const q = pqLoad(); let id = '', x = null;
+    for (const [k, v] of Object.entries(q)) if (v && v.p === st.phone && (!x || Number(v.at) > Number(x.at))) { id = k; x = v; }
+    if (!id) { dayAt = 0; const row = rowOf(st.phone); if (row && Array.isArray(row.q) && row.q[0]) { id = String(row.q[0]); x = { r: String(row.q[1] || '') }; } }
+    const lf = () => { const l = pqLeft(st.phone); return l ? `\n(${l} min mein jawab na aaya to khud cancel ho jayegi, phir dobara bhej sakte ho.)` : ''; };
+    if (!id) { log(`🔔 hz: ${tag} ki baqi request ki pehchan nahi mili — dobara nahi bheji`); return ctx.reply(`⏳ ${tag} ki pehli request ka jawab abhi nahi aaya — intezar karein.` + lf()); }
+    const ex = { ...(ctx.card ? { hp: st.phone, hs: String(ctx.sid || '') } : {}), ...(ctx.hb ? { hb: String(ctx.hb) } : {}) };
+    const r0 = String((x && x.r) || reason || ''), m0 = Number(x && x.m) || (r0 === reason ? Number(minutes) || 0 : Number((Object.values(OUTC).concat(REASONS).find(o => o[0] === r0) || [])[1]) || 0);
+    if (q[id]) { Object.assign(q[id], ex); pqSave(); }   // naya screen / kiosk wala raasta — ⌛ cancel ki khabar wahan bhi
+    else pqAdd(id, { c: st.code, n: st.name, p: st.phone, r: r0, m: m0, ad: 1, ...ex });   // PC ki yaad se bahar (purani) — ab ⌛ 10 min ka hisaab
+    const ago = Date.now() - (remAt.get(id) || 0);
+    if (ago < REM_GAP) return ctx.reply(`⏳ ${tag}: pehli request (${r0}) ka jawab abhi nahi aaya — ${Math.max(1, Math.round(ago / 1000))} s pehle hi dobara bheji thi, intezar karein.` + lf());
+    remAt.set(id, Date.now()); if (remAt.size > 200) remAt.delete(remAt.keys().next().value);
+    const sid = id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 30), how = ctx.card ? 'card scan kiya' : ctx.page ? 'screen par naam dabaya' : 'dobara likha';
+    const rq = tellOut(`hzq-${sid}-r${Date.now().toString(36)}`, `🔔 YAAD-DIHANI — ${tag} bahar jana chahta hai — ${r0}${m0 ? ' (' + m0 + ' min)' : ''}\nPehli request ka jawab abhi nahi aaya (larke ne ${how}).\n\nIS paigham par reply karein:\n1 = ijazat di\n2 = ijazat nahi di`, { hq: id, hj: String(ctx.jid || ''), hc: st.code, hn: st.name, hr: r0, hm: m0, hf: st.phone, ...ex });
+    log(`🔔 hz: ${tag} ki baqi request (${r0}) ijazat dene walon ko DOBARA bheji`);
+    const nm = await apName();
+    await Promise.all([rq, Promise.resolve(ctx.reply(`⏳ ${tag}: pehli request (${r0}) ka jawab abhi nahi aaya — ${nm} ko 🔔 DOBARA bhej di.` + lf())).catch(e => log('hz jawab: ' + e.message))]);
   }
   async function goBack(st, ctx) {
     const r = await call({ a: 'back', phone: st.phone, by: ctx.by }), tag = `${st.code} ${st.name}`, wid = String(ctx.wid || Date.now()).replace(/[^a-zA-Z0-9]/g, '').slice(0, 30);
@@ -351,9 +374,9 @@ function makeHz({ biz, log, put, dir, who, norm, now }) {
       if (!x || age < AUTO_MIN) continue;
       const r = await call({ a: 'no', id, by: AUTO_BY });
       if (!r.ok && r.err !== 'done' && r.err !== 'gone') {   // net / chaabi — agle chakkar mein dobara (2 ghante tak)
-        x.tries = (Number(x.tries) || 0) + 1; if (x.tries >= 240) { delete q[id]; log(`⌛ hz: ${x.c} ${x.n} ki request cancel nahi hui (${r.err}) — chhor di`); } pqSave(); continue;
+        x.tries = (Number(x.tries) || 0) + 1; if (x.tries >= 240) { delete q[id]; GONE.add(id); log(`⌛ hz: ${x.c} ${x.n} ki request cancel nahi hui (${r.err}) — chhor di`); } pqSave(); continue;
       }
-      delete q[id]; pqSave();
+      delete q[id]; GONE.add(id); pqSave();
       if (!r.ok) { log(`⌛ hz: ${x.c} ${x.n} ki request ka faisla pehle ho chuka (${r.st || r.err})`); continue; }
       const tag = `${x.c || ''} ${x.n || ''}`.trim(), sid = String(id).replace(/[^a-zA-Z0-9]/g, '').slice(0, 30), quiet = age > AUTO_QUIET;
       log(`⌛ hz: ${tag} ki bahar jane ki request ${Math.round(age)} min jawab nahi — khud cancel${quiet ? ' (purani — paigham nahi)' : ''}`);
@@ -383,6 +406,7 @@ function makeHz({ biz, log, put, dir, who, norm, now }) {
     const c = await codesGet(); let ch = false;
     { const t = clock(), mins = t.getHours() * 60 + t.getMinutes();   // v1.1: subah 'kaun kaun aaya?' malik + Mubeen ko (din mein 1 dafa)
       if (mins >= ASK_AT && mins < 12 * 60 && seen.ask !== h.d && Object.keys(c.m).length) { seen.ask = h.d; ch = true; await tell(`hza-${h.d}`, todayText(c, '👥 *Hazri — kaun kaun aaya?*') + '\n\nJo aaye hain un ke code likh dein, jaise:\nhazri 1 3 5'); } }
+    for (const r of h.rows) if (r.q && r.q[0] && (Number(r.q[2]) || seen.ids.includes(r.q[0])) && !pqLoad()[String(r.q[0])] && !GONE.has(String(r.q[0]))) pqAdd(r.q[0], { c: c.m[r.p] || '', n: r.n, p: String(r.p || ''), r: r.q[1] || '', ad: 1, ...(Number(r.q[2]) ? {} : { app: 1 }) });   // v1.15: v1.14 se pehle ki baqi (hazri app wali) bhi ⌛ 10 min mein khud cancel
     for (const r of h.rows) if (r.q && r.q[0] && !Number(r.q[2]) && !seen.ids.includes(r.q[0])) {
       seen.ids.push(r.q[0]); ch = true; const code = c.m[r.p] || '';
       pqAdd(r.q[0], { c: code, n: r.n, p: String(r.p || ''), r: r.q[1] || '', app: 1 });   // v1.14
