@@ -4,6 +4,7 @@
 //   usp_Sale_UpdateNotesSPID = 'Cash Received'), cash + udhaar, 4 bill ek saath, claim ka transaction hata (tez). Shared module = main file chhui.
 // v4.18 (2026-12-08, malik: "voucher posting ki screen — bill number scan / likhein to bina pooche foran post"): vpost.js v1.0 — vPost hukum ki apni
 //   qataar. QADAM 1: bill POS mein dhoondo (SIRF SELECT) + jaanch ke POS khud sale bill kaise post karta hai; POS mein posting BAND (malik ka alag OK).
+// 2026-12-14: purchase-parchi v1.6 + pur-wa v1.3 — parchi ke upar 'WHOLESALE: +N%' (yeh file dobara shuru ke liye chhui).
 // 2026-12-04: purchase-parchi v1.5 + urdu-names v2.1 + th-drv v1.4 + pur-wa v1.1 — carton item par 1 piece ka rate (yeh file dobara shuru ke liye chhui).
 // =========================================================
 // v4.17 (2026-12-02, malik: "purchase bill bhi WhatsApp group mein PDF ki shakal mein · lazmi default · purchase parchi table · kaali lines"):

@@ -11882,3 +11882,11 @@ Malik: 'Ai only parchiya saman wali dekhain .. Bas baqi kuch b ni · Voices bi n
   • act(): im ON + parchi nahi = kuch nahi (na shikayat alert, na sawal / haal ka jawab) — sirf app ki list mein '🖼 saman ki parchi nahi'.
   • Parchi nikle = pehle jaisa (A4 print + Print auto: Mubeen + gahak ko paigham). im band = pehle wala poora AI.
 Jaanch: naqli test 4 PASS (likhai nahi, voice nahi, tasveer haan, im band = likhai haan). Asal WhatsApp par azmaya nahi. AI: sirf tasveer pehchanna (Gemini).
+
+
+=== PC purchase-parchi v1.6 + pur-wa v1.3 (14 Dec 2026) — 🏷 PURCHASE PARCHI KE UPAR WHOLESALE % ===
+Malik (parchi ki photo): 'Wholesale ka rate ajiya oper · Ya oper likha ho 2 percent · Kitna percent laga ho' (plan OK).
+  • wLine(bill): har item (POS wholesale fi piece: line SaleRate3, warna item SR3) vs khareed fi piece -> 'WHOLESALE: +2%' / '+2% - +5%' / '(N item par nahi)' / 'nahi laga'.
+  • Thermal: Maal aaya ke neeche, beech mein, moti + do guna oonchi. Malik ki WhatsApp purchase tasveer ke caption mein bhi (group / larke nahi).
+  • transfer-sync.js sirf dobara shuru ke liye chhui (purchase-parchi us ka module).
+Jaanch: naqli bill (124.4 -> 126.89 = +2%) theek. Asal printer par azmaya nahi. AI nahi.

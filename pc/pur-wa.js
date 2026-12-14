@@ -14,7 +14,7 @@
 // =========================================================
 const PL = require('./pdf-lines.js');
 const fs = require('fs'), path = require('path'), { execFile } = require('child_process');
-const VER = '1.2', DIR = __dirname, PS1 = path.join(DIR, 'wa-a4.ps1'), TMP = path.join(DIR, 'wa-tmp');
+const VER = '1.3', DIR = __dirname, PS1 = path.join(DIR, 'wa-a4.ps1'), TMP = path.join(DIR, 'wa-tmp');
 const grpOk = g => /^[0-9]{6,30}(-[0-9]{6,20})?@g\.us$/.test(String(g || ''));
 const dayOf = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function kulOf(bill, PP) {   // purchase-parchi jaisa: poore ctn + khule pcs
@@ -89,7 +89,7 @@ module.exports = function make({ biz, log = () => {}, PP }) {
     try {
       if (!malikNo) { log('📸 purchase tasveer: malik ka number (WhatsApp setting) nahi mila'); st({ mke: 'malik ka number nahi mila' }); return; }
       const bid = Number(bill.id) || String(bill.no).replace(/\D/g, ''), nn = Math.max(1, Number(n) || 1), no = String(bill.no || '').replace(/^0+/, '') || bill.id;
-      const cap = [`🛒 *Purchase bill #${no}*${kind === 'badla' ? ` — BADLA HUA (${nn})` : ''}`, `🏭 ${bill.party || '—'}`, `📦 ${rows.length} item · ${kulOf(bill, PP)}`, `💰 NET Rs ${PP.money(bill.net)}`].join('\n');
+      const cap = [`🛒 *Purchase bill #${no}*${kind === 'badla' ? ` — BADLA HUA (${nn})` : ''}`, `🏭 ${bill.party || '—'}`, `📦 ${rows.length} item · ${kulOf(bill, PP)}`, `💰 NET Rs ${PP.money(bill.net)}`, ...(PP.wLine && PP.wLine(bill) ? ['🏷 ' + PP.wLine(bill)] : [])].join('\n');   // v1.3: wholesale % (sirf malik ki tasveer)
       const imgs = await imgsOf(imgSpec(bill, kind, nn, rows, PP), bid, log), base = { to: malikNo, nm: 'Malik', kind: 'rem', pu: Number(bill.id) || 0 };
       if (imgs.length) {
         let k = 0; for (let i = 0; i < imgs.length; i++) if (await put(`rp-pm-${bid}-${nn}-${i + 1}`, { ...base, at: Date.now() + i, im: imgs[i], txt: i ? `🛒 Purchase #${no} — safha ${i + 1}/${imgs.length}` : cap })) k++;
