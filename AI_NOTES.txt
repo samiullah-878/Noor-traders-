@@ -11943,3 +11943,19 @@ Malik: Bill 3062 par 👷 85,000 mazdoori se app ne W / R bhi 5% barha diye — 
 - Rules 2.134: appPurchases.kir (number, 0 <= kir < total).
 - Node test: mazdoori / kiraya par W / R wahi, ↺ par barhe; kiraya pay = POS items − kiraya; dobara kholne par wahi rate. Asal POS par AZMAYA NAHI — pehla bill malik ke saamne.
 - AI nahi.
+
+=== v2.509.0 (14 Dec 2026) — 🎨 Purchase ki WhatsApp tasveer RANGEEN (khareed + bechna + nafa %) + Purchase list ka 🧾 Bill chip HATA (PC pur-wa v1.5 + wa-a4.ps1 -Mode pur) ===
+Malik (photo: v1.4 wali thermal jaisi kaali-safed tasveer): 'ya tasveer rangeen aaye — jaise pehle thi, bas us mein items ka khareed bechna nahi likha hota tha, percentage bhi nahi thi'
++ 'teesri tasveer (Purchase bill khirki) ki ab zaroorat nahi — is chip ko hata do'. Namoona (naya / badla) dekh kar 'Ok'.
+- PC wa-a4.ps1 v1.6: naya -Mode pur (System.Drawing, file ASCII + CRLF). Navy sar-khi (PURCHASE #no + NAYA / BADLA (n) chip), info line (Maal aaya · Supplier bill # · Daala),
+  WHOLESALE % pill, badla = peela TABDEELI dabba, table # | Item (2 line tak + tadad · godam) | Khareed (neeche 1 pc) | Bechna (hara, neeche 1 pc) | Nafa % chip | Raqam,
+  navy NET patti, laal DHYAN dabba. 24 qatar fi tasveer (zyada = agli tasveer). Helpers PFont / PBrush / PRect / PRound (alias jaise naam nahi).
+  PowerShell variable case-insensitive: $h / $H, $kb / $KB, param $px / $PX takra rahe the — rh2 / kbr / sz naam rakhe. Naya .ps1 hissa likho to yeh jaanch (python se naam lower-case milao).
+- PC pur-wa v1.5: purSpec(bill, kind, n, PP, o) (PP.analyse + itemRows + wLine) -> imgsOf(spec, 'c'+id, log, 'pur') -> waOut rp-pm-<id>-<n>-<safha> (wahi id = 'Ok' post + check chalta).
+  Na bane = v1.4 thermal jaisi tasveer / PDF (parchiOut), phir rate wali PDF. Purani -Mode bill table pur-wa se hata (gahak ki bill list wa-parchi ab bhi isi -Mode bill se). Group PDF NAHI badli.
+  Nafa chip: hara = theek, narangi 'N% KAM' (< minNafa 3), laal = GHAATA (minus), 'bechna ?' = rate nahi. Khareed rate wali yeh tasveer sirf malik ke number par.
+- transfer-sync.js sirf chhua (pur-wa uska module — doctor main file par dobara shuru karta hai).
+- App: Purchase list ke khule card se '🧾 Bill' (data-bill -> showBill) chip HATA. showBill khirki khate ke 'Bill dekhein' (posted bill) se ab bhi khulti hai.
+- Malik ko bataya: shafee ghee bechna 20,792 / ctn (1,332 / pc) vs khareed 6,350 = 227% · bill 3063 khareed 6,300 -> 20,466 — POS mein rate ghalat laga lagta hai (check).
+- Node test (purSpec, mock bill) PASS; PowerShell yahan nahi chalta — asal PC par azmaya nahi. Pehli tasveer malik ki screenshot se jaancho;
+  na bane to log mein '📸 purchase tasveer nahi bani' + PowerShell ki ghalti. AI nahi.

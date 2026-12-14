@@ -1,5 +1,6 @@
 # =========================================================
 #  wa-a4.ps1  v1.3 (2026-11-09) - wa-parchi.js ka A4 PACKING page (System.Drawing) + chhoti tasveer (thumb)
+#    v1.6: -Mode pur -Spec <json> -Out <prefix> -> rangeen PURCHASE bill (Khareed + Bechna + Nafa % chip, TABDEELI, DHYAN) <prefix>-N.jpg - pur-wa v1.5
 #    v1.5: -Mode gahak -Spec <json> -Out <prefix> -> gahak ki khata parchi <prefix>-1.jpg (naam, raqam, sabqa / ab baqaya) - pos-khata-sync aa
 #    v1.4: -Mode daily -Spec <json> -Out <prefix> -> Daily Sale ka hisaab <prefix>-1.jpg (tiles + Wasooli / Akhrajat list) - raat-report v2.8
 #    v1.3: -Mode bill -Spec <json> -Out <prefix> -> gahak ka BILL (POS ki asal list) <prefix>-1.jpg ... (har safha ek line "OK <path>")
@@ -165,6 +166,172 @@ try {
       Save-Jpeg $bmp $f $quality; $bmp.Dispose()
       Write-Output ('OK ' + $f)
     }
+    exit 0
+  }
+
+  # ---------------- Purchase bill (rangeen) - malik ke WhatsApp par (pur-wa v1.5) ----------------
+  # Spec: {W,q,fonts.la,title,kind,sub,info,wl,ch:[..],cnt,tot,farq,dh:[..],thanks,pages:[{rows:[{no,n,q,a,ap,s,sp,z,zc,r}]}]}
+  # Har item: naam (2 line tak) + tadad / godam, Khareed + Bechna (ctn, neeche 1 pc), Nafa % ka rangeen chip (ok / kam / gh / na), Raqam.
+  if ($Mode -eq 'pur') {
+    $o = Get-Content -Raw -Encoding UTF8 -LiteralPath $Spec | ConvertFrom-Json
+    $W = [int]$o.W; if ($W -lt 600) { $W = 900 }
+    $quality = [int]$o.q; if ($quality -lt 30 -or $quality -gt 95) { $quality = 84 }
+    $la = Pick-Font ([string]$o.fonts.la) 'Arial'
+    $PX = [System.Drawing.GraphicsUnit]::Pixel; $BO = [System.Drawing.FontStyle]::Bold; $RG = [System.Drawing.FontStyle]::Regular
+    function PFont([double]$sz, [bool]$bold) { $st = $RG; if ($bold) { $st = $BO }; return (New-Object System.Drawing.Font($la, [float]$sz, $st, $PX)) }
+    function PBrush([int]$r, [int]$g2, [int]$b2) { return (New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb($r, $g2, $b2))) }
+    function PRect([double]$x, [double]$y, [double]$w, [double]$h) { return (New-Object System.Drawing.RectangleF([float]$x, [float]$y, [float]$w, [float]$h)) }
+    function PRound([double]$x, [double]$y, [double]$w, [double]$h, [double]$r) {
+      $p = New-Object System.Drawing.Drawing2D.GraphicsPath
+      $d = 2.0 * $r; if ($d -gt $h) { $d = $h }; if ($d -gt $w) { $d = $w }
+      $p.AddArc([float]$x, [float]$y, [float]$d, [float]$d, [float]180, [float]90)
+      $p.AddArc([float]($x + $w - $d), [float]$y, [float]$d, [float]$d, [float]270, [float]90)
+      $p.AddArc([float]($x + $w - $d), [float]($y + $h - $d), [float]$d, [float]$d, [float]0, [float]90)
+      $p.AddArc([float]$x, [float]($y + $h - $d), [float]$d, [float]$d, [float]90, [float]90)
+      $p.CloseFigure()
+      return $p
+    }
+    $fT = PFont 40 $true; $fS = PFont 22 $false; $fKd = PFont 20 $true; $fInf = PFont 19 $false; $fWl = PFont 26 $true
+    $fBxT = PFont 20 $true; $fBx = PFont 21 $false; $fH = PFont 19 $true; $fNo = PFont 20 $false
+    $fNm = PFont 22 $true; $fQ = PFont 17 $false; $fRt = PFont 21 $true; $fPc = PFont 16 $false; $fZ = PFont 17 $true
+    $fA = PFont 22 $true; $fCnt = PFont 21 $false; $fK = PFont 34 $true; $fFt = PFont 19 $false
+    $bNavy = PBrush 34 59 109; $bSub = PBrush 206 218 240; $bGrey = PBrush 100 106 118; $bZebra = PBrush 243 246 251
+    $bHd = PBrush 222 231 247; $bInk = PBrush 20 24 32; $bGreen = PBrush 21 128 61; $bWhite = [System.Drawing.Brushes]::White
+    $bWlBg = PBrush 230 238 252; $pWl = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(147, 177, 230), [float]2)
+    $bChBg = PBrush 255 247 214; $pCh = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(245, 200, 66), [float]2); $bChT = PBrush 146 64 14
+    $bDhBg = PBrush 254 242 242; $pDh = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(248, 180, 180), [float]2); $bDhT = PBrush 185 28 28
+    $zBg = @{ ok = (PBrush 222 247 230); kam = (PBrush 255 237 213); gh = (PBrush 254 226 226); na = (PBrush 238 240 244) }
+    $zFg = @{ ok = (PBrush 21 128 61); kam = (PBrush 194 65 12); gh = (PBrush 185 28 28); na = $bGrey }
+    $sfL = New-Object System.Drawing.StringFormat; $sfL.LineAlignment = [System.Drawing.StringAlignment]::Center
+    $sfL.Trimming = [System.Drawing.StringTrimming]::EllipsisCharacter; $sfL.FormatFlags = [System.Drawing.StringFormatFlags]::NoWrap
+    $sfR = New-Object System.Drawing.StringFormat; $sfR.Alignment = [System.Drawing.StringAlignment]::Far; $sfR.LineAlignment = [System.Drawing.StringAlignment]::Center
+    $sfR.Trimming = [System.Drawing.StringTrimming]::EllipsisCharacter; $sfR.FormatFlags = [System.Drawing.StringFormatFlags]::NoWrap
+    $sfC = New-Object System.Drawing.StringFormat; $sfC.Alignment = [System.Drawing.StringAlignment]::Center; $sfC.LineAlignment = [System.Drawing.StringAlignment]::Center
+    $sfC.Trimming = [System.Drawing.StringTrimming]::EllipsisCharacter; $sfC.FormatFlags = [System.Drawing.StringFormatFlags]::NoWrap
+    $mb = New-Object System.Drawing.Bitmap(16, 16); $gm = [System.Drawing.Graphics]::FromImage($mb)
+    $gm.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+    $M = 28; $HB = 118; $TH = 40; $RH = 66; $EX = 28; $KB = 72
+    $wNo = 40; $wK = 124; $wB = 124; $wZ = 116; $wA = 132
+    $xA = $W - $M - $wA; $xZ = $xA - $wZ; $xB = $xZ - $wB; $xK = $xB - $wK; $xN = $M + $wNo + 6; $wN = $xK - $xN - 10
+    $pages = @($o.pages); $np = $pages.Count
+    if ($np -eq 0) { Write-Output 'ERR:khali'; exit 1 }
+    $info = [string]$o.info; $wl = [string]$o.wl; $farq = [string]$o.farq
+    $ch = @(); if ($o.ch) { $ch = @($o.ch) }
+    $dh = @(); if ($o.dh) { $dh = @($o.dh) }
+    $chH = 0; if ($ch.Count -gt 0) { $chH = 44 + 30 * $ch.Count }
+    $dhH = 0; if ($dh.Count -gt 0) { $dhH = 44 + 30 * $dh.Count }
+    for ($pg = 0; $pg -lt $np; $pg++) {
+      $rows = @($pages[$pg].rows); $first = ($pg -eq 0); $last = ($pg -eq ($np - 1))
+      # naam 2 line tak - pehle naap lo (qatar ki oonchai)
+      $L1 = @(); $L2 = @()
+      foreach ($l in $rows) {
+        $words = @(([string]$l.n) -split ' ' | Where-Object { $_ -ne '' }); $a1 = ''; $i = 0
+        while ($i -lt $words.Count) {
+          $t = ($a1 + ' ' + $words[$i]).Trim()
+          if ($a1 -and $gm.MeasureString($t, $fNm).Width -gt $wN) { break }
+          $a1 = $t; $i++
+        }
+        $a2 = ''; if ($i -lt $words.Count) { $a2 = ($words[$i..($words.Count - 1)] -join ' ') }
+        $L1 += $a1; $L2 += $a2
+      }
+      $H = $HB + 14
+      if ($info) { $H += 32 }
+      if ($first -and $wl) { $H += 58 }
+      if ($first -and $chH -gt 0) { $H += $chH + 14 }
+      $H += $TH
+      for ($i = 0; $i -lt $rows.Count; $i++) { $H += $RH; if ($L2[$i]) { $H += $EX } }
+      $H += 12
+      if ($last) { if ($farq) { $H += 34 }; $H += $KB + 14; if ($dhH -gt 0) { $H += $dhH + 14 } }
+      $H += 46
+      $bmp = New-Object System.Drawing.Bitmap($W, $H, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+      $g = [System.Drawing.Graphics]::FromImage($bmp)
+      $g.Clear([System.Drawing.Color]::White)
+      $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+      $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+      # sar-khi (navy) + NAYA / BADLA chip
+      $g.FillRectangle($bNavy, (PRect 0 0 $W $HB))
+      $kind = [string]$o.kind
+      $kw = 0; if ($kind) { $kw = $gm.MeasureString($kind, $fKd).Width + 26 }
+      $g.DrawString([string]$o.title, $fT, $bWhite, (PRect $M 10 ($W - 2 * $M - $kw - 12) 60), $sfL)
+      if ($kind) {
+        $kbr = PBrush 134 239 172; if ($kind -ne 'NAYA') { $kbr = PBrush 250 204 21 }
+        $g.FillPath($kbr, (PRound ($W - $M - $kw) 22 $kw 34 17))
+        $g.DrawString($kind, $fKd, $bNavy, (PRect ($W - $M - $kw) 22 $kw 34), $sfC)
+      }
+      $sub = [string]$o.sub; if ($np -gt 1) { $sub = $sub + '   |   Safha ' + ($pg + 1) + '/' + $np }
+      $g.DrawString($sub, $fS, $bSub, (PRect ($M + 2) 70 ($W - 2 * $M) 36), $sfL)
+      $y = $HB + 14
+      if ($info) { $g.DrawString($info, $fInf, $bGrey, (PRect $M $y ($W - 2 * $M) 28), $sfR); $y += 32 }
+      if ($first -and $wl) {
+        $ww = $gm.MeasureString($wl, $fWl).Width + 40; if ($ww -gt ($W - 2 * $M)) { $ww = $W - 2 * $M }
+        $pp = PRound (($W - $ww) / 2) $y $ww 46 23
+        $g.FillPath($bWlBg, $pp); $g.DrawPath($pWl, $pp)
+        $g.DrawString($wl, $fWl, $bNavy, (PRect (($W - $ww) / 2) $y $ww 46), $sfC)
+        $y += 58
+      }
+      if ($first -and $chH -gt 0) {
+        $pp = PRound $M $y ($W - 2 * $M) $chH 12
+        $g.FillPath($bChBg, $pp); $g.DrawPath($pCh, $pp)
+        $g.DrawString('TABDEELI (pichli parchi se):', $fBxT, $bChT, (PRect ($M + 16) ($y + 8) ($W - 2 * $M - 32) 30), $sfL)
+        for ($i = 0; $i -lt $ch.Count; $i++) { $g.DrawString([string]$ch[$i], $fBx, $bInk, (PRect ($M + 28) ($y + 38 + 30 * $i) ($W - 2 * $M - 44) 30), $sfL) }
+        $y += $chH + 14
+      }
+      # table ki sar-khi
+      $g.FillPath($bHd, (PRound $M $y ($W - 2 * $M) $TH 8))
+      $g.DrawString('#', $fH, $bNavy, (PRect $M $y $wNo $TH), $sfC)
+      $g.DrawString('Item', $fH, $bNavy, (PRect $xN $y $wN $TH), $sfL)
+      $g.DrawString('Khareed', $fH, $bNavy, (PRect $xK $y ($wK - 8) $TH), $sfR)
+      $g.DrawString('Bechna', $fH, $bGreen, (PRect $xB $y ($wB - 8) $TH), $sfR)
+      $g.DrawString('Nafa %', $fH, $bNavy, (PRect $xZ $y $wZ $TH), $sfC)
+      $g.DrawString('Raqam', $fH, $bNavy, (PRect $xA $y ($wA - 10) $TH), $sfR)
+      $y += $TH
+      for ($i = 0; $i -lt $rows.Count; $i++) {
+        $l = $rows[$i]; $rh2 = $RH; if ($L2[$i]) { $rh2 += $EX }
+        if ($i % 2 -eq 1) { $g.FillRectangle($bZebra, (PRect $M $y ($W - 2 * $M) $rh2)) }
+        $g.DrawString([string]$l.no, $fNo, $bGrey, (PRect $M $y $wNo $rh2), $sfC)
+        $g.DrawString([string]$L1[$i], $fNm, $bInk, (PRect $xN ($y + 6) $wN 30), $sfL)
+        $qy = $y + 36
+        if ($L2[$i]) { $g.DrawString([string]$L2[$i], $fNm, $bInk, (PRect $xN ($y + 34) $wN 30), $sfL); $qy += $EX }
+        $g.DrawString([string]$l.q, $fQ, $bGrey, (PRect $xN $qy $wN 24), $sfL)
+        $g.DrawString([string]$l.a, $fRt, $bInk, (PRect $xK ($y + 6) ($wK - 8) 30), $sfR)
+        if ([string]$l.ap) { $g.DrawString(('1 pc ' + [string]$l.ap), $fPc, $bGrey, (PRect $xK ($y + 36) ($wK - 8) 24), $sfR) }
+        $g.DrawString([string]$l.s, $fRt, $bGreen, (PRect $xB ($y + 6) ($wB - 8) 30), $sfR)
+        if ([string]$l.sp) { $g.DrawString(('1 pc ' + [string]$l.sp), $fPc, $bGrey, (PRect $xB ($y + 36) ($wB - 8) 24), $sfR) }
+        $zc = [string]$l.zc; if (-not $zBg.ContainsKey($zc)) { $zc = 'na' }
+        $zt = [string]$l.z
+        if ($zt) {
+          $zw = $gm.MeasureString($zt, $fZ).Width + 18; if ($zw -gt ($wZ - 6)) { $zw = $wZ - 6 }
+          $zx = $xZ + ($wZ - $zw) / 2; $zy = $y + ($rh2 - 32) / 2
+          $g.FillPath($zBg[$zc], (PRound $zx $zy $zw 32 16))
+          $g.DrawString($zt, $fZ, $zFg[$zc], (PRect $zx $zy $zw 32), $sfC)
+        }
+        $g.DrawString([string]$l.r, $fA, $bInk, (PRect $xA $y ($wA - 10) $rh2), $sfR)
+        $y += $rh2
+      }
+      $y += 12
+      if ($last) {
+        if ($farq) { $g.DrawString($farq, $fInf, $bGrey, (PRect $M $y ($W - 2 * $M - 10) 34), $sfR); $y += 34 }
+        $g.FillPath($bNavy, (PRound $M $y ($W - 2 * $M) $KB 12))
+        $g.DrawString([string]$o.cnt, $fCnt, $bSub, (PRect ($M + 18) $y 330 $KB), $sfL)
+        $g.DrawString([string]$o.tot, $fK, $bWhite, (PRect ($M + 340) $y ($W - 2 * $M - 358) $KB), $sfR)
+        $y += $KB + 14
+        if ($dhH -gt 0) {
+          $pp = PRound $M $y ($W - 2 * $M) $dhH 12
+          $g.FillPath($bDhBg, $pp); $g.DrawPath($pDh, $pp)
+          $g.DrawString('DHYAN:', $fBxT, $bDhT, (PRect ($M + 16) ($y + 8) ($W - 2 * $M - 32) 30), $sfL)
+          for ($i = 0; $i -lt $dh.Count; $i++) { $g.DrawString(('- ' + [string]$dh[$i]), $fBx, $bInk, (PRect ($M + 28) ($y + 38 + 30 * $i) ($W - 2 * $M - 44) 30), $sfL) }
+          $y += $dhH + 14
+        }
+        $g.DrawString([string]$o.thanks, $fFt, $bGrey, (PRect 0 $y $W 46), $sfC)
+      } else {
+        $g.DrawString('Baqi items agli tasveer mein  >>', $fFt, $bGrey, (PRect 0 $y $W 46), $sfC)
+      }
+      $g.Dispose()
+      $f = $Out + '-' + ($pg + 1) + '.jpg'
+      Save-Jpeg $bmp $f $quality; $bmp.Dispose()
+      Write-Output ('OK ' + $f)
+    }
+    $gm.Dispose(); $mb.Dispose()
     exit 0
   }
 

@@ -1,3 +1,4 @@
+// 2026-12-14: pur-wa v1.5 — malik ki purchase tasveer RANGEEN (wa-a4.ps1 -Mode pur: khareed + bechna + nafa %) (yeh file dobara shuru ke liye chhui).
 // v4.21 (2026-12-14, malik: 'purchase bill parchi jaisa ho jo WhatsApp par aa raha hai · lambi parchi PDF mein'): pur-wa v1.4 + purchase-parchi v1.7 + th-drv v1.7 — malik ki
 //   purchase tasveer = wohi thermal parchi (printer ke baghair th-drv renderOut, print ke baad wohi qatar); lambi = PDF. Shared modules = main file chhui.
 // v4.20 (2026-12-09, malik: "15-20 second lagte hain — milliseconds mein"): vpost.js v2.1 — ⏱ har posting ka waqt (PC tak / POS / qataar) app ko,
