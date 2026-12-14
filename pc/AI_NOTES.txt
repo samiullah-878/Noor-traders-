@@ -7793,3 +7793,12 @@ Malik (parchi ki photo): 'Wholesale ka rate ajiya oper · Ya oper likha ho 2 per
   • Thermal: Maal aaya ke neeche, beech mein, moti + do guna oonchi. Malik ki WhatsApp purchase tasveer ke caption mein bhi (group / larke nahi).
   • transfer-sync.js sirf dobara shuru ke liye chhui (purchase-parchi us ka module).
 Jaanch: naqli bill (124.4 -> 126.89 = +2%) theek. Asal printer par azmaya nahi. AI nahi.
+
+=== 14 Dec 2026 — PC hz-wa v1.14 + hz-card v1.10 + hz-bahar v1.1 + wa-out v1.58: ⌛ bahar jane ki request 10 min baad khud cancel ===
+Malik: '10 minute tak jawab na milne par request auto cancel ho jaye ... ruki hui' + OK.
+  • Har bahar jane ki request (WhatsApp code / card scan / bahar screen / hazri app) ka waqt PC hz-pend.json mein yaad (PC dobara chale tab bhi).
+  • 10 min (AUTO_MIN) tak 1 / 2 na aaye = hz-wa tick (30 s) hazri app ko a 'no' (by 'Auto (10 min jawab nahi)') — hazri mein 'mana' likha jata hai (alag cancel ka khana nahi).
+  • Larke ko '⌛ … request khud CANCEL, dobara bhejein' · screen / kiosk par wahi likhai (BAH.decided / CARD.outDecided naya msg param) · ijazat dene walon ko khabar.
+  • Request ke dauran larka dobara bheje = '… N min mein jawab na aaya to khud cancel'. Baad mein 1 likha = 'pehle ho chuka — MANA (Auto)'.
+  • 60 min se purani (PC band raha) = chup-chaap cancel, koi paigham nahi. Net ki ghalti = agle chakkar dobara (2 ghante tak).
+Jaanch: naqli Firestore + naqli hazri function 15 PASS. Asal WhatsApp par azmaya nahi. PC band = khud-cancel nahi. AI nahi.

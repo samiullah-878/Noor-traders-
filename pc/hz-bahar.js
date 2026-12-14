@@ -10,7 +10,7 @@
 //   hz-wa decide() faisla hone par decided() bulata hai (waOut doc ka `hb` = request ka path).
 // Hifazat (link bahar chala jaye to spam na ho): minute mein 6 request (sab mila kar) · ek larke ki 20 s mein ek · 10 min purani request nahi ·
 //   1 din purani request docs khud mitti hain. AI nahi.
-const VER = '1.0';
+const VER = '1.1';   // v1.1 (14 Dec 2026): decided(…, msg) — hz-wa ka ⌛ 10 min khud-cancel apni likhai bhejta hai
 const okKey = k => /^[A-Za-z0-9]{32,64}$/.test(String(k || ''));
 const pad2 = n => String(n).padStart(2, '0');
 const dayOf = t => `${t.getFullYear()}-${pad2(t.getMonth() + 1)}-${pad2(t.getDate())}`;
@@ -90,10 +90,10 @@ function makeBahar({ biz, log, codesGet, byCode, goOut, goBack, outc }) {
   }
 
   // hz-wa decide(): WhatsApp par 1 / 2 ka faisla -> page wali request par bhi
-  async function decided(pathStr, okd, by, code) {
+  async function decided(pathStr, okd, by, code, msg) {
     const p = String(pathStr || ''); if (!/^businesses\/[^/]+\/hzBahar\/[A-Za-z0-9]{32,64}\/r\/[A-Za-z0-9_-]{6,60}$/.test(p)) return;
     mark(code, okd ? 'o' : '');
-    try { await biz.firestore.doc(p).set({ st: okd ? 'ok' : 'no', r: okd ? `✅ ${by || ''} ne ijazat de di — ja sakte ho. Ijazat nama aap ke WhatsApp par.` : `🚫 ${by || ''} ne ijazat NAHI di.`, pt: Date.now() }, { merge: true }); }
+    try { await biz.firestore.doc(p).set({ st: okd ? 'ok' : 'no', r: msg ? String(msg) : okd ? `✅ ${by || ''} ne ijazat de di — ja sakte ho. Ijazat nama aap ke WhatsApp par.` : `🚫 ${by || ''} ne ijazat NAHI di.`, pt: Date.now() }, { merge: true }); }
     catch (e) { log('🖥 bahar faisla: ' + e.message); }
   }
 
