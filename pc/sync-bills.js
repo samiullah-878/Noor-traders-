@@ -1,5 +1,5 @@
 // =========================================================
-//  sync-bills.js  v4.2 (2026-09-30: lines POS ki tarteeb se)  —  POS ke purchase bill ki poori tafseel
+//  sync-bills.js  v8 (2026-12-14: discount wale bill par discP = IsDiscPerc (0 = raqam) — app 🚚 kiraya pehchanti hai) · v4.2 (2026-09-30: lines POS ki tarteeb se)  —  POS ke purchase bill ki poori tafseel
 //  item, godam, CTN rate, PCS rate, qty, total
 //  SQL mein kuch LIKHTA nahi - sirf padhta hai.
 //  v7 (2026-10-08): har line par sr = us BILL ke bechne ke rate, FI PIECE (PurchaseDetail ke khane — POS purchase screen
@@ -87,7 +87,8 @@ const Q_HEAD = `
 SELECT p.PurchaseID, p.PurchaseNo, p.PurchaseDate, p.DocStatusID, p.PartyID, p.PartyInvoiceNo,
        pt.PartyName, pt.Phone1,
        ISNULL(p.TaxAmount,0) AS TaxAmount,
-       ISNULL(p.DiscountAmt,0) AS DiscountAmt
+       ISNULL(p.DiscountAmt,0) AS DiscountAmt,
+       ISNULL(p.IsDiscPerc,0) AS IsDiscPerc
 FROM dbo.Purchase p
 JOIN dbo.Party pt ON pt.PartyID = p.PartyID
 WHERE p.PurchaseDate >= @startDate
@@ -118,6 +119,7 @@ async function readBills(pool, names) {
       partyPhone: String(h.Phone1 || '').trim(),
       tax: paisa(h.TaxAmount),
       discount: paisa(h.DiscountAmt),
+      ...(Number(h.DiscountAmt) ? { discP: Number(h.IsDiscPerc) ? 1 : 0 } : {}),   // v8: sirf discount wale bill (baqi ka hash wahi)
       purchaseId: h.PurchaseID,                      /* v5 */
       posPartyId: h.PartyID,
       docStatus: h.DocStatusID == null ? null : Number(h.DocStatusID),

@@ -9935,6 +9935,13 @@ html body #summary button.pp-xchip.mz.is-in{background:linear-gradient(180deg,#f
 html body #summary .pp-xdrop{width:190px}
 html body #summary .pp-xdrop>small{font-weight:800;font-size:12.5px;color:#27436b;padding:0 4px}
 html body #summary .pp-xdrop>em{font-style:normal;font-size:11.5px;color:#5b6f8c;padding:0 4px;line-height:1.3}
+/* v2.508.0: 🚚 Kiraya chip · khali chip = sirf nishan (jagah) · Kh ke saath ASAL khareed (mazdoori / kiraya / discount samet) */
+html body #summary button.pp-xchip.e{padding:0 8px!important;min-width:34px;justify-content:center;font-size:15px!important}
+html body #summary button.pp-xchip.kr.is-in{background:linear-gradient(180deg,#eaf1ff,#d6e4ff)!important;border-color:#8fb0ee!important;color:#1d4b9c!important}
+html body .pp-eff{display:block;font-style:normal;font-weight:800;font-size:10.5px;line-height:1.2;color:#b45309;text-align:right;white-space:nowrap;padding-right:3px}
+html body .pp-eff:empty{display:none}
+html body #list .pp-tbl td.pp-kh{position:relative}
+html body:has(.pp-posr) #list .pp-tbl td.pp-kh .pp-eff{position:absolute;right:3px;bottom:-1px;font-size:9.5px;line-height:1;padding:0;pointer-events:none}
 /* v2.492.0 ⇄ Payment transfer: kharcha = aam qatar (firozi nishan) + kai transfer ki patli list */
 html body #dialogBody #transferPartyResults .kx-r{border-left:3px solid #14b8a6!important}
 html body #dialogBody #transferPartyResults .kx-r small{font-weight:600;opacity:.6}

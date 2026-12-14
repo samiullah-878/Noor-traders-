@@ -1,4 +1,7 @@
 // =========================================================
+//  purchase-post.js  v4.6 (2026-12-14: 🚚 KIRAYA — job.kir > 0 = POS bill par utna RAQAM wala discount (IsDiscPerc 0, DiscountAmt + TotalDisc = kir);
+//      items ke rate app wale (kiraya samet = khareed barhti hai), party ka khata = items − kiraya (sync.js NetAmount). Likhne ke baad POS se
+//      parh kar tasdeeq — POS ne discount na liya = poora bill rollback (party ka khata ghalat kabhi nahi). Edit mein 'kir' ho to wahi, na ho = POS ka purana.)
 //  purchase-post.js  v4.5 (2026-10-27: 🚚 gaari + 'larka' = larke ki entry phir bhi jur jaye — app ke 📎 "POS bill banao" se) · v4.4 (2026-10-20: 💾 app ne save par chuna — 🚚 'via' gaari = blueAccess/gaariBills 'b:pos-<PurchaseID>' · 📦 supply + 'larka' = us
 //      larke ki entry (blueKhata) par posBill 'pos-<PurchaseID>' (sirf agar entry maujood, delete nahi, pehle se kisi bill se nahi juri) — rev +1. POS mein kuch nahi.)
 //  v4.3 (2026-10-20: POS update — line par BatchNo '' + ExpiryDate NULL; SCRIPT_VER 4 = rukay 5 bill khud dobara) · v4 (2026-09-22) — Blue Khata app ki "🧾 POS Purchase" -> POS PURCHASE BILL
@@ -154,6 +157,18 @@ async function postPurchase(j, jobId) {
   const { lines, total } = await checkLines(p, j, branch);
   return insertNew(p, j, jobId, marker, party, branch, lines, total);
 }
+// v4.6: 🚚 kiraya (rupay) — POS bill par discount; bill se kam hona chahiye
+function kirAmt(j, total) {
+  const k = Math.round((Number(j.kir) || 0) * 100) / 100;
+  if (!(k > 0)) return 0;
+  if (k >= total) throw new Error(`Kiraya Rs ${k} bill (Rs ${total}) se zyada — bill nahi bana`);
+  return k;
+}
+async function kirCheck(tx, purchaseId, K) {   // v4.6: POS ne kiraya (discount) asal mein liya? warna rollback
+  const v = (await new sql.Request(tx).input('i', sql.Int, purchaseId).query('SELECT ISNULL(DiscountAmt,0) AS d, ISNULL(IsDiscPerc,0) AS p FROM dbo.Purchase WHERE PurchaseID = @i')).recordset[0];
+  if (!v || Math.abs((Number(v.d) || 0) - K) > 0.01 || (K > 0 && Number(v.p)))
+    throw new Error(`POS ne kiraya (discount Rs ${K}) nahi liya (POS: ${v ? Number(v.d) + (Number(v.p) ? '%' : '') : '?'}) — kuch save nahi hua`);
+}
 async function checkLines(p, j, branch) {
   // lines: POS se item ki tasdeeq
   const want = (j.lines || []).filter(l => Number(l.qty) > 0 && Number(l.id) > 0);
@@ -175,7 +190,8 @@ async function insertNew(p, j, jobId, marker, party, branch, lines, total) {
   const when = /^\d{4}-\d{2}-\d{2}$/.test(String(j.date || '')) && j.date !== ymd(now)
     ? new Date(`${j.date}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:00`) : now;
   const who = j.role === 'owner' ? 'Malik' : 'Mulazim';
-  const notes = `Created By:Blue Khata app (${who}) On:${now.toLocaleString('en-US')} at PC:${os.hostname()}\r\n`;
+  const K = kirAmt(j, total);   // v4.6
+  const notes = `Created By:Blue Khata app (${who}) On:${now.toLocaleString('en-US')} at PC:${os.hostname()}\r\n` + (K > 0 ? `Kiraya Rs ${K} (Blue Khata — items ke rate mein, party ke khate mein nahi)\r\n` : '');
 
   const HP = await procParams(p, 'usp_Purchase_InsertUpdate');
   const DP = await procParams(p, 'usp_PurchaseDetail_InsertUpdate');
@@ -186,9 +202,9 @@ async function insertNew(p, j, jobId, marker, party, branch, lines, total) {
       PurchaseID: 0, PartyID: party.PartyID, BranchID: branch, PurchaseNo: '', PurchaseDate: when, Description: marker,
       CreatedBy: CREATED_BY, CreatedOn: now, UpdatedBy: 0, UpdatedOn: null,
       Remarks: clip(j.note ? `${String(party.PartyName).trim()} - ${j.note}` : String(party.PartyName).trim(), 150),
-      SystemNotes: notes, IsTaxPerc: 0, TaxAmount: 0, IsCreditPurchase: 1, DocStatusID: 1, IsDiscPerc: 1, DiscountAmt: 0,
+      SystemNotes: notes, IsTaxPerc: 0, TaxAmount: 0, IsCreditPurchase: 1, DocStatusID: 1, IsDiscPerc: K > 0 ? 0 : 1, DiscountAmt: K,
       PartyInvoiceNo: clip(j.invoiceNo || '', 50), SPID: 0, SupplyManID: null, CancelAndNew: 1,
-      Stock: total, TotalDisc: 0
+      Stock: total, TotalDisc: K
     };
     // raqam wale parameter (agar proc maange): kul bill
     for (const r of HP) { const k = r.n; if (!(k in hv) && /total|net|vnet|amount/i.test(k) && !/tax|disc|forward/i.test(k)) { hv[k] = total; log(`  (parameter ${k} = bill total ${total})`); } }
@@ -203,6 +219,7 @@ async function insertNew(p, j, jobId, marker, party, branch, lines, total) {
     }
     if (!purchaseId) throw new Error('POS ne PurchaseID nahi diya');
     await insertLines(tx, DP, purchaseId, lines, total);
+    if (K > 0) await kirCheck(tx, purchaseId, K);   // v4.6
     let no = String((await new sql.Request(tx).input('i', sql.Int, purchaseId).query('SELECT PurchaseNo FROM dbo.Purchase WHERE PurchaseID = @i')).recordset[0]?.PurchaseNo || '').trim();
     if (!no) {   // POS ne number na diya ho to agla number (00000680 jaisa)
       const mx = (await new sql.Request(tx).query("SELECT MAX(CASE WHEN ISNUMERIC(PurchaseNo) = 1 THEN CAST(PurchaseNo AS BIGINT) ELSE 0 END) AS m FROM dbo.Purchase")).recordset[0];
@@ -210,7 +227,7 @@ async function insertNew(p, j, jobId, marker, party, branch, lines, total) {
       await new sql.Request(tx).input('i', sql.Int, purchaseId).input('no', sql.VarChar(50), no).query('UPDATE dbo.Purchase SET PurchaseNo = @no WHERE PurchaseID = @i');
     }
     await tx.commit();
-    return { purchaseId, purchaseNo: no, total, lines };
+    return { purchaseId, purchaseNo: no, total, lines, kir: K };
   } catch (e) { try { await tx.rollback(); } catch {} throw e; }
 }
 const SOFT_DETAIL = { Discount: '0', Tax: '0', Cost: 0, ItemIncentive: 0, TradeOffer: 0, Cotton: 0, Bardana: 0, GQgy: 0, IsGetStore: 0, BatchNo: '', ExpiryDate: null };   // v4.3 (2026-10-20): POS update ke naye khane — khali (POS mein haath se bill waisa hi)
@@ -264,6 +281,7 @@ async function editPurchase(j, jobId) {
   const branch = Number(cur.BranchID) || Number(j.branch) || 1;
   const party = String(j.partyId || '') === String(e.partyId || '') ? { PartyID: cur.PartyID, PartyName: null } : await posPartyOf(p, j);
   const { lines, total } = await checkLines(p, j, branch);
+  const K = 'kir' in j ? kirAmt(j, total) : null;   // v4.6: app ne kiraya bheja = wahi (0 = hata do); na bheja = POS ka purana
   let when = cur.PurchaseDate;
   if (j.role === 'owner' && /^\d{4}-\d{2}-\d{2}$/.test(String(j.date || '')) && j.date !== ymd(new Date(cur.PurchaseDate))) {
     const t = new Date(cur.PurchaseDate); when = new Date(`${j.date}T${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}:00`);
@@ -278,6 +296,7 @@ async function editPurchase(j, jobId) {
     // header: POS ka maujooda bill hi buniyad; sirf jo app ne badla
     const hv = { ...cur, PurchaseID: pid, PartyID: party.PartyID, PurchaseDate: when, BranchID: branch,
       UpdatedBy: CREATED_BY, UpdatedOn: now, DocStatusID: 1, CancelAndNew: 0, Stock: total, TotalDisc: 0,
+      ...(K != null ? { IsDiscPerc: K > 0 ? 0 : 1, DiscountAmt: K, TotalDisc: K } : {}),
       PartyInvoiceNo: clip(j.invoiceNo || cur.PartyInvoiceNo || '', 50),
       SystemNotes: (String(cur.SystemNotes || '') + `\r\nModified By:Blue Khata app (${who}) On:${now.toLocaleString('en-US')} at PC:${os.hostname()} (${tag})\r\n`).slice(-1000) };   // 1000 ki had: aakhri hissa (BK-EDIT nishan) rahe
     if (party.PartyName) hv.Remarks = clip(String(party.PartyName).trim(), 150);
@@ -289,8 +308,9 @@ async function editPurchase(j, jobId) {
       throw new Error(`POS ne bill update ki jagah kuch aur kiya (ID ${back}/${pid}) — kuch save nahi hua`);
     await buildRequest(tx, DEL, { PurchaseID: pid }, {}, 'PurchaseDetail_Delete').execute('dbo.usp_PurchaseDetail_DeleteByPurchaseID');
     await insertLines(tx, DP, pid, lines, total);
+    if (K != null) await kirCheck(tx, pid, K);   // v4.6
     await tx.commit();
-    return { purchaseId: pid, purchaseNo: String(cur.PurchaseNo || '').trim(), total, lines, edited: true };
+    return { purchaseId: pid, purchaseNo: String(cur.PurchaseNo || '').trim(), total, lines, edited: true, kir: K || 0 };
   } catch (err) { try { await tx.rollback(); } catch {} throw err; }
 }
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -371,11 +391,11 @@ async function handle(doc) {
       const r = j.editOf ? await editPurchase(j, id) : await postPurchase(j, id);
       let rates = 0, rateError = '';
       if (!r.again) { try { rates = await applyRates(r.lines, id); } catch (e) { rateError = clip(e.message, 200); log('  Rates NAHI lage: ' + e.message); } }
-      await ref.update({ status: 'done', purchaseNo: r.purchaseNo, purchaseId: r.purchaseId, ...(r.total != null ? { posTotal: r.total } : {}),
+      await ref.update({ status: 'done', purchaseNo: r.purchaseNo, purchaseId: r.purchaseId, ...(r.total != null ? { posTotal: r.total } : {}), ...(r.kir ? { posKir: r.kir } : {}),
         rates, ...(rateError ? { rateError } : {}), doneAt: Date.now(), error: FieldValue.delete() });
       pokeBills();
       try { await linkVia(j, r); } catch (e) { log('  🔗 gaari / larke ki entry NAHI juri: ' + e.message); }   // v4.4 — bill ban chuka, yeh sirf jor hai
-      log(`${r.again ? 'Pehle se ho chuka tha' : r.edited ? 'PURCHASE BILL UPDATE HO GAYA' : 'PURCHASE BILL BAN GAYA'}: ${r.purchaseNo} · ${j.partyName} · Rs ${r.total ?? ''}${rates ? ' · ' + rates + ' items ke rate' : ''}`);
+      log(`${r.again ? 'Pehle se ho chuka tha' : r.edited ? 'PURCHASE BILL UPDATE HO GAYA' : 'PURCHASE BILL BAN GAYA'}: ${r.purchaseNo} · ${j.partyName} · Rs ${r.total ?? ''}${r.kir ? ' − 🚚 kiraya ' + r.kir + ' (khate mein Rs ' + Math.round((r.total - r.kir) * 100) / 100 + ')' : ''}${rates ? ' · ' + rates + ' items ke rate' : ''}`);
     } catch (e) {
       log(`Purchase NAHI bana (${id}): ${e.message}`);
       await ref.update({ status: 'failed', error: clip(e.message, 300), failVer: SCRIPT_VER, doneAt: Date.now() }).catch(() => {});
