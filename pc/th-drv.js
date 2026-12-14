@@ -1,4 +1,8 @@
 // ============================================================
+//  th-drv.js  v1.7 (2026-12-14, malik: 'purchase bill parchi jaisa ho jo WhatsApp par aa raha hai · lambi parchi PDF mein'): SaveOut(prefix, maxH, oneMax, q) —
+//    wohi parchi PRINTER KE BAGHAIR tasveer: ek doc + oonchai <= oneMax = JPEG ('J|file|w|h'), warna har doc maxH ke hisson mein (kaat = table ki lakeer / khali qatar)
+//    1-bit kachi file ('B|file|w|h', 1 = safed; lakeer par kaat = lakeer dono safhon par) -> pur-wa PDF. renderOut(jobs, prefix, o) = wohi print wali qatar (q). DLL NtDrv8 · ps1 files ka naya naam
+//    (th-drv-srv2 / th-drv-one2 — purani th-drv wali services ka apna ps1 rahe, takrao nahi). Print ka tareeqa bilkul wahi.
 //  th-drv.js  v1.6 (2026-12-06, malik ki voucher parchi: 'zero 8 jaisa lag raha hai'): Consolas ka zero beech ki tirchi lakeer wala hai — moti likhai (v1.5) mein lakeer bhar kar 8 lagta tha.
 //    Ab har angrezi likhai mein hindsa 0 ki jagah gol 'O' ki shakal chhapti hai (Z / Flush) — size, motai, khane wahi; barcode ki lakeerein + Urdu nahi chhere · DLL NtDrv7.
 //  th-drv.js  v1.5 (2026-12-05, malik ki stock ledger parchi: 'jitne bhi print hain un ke fonts sahi kar do — nazar hi nahi aata, sirf purchase wala sahi · likhai oonchi na karo, size theek hai, bas lafz sahi nazar aayein'):
@@ -27,10 +31,10 @@
 //  Aakhri parchi ka haal th-drv-last.json (doctor app ke 🖨 dabbe mein dikhata hai). AI nahi. POS / printer ki setting nahi chhoota.
 // ============================================================
 const fs = require('fs'), path = require('path'), { spawn, execFile } = require('child_process');
-const DIR = __dirname, VER = '1.6';
-const SRV = path.join(DIR, 'th-drv-srv.ps1'), ONE = path.join(DIR, 'th-drv-one.ps1'), LAST = path.join(DIR, 'th-drv-last.json');
+const DIR = __dirname, VER = '1.7';
+const SRV = path.join(DIR, 'th-drv-srv2.ps1'), ONE = path.join(DIR, 'th-drv-one2.ps1'), LAST = path.join(DIR, 'th-drv-last.json');
 
-// ---------- C# — ESC/POS parhne wala + tasveer + driver print (DLL ka naam badlo jab C# badlo: NtDrv7) ----------
+// ---------- C# — ESC/POS parhne wala + tasveer + driver print (DLL ka naam badlo jab C# badlo: NtDrv8) ----------
 const CS = String.raw`using System;using System.Collections.Generic;using System.Drawing;using System.Drawing.Drawing2D;using System.Drawing.Imaging;using System.Drawing.Printing;using System.Drawing.Text;using System.Runtime.InteropServices;using System.Text;
 public class NtDrvR{
  public const int DW=512;
@@ -265,6 +269,27 @@ public class NtDrvR{
   bm.SetResolution(180,180);return bm;
  }
  public void SavePng(string prefix){for(int i=0;i<D.Count;i++){using(var b=Doc(i))b.Save(prefix+i+".png",ImageFormat.Png);}}
+ public string SaveOut(string prefix,int maxH,int oneMax,int q){
+  var sb=new StringBuilder();int n=D.Count;if(n==0)return "";
+  ImageCodecInfo jc=null;foreach(var c in ImageCodecInfo.GetImageEncoders())if(c.MimeType=="image/jpeg")jc=c;
+  for(int i=0;i<n;i++){using(var b=Doc(i)){
+   int W=b.Width,H=b.Height;
+   if(n==1&&H<=oneMax&&jc!=null){var ep=new EncoderParameters(1);ep.Param[0]=new EncoderParameter(System.Drawing.Imaging.Encoder.Quality,(long)q);string f=prefix+"0.jpg";b.Save(f,jc,ep);sb.Append("J|"+f+"|"+W+"|"+H+";");continue;}
+   var bd=b.LockBits(new Rectangle(0,0,W,H),ImageLockMode.ReadOnly,PixelFormat.Format32bppArgb);int st=bd.Stride/4;int[] a=new int[st*H];Marshal.Copy(bd.Scan0,a,0,a.Length);b.UnlockBits(bd);
+   int[] blk=new int[H];for(int y=0;y<H;y++){int c=0,o=y*st;for(int x=0;x<W;x++)if((a[o+x]&255)<128)c++;blk[y]=c;}
+   var ends=new List<int>();var starts=new List<int>();starts.Add(0);int y0=0;
+   if(maxH<200)maxH=200;
+   while(H-y0>maxH){int lim=y0+maxH,lo=y0+maxH*55/100,be=-1,bs=-1;
+    for(int y=lim;y>=lo&&be<0;y--)if(blk[y]>=W*85/100){int t=y;while(t-1>y0&&blk[t-1]>=W*85/100)t--;int e=y;while(e+1<H&&blk[e+1]>=W*85/100)e++;be=e+1;bs=t;}
+    if(be<0)for(int y=lim;y>=lo&&be<0;y--)if(blk[y]<=W/100){be=y;bs=y;}
+    if(be<0||be>lim+8){be=lim;bs=lim;}ends.Add(be);starts.Add(bs);y0=be;}
+   ends.Add(H);int k=0,rb=(W+7)/8;
+   for(int j=0;j<ends.Count;j++){int s0=starts[j],h=ends[j]-s0;if(h>0){var bits=new byte[rb*h];for(int y=0;y<h;y++){int o=(s0+y)*st,r=y*rb;for(int x=0;x<W;x++)if((a[o+x]&255)>=128)bits[r+(x>>3)]|=(byte)(128>>(x&7));}
+     string f=prefix+i+"_"+k+".b1";System.IO.File.WriteAllBytes(f,bits);sb.Append("B|"+f+"|"+W+"|"+h+";");k++;}}
+  }}
+  foreach(var ps in D)foreach(var p in ps)p.bm.Dispose();D.Clear();
+  return sb.ToString();
+ }
  public string PrintAll(string printer,string doc){
   if(D.Count==0)return "khali";
   var chk=new PrinterSettings();chk.PrinterName=printer;if(!chk.IsValid)throw new Exception("printer nahi mila: "+printer);
@@ -299,7 +324,7 @@ public class NtDrvR{
 `;
 
 // ---------- PowerShell (worker + ek dafa wala) ----------
-const DLL_PART = String.raw`$dll=Join-Path $PSScriptRoot 'NtDrv7.dll'
+const DLL_PART = String.raw`$dll=Join-Path $PSScriptRoot 'NtDrv8.dll'
 if(!(Test-Path $dll)){ Add-Type -ReferencedAssemblies System.Drawing -OutputAssembly $dll -TypeDefinition @"
 ` + CS + String.raw`
 "@ }
@@ -307,6 +332,7 @@ Add-Type -Path $dll
 function Run-Jobs($o){
  $r=New-Object NtDrvR
  foreach($job in $o.jobs){ foreach($s in $job.s){ if($s.r){ $r.Feed([Convert]::FromBase64String([string]$s.r)) } elseif($s.p){ $r.PRow([int]$s.p,[string]$s.pn,[string]$s.pb,[string]$s.pa,[string]$s.ps,[string]$s.pz,[string]$s.pp,[string]$s.pq) } elseif($s.t){ $r.Row([int]$s.t,[string]$s.u,[string]$s.e,[string]$s.q,[string]$s.q2,[string]$s.f) } elseif($s.i){ $r.Img([string]$s.i,[string]$s.f,[float]$s.px,[bool]$s.b,[int]$s.w,[int]$s.a) } }; $r.EndJob() }
+ if($o.out){ return $r.SaveOut([string]$o.out,[int]$o.mh,[int]$o.om,[int]$o.jq) }
  return $r.PrintAll([string]$o.printer,[string]$o.doc)
 }
 `;
@@ -385,4 +411,17 @@ function sendJobs(jobs, printer, doc = 'NT parchi') {
 }
 const sendBuf = (buf, printer, doc) => sendJobs([{ s: [{ r: Buffer.from(buf).toString('base64') }] }], printer, doc);
 const sendText = (text, printer, doc) => sendBuf(Buffer.from(String(text), 'latin1'), printer, doc);
-module.exports = { isDrv, sendJobs, sendBuf, sendText, CS, VER, LAST };
+// v1.7: 📸 printer ke baghair tasveer (WhatsApp) — wohi qatar (print ke peeche), sirf Windows. -> [{k:'J'|'B', f, w, h}] ya Error
+function renderOut(jobs, prefix, o = {}) {
+  const x = { printer: '', doc: 'NT tasveer', jobs: Array.isArray(jobs) ? jobs : [], out: String(prefix), mh: Number(o.maxH) || 1100, om: Number(o.oneMax) || 1800, jq: Number(o.q) || 88 };
+  const run = async () => {
+    if (process.platform !== 'win32') return new Error('sirf Windows');
+    let r = await viaWorker(x);
+    if (r.startsWith('ERRW')) r = await oneShot(x);
+    if (!r.startsWith('OK')) return new Error(r.replace(/^ERRW?\s*/, '') || 'tasveer nahi bani');
+    const L = r.slice(2).trim().split(';').map(t => t.trim()).filter(Boolean).map(t => { const [k, f, w, h] = t.split('|'); return { k, f, w: Number(w) || 0, h: Number(h) || 0 }; }).filter(z => (z.k === 'J' || z.k === 'B') && z.f && z.w > 0 && z.h > 0);
+    return L.length ? L : new Error('tasveer khali');
+  };
+  const p = q.then(run, run); q = p.catch(() => {}); return p;
+}
+module.exports = { isDrv, sendJobs, sendBuf, sendText, renderOut, CS, VER, LAST };

@@ -1,3 +1,5 @@
+// v4.21 (2026-12-14, malik: 'purchase bill parchi jaisa ho jo WhatsApp par aa raha hai · lambi parchi PDF mein'): pur-wa v1.4 + purchase-parchi v1.7 + th-drv v1.7 — malik ki
+//   purchase tasveer = wohi thermal parchi (printer ke baghair th-drv renderOut, print ke baad wohi qatar); lambi = PDF. Shared modules = main file chhui.
 // v4.20 (2026-12-09, malik: "15-20 second lagte hain — milliseconds mein"): vpost.js v2.1 — ⏱ har posting ka waqt (PC tak / POS / qataar) app ko,
 //   ⚙️ PC ne pakra (pk), SQL rabta garam (SELECT 1 har 20 s), bill + dohra jaanch EK sawal, SalePerson list peeche se, listener chup = dobara jore. Shared module = main file chhui.
 // v4.19 (2026-12-08 raat, malik: "wholesale udhaar bhi post ho · speed BHT zyada"): vpost.js v2.0 — POS mein ASAL posting ON (POS ka apna

@@ -1,4 +1,6 @@
 // =========================================================
+//  purchase-parchi.js  v1.7 (2026-12-14, malik: 'purchase bill parchi jaisa ho jo WhatsApp par aa raha hai'): parchiText(bill, {wa: 1}) = wohi parchi bina
+//     'Maal gina / Check kiya / Print' wali neeche ki lines (pur-wa malik ki WhatsApp tasveer / PDF — th-drv renderOut). Thermal parchi bilkul wahi.
 //  purchase-parchi.js  v1.6 (2026-12-14, malik: 'wholesale ka rate upar · ya upar likha ho 2 percent · kitna percent laga ho'): parchi ke upar moti line
 //     'WHOLESALE: +N%' = har item ka POS wholesale rate (line SaleRate3, warna item ka) ÷ khareed fi piece — alag hon to range, na laga = 'nahi laga' (wLine; pur-wa malik ki tasveer ke caption mein bhi).
 //  purchase-parchi.js  v1.5 (2026-12-04, malik: "agar pieces bhi hon to us ka rate bhi aaye"): carton wale item par ctn rate ke NEECHE 1 piece ka rate (khareed = ctn ÷ pack · bechna = POS khula 'Piece Rate', na ho to ctn ÷ pack) — itemRows r.p / r.q -> prow p / q (thermal) + PDF.
@@ -127,9 +129,12 @@ function parchiText(bill, o = {}) {
   if (warn.kam.length) d.push(`${warn.kam.length} item ka nafa ${minNafa}% se kam`);
   if (warn.sasta.length) d.push(`${warn.sasta.length} item sasta mila`);
   if (d.length) { out.push('-'.repeat(W), ESC + '!' + '\x08' + 'DHYAN:' + ESC + '!' + '\x00'); for (const x of d) for (const s of wrap(x, W - 2)) out.push('  ' + s); }
+  if (o.wa) out.push('-'.repeat(W));   // v1.7: WhatsApp wali tasveer — dastakhat / print ki lines nahi
+  else {
   out.push('-'.repeat(W), '', 'Maal gina:  ______________', '', 'Check kiya: ______________', '');
   out.push(`Print: ${stampOf(o.at || Date.now())} (${kind === 'dobara' ? 'dobara' : 'khud, auto'})`.slice(0, W));
   if (o.copy) out.push(`Copy ${o.copy}`);
+  }
   out.push('', GS + 'V' + '\x42' + '\x00');   // 2026-10-27: kaghaz kam
   return out.join('\r\n');
 }

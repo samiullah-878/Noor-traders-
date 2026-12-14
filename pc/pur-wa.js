@@ -1,4 +1,8 @@
 // =========================================================
+//  pur-wa.js  v1.4 (2026-12-14, malik: 'purchase bill parchi jaisa ho jo WhatsApp par aa raha hai · lambi parchi PDF mein'): malik ki tasveer ab
+//    BILKUL thermal parchi (PP.parchiText {wa: 1} -> UR.toJob -> th-drv renderOut, printer ke baghair, print ke 4 s baad wohi qatar):
+//    oonchai <= 1800 dots = EK JPEG (im) · lambi = PDF (doc, har safha 1100 dots, 1-bit saaf likhai, kaat table ki lakeer par).
+//    Na bane (Windows / th-drv / bari file) = purani table tasveer (wa-a4 -Mode bill) -> phir PDF. waOut id wahi rp-pm-<id>-<n>-1 ('Ok' = post + check wahi).
 //  pur-wa.js  v1.2 (2026-12-13, malik: "purchase jaise hi lage mujhe us ki POS purchase tasveer aa jaye · default on"): har naya / badla bill ->
 //    TASVEER (wa-a4.ps1 -Mode bill: # | Item | Tadad | Khareed rate | Raqam + NET) SIRF malik ke number par (waParchi.prFrom[0]) -> waOut rp-pm-<id>-<n>-<safha> {to, im}.
 //    Khareed rate is mein hai — group / larkon ko KABHI nahi. Tasveer na bane = rate wali PDF malik ko. purWa.mk false = band (default ON, group ke baghair bhi).
@@ -14,7 +18,7 @@
 // =========================================================
 const PL = require('./pdf-lines.js');
 const fs = require('fs'), path = require('path'), { execFile } = require('child_process');
-const VER = '1.3', DIR = __dirname, PS1 = path.join(DIR, 'wa-a4.ps1'), TMP = path.join(DIR, 'wa-tmp');
+const VER = '1.4', DIR = __dirname, PS1 = path.join(DIR, 'wa-a4.ps1'), TMP = path.join(DIR, 'wa-tmp');
 const grpOk = g => /^[0-9]{6,30}(-[0-9]{6,20})?@g\.us$/.test(String(g || ''));
 const dayOf = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function kulOf(bill, PP) {   // purchase-parchi jaisa: poore ctn + khule pcs
@@ -76,6 +80,51 @@ async function imgsOf(spec, tag, log) {   // JPEG Buffer[] | [] (Windows / Power
   } catch (e) { log('📸 purchase tasveer: ' + e.message); return []; }
   finally { for (const f of files) { try { fs.unlinkSync(f); } catch {} } }
 }
+// v1.4: 📸 thermal parchi jaisi tasveer / PDF
+const zlib = require('zlib');
+let TD = null; try { TD = require('./th-drv.js'); } catch {}
+let URN = null; try { URN = require('./urdu-names.js'); } catch {}
+const ONE_MAX = 1800, PDF_H = 1100;
+function pdfB1(parts) {   // [{buf (1-bit, 1 = safed), w, h}] -> PDF Buffer (har hissa ek safha)
+  const S = 0.4, M = 8, objs = [], kids = [];
+  const obj = b => { objs.push(b); return objs.length; };
+  obj(null); obj(null);   // 1 catalog, 2 pages (baad mein)
+  for (const p of parts) {
+    const iw = +(p.w * S).toFixed(2), ih = +(p.h * S).toFixed(2), z = zlib.deflateSync(p.buf, { level: 9 });
+    const im = obj(Buffer.concat([Buffer.from(`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceGray /BitsPerComponent 1 /Filter /FlateDecode /Length ${z.length} >>\nstream\n`, 'latin1'), z, Buffer.from('\nendstream', 'latin1')]));
+    const cs = `q ${iw} 0 0 ${ih} ${M} ${M} cm /Im0 Do Q`;
+    const ct = obj(Buffer.from(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`, 'latin1'));
+    kids.push(obj(Buffer.from(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${+(iw + 2 * M).toFixed(2)} ${+(ih + 2 * M).toFixed(2)}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`, 'latin1')));
+  }
+  objs[0] = Buffer.from('<< /Type /Catalog /Pages 2 0 R >>', 'latin1');
+  objs[1] = Buffer.from(`<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`, 'latin1');
+  const out = [Buffer.from('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n', 'latin1')], off = []; let pos = out[0].length;
+  objs.forEach((b, i) => { off.push(pos); const c = Buffer.concat([Buffer.from(`${i + 1} 0 obj\n`, 'latin1'), b, Buffer.from('\nendobj\n', 'latin1')]); out.push(c); pos += c.length; });
+  const xref = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + off.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${pos}\n%%EOF\n`;
+  out.push(Buffer.from(xref, 'latin1'));
+  return Buffer.concat(out);
+}
+const urSmall = job => ({ ...job, s: (job.s || []).map(g => g && g.i != null && Number(g.px) >= 26 && Number(g.px) <= 120 ? { ...g, px: Math.max(24, Math.round(Number(g.px) * 0.8)) } : g) });   // nt-parchi compactJobs jaisa
+async function parchiOut(bill, kind, n, o, tag, PP, log) {   // -> {im} | {doc, pages} | {err}
+  if (process.platform !== 'win32') return { err: 'sirf Windows' };
+  if (!TD || !TD.renderOut) return { err: 'th-drv purana' };
+  if (!URN || !URN.toJob) return { err: 'urdu-names nahi' };
+  try { fs.mkdirSync(TMP, { recursive: true }); } catch {}
+  const base = path.join(TMP, 'pp-' + String(tag).replace(/[^A-Za-z0-9]/g, '') + '-' + Date.now() + '-');
+  let L = [];
+  try {
+    const text = PP.parchiText(bill, { kind, n, changes: o.changes || null, minNafa: o.minNafa, wa: 1 });
+    const r = await TD.renderOut([urSmall(URN.toJob(text, { dots: 512 }))], base, { maxH: PDF_H, oneMax: ONE_MAX, q: 88 });
+    if (r instanceof Error) return { err: r.message };
+    L = r;
+    if (L.length === 1 && L[0].k === 'J') { const b = fs.readFileSync(L[0].f); return b.length <= 850000 ? { im: b } : { err: 'tasveer bohat bari' }; }
+    const parts = L.filter(z => z.k === 'B').map(z => ({ buf: fs.readFileSync(z.f), w: z.w, h: z.h }));
+    if (!parts.length) return { err: 'hisse nahi bane' };
+    const pdf = pdfB1(parts);
+    return pdf.length <= 900000 ? { doc: pdf, pages: parts.length } : { err: 'PDF bohat bari' };
+  } catch (e) { return { err: e.message }; }
+  finally { for (const z of L) { try { fs.unlinkSync(z.f); } catch {} } }
+}
 const normPh = v => { let d = String(v || '').replace(/\D/g, ''); if (d.startsWith('0092')) d = d.slice(4); else if (d.startsWith('92') && d.length === 12) d = d.slice(2); if (d.length === 10 && d[0] === '3') d = '0' + d; return /^03\d{9}$/.test(d) ? d : ''; };
 module.exports = function make({ biz, log = () => {}, PP }) {
   const BA = biz.collection('blueAccess'), Q = biz.collection('waOut');
@@ -90,13 +139,20 @@ module.exports = function make({ biz, log = () => {}, PP }) {
       if (!malikNo) { log('📸 purchase tasveer: malik ka number (WhatsApp setting) nahi mila'); st({ mke: 'malik ka number nahi mila' }); return; }
       const bid = Number(bill.id) || String(bill.no).replace(/\D/g, ''), nn = Math.max(1, Number(n) || 1), no = String(bill.no || '').replace(/^0+/, '') || bill.id;
       const cap = [`🛒 *Purchase bill #${no}*${kind === 'badla' ? ` — BADLA HUA (${nn})` : ''}`, `🏭 ${bill.party || '—'}`, `📦 ${rows.length} item · ${kulOf(bill, PP)}`, `💰 NET Rs ${PP.money(bill.net)}`, ...(PP.wLine && PP.wLine(bill) ? ['🏷 ' + PP.wLine(bill)] : [])].join('\n');   // v1.3: wholesale % (sirf malik ki tasveer)
-      const imgs = await imgsOf(imgSpec(bill, kind, nn, rows, PP), bid, log), base = { to: malikNo, nm: 'Malik', kind: 'rem', pu: Number(bill.id) || 0 };
+      const base = { to: malikNo, nm: 'Malik', kind: 'rem', pu: Number(bill.id) || 0 }, fn = `Purchase-${String(bill.no || bill.id).replace(/[^A-Za-z0-9]/g, '')}.pdf`;
+      await new Promise(r => setTimeout(r, 4000));   // v1.4: pehle thermal parchi chhape (wohi th-drv qatar)
+      const pr = await parchiOut(bill, kind, nn, o || {}, bid, PP, log);
+      if (pr.im && await put(`rp-pm-${bid}-${nn}-1`, { ...base, im: pr.im, txt: cap })) { log(`🛒📸 purchase #${bill.no} (${kind}) ki parchi (tasveer) malik ko`); st({ mk: 'tasveer', mkNo: String(bill.no || ''), mkAt: Date.now(), mke: '' }); return; }
+      if (pr.doc && await put(`rp-pm-${bid}-${nn}-1`, { ...base, doc: pr.doc, fn, txt: cap + `\n📄 Lambi parchi — PDF (${pr.pages} safhe)` })) { log(`🛒📄 purchase #${bill.no} (${kind}) ki lambi parchi PDF malik ko — ${pr.pages} safhe`); st({ mk: 'pdf', mkNo: String(bill.no || ''), mkAt: Date.now(), mke: '' }); return; }
+      if (pr.im || pr.doc) return;   // pehle ja chuki (dohra nahi)
+      log('📸 purchase parchi ki tasveer nahi bani: ' + pr.err + ' — purani table');
+      const imgs = await imgsOf(imgSpec(bill, kind, nn, rows, PP), bid, log);
       if (imgs.length) {
         let k = 0; for (let i = 0; i < imgs.length; i++) if (await put(`rp-pm-${bid}-${nn}-${i + 1}`, { ...base, at: Date.now() + i, im: imgs[i], txt: i ? `🛒 Purchase #${no} — safha ${i + 1}/${imgs.length}` : cap })) k++;
-        if (k) { log(`🛒📸 purchase #${bill.no} (${kind}) ki tasveer malik ko — ${imgs.length} safha`); st({ mk: 'tasveer', mkNo: String(bill.no || ''), mkAt: Date.now(), mke: '' }); }
+        if (k) { log(`🛒📸 purchase #${bill.no} (${kind}) ki tasveer malik ko — ${imgs.length} safha`); st({ mk: 'tasveer', mkNo: String(bill.no || ''), mkAt: Date.now(), mke: 'parchi wali nahi bani (' + String(pr.err || '').slice(0, 60) + ') — purani table gayi' }); }
         return;
       }
-      if (await put(`rp-pm-${bid}-${nn}-1`, { ...base, doc: pdfOf(bill, kind, nn, rows, true, PP, o.changes), fn: `Purchase-${String(bill.no || bill.id).replace(/[^A-Za-z0-9]/g, '')}.pdf`, txt: cap + '\n(tasveer nahi bani — PDF)' })) { log(`🛒📄 purchase #${bill.no}: tasveer nahi bani — PDF malik ko`); st({ mk: 'pdf', mkNo: String(bill.no || ''), mkAt: Date.now(), mke: 'tasveer nahi bani — PDF gayi' }); }
+      if (await put(`rp-pm-${bid}-${nn}-1`, { ...base, doc: pdfOf(bill, kind, nn, rows, true, PP, o.changes), fn, txt: cap + '\n(tasveer nahi bani — PDF)' })) { log(`🛒📄 purchase #${bill.no}: tasveer nahi bani — PDF malik ko`); st({ mk: 'pdf', mkNo: String(bill.no || ''), mkAt: Date.now(), mke: 'tasveer nahi bani — PDF gayi' }); }
     } catch (e) { log('⚠️ purchase tasveer: ' + e.message); st({ mke: String(e.message || e).slice(0, 120) }); }
   }
   async function onBill(bill, kind, n, o = {}) {
