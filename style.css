@@ -10115,3 +10115,7 @@ html body .bkp-drop button.bkp-dr.new{color:#15803d!important}
 .bkp-drop .bkp-dl>small{display:block;padding:8px 11px;color:#64748b}
 html.dk .bkp-drop{background:#0f1a33;border-color:#263a63}html.dk body .bkp-drop button.bkp-dr{background:#0f1a33!important;color:#e5ecff!important;border-bottom-color:#1e2d4f!important}
 html.dk body .bkp-qw>button.bkp-qc{background:#102044!important;color:#bcd2ff!important}
+
+/* v2.517.0: 🛒 Sab suppliers order — PDF + 🖨 Thermal ek qatar */
+html body #summary .sa-sec .sa-allrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0 8px}html body #summary .sa-sec .sa-allrow .sa-allpdf{margin:0}
+html body #summary .sa-sec .sa-allrow .sa-prt{height:34px;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid #1e3a8a!important;background:linear-gradient(180deg,#2c4f9e,#1e3a8a)!important;color:#fff!important;font-weight:800;font-size:13px;white-space:nowrap;box-shadow:0 2px 6px rgba(30,58,138,.25)}
