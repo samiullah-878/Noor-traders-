@@ -10119,3 +10119,8 @@ html.dk body .bkp-qw>button.bkp-qc{background:#102044!important;color:#bcd2ff!im
 /* v2.517.0: 🛒 Sab suppliers order — PDF + 🖨 Thermal ek qatar */
 html body #summary .sa-sec .sa-allrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0 8px}html body #summary .sa-sec .sa-allrow .sa-allpdf{margin:0}
 html body #summary .sa-sec .sa-allrow .sa-prt{height:34px;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid #1e3a8a!important;background:linear-gradient(180deg,#2c4f9e,#1e3a8a)!important;color:#fff!important;font-weight:800;font-size:13px;white-space:nowrap;box-shadow:0 2px 6px rgba(30,58,138,.25)}
+
+/* v2.518.0: khule supplier ke andar Order PDF · 📦 Stock PDF · 🖨 Thermal ek patli qatar */
+html body #summary .sa-sec .sa-grow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 8px 8px}html body #summary .sa-sec .sa-grow .sa-opdf{margin:0}
+html body #summary .sa-sec .sa-grow .sa-skb{height:34px;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid #0f766e!important;background:linear-gradient(180deg,#14937f,#0f766e)!important;color:#fff!important;font-weight:800;font-size:13px;white-space:nowrap;box-shadow:0 2px 6px rgba(15,118,110,.25)}
+html body #summary .sa-sec .sa-grow .sa-prt{height:34px;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid #1e3a8a!important;background:linear-gradient(180deg,#2c4f9e,#1e3a8a)!important;color:#fff!important;font-weight:800;font-size:13px;white-space:nowrap;box-shadow:0 2px 6px rgba(30,58,138,.25)}

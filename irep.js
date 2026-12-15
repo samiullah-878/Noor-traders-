@@ -885,7 +885,7 @@ function saHTML() {
     <div class="mchips" data-mn-seg="ir.saoc" data-mn-i="🛒" data-mn-t="Order — poore carton / khula" data-mn-g="📊 Item report"><button type="button" class="rc${irs.oc ? ' on' : ''}" data-irs-oc="1">📦 Poore ctn</button><button type="button" class="rc${irs.oc ? '' : ' on'}" data-irs-oc="0">Khula (pcs)</button></div>`;
   const body = G.slice(0, lim).map(g => { const isO = open.has(g.name) || g.hit || st.sadm || (G.length === 1);
     return `<div class="sa-g${isO ? ' open' : ''}"><button type="button" class="sa-p" data-ir-sag="${esc(g.name)}"><b>${esc(g.name)}</b><span class="sa-ps"><i>${num(g.rows.length)} items</i>${g.rs ? `<i class="rs">Rs ${num(g.rs)}</i>` : ''}${g.nO ? `<i class="od">🛒 ${num(g.nO)}</i>` : ''}${g.nD ? `<i class="dm">📢 ${num(g.nD)}</i>` : ''}</span><em>${isO ? '▴' : '▾'}</em></button>
-      ${isO ? `<div class="sa-items">${saSortRows(g.show).map(saChip).join('')}</div>${g.nO && !g.none ? `<button type="button" class="irs-pdf irs-opdf sa-opdf" data-ir-sapdf="${esc(g.name)}">📄 ${esc(g.name)} — Order PDF (${num(g.nO)})</button>` : ''}` : ''}</div>`; }).join('');
+      ${isO ? `<div class="sa-items">${saSortRows(g.show).map(saChip).join('')}</div><div class="sa-grow">${g.nO && !g.none ? `<button type="button" class="irs-pdf irs-opdf sa-opdf" data-ir-sapdf="${esc(g.name)}">📄 Order PDF (${num(g.nO)})</button>` : ''}<button type="button" class="sa-skb" data-ir-sask="${esc(g.name)}">📦 Stock PDF</button><button type="button" class="sa-prt" data-ir-saprg="${esc(g.name)}">${saPrG[g.name] ? esc(saPrG[g.name]) : '🖨 Thermal'}</button></div>` : ''}</div>`; }).join('');
   return `<section class="ir-sec sa-sec"><div class="ir-sh"><b>🏭 Sab suppliers</b><small>${num(D.groups.length)} suppliers · 🛒 ${num(tO)} order · 📢 ${num(tD)} demand${D.noStk ? ' · ⏳ stock aa raha' : ''}</small></div>
     ${segs}
     <div class="ir-sticky"><label class="hs-search"><input type="search" data-ir-saq="1" placeholder="🔍 supplier ya item dhoondo…" value="${esc(st.saq || '')}"></label></div>
@@ -898,6 +898,24 @@ const saOrdRows = g => g.rows.filter(r => r.od > 0).sort((x, y) => x.name.locale
 //   PDF (supplier ko jati hai) pehle jaisi — stock us mein NAHI. PDF ki likhai sirf WinAnsi (− / 📢 / ❔ toot kar phaili likhai banti thi). AI nahi.
 const saSk = (r, q) => !r.hasSk ? '—' : (Math.abs(q) > 1e-6 ? fmtQty(q, r.pk) : '0');
 let saPr = '';
+// v2.518.0 (malik 15 Dec: 'jis party ko select karein sirf usi party ka stock report — godam mein aur dukan par kitna para hai'): khule supplier ke andar
+//   📦 Stock PDF + 🖨 Thermal = SIRF usi party ki SAARI items (Godam = sab godam ka jor · Noor Traders = dukan · Order). Order PDF (supplier ko) pehle jaisi. AI nahi.
+const saPrG = {};
+const saNm = g => g.none ? 'Supplier nahi' : g.name;
+const saStkRows = g => g.rows.slice().sort((x, y) => x.name.localeCompare(y.name));
+function saSlipG(g, dt) {
+  const R = saStkRows(g), a = t => String(t).replace('—', '-');
+  const L = [`*STOCK - ${saNm(g)}*`, `${dt} | ${num(R.length)} items`, 'G = Godam (sab) | NT = Noor Traders (dukan)'];
+  R.forEach((r, i) => { L.push(`${i + 1}. ${r.name}`, `   G ${a(saSk(r, r.gd))} | NT ${a(saSk(r, r.nt))}${r.od > 0 ? ` | Order ${fmtQty(r.od, r.pk)}` : ''}`); });
+  return L.join('\n');
+}
+function saStockPdf(name) {
+  if (!pdfOf) return; const D = saData(), g = D.groups.find(x => x.name === name); if (!g) return;
+  const R = saStkRows(g); if (!R.length) { notice('Is party ki koi item nahi'); return; }
+  const dt = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Karachi' });
+  const tb = `<table class="iv-tbl"><thead><tr><th>#</th><th>Item</th><th>Godam</th><th>Noor Traders</th><th>Order</th></tr></thead><tbody>${R.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)}</td><td>${esc(saSk(r, r.gd))}</td><td>${esc(saSk(r, r.nt))}</td><td>${r.od > 0 ? `<b>${esc(fmtQty(r.od, r.pk))}</b>` : '-'}</td></tr>`).join('')}</tbody></table>`;
+  pdfOf(`<h1>Noor Traders - Stock report</h1><h2>${esc(saNm(g))}</h2><p>Tareekh ${esc(dt)} · ${num(R.length)} items · Godam = sab godam ka jor · Noor Traders = dukan · Order = bika - stock</p>${tb}<p>Noor Traders, Gulyana</p>`, `Stock ${saNm(g)} ${D.b}`);
+}
 function saSlip(G, N, dt) {
   const L = ['*ORDER - SAB SUPPLIERS*', `${dt} | ${num(G.length)} suppliers`, 'G = Godam (sab) | NT = Noor Traders'], a = t => String(t).replace('—', '-');   // thermal sirf ASCII (· — khali ho jate)
   const add = (title, rows) => { L.push('', `*${title}*`); rows.forEach((r, i) => { L.push(`${i + 1}. ${r.name}`, `   G ${a(saSk(r, r.gd))} | NT ${a(saSk(r, r.nt))} | Order ${fmtQty(r.od, r.pk)}`); }); };
@@ -905,18 +923,21 @@ function saSlip(G, N, dt) {
   if (N && N.nO) add('Supplier nahi', saOrdRows(N));
   return L.join('\n');
 }
-async function saThermal() {
-  if (saPr === '⏳') return; const D = saData(), dt = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Karachi' });
-  const G = D.groups.filter(g => !g.none && g.nO).sort((x, y) => x.name.localeCompare(y.name)), N = D.groups.find(g => g.none);
-  if (!G.length && !(N && N.nO)) { notice('🛒 Order mein koi item nahi'); return; }
+async function saThermal(name) {
+  const cur = () => name ? saPrG[name] : saPr, setP = t => { if (name) { if (t) saPrG[name] = t; else delete saPrG[name]; } else saPr = t; };
+  if (cur() === '⏳') return; const D = saData(), dt = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Karachi' });
+  let txt, T, nmP;
+  if (name) { const g = D.groups.find(x => x.name === name); if (!g || !g.rows.length) { notice('Is party ki koi item nahi'); return; } txt = saSlipG(g, dt); T = 'STOCK ' + saNm(g); nmP = 'Stock ' + saNm(g); }
+  else { const G = D.groups.filter(g => !g.none && g.nO).sort((x, y) => x.name.localeCompare(y.name)), N = D.groups.find(g => g.none);
+    if (!G.length && !(N && N.nO)) { notice('🛒 Order mein koi item nahi'); return; } txt = saSlip(G, N, dt); T = 'ORDER SAB SUPPLIERS'; nmP = 'Order sab suppliers'; }
   if (!cloud?.requestKhataPrint) { notice('✕ Print ka raasta nahi mila — app Update karein'); return; }
-  const txt = saSlip(G, N, dt), n = txt.split('\n').length;
-  if (!confirm(n > 60 ? `Thermal par ${n} lines chhapengi (kaghaz zyada lagega) — chhapein?` : 'Dukan ke thermal printer par order chhapein?')) return;
+  const n = txt.split('\n').length;
+  if (!confirm(n > 60 ? `Thermal par ${n} lines chhapengi (kaghaz zyada lagega) — chhapein?` : (name ? `Dukan ke thermal printer par ${saNm({ name, none: name.startsWith('❔') })} ka stock chhapein?` : 'Dukan ke thermal printer par order chhapein?'))) return;
   const pnt = () => { if (st.rep === 'supall' && document.getElementById('irRoot')) paint(); };
-  const end = t => { saPr = t; pnt(); setTimeout(() => { saPr = ''; pnt(); }, 3000); };
-  saPr = '⏳'; pnt();
+  const end = t => { setP(t); pnt(); setTimeout(() => { setP(''); pnt(); }, 3000); };
+  setP('⏳'); pnt();
   try {
-    const id = await cloud.requestKhataPrint({ j: JSON.stringify({ k: 'txt', t: 'ORDER SAB SUPPLIERS', x: txt.slice(0, 20000) }), name: 'Order sab suppliers', byName: 'Item report' });
+    const id = await cloud.requestKhataPrint({ j: JSON.stringify({ k: 'txt', t: T, x: txt.slice(0, 20000) }), name: nmP, byName: 'Item report' });
     let done = false; const u = cloud.watchKhataPrint?.(id, x => { const s = x?.status; if (!s || s === 'new' || done) return; done = true; try { u?.(); } catch {} notice(s === 'done' ? '🖨 Order chhap gaya' : '✕ Nahi chhapa: ' + (x.err || s)); end(s === 'done' ? '✅ Chhap gaya' : '✕ Nahi chhapa'); });
     setTimeout(() => { if (done) return; done = true; try { u?.(); } catch {} notice('⚠️ 45 s mein PC ka jawab nahi aaya — shop PC chal raha hai?'); end('⚠️ PC chup'); }, 45000);
   } catch (e) { notice('❌ Print nahi gaya: ' + (e?.message || e)); end('✕ Nahi gaya'); }
@@ -933,7 +954,7 @@ function saPdf(name) {
     ${G.map(g => `<h2>${esc(g.name)}</h2>${tblS(saOrdRows(g))}`).join('')}${N && N.nO ? `<h2>Supplier nahi</h2>${tblS(saOrdRows(N))}` : ''}<p>Noor Traders, Gulyana</p>`, `Order sab suppliers ${D.b}`);
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest?.('[data-ir-sag],[data-ir-sadm],[data-ir-sasort],[data-ir-sapdf],[data-ir-saall],[data-ir-saprt],[data-ir-samore]'); if (!t || !t.closest('.ir-root')) return;
+  const t = e.target.closest?.('[data-ir-sag],[data-ir-sadm],[data-ir-sasort],[data-ir-sapdf],[data-ir-saall],[data-ir-saprt],[data-ir-sask],[data-ir-saprg],[data-ir-samore]'); if (!t || !t.closest('.ir-root')) return;
   const d = t.dataset;
   if (d.irSag != null) { const o = st.saOpen || (st.saOpen = new Set()); if (o.has(d.irSag)) o.delete(d.irSag); else o.add(d.irSag); paint(); return; }
   if (d.irSadm != null) { st.sadm = d.irSadm === '1'; keep(); paint(); return; }
@@ -941,6 +962,8 @@ document.addEventListener('click', e => {
   if (d.irSapdf) { saPdf(d.irSapdf); return; }
   if (d.irSaall) { saPdf(''); return; }
   if (d.irSaprt) { saThermal(); return; }
+  if (d.irSask) { saStockPdf(d.irSask); return; }
+  if (d.irSaprg) { saThermal(d.irSaprg); return; }
   if (d.irSamore) { st.salim = (st.salim || 60) + 100; paint(); return; }
 });
 let saQT = 0;
@@ -995,7 +1018,7 @@ document.addEventListener('input', e => {   // v2.101.1: search par sirf neeche 
 export const _irTest = { pkSet: d => { pkR = d; pkIdx = null; pkMemo.clear(); }, pkLine, pkKeys, ordTable, phAgg, setStock: f => { stockOf = f; }, nfBills, nfSum, nfHTML, nfC, nfSetT: t => { tdoc = t; }, nfSetFull: f => { full = f; }, mergeToday, ageText, setFull: (f, t) => { full = f; tdoc = t; remerge(); }, fmtQty, topHTML, nafaHTML, wsSplit, setRows: r => { lastRows = { sorted: r, srt: () => 0 }; }, agg, range, patterns, partRange, setData: d => { data = d; loaded = true; ix = null; }, st, pdfHTML, commAgg, setComm: c => { commCfg = c; } };
 
 // v2.103.48: 🤖 agent actions — item report (nafa / sale)
-import { agentRegister } from './agent.js?v=2.517.0';
+import { agentRegister } from './agent.js?v=2.518.0';
 agentRegister([
   { name: 'nafa_report', read: true, desc: 'Item report: muddat (from/to YYYY-MM-DD, default aaj) ki sale, nafa (andaza), top items nafa ke hisaab se; wholesale ke saath/baghair.', params: { type: 'OBJECT', properties: { from: { type: 'STRING' }, to: { type: 'STRING' }, top: { type: 'INTEGER' }, wholesale: { type: 'BOOLEAN' } } },
     run({ from, to, top, wholesale }) { if (!data?.meta) throw Error('Report abhi PC se nahi aayi'); const ws0 = st.ws; if (wholesale != null) st.ws = !!wholesale; try { const X = index(), a = /^\d{4}-\d\d-\d\d$/.test(from || '') ? from : X.days[X.days.length - 1], b = /^\d{4}-\d\d-\d\d$/.test(to || '') ? to : a, { rows, T } = agg(a, b), L = rows.filter(r => !r.noCost).sort((x, y) => y.pf - x.pf);
