@@ -1,4 +1,4 @@
-// dasti-chk.js v1.2 (app v2.511.0: har qatar ke daayein 💬 WhatsApp + 📋 number copy — app.js dsWaHTML ctx.waChips se, CAP kh.dwa) · v1.1 (app v2.475.0: qatar ka background rang baqaye se — malik ne namoona A chuna) · v1.0 (app v2.474.0, 10 Dec 2026) — 💼 DASTI PAYMENT: khata list jaisi patli list + ☑ tick + note + 🖨 thermal / A4
+// dasti-chk.js v1.3 (app v2.516.0: har qatar par ✕ Dasti — ek click list se bahar + 6 s ↩ Wapas; khata / entries / POS wahi) · v1.2 (app v2.511.0: har qatar ke daayein 💬 WhatsApp + 📋 number copy — app.js dsWaHTML ctx.waChips se, CAP kh.dwa) · v1.1 (app v2.475.0: qatar ka background rang baqaye se — malik ne namoona A chuna) · v1.0 (app v2.474.0, 10 Dec 2026) — 💼 DASTI PAYMENT: khata list jaisi patli list + ☑ tick + note + 🖨 thermal / A4
 // Malik: "dasti payment wale khaton par checks lagne ka option · un ki last transaction date print par bhi · thermal print plus A4 print · default mulazim on
 //   (jis ko bhi khaton ki access ho) · poora check box system — tick lagaya to wo poora yellow, upar us ka time likh diya · baqi khanon ka bhi likh sakta hai"
 //   + "baqi khata jaisi screen · ek line mein · tick lagne par jo likhein us ko baad mein edit / clear bhi kar sake · print par bhi aaye" (namoona 2 ka OK).
@@ -6,7 +6,7 @@
 //   (ek ek ✓ dobara dabao, ya malik ka ⋮ "Sab tick saaf"). Sirf app ka nishan — khata / baqaya / POS par KOI asar nahi.
 // Print: thermal = WAHI khataPrints (j {k:'list', t:'d'}) -> PC pos-khata-sync listSlip (dasti) · A4 = canvas JPEG -> WAHI cloud.a4Queue (k 'dast').
 // CAPs kh.dtick (tick + likhna) · kh.dprint (print) — dono default ON. AI NAHI.
-import { money } from './model.js?v=2.515.0';
+import { money } from './model.js?v=2.516.0';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const A = s => String(s ?? '').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
@@ -72,7 +72,11 @@ function rowHTML(r) {
   } else if (v) {
     l3 = `<div class="dc-l3"><span class="dc-tk">✓ ${esc(tkTime(v.t))}${v.b ? ' · ' + esc(v.b) : ''}${st}</span>${v.n ? `<span class="dc-nt">📝 ${esc(v.n)}</span>` : '<span class="dc-nt dc-nt0"></span>'}${can ? `<button type="button" class="dc-mb" data-dc-ed="${esc(p.id)}" title="Likhai badlein">✏️</button>${v.n ? `<button type="button" class="dc-mb" data-dc-cl="${esc(p.id)}" title="Likhai saaf">✕</button>` : ''}` : ''}</div>`;
   }
-  return `<div class="dc-r dc-${rk}${v ? ' dc-y' : ''}" data-dc-row="${esc(p.id)}">${can ? `<button type="button" class="dc-ck${v ? ' on' : ''}" data-dc-ck="${esc(p.id)}" aria-label="${v ? 'Tick hatayein' : 'Tick lagayein'}">${v ? '✓' : ''}</button>` : `<span class="dc-ck dc-ro${v ? ' on' : ''}">${v ? '✓' : ''}</span>`}<button type="button" class="party dc-mid" data-party="${esc(p.id)}"><span class="dc-l1"><b>${esc(p.name)}</b>${bq}</span><span class="dc-l2">${le}</span></button>${typeof C.waChips === 'function' ? C.waChips(p) : ''}${l3}</div>`;
+  // v1.3 (app v2.516.0): ✕ Dasti — ek click = khata Dasti list se hat jata hai (khata / entries / POS wahi), neeche 6 s ↩ Wapas
+  const rm = C.canRm ? `<button type="button" class="dc-rm" data-dc-rm="${esc(p.id)}" title="Dasti list se hatao — khata wahi rehta hai">✕ Dasti</button>` : '';
+  let w = typeof C.waChips === 'function' ? C.waChips(p) : '';
+  if (rm) w = w ? w.replace(/<span class="dsw">/, '<span class="dsw has-rm">').replace(/<\/span>\s*$/, rm + '</span>') : `<span class="dsw has-rm">${rm}</span>`;
+  return `<div class="dc-r dc-${rk}${v ? ' dc-y' : ''}" data-dc-row="${esc(p.id)}">${can ? `<button type="button" class="dc-ck${v ? ' on' : ''}" data-dc-ck="${esc(p.id)}" aria-label="${v ? 'Tick hatayein' : 'Tick lagayein'}">${v ? '✓' : ''}</button>` : `<span class="dc-ck dc-ro${v ? ' on' : ''}">${v ? '✓' : ''}</span>`}<button type="button" class="party dc-mid" data-party="${esc(p.id)}"><span class="dc-l1"><b>${esc(p.name)}</b>${bq}</span><span class="dc-l2">${le}</span></button>${w}${l3}</div>`;
 }
 
 let lastRows = new Map();
@@ -247,11 +251,28 @@ async function a4() {
 }
 
 // ---- clicks / likhai ----
+// ---- ↩ WAPAS patti (✕ Dasti ke baad 6 s) — body mein fixed, list dobara bane to bhi rehti hai ----
+function undoShow(pid, nm) {
+  let el = document.getElementById('dcUndo');
+  if (!el) { el = document.createElement('div'); el.id = 'dcUndo'; el.className = 'dc-undo'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.innerHTML = `<span>"${esc(nm || 'Khata')}" Dasti se hat gaya</span><button type="button" data-dc-undo="${esc(pid)}">↩ Wapas</button>`;
+  el.hidden = false; el.classList.remove('out');
+  clearTimeout(undoShow.t); undoShow.t = setTimeout(undoHide, 6000);
+}
+function undoHide() { clearTimeout(undoShow.t); const el = document.getElementById('dcUndo'); if (el) el.hidden = true; }
 document.addEventListener('click', e => {
-  const t = e.target.closest?.('#list [data-dc-ck],#list [data-dc-ed],#list [data-dc-cl],[data-dc-th],[data-dc-a4],[data-dc-sort],[data-dc-z],[data-dc-clear]');
+  const t = e.target.closest?.('#list [data-dc-ck],#list [data-dc-ed],#list [data-dc-cl],#list [data-dc-rm],[data-dc-undo],[data-dc-th],[data-dc-a4],[data-dc-sort],[data-dc-z],[data-dc-clear]');
   if (!t || !C) return;
   e.preventDefault(); e.stopPropagation();
   const d = t.dataset;
+  if (d.dcRm) { if (!C.canRm || !C.setDasti) return; const pid = d.dcRm, nm = lastRows.get(pid)?.p?.name || '';
+    t.disabled = true; t.textContent = '⏳';
+    C.setDasti(pid, false).then(() => { undoShow(pid, nm); try { C.rerender(); } catch {} })
+      .catch(er => { t.disabled = false; t.textContent = '✕ Dasti'; C.notice('✕ Dasti se nahi hata: ' + (er?.message || er)); });
+    return; }
+  if (d.dcUndo) { const pid = d.dcUndo; undoHide(); if (!C.setDasti) return;
+    C.setDasti(pid, true).then(() => { C.notice('↩ Wapas Dasti list mein'); try { C.rerender(); } catch {} }).catch(er => C.notice('✕ Wapas nahi hua: ' + (er?.message || er)));
+    return; }
   if (d.dcCk) { if (C.canTick) tickTap(d.dcCk); return; }
   if (d.dcEd) { if (!C.canTick) return; if (E && E !== d.dcEd) saveNote(E); E = d.dcEd; D[E] = val(E)?.n || ''; blurP = ''; paintRow(E, true); return; }
   if (d.dcCl) { if (!C.canTick) return; const v = val(d.dcCl); if (v) write(d.dcCl, { t: v.t, b: v.b || '', n: '' }); return; }

@@ -2,11 +2,12 @@
 // Firestore businesses/noor-traders/bankSms (rules 2.38) mein aate hain. Yahan: parhna (bank-sms.js), khata ka andaza (yaad + naam),
 // ✓ par HBL khate mein entry: aaye = khata -> HBL transfer · gaye = HBL -> khata transfer · Cash Deposit = closing ka cash HBL ko ("Cash diya").
 // Bina ✓ kuch nahi lagta. Ek len-den ek hi dafa (TXN ID). Malik: Setup (chaabi, MacroDroid ki body, Gmail ka script).
-import { parseBank, bankKeyOf, guessParty, aliasKey } from './bank-sms.js?v=2.515.0';
+import { parseBank, bankKeyOf, guessParty, aliasKey } from './bank-sms.js?v=2.516.0';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
 let testBusy = false, testMsg = '', testOk = false;
 let O = {}, docs = null, stop = null, alias = {}, tab = 'baqi', pick = new Map(), qOpen = '', busy = new Set(), key = null, onCount = () => {};
+let askOpen = '';   // v2.516.0: patla sawal — 'a:<id>' card / account · 'm:<id>' kharcha · 'b:<id>' bill — jo chip khula hai (neeche list)
 export function bankSetup(o) { O = o || {}; onCount = o.onCount || onCount; }
 const m = v => (O.money ? O.money(v) : 'Rs ' + (v / 100).toLocaleString('en-PK'));
 const who = () => (O.who ? O.who() : {}) || {};
@@ -172,24 +173,38 @@ async function setAlias(k, v, msg) { alias = { ...alias, [k]: v }; paint(); try 
 const CARD_INFO = { '4917': { lim: 1500000, out: 1453961, dd: 26 }, '0605': { lim: 1000000, out: 970314, dd: 6 } };
 function acctAskHTML(x) {
   if (bankOf(x.r)) return '';
-  if (x.r.kind === 'card') { const c = x.r.card;
-    return `<div class="bkp-ask acct">💳 <b>Card …${esc(c)} kis khate ka?</b> <small>aik dafa — phir har card SMS khud</small><div class="bkp-opts">${O.addParty && O.owner && O.owner() ? `<button type="button" class="bkp-ic new" data-bk-newacct="c|${esc(c)}">➕ Naya khata: Alfalah Card ${esc(c)}</button>` : ''}${bankChoices().map(p => `<button type="button" class="bkp-ic" data-bk-cmap="${esc(c)}|${esc(p.id)}">💳 ${esc(p.name)}</button>`).join('')}</div></div>`; }
+  const id = esc(x.d.id), own = O.addParty && O.owner && O.owner();
+  // v2.516.0 (malik ka namoona ①: "card ka sawal patla"): ek patli chip "… kis ka? Chunein ▾" — dabao = neeche list (card khata mila ho to upar, ✓)
+  if (x.r.kind === 'card') { const c = x.r.card, ch = bankChoices(), hit = ch.filter(p => String(p?.ccd?.l4 || '') === String(c)), rest = ch.filter(p => !hit.includes(p));
+    const opts = hit.map(p => `<button type="button" class="bkp-dr hit" data-bk-cmap="${esc(c)}|${esc(p.id)}">💳 ${esc(p.name)}<small>✓ mila</small></button>`).join('')
+      + (own ? `<button type="button" class="bkp-dr new" data-bk-newacct="c|${esc(c)}">➕ Naya khata: Alfalah Card ${esc(c)}</button>` : '')
+      + rest.map(p => `<button type="button" class="bkp-dr" data-bk-cmap="${esc(c)}|${esc(p.id)}">🏦 ${esc(p.name)}</button>`).join('');
+    return askChip('a:' + x.d.id, `💳 Card …${esc(c)} kis ka?`, '', opts, 'aik dafa — phir har card SMS khud'); }
   const k = acctK(x.r.acct) || holderAcct(x.r); if (!k) return x.r.bankAc === 'alfalah' ? '<div class="bkp-ask acct">🏦 <b>Alfalah ka kaun sa account?</b> <small>SMS mein number nahi</small></div>' : '';
-  return `<div class="bkp-ask acct">🏦 <b>Yeh kaun sa account hai?</b> <small>A/C …${esc(k)} — aik dafa chunein, phir yaad</small><div class="bkp-opts">${O.addParty && O.owner && O.owner() ? `<button type="button" class="bkp-ic new" data-bk-newacct="a|${esc(k)}">➕ Naya khata: ${x.r.bankAc === 'alfalah' ? 'Alfalah' : 'Bank'} ${esc(k)}</button>` : ''}${bankChoices().map(p => `<button type="button" class="bkp-ic" data-bk-acmap="${esc(k)}|${esc(p.id)}">🏦 ${esc(p.name)}</button>`).join('')}</div></div>`;
+  const opts = (own ? `<button type="button" class="bkp-dr new" data-bk-newacct="a|${esc(k)}">➕ Naya khata: ${x.r.bankAc === 'alfalah' ? 'Alfalah' : 'Bank'} ${esc(k)}</button>` : '')
+    + bankChoices().map(p => `<button type="button" class="bkp-dr" data-bk-acmap="${esc(k)}|${esc(p.id)}">🏦 ${esc(p.name)}</button>`).join('');
+  return askChip('a:' + x.d.id, `🏦 A/C …${esc(k)} kaun sa account?`, '', opts, 'aik dafa chunein — phir yaad');
+}
+// v2.516.0: patli sawal-chip + neeche list (supplier chip jaisa) — sab sawal isi se (card / account / kharcha / bill)
+function askChip(k, label, cls, inner, hint) {
+  const on = askOpen === k;
+  return `<div class="bkp-qw${cls ? ' ' + cls : ''}${on ? ' is-in' : ''}"><button type="button" class="bkp-qc" data-bk-ask="${esc(k)}"><b>${label}</b><u>${on ? 'Band ▴' : 'Chunein ▾'}</u></button>${on ? `<div class="bkp-drop">${hint ? `<small class="bkp-dh2">${hint}</small>` : ''}${inner}</div>` : ''}</div>`;
 }
 // 💳 / fee: kharcha kis khate mein (dukan ke naam se yaad)
 function kharchWhoHTML(x) {
   const r = x.r, T = mTo(r), id = esc(x.d.id), mk = mKey(r);
   if (T && qOpen !== 'm:' + x.d.id) return `<div class="bkp-who"><span class="bkp-pk">🧾 Kharcha</span><b>${esc(T.name)}</b><small>${esc(bankOf(r)?.name || (r.kind === 'card' ? 'card' : 'bank'))} se · Daily mein nahi</small><button type="button" class="bkp-ic" data-bk-mchg="${id}" title="Badlo">✏️</button></div>`;
-  return `<div class="bkp-ask">🧾 <b>"${esc(r.merchant || r.name)}" ka kharcha kis khate mein?</b> <small>aik dafa — phir isi naam par khud</small><input type="search" placeholder="🔍 kharcha / khata…" data-bk-mq="${id}" autocomplete="off"><div class="bkp-opts" id="bkM-${id}">${mOptsHTML('', mk)}</div></div>`;
+  if (qOpen === 'm:' + x.d.id && askOpen !== 'm:' + x.d.id) askOpen = 'm:' + x.d.id;   // ✏️ Badlo = list khuli
+  return askChip('m:' + x.d.id, `🧾 Kharcha kis ka?`, 'k', `<input type="search" placeholder="🔍 kharcha / khata…" data-bk-mq="${id}" autocomplete="off"><div class="bkp-dl" id="bkM-${id}">${mOptsHTML('', mk)}</div>`, `"${esc(r.merchant || r.name)}" — aik dafa, phir isi naam par khud`);
 }
-const mOptsHTML = (q, mk) => billChoices(q).map(a => `<button type="button" class="bkp-ic" data-bk-mto="${esc(mk)}|${esc(a.id)}">${isKhC(a) ? '🧾' : '👤'} ${esc(a.name)}</button>`).join('') || '<small>Nahi mila</small>';
+const mOptsHTML = (q, mk) => billChoices(q).map(a => `<button type="button" class="bkp-dr" data-bk-mto="${esc(mk)}|${esc(a.id)}">${isKhC(a) ? '🧾' : '👤'} ${esc(a.name)}</button>`).join('') || '<small>Nahi mila</small>';
 function billWhoHTML(x) {
   const T = billTo(), id = esc(x.d.id);
   if (T && qOpen !== 'bill:' + x.d.id) return `<div class="bkp-who"><span class="bkp-pk">🧾 Kharcha</span><b>${esc(T.name)}</b><small>${esc(bankOf(x.r)?.name || 'HBL')} se minus · Daily mein nahi${x.r.consumer ? ' · Consumer ' + esc(x.r.consumer) : ''}</small><button type="button" class="bkp-ic" data-bk-billchg="${id}" title="Badlo">✏️</button></div>`;
-  return `<div class="bkp-ask">🧾 <b>Bill kis kharcha khate mein?</b> <small>aik dafa — phir har bill khud</small><input type="search" placeholder="🔍 kharcha / khata…" data-bk-bq="${id}" autocomplete="off"><div class="bkp-opts" id="bkB-${id}">${billOptsHTML('')}</div></div>`;
+  if (qOpen === 'bill:' + x.d.id && askOpen !== 'b:' + x.d.id) askOpen = 'b:' + x.d.id;
+  return askChip('b:' + x.d.id, `🧾 Bill kis kharcha khate mein?`, 'k', `<input type="search" placeholder="🔍 kharcha / khata…" data-bk-bq="${id}" autocomplete="off"><div class="bkp-dl" id="bkB-${id}">${billOptsHTML('')}</div>`, 'aik dafa — phir har bill khud');
 }
-const billOptsHTML = q => billChoices(q).map(a => `<button type="button" class="bkp-ic" data-bk-bill="${esc(a.id)}">${isKhC(a) ? '🧾' : '👤'} ${esc(a.name)}</button>`).join('') || '<small>Nahi mila</small>';
+const billOptsHTML = q => billChoices(q).map(a => `<button type="button" class="bkp-dr" data-bk-bill="${esc(a.id)}">${isKhC(a) ? '🧾' : '👤'} ${esc(a.name)}</button>`).join('') || '<small>Nahi mila</small>';
 const dShow = r => { if (!r.day) return ''; const [y, mo, d] = r.day.split('-'); return `${d} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(mo) - 1]}${r.time ? ' · ' + r.time : ''}`; };
 // v2.113.0 🧾 (malik: "har supplier / customer ke khate ke saath kharcha wala khata bhi lag sake — jo payment kisi ko gayi wo kharcha mein aaye"):
 //   GAYE paise ka khata = 🧾 kharcha bhi (id 'expense:<naam>', Bijli / Kiraya / … + malik ke bane). ✓ Lagao = bill jaisa: HBL se minus (posNo — POS
@@ -551,8 +566,13 @@ document.addEventListener('click', e => {
   // v2.99.58: 📩 HBL chip / Settings -> POORI HBL screen (pehle chhota dialog khulta tha)
   if (e.target.closest?.('[data-hb="bank"],#bkOpenBtn')) { if (O.route) { try { $('dialog')?.close(); } catch {} O.route('hbl'); } else openBankInbox(); return; }
   if (e.target.closest?.('[data-bk-inbox]')) { openBankInbox(e.target.closest('[data-bk-inbox]').dataset.bkInbox || ''); return; }
-  const t = e.target.closest?.('[data-bk-tab],[data-bk-ok],[data-bk-skip],[data-bk-chg],[data-bk-pick],[data-bk-copy],[data-bk-newkey],[data-bk-test],[data-bk-acmap],[data-bk-bill],[data-bk-billchg],[data-bk-cur],[data-bk-newacct],[data-bk-cmap],[data-bk-mto],[data-bk-mchg],[data-bk-lim]'); if (!t || !live()) return;
+  const t = e.target.closest?.('[data-bk-tab],[data-bk-ask],[data-bk-ok],[data-bk-skip],[data-bk-chg],[data-bk-pick],[data-bk-copy],[data-bk-newkey],[data-bk-test],[data-bk-acmap],[data-bk-bill],[data-bk-billchg],[data-bk-cur],[data-bk-newacct],[data-bk-cmap],[data-bk-mto],[data-bk-mchg],[data-bk-lim]'); if (!t || !live()) return;
   const d = t.dataset;
+  // v2.516.0: patla sawal-chip — dabao = neeche list khule / band; kuch chuna = band
+  if (d.bkAsk) { const k = d.bkAsk; askOpen = askOpen === k ? '' : k; if (!askOpen && (qOpen === k || qOpen === 'm:' + k.slice(2) || qOpen === 'bill:' + k.slice(2))) qOpen = ''; paint();
+    if (askOpen) setTimeout(() => { const r = document.querySelector(`.bkp-qw.is-in`); r?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); r?.querySelector('input[type=search]')?.focus({ preventScroll: true }); }, 40);
+    return; }
+  if (d.bkCmap || d.bkAcmap || d.bkMto || d.bkBill || d.bkNewacct) askOpen = '';
   // v2.99.75: kai account / card
   if (d.bkCur) { accOpen = false; curId = d.bkCur; try { localStorage.setItem('sam-bank-cur', curId); } catch {} if (onScreen()) renderHbl(); else paint(); return; }
   if (d.bkCmap) { const [c, pid] = d.bkCmap.split('|'); setAlias('@c:' + c, pid, `💳 Card …${c} = ${O.party?.(pid)?.name || ''} (yaad)`); return; }
@@ -576,6 +596,7 @@ document.addEventListener('click', e => {
     const a = new Uint8Array(16); crypto.getRandomValues(a); const k = [...a].map(b => b.toString(16).padStart(2, '0')).join('');
     O.cloud.setBankKey(k).then(() => { key = k; paint(); O.notice?.('🔑 Chaabi ban gayi'); }).catch(er => O.notice?.('⚠️ ' + (er?.message || er))); }
 });
+document.addEventListener('click', e => { if (!askOpen) return; const path = e.composedPath ? e.composedPath() : []; if (path.some(n => n?.classList?.contains?.('bkp-qw'))) return; askOpen = ''; if (/^(m:|bill:)/.test(qOpen)) qOpen = ''; paint(); }, true);   // v2.516.0: bahar tap = list band
 document.addEventListener('input', e => { if (e.target.matches?.('[data-bk-mq]')) { const id = e.target.dataset.bkMq, x = rows().all.find(z => z.d.id === id), b = $('bkM-' + id); if (b && x) b.innerHTML = mOptsHTML(e.target.value, mKey(x.r)); }
   if (e.target.matches?.('[data-bk-q]')) { qOpen = e.target.dataset.bkQ; search(e.target); }
   if (e.target.matches?.('[data-bk-memo-t]')) memoDraft = e.target.value;   // v2.113.0
