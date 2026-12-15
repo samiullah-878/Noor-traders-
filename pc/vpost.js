@@ -3,6 +3,7 @@
 //  Malik: "voucher posting ki screen bana do — bill ka number likhein / scan karein to bina pooche bohat speed se post ·
 //    koi bill post na ho to us ka number upar likha ho, net aate hi post · 8 hindse se lamba number khud saaf ·
 //    rang aaj ke bill jaise (neela un-posted, laal posted) · ek bill do dafa likha jaye to bhi error nahi, kaam chalta rahe".
+//  v2.2 (16 Dec): 🔒 udhaar bill ki party limit (app party.ul) se upar = 'hold' (ulHold) — jaanch na ho sake to rok nahi.
 //  v2.0 (malik 8 Dec raat, jaanch dekh kar OK: "wholesale wala bill udhaar — wo bhi post ho sake, same jaise counter sale ·
 //    es ki speed BHT zyada ho, sara kaam hi es ke sir par hai"):
 //    POS ka "Cash Received" (jaanch v1.0 se PAKKA — bill 146751 ka waqt 1:39:29 aur proc ka waqt ek) = SIRF apna procedure
@@ -42,7 +43,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const VER = '2.1';
+const VER = '2.2';
 const POST_ON = true;   // v2.0: malik ka OK (8 Dec raat) — POS ka apna 'Cash Received' procedure
 const PAR = 4;           // ek saath kitne bill (SQL pool chhota kaam — POS ko bojh nahi)
 const MAXTXT = 450000, DEF_CAP = 7000;
@@ -244,6 +245,25 @@ module.exports = function make({ biz, getPool, sql, log, DIR }) {
     return { st: 'ok', sp: spid, why: '' };
   }
 
+  // v2.2 (16 Dec, app v2.520.0 — malik: 'limit se zyada baqaya na ho, parchi na bane'): UDHAAR bill ki party ka app khata (posLinks) party.ul (PAISA) rakhta ho
+  //   aur POS baqaya (cancel ke ilawa sab voucher, isi bill samet) limit se Rs 1+ upar = post NAHI ('hold' + wajah). Jaanch na ho sake = rok nahi (posting kabhi na ruke).
+  async function ulHold(p, r) {
+    try {
+      const pr = (await p.request().input('i', sql.Int, Number(r.SaleID)).query('SELECT PartyID FROM dbo.Sale WHERE SaleID = @i')).recordset[0];
+      const pid = pr && Number(pr.PartyID); if (!pid) return '';
+      const ls = await biz.collection('posLinks').where('posPartyId', '==', pid).limit(5).get();
+      const key = ls.docs.map(d => d.id).find(k => k.startsWith('party:')); if (!key) return '';
+      const pd = await biz.collection('blueKhata').doc(key.slice(6)).get(), pa = pd.exists ? pd.data() || {} : null;
+      const ul = pa && !pa.deleted ? Math.round(Number(pa.ul) || 0) : 0; if (!(ul > 0)) return '';
+      const b = (await p.request().input('id', sql.Int, pid).query(`SELECT SUM(ISNULL(vd.Debit,0) - ISNULL(vd.Credit,0)) AS Bal FROM dbo.Party pp JOIN dbo.VoucherDetail vd ON vd.AccountID = pp.AccountID
+        JOIN dbo.Voucher v ON v.VoucherID = vd.VoucherID WHERE pp.PartyID = @id AND ISNULL(v.VoucherStatusID, 1) <> 3`)).recordset[0];
+      const bal = Math.round((Number(b && b.Bal) || 0) * 100);
+      if (bal <= ul + 100) return '';
+      const rs = n => 'Rs ' + Math.round(n / 100).toLocaleString('en-PK');
+      return `🔒 Udhaar limit se zyada — ${String(pa.name || '').trim().slice(0, 40)}: baqaya ${rs(bal)} · limit ${rs(ul)} (${rs(bal - ul)} zyada). Malik limit badle to dobara scan karein`;
+    } catch (e) { log('📌 limit jaanch: ' + e.message); return ''; }
+  }
+
   async function one(id, d0, m) {
     const ref = col.doc(id), M = m || {};
     let j = d0 || null;
@@ -263,6 +283,7 @@ module.exports = function make({ biz, getPool, sql, log, DIR }) {
       if (s === 3) { await ref.update({ ...base, st: 'err', why: 'POS mein yeh bill CANCEL hai', fx: 1, doneAt: Date.now(), ms: Date.now() - t1 }); return; }
       if (s === 2) { await ref.update({ ...base, st: 'ok', pre: 1, why: 'Pehle se posted', doneAt: Date.now(), ms: Date.now() - t1 }); return; }
       if (!POST_ON) { await ref.update({ ...base, st: 'hold', why: 'POS mein posting BAND', doneAt: Date.now(), ms: Date.now() - t1 }); return; }
+      if (r.IsCreditSale) { const lw = await ulHold(p, r); if (lw) { await ref.update({ ...base, st: 'hold', why: lw, ul: 1, doneAt: Date.now(), ms: Date.now() - t1 }); log(`📌 #${base.sn} ⏸ ${lw}`); return; } }   // v2.2: 🔒 udhaar limit
       const o = await post(p, r, j, tm);
       const ms = Date.now() - t1;
       await ref.update({ ...base, ...tm, ...o, fx: o.fx ? 1 : 0, doneAt: Date.now(), ms });

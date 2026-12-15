@@ -1,3 +1,4 @@
+// v4.22 (2026-12-16): vpost.js v2.2 — 🔒 udhaar limit se zyada bill Voucher posting par hold (yeh file dobara shuru ke liye chhui).
 // 2026-12-14: pur-wa v1.5 — malik ki purchase tasveer RANGEEN (wa-a4.ps1 -Mode pur: khareed + bechna + nafa %) (yeh file dobara shuru ke liye chhui).
 // v4.21 (2026-12-14, malik: 'purchase bill parchi jaisa ho jo WhatsApp par aa raha hai · lambi parchi PDF mein'): pur-wa v1.4 + purchase-parchi v1.7 + th-drv v1.7 — malik ki
 //   purchase tasveer = wohi thermal parchi (printer ke baghair th-drv renderOut, print ke baad wohi qatar); lambi = PDF. Shared modules = main file chhui.

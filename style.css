@@ -10124,3 +10124,34 @@ html body #summary .sa-sec .sa-allrow .sa-prt{height:34px;min-height:34px;paddin
 html body #summary .sa-sec .sa-grow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 8px 8px}html body #summary .sa-sec .sa-grow .sa-opdf{margin:0}
 html body #summary .sa-sec .sa-grow .sa-skb{height:34px;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid #0f766e!important;background:linear-gradient(180deg,#14937f,#0f766e)!important;color:#fff!important;font-weight:800;font-size:13px;white-space:nowrap;box-shadow:0 2px 6px rgba(15,118,110,.25)}
 html body #summary .sa-sec .sa-grow .sa-prt{height:34px;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid #1e3a8a!important;background:linear-gradient(180deg,#2c4f9e,#1e3a8a)!important;color:#fff!important;font-weight:800;font-size:13px;white-space:nowrap;box-shadow:0 2px 6px rgba(30,58,138,.25)}
+/* v2.520.0: 🔔 Yaad + ✕ Dasti (Dasti line) · 🔒 udhaar limit chips · Yaad khirki */
+html body #list .ds-r.ds-b3:has(>.dsw) .ds-l2{padding-right:104px}
+html body #list .ds-r.ds-b4:has(>.dsw) .ds-l2{padding-right:156px}
+html body #list .ds-r.ds-b1:has(>.dsw) .ds-l2{padding-right:62px}
+html body #list .dsw .dsw-yd{background:linear-gradient(#fff3c4,#fcd34d)!important;border:1px solid #d4a017!important;color:#5a3d00!important}
+html body #list .dsw button.dsw-rm{width:auto!important;padding:0 7px!important;font-size:10.5px!important;font-weight:800!important;letter-spacing:.01em;white-space:nowrap;background:linear-gradient(#fff,#fff1f1)!important;border:1px solid #f1a9a9!important;color:#b91c1c!important}
+html body #list .dsw button.dsw-rm:active{background:#dc2626!important;color:#fff!important}
+html body #list .dsw button.dsw-rm:disabled{opacity:.6}
+html body #list .ds-r.ul-over{box-shadow:inset 4px 0 0 #dc2626,0 4px 10px -10px rgba(140,0,0,.5)}
+html body #summary button.kz-chip.yd-chip{border-color:#e6c766!important;color:#6b4a00!important;background:linear-gradient(180deg,#fffdf3,#ffefb8)!important}
+html body #summary button.kz-chip.ul-chip{border-color:#f1b4b4!important;color:#a3242f!important;background:linear-gradient(180deg,#fff,#fdeeee)!important}
+html body #summary button.kz-chip.ul-chip.ul-0{border-color:#cbd5e1!important;color:#64748b!important;background:linear-gradient(180deg,#fff,#f1f5f9)!important}
+html body #summary button.kz-chip.ul-chip.ul-over{border-color:#b91c1c!important;color:#fff!important;background:linear-gradient(180deg,#ef4444,#b91c1c)!important}
+html body #dialogBody .yd-root{display:grid;gap:8px}
+html body #dialogBody .yd-pv{padding:9px 11px;border-radius:12px;background:linear-gradient(90deg,#fff6d1,#fffbea);border:1px solid #f0d777;font-size:14px;line-height:1.45}
+html body #dialogBody .yd-pv b{font-weight:800}
+html body #dialogBody .yd-pv .yd-rs{color:#c8283b;font-weight:800}
+html body #dialogBody .yd-pv small{display:block;color:#7a5a00;font-size:12.5px;font-weight:600}
+html body #dialogBody .yd-ck{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:700;padding:6px 4px;margin:0}
+html body #dialogBody .yd-ck input{width:19px!important;height:19px!important;min-height:0!important;margin:0!important;flex:none}
+html body #dialogBody .yd-ck small{font-weight:500;color:#64748b;font-size:12px}
+html body #dialogBody .yd-ck.off{opacity:.55}
+html body #dialogBody .yd-msg summary{font-size:12.5px;color:#475569;cursor:pointer}
+html body #dialogBody .yd-msg pre{white-space:pre-wrap;font:inherit;font-size:12.5px;line-height:1.5;margin:6px 0 0;padding:8px 10px;border-radius:10px;background:#ecfdf5;color:#064e3b;border:1px solid #a7f3d0}
+html body #dialogBody .yd-st:empty{display:none}
+html body #dialogBody .yd-st{font-size:13px;font-weight:700;line-height:1.55;padding:6px 9px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0}
+html body #dialogBody .yd-btns{display:flex;justify-content:flex-end;gap:8px}
+html body #dialogBody .yd-btns button{height:38px!important;min-height:0!important;padding:0 16px!important;border-radius:999px!important;font-weight:800!important;font-size:14px!important;margin:0!important}
+html body #dialogBody .yd-btns .yd-no{background:#fff!important;color:#334155!important;border:1px solid #cbd5e1!important}
+html body #dialogBody .yd-btns .yd-go{background:linear-gradient(#2b4c8c,#1e3a6e)!important;color:#fff!important;border:0!important}
+html body #dialogBody .yd-btns .yd-go:disabled{opacity:.7}

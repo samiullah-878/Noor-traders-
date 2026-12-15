@@ -1,3 +1,4 @@
+// 2026-12-16 (ah): 🔒 UDHAAR LIMIT (app v2.520.0) — POS baqaya (posLedger wala m) party.ul se upar + pichhli dekhi raqam se BARHA = malik ko WhatsApp (waOut ul-*) · limit lagi / badli = chup bunyad (ul-alert.json). POS / app mein kuch nahi likhta.
 // 2026-12-15 (ag): 🧾 DAILY PARCHI = TABLE (malik ki Akhrajat parchi photo: 'Fonts' -> namoona Table 1 ka OK) — daySlip: har entry UR.row qatar (moti lakeerein, kaali sar-khi, raqam daayein bari), baqi likhai Font A moti, KUL kaale dabbe mein. Sale / Wasooli / Akhrajat / Sab print.
 // 2026-12-12 (af): ijazat nama ki tarteeb — tasveer SAB SE UPAR (320 dots), phir naam / code, waqt, wajah, ijazat; dukan ka naam + tareekh aakhir mein chhoti (malik ki parchi photo).
 // 2026-12-12 (ae): 🖨 IJAZAT NAMA (hz-wa v1.12) — khataPrints j.k 'ij' -> ijSlip: Urdu tareekh + sar-khi, naam bara (English + Urdu), larke ki tasveer (hzPic/<code>, jpeg), wajah (Urdu bhi), waqt, kis ne di.
@@ -2275,6 +2276,49 @@ async function balPush0(pool, forced = false) {
   const j = JSON.stringify(m);
   if (forced) ledgerReqAck = Math.max(ledgerReqAck, req0);
   if (j !== ledgerLast || forced) { ledgerLast = j; if (!DRY) { await biz.collection('blueAccess').doc('posLedger').set({ m, at: Date.now(), n, pc: os.hostname(), ...(ledgerReqAck ? { req: ledgerReqAck } : {}) }); log(`⚖️ POS ledger likha: ${n} khate${forced ? '' : ' (⏱ badlaav)'}`); } }
+  ulLastM = m; ulPool = pool; ulCheck(pool, m).catch(() => {});   // 2026-12-16 (ah): 🔒 limit — bill / voucher ka raasta kabhi na ruke (await nahi)
+}
+// 2026-12-16 (ah): 🔒 UDHAAR LIMIT — party.ul (PAISA, malik ka chip / ek click). POS baqaya limit se upar aur pichhli dafa se Rs 1+ BARHA = malik ko EK paigham (har naya izafa = naya paigham).
+//   Pehli dafa / limit lagi ya badli = sirf yaad (chup). Sirf malik (waParchi.prFrom[0]). Aakhri POS voucher ka code saath (sirf SELECT).
+const UL_F = path.join(DIR, 'ul-alert.json');
+let ulSt = null, ulBusy = false, ulLastM = null, ulPool = null;
+setInterval(() => { if (ulLastM && ulPool) ulCheck(ulPool, ulLastM).catch(() => {}); }, 20000);   // nayi / badli limit 20 s mein yaad (agle bill se pehle) — POS ka sawal nahi, sirf pichhla baqaya
+async function ulCheck(pool, m) {
+  if (ulBusy || DRY) return; ulBusy = true;
+  try {
+    if (!ulSt) { try { ulSt = JSON.parse(fs.readFileSync(UL_F, 'utf8')) || {}; } catch { ulSt = {}; } }
+    const first = !ulSt._init, hits = []; let dirty = false;
+    for (const appId of Object.keys(m)) {
+      const bal = Number(m[appId]) || 0, p = app.get(appId), ul = p && !p.deleted ? Math.round(Number(p.ul) || 0) : 0, o = ulSt[appId];
+      if (!(ul > 0)) { if (o) { delete ulSt[appId]; dirty = true; } continue; }
+      if (first || !o || o.ul !== ul) { ulSt[appId] = { ul, b: bal }; dirty = true; continue; }
+      if (bal !== o.b) { if (bal > ul + 100 && bal > o.b + 100) hits.push({ appId, p, ul, bal, prev: o.b }); o.b = bal; dirty = true; }
+    }
+    if (first) { ulSt._init = Date.now(); dirty = true; }
+    if (dirty) { try { fs.writeFileSync(UL_F, JSON.stringify(ulSt)); } catch {} }
+    if (hits.length) await ulTell(pool, hits.slice(0, 10));
+  } catch (e) { log('🔒 limit jaanch: ' + e.message); }
+  finally { ulBusy = false; }
+}
+async function ulTell(pool, hits) {
+  const rsF = n => 'Rs ' + Math.round((Number(n) || 0) / 100).toLocaleString('en-PK');
+  let to = '';
+  try { const w = await biz.collection('blueAccess').doc('waParchi').get(); const f = w.exists && Array.isArray((w.data() || {}).prFrom) ? String(w.data().prFrom[0] || '') : ''; let d = f.replace(/\D/g, ''); if (d.length === 12 && d.startsWith('92')) d = '0' + d.slice(2); if (/^03\d{9}$/.test(d)) to = d; } catch (e) { log('🔒 malik ka number: ' + e.message); }
+  if (!to) { log('🔒 limit se zyada (' + hits.map(h => h.p.name).join(', ') + ') — malik ka WhatsApp number nahi mila (waParchi.prFrom)'); return; }
+  for (const h of hits) {
+    let vc = '';
+    try {
+      const l = links.get('party:' + h.appId), pid = l && Number(l.posPartyId);
+      if (pid) { const r = (await pool.request().input('id', sql.Int, pid).query(`SELECT TOP 1 v.VoucherCode, vd.Debit, vd.Credit FROM dbo.VoucherDetail vd JOIN dbo.Voucher v ON v.VoucherID = vd.VoucherID JOIN dbo.Party p ON p.AccountID = vd.AccountID
+        WHERE p.PartyID = @id AND ISNULL(v.VoucherStatusID, 1) <> 3 ORDER BY v.VoucherID DESC`)).recordset[0];
+        if (r) vc = String(r.VoucherCode || '').trim() + (Number(r.Debit) > 0 ? ' · Rs ' + Math.round(Number(r.Debit)).toLocaleString('en-PK') : Number(r.Credit) > 0 ? ' · jama Rs ' + Math.round(Number(r.Credit)).toLocaleString('en-PK') : ''); }
+    } catch (e) { log('🔒 aakhri voucher: ' + e.message); }
+    const t = new Date().toLocaleString('en-PK', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    const txt = `🔒 *LIMIT SE ZYADA (POS)*\n${String(h.p.name || '').trim()}\nBaqaya: ${rsF(h.bal)} · limit ${rsF(h.ul)} (${rsF(h.bal - h.ul)} zyada)\nAbhi barha: ${rsF(h.bal - h.prev)}${vc ? '\nAakhri POS voucher: ' + vc : ''}\n${t}`;
+    const id = 'ul-' + String(h.appId).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60) + '-' + h.bal;
+    try { await biz.collection('waOut').doc(id).create({ st: 'new', at: Date.now(), to, nm: 'Malik', kind: 'rem', eid: id, txt }); log(`🔒 limit se zyada: ${h.p.name} ${rsF(h.bal)} / ${rsF(h.ul)} → malik ko WhatsApp`); }
+    catch (e) { if (!/already exists|ALREADY_EXISTS/i.test(String(e.message))) log('🔒 waOut: ' + e.message); }
+  }
 }
 // 2026-11-02 (l): ⏱ har 1 sec — POS mein voucher bana / badla / cancel hua? (chhota sawal) → baqaye ~3 s mein app mein (bhaari GROUP BY 3 s mein ek dafa se zyada nahi)
 let lwSig = '', lwBusy = false, lwAt = 0, lwPend = false, lwErrAt = 0;
