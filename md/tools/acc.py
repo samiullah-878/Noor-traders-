@@ -4,6 +4,14 @@
 #   update) to bankOn hamesha true = yeh macro KABHI na chalta aur accessibility band hi rehti. Ab: bank app saamne nahi +
 #   Bank mode ki dhadkan (bkBeat) 45 s purani = phansa hua -> wohi RESTORE (bank.py) + bankOn false. Har khud-ON ki ginti
 #   accN + waqt accT, phansa Bank mode accB (phone report mein hindse — kab / kyun band hoti hai).
+# v139 (15 Dec, malik: 'MacroDroid auto off ho jata hai — on karne wala zara tagra bana do' + OK):
+#   (1) har minute wali jaanch ab Android ke ALARM se (m_useAlarm) — phone so jaye / MacroDroid ka process mare to bhi jaagti hai;
+#   (2) phone restart (BootTrigger) + MacroDroid dobara shuru (MacroDroidInitialisedTrigger) par bhi foran;
+#   (3) 'Not working' (Settings mein ON magar Android ne service jori nahi — crash ke baad yehi haal) pehle pakra hi nahi jata tha
+#       (constraint sirf ON / OFF dekhta hai). Ab Java (NW): dono service ON hon magar chal na rahi hon 45 s se zyada = dono hata kar
+#       dobara (bachon ke phone wala tareeqa), 10 min mein ek dafa (accQ). Hindse: accH haal (a1 chal rahi · a2 Not working · a0 band ·
+#       w1 ijazat) · accF kitni dafa theek ki · accU aakhri waqt. Java ke shuru mein accH = 'a9 java ruka' (BeanShell ki EvalError catch
+#       se nahi pakri jati — report mein nazar aaye kahan ruka).
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bank import RESTORE
@@ -28,7 +36,65 @@ def iff(cons, orc=False):
     if orc: a["m_isOrCondition"] = True
     return a
 END = {"m_classType": "EndIfAction", "m_SIGUID": 0}
-WHEN = 'return new java.text.SimpleDateFormat("d MMM h:mm a", java.util.Locale.ENGLISH).format(new java.util.Date());'
+WHEN = "\n".join(['import java.text.*;', 'import java.util.*;',
+                  'return new SimpleDateFormat("d MMM h:mm a", Locale.ENGLISH).format(new Date());'])
+def jbg(code, resp):   # v139: lamba Java (Thread.sleep) background thread mein
+    a = java(code, resp); a["runInBackgroundThread"] = True; return a
+def has(n, s, yes=True): return {"m_classType": "CompareValueConstraint", "m_SIGUID": 0, "type": 2, "value1": "{v=" + n + "}", "value2": s,
+                                 "comparisonType": 4 if yes else 5, "ignoreCase": False}
+def sets(n, v): return {"m_classType": "SetVariableAction", "m_SIGUID": 0, "m_variable": gv(n, 2), "m_newStringValue": v}
+ELSE = {"m_classType": "ElseAction", "m_SIGUID": 0}
+# 'Not working' ki jaanch + ilaaj (phone ki BeanShell: sirf import + chhote naam)
+NW = "\n".join([
+    'import android.provider.Settings;',
+    'import android.content.ContentResolver;',
+    'import android.view.accessibility.AccessibilityManager;',
+    'import android.accessibilityservice.AccessibilityServiceInfo;',
+    'import java.util.List;',
+    'String sa = "{v=acc2}";',   # magic text alag line par, kisi { } ke andar nahi
+    'String sq = "{v=accQ}";',
+    'try {',
+    '  ContentResolver cr = appContext.getContentResolver();',
+    '  String en = Settings.Secure.getString(cr, "enabled_accessibility_services");',
+    '  if (en == null) en = "";',
+    '  boolean e1 = en.indexOf("MacroDroidAccessibilityService") >= 0;',
+    '  boolean e2 = en.indexOf("UIInteractionAccessibilityService") >= 0;',
+    '  boolean r1 = false; boolean r2 = false; boolean ok = true;',
+    '  try {',
+    '    AccessibilityManager am = (AccessibilityManager) appContext.getSystemService("accessibility");',
+    '    List l = am.getEnabledAccessibilityServiceList(-1);',
+    '    for (int i = 0; l != null && i < l.size(); i++) {',
+    '      String id = ((AccessibilityServiceInfo) l.get(i)).getId();',
+    '      if (id == null) continue;',
+    '      if (id.indexOf("MacroDroidAccessibilityService") >= 0) r1 = true;',
+    '      if (id.indexOf("UIInteractionAccessibilityService") >= 0) r2 = true;',
+    '    }',
+    '  } catch (Throwable x1) { ok = false; }',
+    '  if (!ok) return "a8";',
+    '  boolean ws = appContext.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") == 0;',
+    '  int ac = (r1 && r2) ? 1 : ((e1 || e2) ? 2 : 0);',
+    '  String r = "a" + ac + "w" + (ws ? 1 : 0);',
+    '  if (ac != 2) return r;',
+    '  long now = System.currentTimeMillis() / 1000L;',
+    '  long s0 = 0L; try { s0 = Long.parseLong(sa.trim()); } catch (Throwable x2) { }',
+    '  long nx = 0L; try { nx = Long.parseLong(sq.trim()); } catch (Throwable x3) { }',
+    '  if (s0 <= 0L) return r + "S";',
+    '  if (!ws || now - s0 < 45L || now < nx) return r;',
+    '  String[] ps = en.split(":");',
+    '  StringBuilder kb = new StringBuilder();',
+    '  for (int i = 0; i < ps.length; i++) {',
+    '    if (ps[i].length() == 0 || ps[i].indexOf("com.arlosoft.macrodroid/") == 0) continue;',
+    '    if (kb.length() > 0) kb.append(":");',
+    '    kb.append(ps[i]);',
+    '  }',
+    '  String keep = kb.toString();',
+    '  Settings.Secure.putString(cr, "enabled_accessibility_services", keep);',
+    '  Thread.sleep(900L);',
+    '  String add = "' + SVC[0] + ':' + SVC[1] + '";',
+    '  Settings.Secure.putString(cr, "enabled_accessibility_services", keep.length() > 0 ? keep + ":" + add : add);',
+    '  Settings.Secure.putString(cr, "accessibility_enabled", "1");',
+    '  return r + "F";',
+    '} catch (Throwable e) { return "a9"; }'])
 def var(n, t, **kw):
     v = {"m_name": n, "m_type": t, "isLocalVar": False, "m_booleanValue": False, "m_intValue": 0, "m_stringValue": ""}; v.update(kw); return v
 
@@ -46,24 +112,43 @@ acts = [
         {"m_classType": "AccessibilityServiceAction", "m_SIGUID": 0, "option": 0, "idList": SVC, "nameList": NMS},
         expr("accN", "{v=accN}+1"),
         java(WHEN, "accT"),
+        expr("acc2", "0"),
+      ELSE,   # v139: dono ON hain — asal mein chal bhi rahi hain? ('Not working')
+        sets("accH", "a9 java ruka"),
+        jbg(NW, "accH"),
+        iff([has("accH", "S")]),
+          expr("acc2", "{system_time}"),
+        END,
+        iff([has("accH", "a2", False)]),
+          expr("acc2", "0"),
+        END,
+        iff([has("accH", "F")]),
+          expr("accQ", "{system_time}+600"),
+          expr("acc2", "0"),
+          expr("accF", "{v=accF}+1"),
+          java(WHEN, "accU"),
+        END,
       END,
     END,
 ]
 out = {"macroExportVersion": 1, "macro": {
     "m_name": "🛠 Accessibility khud ON",
-    "m_description": "Unlock / screen ON / Falcon / service band hote hi / har 1 min (v74; v110: phansa Bank mode bhi khud khatam): MacroDroid ki dono accessibility services band hon to khud ON. Bank app saamne ho to nahi. Ginti accN / accT (kab), accB / accW (phansa Bank mode).",
+    "m_description": "Unlock / screen ON / Falcon / service band hote hi / har 1 min ALARM se / phone restart / MacroDroid shuru (v139: Not working bhi pakarta hai — dono service hata kar dobara, 10 min mein ek dafa; v74; v110: phansa Bank mode bhi khud khatam): MacroDroid ki dono accessibility services band hon to khud ON. Bank app saamne ho to nahi. Ginti accN / accT (kab), accB / accW (phansa Bank mode).",
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
     "m_triggerList": [
         {"m_classType": "DeviceUnlockedTrigger", "m_SIGUID": 112233445566771},
         {"m_classType": "ApplicationLaunchedTrigger", "m_SIGUID": 112233445566772, "m_launched": True,
          "m_packageNameList": ["com.nxd.falconi"], "m_applicationNameList": ["Falcon-i"], "usePackageNameOption": 0},
         {"m_classType": "AccessibilityServiceStateTrigger", "m_SIGUID": 112233445566773, "option": 1, "idList": SVC, "nameList": NMS},
-        {"m_classType": "RegularIntervalTrigger", "m_SIGUID": 112233445566774, "m_seconds": 60, "m_useAlarm": False},
-        {"m_classType": "ScreenOnOffTrigger", "m_SIGUID": 112233445566775, "m_screenOn": True}],
+        {"m_classType": "RegularIntervalTrigger", "m_SIGUID": 112233445566774, "m_seconds": 60, "m_useAlarm": True},
+        {"m_classType": "ScreenOnOffTrigger", "m_SIGUID": 112233445566775, "m_screenOn": True},
+        {"m_classType": "BootTrigger", "m_SIGUID": 112233445566776},
+        {"m_classType": "MacroDroidInitialisedTrigger", "m_SIGUID": 112233445566777}],
     "m_actionList": acts,
     "m_constraintList": [notBank]},
     "globalVariables": [var("bankOn", 0), var("bkBeat", 1), var("bkSave", 2), var("bkRes", 2),
-                        var("acAge", 1), var("accN", 1), var("accB", 1), var("accT", 2), var("accW", 2)],
+                        var("acAge", 1), var("accN", 1), var("accB", 1), var("accT", 2), var("accW", 2),
+                        var("accH", 2), var("acc2", 1), var("accQ", 1), var("accF", 1), var("accU", 2)],
     "userIcons": None, "aiFeedback": "WRITE_SECURE_SETTINGS zaroori."}
 json.dump(out, open(os.path.join(D, "acc.json"), "w"), ensure_ascii=False, separators=(",", ":"))
 print("ok")
