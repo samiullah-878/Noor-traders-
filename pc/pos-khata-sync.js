@@ -1,3 +1,4 @@
+// 2026-12-15 (ag): 🧾 DAILY PARCHI = TABLE (malik ki Akhrajat parchi photo: 'Fonts' -> namoona Table 1 ka OK) — daySlip: har entry UR.row qatar (moti lakeerein, kaali sar-khi, raqam daayein bari), baqi likhai Font A moti, KUL kaale dabbe mein. Sale / Wasooli / Akhrajat / Sab print.
 // 2026-12-12 (af): ijazat nama ki tarteeb — tasveer SAB SE UPAR (320 dots), phir naam / code, waqt, wajah, ijazat; dukan ka naam + tareekh aakhir mein chhoti (malik ki parchi photo).
 // 2026-12-12 (ae): 🖨 IJAZAT NAMA (hz-wa v1.12) — khataPrints j.k 'ij' -> ijSlip: Urdu tareekh + sar-khi, naam bara (English + Urdu), larke ki tasveer (hzPic/<code>, jpeg), wajah (Urdu bhi), waqt, kis ne di.
 // 2026-12-02: th-drv v1.2 (transfer note ki table qatar) + urdu-names v1.9 + nt-parchi v1.4 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
@@ -1994,65 +1995,75 @@ function khataSlip(J) {
 }
 // 2026-11-02 (n): 🖨 DAILY KHANE KA PRINT (malik: "Wasooli ka print alehda · Akhrajat ka alehda · koi bhi print kar sakta hai")
 //   app: WAHI khataPrints/<id> {j: JSON {k:'day', t:'w'|'x', d, L:[[waqt, raqam PAISA, account, note]], tl, q}} → yahan EK khana: waqt · account · raqam MOTI, note neeche patla, aakhir KUL bara. AI nahi.
+// 2026-12-15 (ag): 🧾 DAILY PARCHI = TABLE (malik ki Akhrajat parchi photo: 'Fonts' -> namoona Table 1 ka OK): har entry UR.row qatar (th-drv Row — moti lakeerein, kaali sar-khi '#  KHATA / TAFSEEL | RAQAM',
+//   naam + neeche waqt · note, daayein raqam bari), baqi likhai Font A moti (Font B patli nahi), KUL kaale dabbe mein (GS B, poori chaurai). Sale / Wasooli / Akhrajat / Sab print — chaaron isi shakal. RAW printer = rowPlain (saadi likhai).
 function daySlip(J) {
-  const WB = 56, CW = 27, ESC = '\x1b', GS = '\x1d', C = ESC + 'a\x01', L = ESC + 'a\x00';
-  const sm = t => ESC + '!\x01' + t + ESC + '!\x00', smb = t => ESC + '!\x09' + t + ESC + '!\x00', bold = t => ESC + 'E\x01' + t + ESC + 'E\x00', big2 = t => ESC + '!\x38' + t + ESC + '!\x00';
-  const B1 = ESC + 'E\x01', B0 = ESC + 'E\x00';
+  const W = 42, ESC = '\x1b', GS = '\x1d', C = ESC + 'a\x01', L = ESC + 'a\x00';
+  const sm = t => ESC + '!\x01' + t + ESC + '!\x00', bold = t => ESC + 'E\x01' + t + ESC + 'E\x00', big2 = t => ESC + '!\x38' + t + ESC + '!\x00';
+  const B1 = ESC + 'E\x01', B0 = ESC + 'E\x00', RV1 = GS + 'B\x01', RV0 = GS + 'B\x00';
   const n = v => ((Number(v) || 0) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });   // app ki raqam PAISA
   const fit = (t, w) => { t = String(t ?? '').replace(/[^\x20-\x7e]/g, ''); return t.length > w ? t.slice(0, w) : t + ' '.repeat(w - t.length); };
   const rowW = (w, l, r) => { l = String(l); r = String(r); return (l + ' '.repeat(Math.max(1, w - l.length - r.length))).slice(0, w - r.length) + r; };
-  const amtR = (w, label, v) => { const am = 'Rs.' + n(v); return fit(label, Math.max(1, w - am.length)) + B1 + am + B0; };   // label patla + raqam MOTI daayein
+  const amtR = (w, label, v) => { const am = 'Rs.' + n(v); return fit(label, Math.max(1, w - am.length)) + am; };
+  const mid = (t, w) => { t = String(t).slice(0, w); const a = Math.floor((w - t.length) / 2); return ' '.repeat(a) + t + ' '.repeat(w - t.length - a); };
+  const kulBox = (t, v) => [ESC + '3\x18' + C + RV1 + bold(mid(t, W)) + RV0, C + RV1 + big2(mid('Rs.' + n(v), W / 2)) + RV0 + ESC + '2'];   // kaala dabba, poori chaurai (khali jagah bhi kaali)
+  const TB = typeof UR.row === 'function';   // purana urdu-names (row nahi) = purani saadi list
+  const table = (head, list, one) => {   // one(r, i) -> [naam, neeche, raqam]
+    const a = Array.isArray(list) ? list.filter(Array.isArray) : [];
+    if (!a.length) { out.push(L + bold('  (koi entry nahi)')); return a; }
+    if (TB) {
+      out.push(UR.row({ k: 1, e: head, q: 'RAQAM' }));
+      a.forEach((r, i) => { const [nm, sub, am] = one(r, i); out.push(UR.row({ k: 2, e: `${i + 1}. ${nm || '?'}` + (sub ? '\n' + sub : ''), q: am })); });
+    } else {
+      a.forEach((r, i) => { const [nm, sub, am] = one(r, i); out.push(L + bold(rowW(W, fit(`${i + 1}. ${nm || '?'}`, W - am.length - 1).trimEnd(), am))); if (sub) for (const x of wrap(sub, W - 3).slice(0, 2)) out.push(L + '   ' + x); });
+      out.push(L + '-'.repeat(W));
+    }
+    return a;
+  };
   const TT = { w: ['WASOOLI', 'وصولی'], x: ['AKHRAJAT', 'اخراجات'], s: ['SALE', 'سیل'], c: ['CHANGE / CLOSING', 'چینج اور کلوزنگ کیش'], a: ['DAILY HISAAB', 'روزانہ حساب'] };
-  const T = TT[J.t] || TT.x, hrB = sm('-'.repeat(WB));
+  const T = TT[J.t] || TT.x, hrB = L + '-'.repeat(W);
   const out = [ESC + '@', C + bold('NOOR TRADERS') + sm('  ' + SHOP_PHONE)];
   if (UR.isOn() && UR.dateLine) { const dl = UR.dateLine(String(J.d || ''), 56); if (dl) out.push(dl); }
   out.push(C + big2(T[0]));
   if (UR.isOn()) out.push(UR.line(T[1], 44, 1));
-  out.push(L + sm(rowW(WB, ('Tareekh: ' + ascii(J.d) + (J.q ? ' · search: ' + ascii(J.q).slice(0, 14) : '')).slice(0, 40), printStamp(new Date()))), hrB);
-  if (J.t === 'w' || J.t === 'x' || J.t === 's') {   // ek khana: waqt · account · raqam MOTI, note neeche
-    const rows = Array.isArray(J.L) ? J.L : [];
-    for (const r of rows) {
-      if (!Array.isArray(r)) continue;
-      const am = n(r[1]), nw = Math.max(8, WB - 9 - am.length - 1);
-      out.push(sm(fit(ascii(r[0]), 9) + fit(ascii(r[2]), nw) + ' ' + B1 + am + B0));
-      const note = ascii(r[3]); if (note) for (const x of wrap(note, WB - 9).slice(0, 2)) out.push(sm(' '.repeat(9) + x));
-    }
-    out.push(hrB, C + bold(`KUL ${T[0]} (${rows.length})`), C + big2('Rs.' + n(J.tl)), '');
+  out.push(L + bold(rowW(W, ascii(J.d), printStamp(new Date()).replace('Print: ', 'Print '))));
+  if (J.q) out.push(L + bold(('search: ' + ascii(J.q)).slice(0, W)));
+  if (J.t === 'w' || J.t === 'x' || J.t === 's') {   // ek table: # naam (neeche waqt · note) | raqam
+    const rows = table('#  KHATA / TAFSEEL', J.L, r => [ascii(r[2]), [ascii(r[0]), ascii(r[3]).slice(0, 70)].filter(Boolean).join('  '), n(r[1])]);
+    out.push('', ...kulBox(`KUL ${T[0]} (${rows.length})`, J.tl), '');
     out.push(GS + 'V\x42\x00');
     return out.join('\r\n');
   }
-  const rowsTxt = a => (Array.isArray(a) && a.length > 1) ? wrap(a.map(n).join(' + '), WB - 4).slice(0, 3).map(x => sm('    ' + x)) : [];
+  out.push(hrB);
+  const rowsTxt = a => (Array.isArray(a) && a.length > 1) ? wrap(a.map(n).join(' + '), W - 4).slice(0, 3).map(x => L + '    ' + x) : [];
   const sum3 = () => {
-    out.push(sm(amtR(WB, 'Kal ka change', J.o))); out.push(...rowsTxt(J.or));
-    out.push(sm(amtR(WB, 'Aaj ka change', J.c))); out.push(...rowsTxt(J.cr));
-    if (!J.nc) { out.push(sm(amtR(WB, 'Closing cash', J.ca))); out.push(...rowsTxt(J.kr)); }
+    out.push(L + bold(amtR(W, 'Kal ka change', J.o))); out.push(...rowsTxt(J.or));
+    out.push(L + bold(amtR(W, 'Aaj ka change', J.c))); out.push(...rowsTxt(J.cr));
+    if (!J.nc) { out.push(L + bold(amtR(W, 'Closing cash', J.ca))); out.push(...rowsTxt(J.kr)); }
   };
   const farq = () => {
-    if (J.nc) { const h = (Number(J.s) || 0) + (Number(J.w) || 0) + (Number(J.o) || 0) - (Number(J.x) || 0) - (Number(J.c) || 0); out.push(C + bold('GALLE MEIN HONA CHAHIYE')); out.push(C + big2('Rs.' + n(h))); if (UR.isOn()) out.push(UR.line('گلے میں ہونا چاہیے', 40, 1)); return; }   // (x) closing hata
+    if (J.nc) { const h = (Number(J.s) || 0) + (Number(J.w) || 0) + (Number(J.o) || 0) - (Number(J.x) || 0) - (Number(J.c) || 0); out.push(...kulBox('GALLE MEIN HONA CHAHIYE', h)); if (UR.isOn()) out.push(UR.line('گلے میں ہونا چاہیے', 40, 1)); return; }   // (x) closing hata
     if (!J.cl) { out.push(C + bold('CLOSING GINTI ABHI BAQI')); if (UR.isOn()) out.push(UR.line('کلوزنگ کی گنتی ابھی باقی ہے', 34, 1)); return; }
     const f = Number(J.f) || 0, hona = (Number(J.s) || 0) + (Number(J.w) || 0) + (Number(J.o) || 0) - (Number(J.x) || 0) - (Number(J.c) || 0);
-    out.push(sm(rowW(WB, 'Hona chahiye Rs.' + n(hona), 'Gina Rs.' + n(J.ca))));
+    out.push(L + bold(rowW(W, 'Hona Rs.' + n(hona), 'Gina Rs.' + n(J.ca))));
     if (!f) { out.push(C + big2('BARABAR')); if (UR.isOn()) out.push(UR.line('حساب برابر', 40, 1)); return; }
     out.push(C + big2((f > 0 ? 'KAM ' : 'ZYADA ') + 'Rs.' + n(Math.abs(f))));   // f > 0 = hona zyada, gina kam = paise KAM (screen ka "Farq −")
     if (UR.isOn()) out.push(UR.line(f > 0 ? 'پیسے کم ہیں' : 'پیسے زیادہ ہیں', 40, 1));
   };
   if (J.t === 'c') { sum3(); out.push(hrB); farq(); out.push(''); out.push(GS + 'V\x42\x00'); return out.join('\r\n'); }
-  // 'a' — SAB PRINT: Akhrajat 2-2 khane, neeche Wasooli 2-2 khane (malik: "akhrajat zyada — do line, neeche wasooli, page kam lage"), phir hisaab
-  const cell = r => Array.isArray(r) ? (() => { const am = n(r[0]); return fit(ascii(r[1]), Math.max(4, CW - am.length - 1)) + ' ' + B1 + am + B0; })() : ' '.repeat(CW);
-  const grid = (title, list, tot) => {
-    const a = Array.isArray(list) ? list : [];
-    out.push(L + smb(rowW(WB, `${title} (${a.length})`, '')));
-    for (let i = 0; i < a.length; i += 2) out.push(sm(cell(a[i]) + '|' + cell(a[i + 1])));
-    if (!a.length) out.push(sm('  (koi entry nahi)'));
-    out.push(sm(amtR(WB, 'Kul ' + title.toLowerCase(), tot)), hrB);
+  // 'a' — SAB PRINT: Akhrajat ki table, neeche Wasooli ki table, phir hisaab (+ / −) aur galle mein hona
+  const part = (title, list, tot) => {
+    const a = table(`#  ${title} (${Array.isArray(list) ? list.length : 0})`, list, r => [ascii(r[1]), '', n(r[0])]);
+    out.push(L + bold(amtR(W, 'Kul ' + title.toLowerCase(), tot)), hrB);
+    return a;
   };
-  grid('AKHRAJAT', J.X, J.x);
-  grid('WASOOLI', J.W, J.w);
-  out.push(sm(amtR(WB, '+ Sale', J.s)), sm(amtR(WB, '+ Wasooli', J.w)), sm(amtR(WB, '+ Kal ka change', J.o)));
-  out.push(sm(amtR(WB, '- Akhrajat', J.x)), sm(amtR(WB, '- Aaj ka change', J.c)));
-  if (!J.nc) out.push(sm(amtR(WB, '- Closing cash', J.ca)));
-  if (!J.ok) out.push(sm(J.nc ? '  (kal ka change nahi mila — Sale ke neeche likhein)' : '  (kal ka change nahi mila — closing mein likhein)'));
-  out.push(hrB); farq(); out.push('');
+  part('AKHRAJAT', J.X, J.x);
+  part('WASOOLI', J.W, J.w);
+  out.push(L + bold(amtR(W, '+ Sale', J.s)), L + bold(amtR(W, '+ Wasooli', J.w)), L + bold(amtR(W, '+ Kal ka change', J.o)));
+  out.push(L + bold(amtR(W, '- Akhrajat', J.x)), L + bold(amtR(W, '- Aaj ka change', J.c)));
+  if (!J.nc) out.push(L + bold(amtR(W, '- Closing cash', J.ca)));
+  if (!J.ok) out.push(...wrap(J.nc ? '(kal ka change nahi mila - Sale ke neeche likhein)' : '(kal ka change nahi mila - closing mein likhein)', W).map(x => L + x));
+  out.push(hrB, ''); farq(); out.push('');
   out.push(GS + 'V\x42\x00');   // kaghaz kaato
   return out.join('\r\n');
 }
