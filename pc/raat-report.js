@@ -23,7 +23,8 @@ const os = require('os');
 const net = require('net');
 const path = require('path');
 
-const VER = '3.4';   // 2026-12-15 (v3.4): ↩ bill ke andar wapsi — counter bill mein wapas aaye maal (dbo.SaleReturn.SaleID = bill) ki khareed nafa mein wapas (pehle sirf bill kam hota tha = jhoota ghaata) · raat ki report + Profit khata dono · ek dafa sab 62 din dobara · sirf SELECT · AI nahi
+const VER = '3.5';   // 2026-12-16 (v3.5, malik: 'khata ma profit wala ma stock fraq ki total raqam bi Kam honi chahie'): 💰 Profit khata — har din POS ke 'stock fraq' khate ke bill (Sale = kami, Return = zyada; post-farq khareed rate par banata hai) profitBook.d.<din> {f (paisa, + = nuqsan), fk, fz, fn} · ek dafa sab 62 din dobara · sirf SELECT · AI nahi
+const VER_34 = '3.4';   // 2026-12-15 (v3.4): ↩ bill ke andar wapsi — counter bill mein wapas aaye maal (dbo.SaleReturn.SaleID = bill) ki khareed nafa mein wapas (pehle sirf bill kam hota tha = jhoota ghaata) · raat ki report + Profit khata dono · ek dafa sab 62 din dobara · sirf SELECT · AI nahi
 const VER_33 = '3.3';   // 2026-12-15 (v3.3): 💰 Profit khata — POS ka apna khareed (SaleDetail.Cost, bill ke waqt) se doosra nafa pp/np + ghaate ki WAJAH + muft (Bonus) ki khareed + sab din ke bills pehle se (ek dafa khud dobara) · sirf SELECT · AI nahi
 const VER_32 = '3.2';   // 2026-12-15 (v3.2): 💰 Profit khata BILL-WISE — har bill ka nafa + items blueAccess/pbBills-<din> (roz 7 bje 3 din + app ke maangne par reportConfig.pbReq) · '🔄 Sab din dobara' (reportConfig.pbAll, haal profitBook.rd) · sirf SELECT · AI nahi
 const VER_31 = '3.1';   // 2026-12-14 (v3.1): 💰 Profit khata (app v2.510.0) — roz 7 bje tak ka nafa blueAccess/profitBook (paisa, din = kal 7 bje se aaj 7 bje), pichhle 62 din khud bhare, sirf SELECT · AI nahi
@@ -48,7 +49,8 @@ const DIR = __dirname;
 const LINK = 'https://samiullah-878.github.io/Noor-traders-/';
 const KEEP_DAYS = 62;
 const PC_DEFAULT = {};   // 2026-11-17 (pc-names v1.1): naam = PC ka apna (NT-PRINT se) — insaanon wale naam hata (malik: 'Abdurehman ki bajaye PC ka naam')
-const SKIP_RX = /noor\s*trader|our\s*factory|stock\s*['"]?\s*f[ae]?r?a?q/i;   // andar ka lena-dena (bikri / khareed nahi)
+const SKIP_RX = /noor\s*trader|our\s*factory|stock\s*['"]?\s*f[ae]?r?a?q/i;
+const SF_RX = /stock\s*['"]?\s*f[ae]?r?a?q/i;   // v3.5: POS ka 'stock fraq' khata (ginti ka farq — post-farq.js)   // andar ka lena-dena (bikri / khareed nahi)
 const DEF = { hrOn: true, hrFrom: '10:00', hrTo: '21:00', waOn: true, waD: true, waL: true, waP: true, waH: true, waU: true, udTime: '10:00', udDays: 30, hzTime: '10:00', reportOn: true, reportTime: '18:00', alertOn: true, alertTime: '09:00', alertRed: 3, alertYellow: 7, wsNames: ['whole sale'], wsSmall: 3 };
 
 const r2 = v => Math.round((Number(v) || 0) * 100) / 100;
@@ -696,6 +698,15 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
   }
   // bill se kitni wapsi kati: juri wapsi R aur items ka jor − bill (gap) >= R − hadd  ->  { R, c: wapas aaye maal ki khareed, L }  |  null
   const retCut = (o, gap) => (o && o.R > 0 && gap >= o.R - Math.max(2, o.R * 0.005) ? o : null);
+  // v3.5: 'stock fraq' khate ki wapsi (ZYADA nikla maal — post-farq Return, khareed rate par) us din mein
+  async function sfRetOf(p, a, b) {
+    try {
+      const rows = (await p.request().input('a', sql.DateTime, a).input('b', sql.DateTime, b).query(`SELECT r.TotalSaleReturn AS TR, pt.PartyName AS PN FROM dbo.SaleReturn r LEFT JOIN dbo.Party pt ON pt.PartyID = r.PartyID
+        WHERE r.SaleReturnDate >= @a AND r.SaleReturnDate < @b AND ISNULL(r.DocStatusID, 0) <> 3`)).recordset || [];
+      let z = 0, n = 0; for (const x of rows) if (SF_RX.test(String(x.PN || '').trim())) { z += Math.abs(Number(x.TR) || 0); n++; }
+      return { z, n, ok: 1 };
+    } catch (e) { log('📉 stock fraq ki wapsi nahi parhi: ' + e.message); return { z: 0, n: 0, ok: 0 }; }
+  }
   async function pbCalc(day, withBills) {
     const p = await getPool();
     const b = new Date(day + 'T00:00:00'); b.setHours(PB_H, 0, 0, 0); const a = new Date(b); a.setDate(a.getDate() - 1);
@@ -709,8 +720,11 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
     const lBy = new Map(); for (const l of lines) { const k = Number(l.SaleID); if (!lBy.has(k)) lBy.set(k, []); lBy.get(k).push(l); }
     const RT = await retOf(p, a, b);
     let n = 0, total = 0, profit = 0, profitP = 0, fbN = 0, lnN = 0, rtN = 0, rtRs = 0, rtC = 0; const B = [], dbg = [];
+    let sfK = 0, sfN = 0;   // v3.5
     for (const x of bills) {
-      if (Number(x.DocStatusID) === 3 || SKIP_RX.test(String(x.PartyName || '').trim())) continue;
+      if (Number(x.DocStatusID) === 3) continue;
+      if (SF_RX.test(String(x.PartyName || '').trim())) { sfK += Number(x.TotalSale) || 0; sfN++; continue; }   // v3.5: stock fraq bill = nafa nahi, alag (kami)
+      if (SKIP_RX.test(String(x.PartyName || '').trim())) continue;
       const t = Number(x.TotalSale) || 0; n++; total += t;
       let lc = 0, lcP = 0, gross = 0; const L = [], low = [], free = [], zero = []; const LL = lBy.get(Number(x.SaleID)) || [];
       for (const l of LL) {
@@ -740,9 +754,11 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
       }
       if (withBills) { const w2 = x.CreatedOn || x.SaleDate; B.push([String(x.SaleNo || x.SaleID).trim(), w2 ? new Date(w2).getTime() : 0, String(x.PartyName || '').trim().slice(0, 40), r2(t), r2(nf), L, r2(np), why]); }
     }
-    const out = { p: Math.round(profit * 100), pp: Math.round(profitP * 100), s: Math.round(total * 100), n, a: Date.now() };
+    const SR = await sfRetOf(p, a, b);   // v3.5
+    const out = { p: Math.round(profit * 100), pp: Math.round(profitP * 100), s: Math.round(total * 100), n, a: Date.now(),
+      f: Math.round((sfK - SR.z) * 100), fk: Math.round(sfK * 100), fz: Math.round(SR.z * 100), fn: sfN + SR.n, ...(SR.ok ? {} : { fe: 1 }) };
     if (withBills) { out.B = B; const k = day + dbg.join('|'); if (dbg.length && pbDbg !== k && pbDbgN < 6) { pbDbg = k; pbDbgN++; for (const x2 of dbg) log(`💰 🔎 ${day} ghaata: ${x2}`); } }
-    log(`💰 ${day}: nafa ${rs(profit)} · POS ke khareed se ${rs(profitP)} · ${n} bill · POS khareed khali ${fbN}/${lnN} line · ↩ andar wapsi ${rtN}/${RT.size} bill ${rs(rtRs)} (khareed +${rs(rtC)})`);
+    log(`💰 ${day}: nafa ${rs(profit)} · 📉 stock farq ${rs(sfK - SR.z)} (${sfN + SR.n} bill) · POS ke khareed se ${rs(profitP)} · ${n} bill · POS khareed khali ${fbN}/${lnN} line · ↩ andar wapsi ${rtN}/${RT.size} bill ${rs(rtRs)} (khareed +${rs(rtC)})`);
     return out;
   }
   async function pbBillsPut(day, B) {
@@ -775,9 +791,9 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
       st.pbAllAt = Number(cfg.pbAll); st.pbRedo = days; saveSt(st); log(`💰 sab din dobara — ${days.length} din (app ka hukum)`);
       await ref.set({ rd: { at: Number(cfg.pbAll), left: days.length, n: days.length, st: 'wk' } }, { merge: true });
     }
-    // v3.3 / v3.4: ek dafa khud (har naye pbV par) — sab 62 din dobara (POS ka khareed + wajah + har din ke bills pehle se = app mein kholte hi foran)
-    { const s1 = readSt(); if (s1.pbV !== '3.4') { const days = []; let dd = after ? day : prevDay(day); for (let i = 0; i < PB_DAYS; i++) { days.push(dd); dd = prevDay(dd); }
-      s1.pbV = '3.4'; s1.pbRedo = days; s1.pbAllAt = Date.now(); saveSt(s1); log(`💰 v3.4: sab ${days.length} din dobara (bill ke andar wapsi ki khareed)`); await ref.set({ rd: { at: s1.pbAllAt, left: days.length, n: days.length, st: 'wk' } }, { merge: true }); } }
+    // v3.3 / v3.4 / v3.5: ek dafa khud (har naye pbV par) — sab 62 din dobara (POS ka khareed + wajah + har din ke bills pehle se = app mein kholte hi foran)
+    { const s1 = readSt(); if (s1.pbV !== '3.5') { const days = []; let dd = after ? day : prevDay(day); for (let i = 0; i < PB_DAYS; i++) { days.push(dd); dd = prevDay(dd); }
+      s1.pbV = '3.5'; s1.pbRedo = days; s1.pbAllAt = Date.now(); saveSt(s1); log(`💰 v3.5: sab ${days.length} din dobara (📉 stock fraq bill ka farq)`); await ref.set({ rd: { at: s1.pbAllAt, left: days.length, n: days.length, st: 'wk' } }, { merge: true }); } }
     const s0 = readSt();
     if (Array.isArray(s0.pbRedo) && s0.pbRedo.length) {
       const t0 = Date.now(), L = s0.pbRedo.slice(); let done = 0;

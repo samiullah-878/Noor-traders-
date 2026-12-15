@@ -12,8 +12,12 @@
 //   search ke andar chip '🖥 POS' (sam-pfk-pos, is phone par yaad) = nafa POS ke apne khareed se (SaleDetail.Cost — bill ke waqt ka rate; PC raat-report v3.3:
 //   din pp, bill b[6], item l[4], l[5] 1 = POS mein khali tha, abhi ka rate laga). Ghaate wale bill ki wajah b[7] (PC banata hai). Din ki line par '🖥 POS +X'.
 //   Foran: PC v3.3 sab 62 din ke bills pehle se banata hai — purana (v3.2) doc ho to ek dafa naya maango.
+// v1.3 (app v2.521.0, 16 Dec, malik: 'khata ma profit wala ma stock fraq ki total raqam bi Kam honi chahie' + 'Waha pr stock fraq Ka Bina bi profit Ka option ho'):
+//   har din '📉 Stock farq' line = POS ke 'stock fraq' khate ke us din ke bill (PC raat-report v3.5: profitBook.d.<din> f = kami − zyada paisa, fk, fz, fn) —
+//   nuqsan = Kharcha khane mein, zyada = Nafa khane mein, baqaya se kata. Search ke andar chip '📉 Farq kata / Bina farq' (sam-pfk-sf, is phone par yaad, shuru = kata).
+//   Sirf bill wala farq (bina bill ki ginti nahi). Purana doc (f nahi) = '⏳ PC se aana baqi'. AI nahi.
 let C = null;
-const S = { rng: 'm', f: '', t: '', q: '', dd: false, menu: false, pr: '', bd: '', bq: '', bo: 'g', bx: -1, rdAsk: 0, pos: (() => { try { return localStorage.getItem('sam-pfk-pos') === '1'; } catch { return false; } })() };
+const S = { rng: 'm', f: '', t: '', q: '', dd: false, menu: false, pr: '', bd: '', bq: '', bo: 'g', bx: -1, rdAsk: 0, pos: (() => { try { return localStorage.getItem('sam-pfk-pos') === '1'; } catch { return false; } })(), sf: (() => { try { return localStorage.getItem('sam-pfk-sf') !== '0'; } catch { return true; } })() };
 const BL = { d: '', doc: undefined, un: null, asked: 0, pa: -1, B: null, tm: 0 };   // khule din ke bills (listener)
 const f0 = v => Math.round(Number(v) || 0).toLocaleString('en-PK');   // rupay -> '12,345'
 const sg = v => (Number(v) < 0 ? '−' : '+') + f0(Math.abs(Number(v) || 0));
@@ -43,8 +47,10 @@ const rngLab = () => { const [f, t] = span(); return S.rng === 'c' ? `${dmy(f)} 
 function build() {
   const [f, t] = span(), book = C.book() || {}, B = book.d || {}, K = C.kharcha(f, t) || [], now = new Date(), td = dk(now), h0 = H0();
   const days = new Map(), get = d => { if (!days.has(d)) days.set(d, { d, rows: [] }); return days.get(d); };
+  let FA = 0, fOld = 0;   // v1.3: arsay ka kul stock farq (paisa, + = nuqsan) · kitne din ka abhi PC se nahi aaya
   for (const k of Object.keys(B)) if (k >= f && k <= t) { const x = B[k] || {}; const at = new Date(k + 'T00:00:00'); at.setHours(h0, 0, 0, 0);
-    get(k).rows.push({ k: 'p', d: k, v: Number(x.p) || 0, pp: x.pp == null ? null : Number(x.pp) || 0, s: Number(x.s) || 0, n: Number(x.n) || 0, t: at.getTime() }); }
+    get(k).rows.push({ k: 'p', d: k, v: Number(x.p) || 0, pp: x.pp == null ? null : Number(x.pp) || 0, s: Number(x.s) || 0, n: Number(x.n) || 0, t: at.getTime() });
+    if (x.f == null) fOld++; else { FA += Number(x.f) || 0; if (S.sf && (Number(x.f) || Number(x.fn))) get(k).rows.push({ k: 'f', d: k, v: Number(x.f) || 0, fk: Number(x.fk) || 0, fz: Number(x.fz) || 0, fn: Number(x.fn) || 0, t: at.getTime() + 1 }); } }   // v1.3: 📉 stock farq
   for (const r of K) { const noon = new Date(r.d + 'T12:00:00').getTime(), at = Number(r.at) || 0;
     get(r.d).rows.push({ k: 'x', d: r.d, v: Number(r.v) || 0, nm: r.nm, note: r.note, t: at && dk(new Date(at)) === r.d ? at : noon }); }
   let wait = '';
@@ -53,23 +59,25 @@ function build() {
   let miss = 0; for (let d = new Date(f + 'T12:00:00'); dk(d) <= t && dk(d) <= lastDone && dk(d) < td; d.setDate(d.getDate() + 1)) { const k = dk(d); if (first && k < first) continue; if (!B[k]) miss++; }
   const old = !!first && f < first, none = !keys.length;
   const L = [...days.values()].sort((a, b) => a.d.localeCompare(b.d));
-  let bal = 0, P = 0, X = 0, nD = 0;
+  let bal = 0, P = 0, X = 0, F = 0, nD = 0;
   for (const g of L) { g.rows.sort((a, b) => a.t - b.t); let dn = 0;
-    for (const r of g.rows) { if (r.k === 'p') { bal += r.v; P += r.v; dn += r.v; nD++; } else { bal -= r.v; X += r.v; dn -= r.v; } r.b = bal; }
+    for (const r of g.rows) { if (r.k === 'p') { bal += r.v; P += r.v; dn += r.v; nD++; } else if (r.k === 'f') { bal -= r.v; F += r.v; dn -= r.v; } else { bal -= r.v; X += r.v; dn -= r.v; } r.b = bal; }
     g.net = dn; g.b = bal; }
-  return { f, t, L, P, X, net: P - X, nD, wait, td, miss, old, first, none, at: Number(book.at) || 0 };
+  return { f, t, L, P, X, F, FA, fOld, net: P - X - F, nD, wait, td, miss, old, first, none, at: Number(book.at) || 0 };
 }
 
 // ---- screen ----
 function rowHTML(r) {
   if (r.k === 'p') return `<div class="pfk-r pf" data-pfk-day="${esc(r.d)}" role="button" tabindex="0"><span class="x">📈 Din ka nafa <i class="pfk-go">bill ›</i><small>Sale Rs ${n0(r.s)} · ${r.n} bill${r.pp != null ? ` · <em class="pfk-ppl">🖥 POS ${r.pp < 0 ? '−' : '+'}${n0(Math.abs(r.pp))}</em>` : ''}</small></span><i class="k"></i><i class="n">${r.v < 0 ? '−' : '+'}${n0(Math.abs(r.v))}</i><b class="${r.b < 0 ? 'neg' : ''}">${r.b < 0 ? '−' : ''}${n0(Math.abs(r.b))}</b></div>`;
+  if (r.k === 'f') { const ng = r.v > 0; return `<div class="pfk-r sf"><span class="x">📉 Stock farq<small>${r.fn} bill 'stock fraq'${r.fk ? ` · kami ${n0(r.fk)}` : ''}${r.fz ? ` · zyada ${n0(r.fz)}` : ''}</small></span><i class="k">${ng ? '−' + n0(r.v) : ''}</i><i class="n">${ng ? '' : '+' + n0(Math.abs(r.v))}</i><b class="${r.b < 0 ? 'neg' : ''}">${r.b < 0 ? '−' : ''}${n0(Math.abs(r.b))}</b></div>`; }   // v1.3
   return `<div class="pfk-r kx"><span class="x">🧾 ${esc(r.nm)}<small>${esc([hmOf(r.t), r.note].filter(Boolean).join(' · ')).slice(0, 140)}</small></span><i class="k">${r.v < 0 ? '+' : '−'}${n0(Math.abs(r.v))}</i><i class="n"></i><b class="${r.b < 0 ? 'neg' : ''}">${r.b < 0 ? '−' : ''}${n0(Math.abs(r.b))}</b></div>`;
 }
 function bodyHTML(R) {
-  const q = S.q.trim().toLowerCase(), hit = r => !q || (r.k === 'p' ? /nafa|profit|sale/.test(q) : `${r.nm} ${r.note}`.toLowerCase().includes(q));
+  const q = S.q.trim().toLowerCase(), hit = r => !q || (r.k === 'p' ? /nafa|profit|sale/.test(q) : r.k === 'f' ? /farq|fraq|stock|ginti/.test(q) : `${r.nm} ${r.note}`.toLowerCase().includes(q));
   const notes = [];
   if (R.none) notes.push('⏳ Nafa abhi shop PC se nahi aaya — PC raat-report pehli dafa pichhle 2 mahine bhar raha hai (har din ~30 sec). Kharcha neeche hai.');
-  else { if (R.miss) notes.push(`⏳ ${R.miss} din ka nafa PC se abhi aana baqi — PC on ho to khud aa jayega.`); if (R.old) notes.push(`ℹ️ ${dmy(R.first)} se pehle ka nafa PC ke paas nahi (sirf kharcha).`); }
+  else { if (R.miss) notes.push(`⏳ ${R.miss} din ka nafa PC se abhi aana baqi — PC on ho to khud aa jayega.`); if (R.old) notes.push(`ℹ️ ${dmy(R.first)} se pehle ka nafa PC ke paas nahi (sirf kharcha).`);
+    if (S.sf && R.fOld) notes.push(`⏳ ${R.fOld} din ka 📉 stock farq shop PC se abhi aana baqi — PC on ho to ~2 min mein pichhle din khud dobara banenge.`); }
   let out = notes.map(x => `<p class="pfk-note">${esc(x)}</p>`).join('');
   const G = R.L.slice().reverse(); let any = false;
   for (const g of G) {
@@ -88,11 +96,11 @@ function html() {
   const ddl = S.dd ? `<div class="pfk-ddl">${RNG.map(([k, l]) => `<button type="button" class="${S.rng === k ? 'is-in' : ''}" data-pfk-rng="${k}">${l}${S.rng === k ? ' ✓' : ''}</button>`).join('')}
     ${S.rng === 'c' ? `<div class="pfk-dates"><input type="date" data-pfk-f value="${esc(S.f || R.f)}"><span>se</span><input type="date" data-pfk-t value="${esc(S.t || R.t)}"><button type="button" class="is-in" data-pfk-go="1">✓ Dikhao</button></div>` : ''}</div>` : '';
   const menu = S.menu ? `<div class="pfk-menu"><button type="button" data-pfk-pdf="1">📄 PDF <small>kholo + bhejo</small></button><button type="button" data-pfk-th="1">${S.pr || '🖨 Thermal print'} <small>dukan ka printer</small></button><button type="button" data-pfk-redo="1">🔄 Sab din dobara <small>abhi ka rate + POS ka khareed (PC ~2 min)</small></button>
-    <p class="pfk-how">💡 Nafa = POS ki sale − khareed rate (andaza, raat ki report jaisa) · '🖥 POS' = POS ne bill ke waqt jo khareed likha (aaj rate badle to purana din nahi badalta) · roz ${H0() > 12 ? H0() - 12 : H0()} bje shop PC khud likhta hai (kal ${H0() > 12 ? H0() - 12 : H0()} bje se aaj ${H0() > 12 ? H0() - 12 : H0()} bje tak ke bill). Kharcha = kharcha khaton ki entries. Sirf hisaab — POS / khate mein kuch nahi banta. AI nahi.</p></div>` : '';
+    <p class="pfk-how">💡 Nafa = POS ki sale − khareed rate (andaza, raat ki report jaisa) · '🖥 POS' = POS ne bill ke waqt jo khareed likha (aaj rate badle to purana din nahi badalta) · roz ${H0() > 12 ? H0() - 12 : H0()} bje shop PC khud likhta hai (kal ${H0() > 12 ? H0() - 12 : H0()} bje se aaj ${H0() > 12 ? H0() - 12 : H0()} bje tak ke bill). Kharcha = kharcha khaton ki entries. 📉 Stock farq = POS ke 'stock fraq' khate ke us din ke bill (ginti ka kam = nuqsan, zyada = plus; khareed rate par — sirf jin ka bill bana) · '📉' chip se is ke saath / bina. Sirf hisaab — POS / khate mein kuch nahi banta. AI nahi.</p></div>` : '';
   return `<div class="sld-hd"><button type="button" class="cl" data-pfk-back="1" aria-label="Wapas">‹</button><div class="sld-ti"><b>💰 Profit khata <i class="pfk-auto">AUTO</i></b><small>Roz ${H0() > 12 ? H0() - 12 : H0()} bje nafa · us din ka kharcha minus</small></div><button type="button" class="cl${S.menu ? ' is-in' : ''}" data-pfk-menu="1" aria-label="Aur">⋮</button></div>${menu}
     <div class="pfk-hero"><div class="pfk-h1"><small>Asal nafa (bacha) · ${esc(rngLab())}</small><b class="${R.net < 0 ? 'neg' : ''}">${R.net < 0 ? '− ' : ''}Rs ${n0(Math.abs(R.net))}</b></div>
-      <div class="pfk-h2">📈 Nafa <b class="pos">Rs ${n0(R.P)}</b> − 🧾 Kharcha <b class="neg">Rs ${n0(R.X)}</b> · ${R.nD} din</div>${rdHTML()}</div>
-    <div class="pfk-find"><label class="pfk-q"><span>🔍</span><input type="search" data-pfk-q="1" placeholder="Kharcha dhoondo" value="${esc(S.q)}" autocomplete="off"><button type="button" class="pfk-dt${S.dd ? ' is-in' : ''}" data-pfk-dd="1">📅 ${esc(rngLab())} ▾</button></label>${ddl}</div>
+      <div class="pfk-h2">📈 Nafa <b class="pos">Rs ${n0(R.P)}</b> − 🧾 Kharcha <b class="neg">Rs ${n0(R.X)}</b>${S.sf ? ` ${R.F < 0 ? '+' : '−'} 📉 Stock farq <b class="${R.F < 0 ? 'pos' : 'neg'}">Rs ${n0(Math.abs(R.F))}</b>` : ''} · ${R.nD} din${!S.sf && R.FA ? `<span class="pfk-sfo">📉 Stock farq ${R.FA < 0 ? '+' : '−'}Rs ${n0(Math.abs(R.FA))} is mein shamil NAHI</span>` : ''}</div>${rdHTML()}</div>
+    <div class="pfk-find"><label class="pfk-q"><span>🔍</span><input type="search" data-pfk-q="1" placeholder="Kharcha dhoondo" value="${esc(S.q)}" autocomplete="off"><button type="button" class="pfk-dt pfk-sfc${S.sf ? ' is-in' : ''}" data-pfk-sf="1" aria-pressed="${S.sf}">📉 ${S.sf ? 'Farq kata' : 'Bina farq'}</button><button type="button" class="pfk-dt${S.dd ? ' is-in' : ''}" data-pfk-dd="1">📅 ${esc(rngLab())} ▾</button></label>${ddl}</div>
     <div class="pfk-th"><span>Tafseel</span><i class="k">Kharcha</i><i class="n">Nafa</i><b>Baqaya</b></div>
     <div class="pfk-scroll" data-pfk-body="1">${bodyHTML(R)}</div>`;
 }
@@ -198,17 +206,17 @@ export function pfkOpen() {
 
 // ---- PDF / thermal ----
 function pdfHTML(R) {
-  let o = `<h1>Profit khata — Noor Traders</h1><p>${esc(dmy(R.f))} se ${esc(dmy(R.t))} · Nafa Rs ${n0(R.P)} − Kharcha Rs ${n0(R.X)} = Bacha Rs ${R.net < 0 ? '−' : ''}${n0(Math.abs(R.net))} · nafa andaza (POS sale − khareed rate), roz ${H0() > 12 ? H0() - 12 : H0()} bje</p>`;
+  let o = `<h1>Profit khata — Noor Traders</h1><p>${esc(dmy(R.f))} se ${esc(dmy(R.t))} · Nafa Rs ${n0(R.P)} − Kharcha Rs ${n0(R.X)}${S.sf ? ` ${R.F < 0 ? '+' : '−'} Stock farq Rs ${n0(Math.abs(R.F))}` : ''} = Bacha Rs ${R.net < 0 ? '−' : ''}${n0(Math.abs(R.net))} · nafa andaza (POS sale − khareed rate), roz ${H0() > 12 ? H0() - 12 : H0()} bje${!S.sf && R.FA ? ` · stock farq (Rs ${n0(Math.abs(R.FA))}) shamil nahi` : ''}</p>`;
   o += `<table><thead><tr><th>Tareekh</th><th>Tafseel</th><th style="text-align:right">Kharcha</th><th style="text-align:right">Nafa</th><th style="text-align:right">Baqaya</th></tr></thead><tbody>`;
   for (const g of R.L.slice().reverse()) for (const r of g.rows.slice().reverse())
-    o += `<tr><td>${esc(dmy(r.d))}</td><td>${r.k === 'p' ? `Din ka nafa (sale Rs ${n0(r.s)} · ${r.n} bill)` : esc(r.nm + (r.note ? ' — ' + r.note : '')).slice(0, 160)}</td><td style="text-align:right">${r.k === 'x' ? n0(r.v) : ''}</td><td style="text-align:right">${r.k === 'p' ? n0(r.v) : ''}</td><td style="text-align:right">${r.b < 0 ? '−' : ''}${n0(Math.abs(r.b))}</td></tr>`;
-  o += `<tr><td></td><td><b>Kul</b></td><td style="text-align:right"><b>${n0(R.X)}</b></td><td style="text-align:right"><b>${n0(R.P)}</b></td><td style="text-align:right"><b>${R.net < 0 ? '−' : ''}${n0(Math.abs(R.net))}</b></td></tr></tbody></table>`;
+    o += `<tr><td>${esc(dmy(r.d))}</td><td>${r.k === 'p' ? `Din ka nafa (sale Rs ${n0(r.s)} · ${r.n} bill)` : r.k === 'f' ? `Stock farq (${r.fn} bill 'stock fraq'${r.fk ? ' · kami ' + n0(r.fk) : ''}${r.fz ? ' · zyada ' + n0(r.fz) : ''})` : esc(r.nm + (r.note ? ' — ' + r.note : '')).slice(0, 160)}</td><td style="text-align:right">${r.k === 'x' || (r.k === 'f' && r.v > 0) ? n0(r.v) : ''}</td><td style="text-align:right">${r.k === 'p' ? n0(r.v) : r.k === 'f' && r.v < 0 ? n0(-r.v) : ''}</td><td style="text-align:right">${r.b < 0 ? '−' : ''}${n0(Math.abs(r.b))}</td></tr>`;
+  o += `<tr><td></td><td><b>Kul</b></td><td style="text-align:right"><b>${n0(R.X + Math.max(0, R.F))}</b></td><td style="text-align:right"><b>${n0(R.P - Math.min(0, R.F))}</b></td><td style="text-align:right"><b>${R.net < 0 ? '−' : ''}${n0(Math.abs(R.net))}</b></td></tr></tbody></table>`;
   return o;
 }
 function slipText(R) {
-  const L = ['*PROFIT KHATA*', `${dmy(R.f)} se ${dmy(R.t)}`, `Nafa:    Rs ${n0(R.P)}`, `Kharcha: Rs ${n0(R.X)}`, `*Bacha:  Rs ${R.net < 0 ? '-' : ''}${n0(Math.abs(R.net))}*`, ''];
+  const L = ['*PROFIT KHATA*', `${dmy(R.f)} se ${dmy(R.t)}`, `Nafa:    Rs ${n0(R.P)}`, `Kharcha: Rs ${n0(R.X)}`, ...(S.sf ? [`St.farq: Rs ${R.F < 0 ? '+' : '-'}${n0(Math.abs(R.F))}`] : R.FA ? [`(Stock farq Rs ${n0(Math.abs(R.FA))} shamil nahi)`] : []), `*Bacha:  Rs ${R.net < 0 ? '-' : ''}${n0(Math.abs(R.net))}*`, ''];
   for (const g of R.L.slice().reverse()) { if (!g.rows.length) continue; L.push(`*${dmy(g.d)}*  ${g.net < 0 ? '-' : '+'}${n0(Math.abs(g.net))}`);
-    for (const r of g.rows.slice().reverse()) L.push(r.k === 'p' ? `  Nafa (${r.n} bill)  +${n0(r.v)}` : `  ${String(r.nm).slice(0, 24)}  ${r.v < 0 ? '+' : '-'}${n0(Math.abs(r.v))}`); }
+    for (const r of g.rows.slice().reverse()) L.push(r.k === 'p' ? `  Nafa (${r.n} bill)  +${n0(r.v)}` : r.k === 'f' ? `  Stock farq (${r.fn} bill)  ${r.v < 0 ? '+' : '-'}${n0(Math.abs(r.v))}` : `  ${String(r.nm).slice(0, 24)}  ${r.v < 0 ? '+' : '-'}${n0(Math.abs(r.v))}`); }
   return L.join('\n');
 }
 async function thGo(R) {
@@ -222,12 +230,13 @@ async function thGo(R) {
   } catch (e) { C.notice('❌ Print nahi gaya: ' + (e?.message || e)); end('✕'); }
 }
 function onClick(e) {
-  const t = e.target.closest?.('#pfkDlg [data-pfk-back],#pfkDlg [data-pfk-menu],#pfkDlg [data-pfk-dd],#pfkDlg [data-pfk-rng],#pfkDlg [data-pfk-go],#pfkDlg [data-pfk-pdf],#pfkDlg [data-pfk-th],#pfkDlg [data-pfk-day],#pfkDlg [data-pfk-bill],#pfkDlg [data-pfk-bo],#pfkDlg [data-pfk-pos],#pfkDlg [data-pfk-bre],#pfkDlg [data-pfk-redo]'); if (!t || !C) return;
+  const t = e.target.closest?.('#pfkDlg [data-pfk-back],#pfkDlg [data-pfk-menu],#pfkDlg [data-pfk-dd],#pfkDlg [data-pfk-rng],#pfkDlg [data-pfk-go],#pfkDlg [data-pfk-pdf],#pfkDlg [data-pfk-th],#pfkDlg [data-pfk-day],#pfkDlg [data-pfk-bill],#pfkDlg [data-pfk-bo],#pfkDlg [data-pfk-pos],#pfkDlg [data-pfk-bre],#pfkDlg [data-pfk-redo],#pfkDlg [data-pfk-sf]'); if (!t || !C) return;
   e.preventDefault(); const d = t.dataset;
   if (d.pfkBack) { window.ntPfkClose(); return; }
   if (d.pfkDay) { billsOpen(d.pfkDay); return; }   // v1.1
   if (d.pfkBill != null) { const i = Number(d.pfkBill); S.bx = S.bx === i ? -1 : i; paintBB(); return; }
   if (d.pfkBo) { S.bo = S.bo === 'g' ? 't' : 'g'; S.bx = -1; const b = t; b.textContent = S.bo === 'g' ? '🔻 Ghaata' : '⏱ Waqt'; paintBB(); return; }
+  if (d.pfkSf) { S.sf = !S.sf; try { localStorage.setItem('sam-pfk-sf', S.sf ? '1' : '0'); } catch {} paint(); try { window.dispatchEvent(new Event('sam-pfk-sf')); } catch {} return; }   // v1.3: 📉 stock farq ke saath / bina
   if (d.pfkPos) { S.pos = !S.pos; try { localStorage.setItem('sam-pfk-pos', S.pos ? '1' : '0'); } catch {} paint(); return; }   // v1.2: 🖥 POS nafa
   if (d.pfkBre) { billsAsk(); paintBB(); return; }
   if (d.pfkRedo) { if (!confirm('Pichhle 62 din ka nafa dobara banega — abhi ke khareed rate se, aur saath POS ka (bill ke waqt ka) khareed bhi.\n\nShop PC par ~2 minute.\n\nChalayein?')) return;
@@ -240,4 +249,4 @@ function onClick(e) {
   if (d.pfkPdf) { S.menu = false; dlg()?.close(); C.pdf(pdfHTML(R), 'Profit khata ' + rngLab()); return; }
   if (d.pfkTh) { if (!S.pr) thGo(R); return; }
 }
-export const _t = { span, build, pdfHTML, slipText, S, BL, billsHTML, billsBodyHTML, billsOpen, billsClose, rdHTML, nfOf, setC: c => { C = c; } };
+export const _t = { span, build, html, pdfHTML, slipText, S, BL, billsHTML, billsBodyHTML, billsOpen, billsClose, rdHTML, nfOf, setC: c => { C = c; } };

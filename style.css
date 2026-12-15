@@ -10155,3 +10155,11 @@ html body #dialogBody .yd-btns button{height:38px!important;min-height:0!importa
 html body #dialogBody .yd-btns .yd-no{background:#fff!important;color:#334155!important;border:1px solid #cbd5e1!important}
 html body #dialogBody .yd-btns .yd-go{background:linear-gradient(#2b4c8c,#1e3a6e)!important;color:#fff!important;border:0!important}
 html body #dialogBody .yd-btns .yd-go:disabled{opacity:.7}
+
+/* v2.521.0: 💰 Profit khata — 📉 stock farq line + chip (profit-khata v1.3) */
+.pfk-r.sf{background:linear-gradient(90deg,#fff4f4,#fff)}
+.pfk-r.sf .x{color:#9b1c2c}
+.pfk-hero .pfk-h2{white-space:normal;line-height:1.45}
+.pfk-hero .pfk-sfo{display:block;margin-top:2px;font-size:11.5px;font-weight:700;color:#a15c00}
+html body dialog.pfk-dlg .pfk-q .pfk-dt.pfk-sfc{padding:0 8px!important;max-width:34%;font-size:12px}
+html body dialog.pfk-dlg .pfk-q .pfk-dt.pfk-sfc:not(.is-in){background:linear-gradient(180deg,#fff7ed,#ffedd5)!important;border-color:#f3c48b!important;color:#9a4b00!important}
