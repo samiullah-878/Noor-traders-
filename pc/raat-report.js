@@ -23,7 +23,8 @@ const os = require('os');
 const net = require('net');
 const path = require('path');
 
-const VER = '3.3';   // 2026-12-15 (v3.3): 💰 Profit khata — POS ka apna khareed (SaleDetail.Cost, bill ke waqt) se doosra nafa pp/np + ghaate ki WAJAH + muft (Bonus) ki khareed + sab din ke bills pehle se (ek dafa khud dobara) · sirf SELECT · AI nahi
+const VER = '3.4';   // 2026-12-15 (v3.4): ↩ bill ke andar wapsi — counter bill mein wapas aaye maal (dbo.SaleReturn.SaleID = bill) ki khareed nafa mein wapas (pehle sirf bill kam hota tha = jhoota ghaata) · raat ki report + Profit khata dono · ek dafa sab 62 din dobara · sirf SELECT · AI nahi
+const VER_33 = '3.3';   // 2026-12-15 (v3.3): 💰 Profit khata — POS ka apna khareed (SaleDetail.Cost, bill ke waqt) se doosra nafa pp/np + ghaate ki WAJAH + muft (Bonus) ki khareed + sab din ke bills pehle se (ek dafa khud dobara) · sirf SELECT · AI nahi
 const VER_32 = '3.2';   // 2026-12-15 (v3.2): 💰 Profit khata BILL-WISE — har bill ka nafa + items blueAccess/pbBills-<din> (roz 7 bje 3 din + app ke maangne par reportConfig.pbReq) · '🔄 Sab din dobara' (reportConfig.pbAll, haal profitBook.rd) · sirf SELECT · AI nahi
 const VER_31 = '3.1';   // 2026-12-14 (v3.1): 💰 Profit khata (app v2.510.0) — roz 7 bje tak ka nafa blueAccess/profitBook (paisa, din = kal 7 bje se aaj 7 bje), pichhle 62 din khud bhare, sirf SELECT · AI nahi
 const VER_30 = '3.0';   // 2026-12-09 (v3.0): 🤖 shaam ki Daily Sale report mein 'WhatsApp AI' hissa (malik ke number par aaj kitni parchi / shikayat / paisa / haal · baqi shikayatein) — reportConfig.waA, data blueAccess/waAiLog (wa-ai v1.1 st.k) + waAiSk + waAiDone   // 2026-12-09 (v2.9): 📷 ghante wali Daily Sale PDF mein bill / samaan ki tasveerein (us ghante ki nayi; hon to PDF, warna tasveer) + wa-a4.ps1 'Rd' alias ki ghalti theek   // 2026-12-06 (v2.8): 📸 har ghante Daily Sale ke hisaab ki TASVEER malik ke WhatsApp par (hrSend — wa-a4.ps1 -Mode daily; tasveer na bane = PDF; kuch na badla = nahi) · reportConfig hrOn / hrFrom / hrTo, waOnly 'q' = abhi · 2026-12-02 (v2.7): 📄 WhatsApp ki har report PDF mein (pdf-lines — lines wali table) + chhota caption; reply 'print' = poori likhai thermal (pt) · (v2.6): 🧹 Chhoot / Discount khata (app v2.425.0 Khata zero) udhaar report mein NAHI
@@ -170,7 +171,8 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
       FROM dbo.SaleDetail d JOIN dbo.Sale s ON s.SaleID = d.SaleID JOIN dbo.Items i ON i.ItemID = d.ItemID LEFT JOIN dbo.ItemBranchRate r ON r.ItemID = d.ItemID AND r.BranchID = 1
       WHERE s.SaleDate >= @a AND s.SaleDate < @b`)).recordset;
     const lBy = new Map(); for (const l of lines) { const k = Number(l.SaleID); if (!lBy.has(k)) lBy.set(k, []); lBy.get(k).push(l); }
-    const sale = { n: 0, total: 0, cash: 0, credit: 0, creditN: 0, cancelN: 0, returnN: 0, returnRs: 0, profit: 0, cogsBills: 0 };
+    const RT = await retOf(p, d0, d1);   // v3.4: bill ke andar wapsi ki khareed (Profit khata jaisa)
+    const sale = { n: 0, total: 0, cash: 0, credit: 0, creditN: 0, cancelN: 0, returnN: 0, returnRs: 0, profit: 0, cogsBills: 0, rinN: 0, rinRs: 0 };
     const loss = [], wsBills = []; let lossRs = 0;
     const ipf = new Map();
     for (const b of bills) {
@@ -183,12 +185,12 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
       if (b.IsCreditSale) { sale.creditN++; sale.credit += total - (Number(b.CashReceived) || 0); sale.cash += Number(b.CashReceived) || 0; } else sale.cash += total;
       const sn = String(b.SystemNotes || ''), host = ((sn.match(/at PC:\s*([A-Za-z0-9_.-]+)/i) || [])[1] || '').toUpperCase(), by = ((sn.match(/By:\s*([^\r\n]+?)\s+On:/i) || [])[1] || '').trim();
       const pc = String(pcN[host] || host.replace(/^DESKTOP-/i, '') || 'POS').slice(0, 24), who = /blue khata/i.test(by) ? 'App' : by.slice(0, 20);
-      let lineCost = 0, bLoss = 0; const lossLines = [];
+      let lineCost = 0, bLoss = 0, gross = 0; const lossLines = [];
       let farq = 0, smallN = 0, wsRateN = 0;
       for (const l of L) {
         const q = Number(l.Qty) || 0, rate = Number(l.Rate) || 0, pk = Number(l.Pack) || 0, sr = Number(l.SR) || 0;
         const cost = pieceCost(perPiece(l.PR, pk, sr), pk, sr);
-        lineCost += q * cost;
+        lineCost += q * cost; gross += q * rate;
         if (q > 0 && cost > 0) { const inm = String(l.ItemName || '').trim().slice(0, 40); ipf.set(inm, (ipf.get(inm) || 0) + q * (rate - cost)); }
         if (q > 0 && cost > 0 && rate < cost * 0.999) { const ls = (cost - rate) * q; bLoss += ls; lossLines.push({ n: String(l.ItemName || '').trim().slice(0, 40), q: r3(q), rate: r2(rate), cost: r2(cost) }); }
         const full = pk > 1 && Math.abs(q / pk - Math.round(q / pk)) < 1e-6;
@@ -198,7 +200,8 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
         if (q > 0 && wsr > 0 && rate <= wsr * 1.005 && rate < retail * 0.995) wsRateN++;
       }
       const cogs = Number(b.COGS) || 0;
-      if (cogs > 0) { sale.profit += total - cogs; sale.cogsBills++; } else sale.profit += total - lineCost;
+      const rc = retCut(RT.get(Number(b.SaleID)), gross - total); if (rc) { sale.rinN++; sale.rinRs += rc.R; }
+      if (cogs > 0) { sale.profit += total - cogs; sale.cogsBills++; } else sale.profit += total - lineCost + (rc ? rc.c : 0);
       if (bLoss >= 1) { lossRs += bLoss; loss.push({ no: String(b.SaleNo || '').trim(), at: b.SaleDate ? new Date(b.SaleDate).getTime() : 0, party: party.slice(0, 40), pc, by: who, rs: r2(bLoss), items: lossLines.slice(0, 5) }); }
       const named = isWs(party, wsNames), counter = !named && L.length > 0 && wsRateN >= Math.ceil(L.length / 2);
       if (named || counter) {
@@ -206,7 +209,7 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
         wsBills.push({ id: Number(b.SaleID), no: String(b.SaleNo || '').trim(), at: b.SaleDate ? new Date(b.SaleDate).getTime() : 0, party: party.slice(0, 40), pc, by: who, total: r2(total), farq: r2(farq), lines: L.length, small: smallN, shak, counter });
       }
     }
-    for (const k of ['total', 'cash', 'credit', 'returnRs', 'profit']) sale[k] = r2(sale[k]);
+    for (const k of ['total', 'cash', 'credit', 'returnRs', 'profit', 'rinRs']) sale[k] = r2(sale[k]);
     sale.profitPct = sale.total > 0 ? Math.round(sale.profit / sale.total * 1000) / 10 : 0;
     loss.sort((a, b) => b.rs - a.rs);
     wsBills.sort((a, b) => (b.shak - a.shak) || (b.farq - a.farq));
@@ -668,6 +671,31 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
   //   Bonus (muft maal) ki khareed ab nafa se minus (stock mein bhi Qty + Bonus jata hai — POS usp_SaleDetail_DeleteBySaleID). Items JOIN -> LEFT JOIN (mita item bhi gine).
   //   Bill row: [SaleNo, waqt, party, sale, nafa, [[item, tadad, rate, khareed abhi, khareed POS, fb]], nafa POS, why]. Sirf SELECT.
   let pbDbg = '', pbDbgN = 0;   // 🔎 ghaate ke namoone log mein — fi chalne 6 din tak (dobara wale 62 din ka shor nahi)
+  // v3.4 (15 Dec, malik 'Ok'): BILL KE ANDAR WAPSI — counter bill mein gahak ka wapas aaya maal (dbo.SaleReturn.SaleID = wohi bill) bill ka TotalSale kam kar deta hai,
+  //   magar wapas aaye maal ki khareed pehle kabhi nahi gini jati thi = jhoota ghaata (bill 60, items 4730 · minus bill −4839 jaise). Ab jis bill ki juri wapsi
+  //   bill se KATI ho (items ka jor − bill >= wapsi − 2) us maal ki khareed nafa mein wapas. Khareed = item ka ABHI ka rate (SaleReturnDetail mein POS ka Cost khana
+  //   nahi). Cancel wapsi (3) nahi. Wapsi juri magar bill kam nahi hua = kuch nahi (sirf wajah mein). Sirf SELECT.
+  async function retOf(p, a, b) {
+    const m = new Map(); let rows = [];
+    try {
+      rows = (await p.request().input('a', sql.DateTime, a).input('b', sql.DateTime, b).query(`SELECT r.SaleID, r.SaleReturnID, r.TotalSaleReturn AS TR, d.Qty, ISNULL(d.Bonus,0) AS BN, d.Rate AS LR, ISNULL(i.PackQty,0) AS Pack,
+        ISNULL(NULLIF(br.SaleRate,0), i.SaleRate) AS SR, ISNULL(NULLIF(br.PurchaseRate,0), i.PurchaseRate) AS PR, ISNULL(i.ItemName, '(item POS mein nahi #' + CONVERT(varchar(12), d.ItemID) + ')') AS NM
+        FROM dbo.SaleReturn r JOIN dbo.Sale s ON s.SaleID = r.SaleID LEFT JOIN dbo.SaleReturnDetail d ON d.SaleReturnID = r.SaleReturnID LEFT JOIN dbo.Items i ON i.ItemID = d.ItemID
+        LEFT JOIN dbo.ItemBranchRate br ON br.ItemID = d.ItemID AND br.BranchID = 1
+        WHERE s.SaleDate >= @a AND s.SaleDate < @b AND ISNULL(r.DocStatusID, 0) <> 3`)).recordset || [];
+    } catch (e) { log('↩ bill ke andar wapsi nahi parhi (nafa pehle jaisa): ' + e.message); return m; }
+    for (const x of rows) {
+      const k = Number(x.SaleID); let o = m.get(k); if (!o) { o = { R: 0, ids: new Set(), c: 0, L: [] }; m.set(k, o); }
+      const rid = Number(x.SaleReturnID); if (!o.ids.has(rid)) { o.ids.add(rid); o.R += Number(x.TR) || 0; }
+      if (x.Qty == null) continue;
+      const pk = Number(x.Pack) || 0, sr = Number(x.SR) || 0, q = Math.abs(Number(x.Qty) || 0), bn = Math.abs(Number(x.BN) || 0), lr = Math.abs(Number(x.LR) || 0);
+      const pc = pieceCost(perPiece(x.PR, pk, sr), pk, sr);
+      o.c += (q + bn) * pc; o.L.push([String(x.NM || '').trim().slice(0, 46), q, lr, pc]);
+    }
+    return m;
+  }
+  // bill se kitni wapsi kati: juri wapsi R aur items ka jor − bill (gap) >= R − hadd  ->  { R, c: wapas aaye maal ki khareed, L }  |  null
+  const retCut = (o, gap) => (o && o.R > 0 && gap >= o.R - Math.max(2, o.R * 0.005) ? o : null);
   async function pbCalc(day, withBills) {
     const p = await getPool();
     const b = new Date(day + 'T00:00:00'); b.setHours(PB_H, 0, 0, 0); const a = new Date(b); a.setDate(a.getDate() - 1);
@@ -679,7 +707,8 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
       FROM dbo.SaleDetail d JOIN dbo.Sale s ON s.SaleID = d.SaleID LEFT JOIN dbo.Items i ON i.ItemID = d.ItemID LEFT JOIN dbo.ItemBranchRate r ON r.ItemID = d.ItemID AND r.BranchID = 1
       WHERE s.SaleDate >= @a AND s.SaleDate < @b`)).recordset;
     const lBy = new Map(); for (const l of lines) { const k = Number(l.SaleID); if (!lBy.has(k)) lBy.set(k, []); lBy.get(k).push(l); }
-    let n = 0, total = 0, profit = 0, profitP = 0, fbN = 0, lnN = 0; const B = [], dbg = [];
+    const RT = await retOf(p, a, b);
+    let n = 0, total = 0, profit = 0, profitP = 0, fbN = 0, lnN = 0, rtN = 0, rtRs = 0, rtC = 0; const B = [], dbg = [];
     for (const x of bills) {
       if (Number(x.DocStatusID) === 3 || SKIP_RX.test(String(x.PartyName || '').trim())) continue;
       const t = Number(x.TotalSale) || 0; n++; total += t;
@@ -692,24 +721,28 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
         if (q > 0 && lr > 0 && (lr < pc - 0.005 || lr < pcP - 0.005)) low.push(nm); if (bn > 0) free.push(`${nm} ${r3(bn)}`); if (!pc && !pcP) zero.push(nm);
         if (withBills) L.push([nm, r3(q), r2(lr), r2(pc), r2(pcP), fb]);
       }
-      const cogs = Number(x.COGS) || 0, nf = cogs > 0 ? t - cogs : t - lc, np = cogs > 0 ? t - cogs : t - lcP; profit += nf; profitP += np;
+      const ro = RT.get(Number(x.SaleID)), rc = retCut(ro, gross - t), rcC = rc ? rc.c : 0, rcR = rc ? rc.R : 0;   // v3.4: bill ke andar wapsi
+      if (rc) { rtN++; rtRs += rcR; rtC += rcC; if (withBills) for (const r of rc.L) L.push(['↩ ' + r[0], -r3(r[1]), r2(r[2]), r2(r[3]), r2(r[3]), 1]); }
+      const cogs = Number(x.COGS) || 0, nf = cogs > 0 ? t - cogs : t - lc + rcC, np = cogs > 0 ? t - cogs : t - lcP + rcC; profit += nf; profitP += np;
       let why = '';
       if (nf < 0 || np < 0) {
-        const w = [], d = gross - t;
+        const w = [], d = gross - t - rcR, dsc = Number(x.HD) > 0 || Number(x.SD) > 0 ? ' (bill par)' : LL.some(l => String(l.LD || '').trim() && String(l.LD).trim() !== '0') ? ' (item par)' : '';
         if (!LL.length) w.push('items POS mein nahi mile');
-        if (t < 0) w.push('↩ minus / wapsi bill');
-        else if (d > 1) w.push(`🏷 chhoot ${rs(d)}` + (Number(x.HD) > 0 || Number(x.SD) > 0 ? ' (bill par)' : LL.some(l => String(l.LD || '').trim() && String(l.LD).trim() !== '0') ? ' (item par)' : ''));
+        if (rc) w.push(`↩ bill ke andar wapsi ${rs(rcR)} (wapas aaye maal ka nafa minus)`);
+        else if (ro && ro.R > 0) w.push(`↩ wapsi ${rs(ro.R)} juri hai`);
+        if (t < 0 && !rc) w.push('↩ minus / wapsi bill');
+        else if (d > 1) w.push(dsc ? `🏷 chhoot ${rs(d)}${dsc}` : `🏷 bill items se ${rs(d)} kam`);
         if (low.length) w.push(`🔻 khareed se kam rate: ${low.slice(0, 2).join(', ')}${low.length > 2 ? ` +${low.length - 2}` : ''}`);
         if (free.length) w.push(`🎁 muft: ${free.slice(0, 2).join(', ')}`);
         if (zero.length) w.push(`❔ khareed nahi: ${zero.slice(0, 2).join(', ')}`);
         why = w.join(' · ').slice(0, 220);
-        if (withBills && dbg.length < 3 && (t < 0 || d > 1)) dbg.push(`#${String(x.SaleNo || x.SaleID).trim()} bill ${r2(t)} · items ${r2(gross)} · HD ${Number(x.HD) || 0} · SD ${Number(x.SD) || 0} · lines ${LL.map(l => `[q ${l.Qty} bn ${l.BN} r ${l.LR} dc ${l.DC} pr ${l.PR} ld '${String(l.LD || '').trim()}']`).join(' ').slice(0, 400)}`);
+        if (withBills && dbg.length < 3 && (t < 0 || d > 1)) dbg.push(`#${String(x.SaleNo || x.SaleID).trim()} bill ${r2(t)} · items ${r2(gross)} · wapsi juri ${ro ? r2(ro.R) : 0}${rc ? ' (kati)' : ''} · HD ${Number(x.HD) || 0} · SD ${Number(x.SD) || 0} · lines ${LL.map(l => `[q ${l.Qty} bn ${l.BN} r ${l.LR} dc ${l.DC} pr ${l.PR} ld '${String(l.LD || '').trim()}']`).join(' ').slice(0, 400)}`);
       }
       if (withBills) { const w2 = x.CreatedOn || x.SaleDate; B.push([String(x.SaleNo || x.SaleID).trim(), w2 ? new Date(w2).getTime() : 0, String(x.PartyName || '').trim().slice(0, 40), r2(t), r2(nf), L, r2(np), why]); }
     }
     const out = { p: Math.round(profit * 100), pp: Math.round(profitP * 100), s: Math.round(total * 100), n, a: Date.now() };
     if (withBills) { out.B = B; const k = day + dbg.join('|'); if (dbg.length && pbDbg !== k && pbDbgN < 6) { pbDbg = k; pbDbgN++; for (const x2 of dbg) log(`💰 🔎 ${day} ghaata: ${x2}`); } }
-    log(`💰 ${day}: nafa ${rs(profit)} · POS ke khareed se ${rs(profitP)} · ${n} bill · POS khareed khali ${fbN}/${lnN} line`);
+    log(`💰 ${day}: nafa ${rs(profit)} · POS ke khareed se ${rs(profitP)} · ${n} bill · POS khareed khali ${fbN}/${lnN} line · ↩ andar wapsi ${rtN}/${RT.size} bill ${rs(rtRs)} (khareed +${rs(rtC)})`);
     return out;
   }
   async function pbBillsPut(day, B) {
@@ -742,9 +775,9 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
       st.pbAllAt = Number(cfg.pbAll); st.pbRedo = days; saveSt(st); log(`💰 sab din dobara — ${days.length} din (app ka hukum)`);
       await ref.set({ rd: { at: Number(cfg.pbAll), left: days.length, n: days.length, st: 'wk' } }, { merge: true });
     }
-    // v3.3: ek dafa khud — sab 62 din dobara (POS ka khareed + wajah + har din ke bills pehle se = app mein kholte hi foran)
-    { const s1 = readSt(); if (s1.pbV !== '3.3') { const days = []; let dd = after ? day : prevDay(day); for (let i = 0; i < PB_DAYS; i++) { days.push(dd); dd = prevDay(dd); }
-      s1.pbV = '3.3'; s1.pbRedo = days; s1.pbAllAt = Date.now(); saveSt(s1); log(`💰 v3.3: sab ${days.length} din dobara (POS khareed + bills pehle se)`); await ref.set({ rd: { at: s1.pbAllAt, left: days.length, n: days.length, st: 'wk' } }, { merge: true }); } }
+    // v3.3 / v3.4: ek dafa khud (har naye pbV par) — sab 62 din dobara (POS ka khareed + wajah + har din ke bills pehle se = app mein kholte hi foran)
+    { const s1 = readSt(); if (s1.pbV !== '3.4') { const days = []; let dd = after ? day : prevDay(day); for (let i = 0; i < PB_DAYS; i++) { days.push(dd); dd = prevDay(dd); }
+      s1.pbV = '3.4'; s1.pbRedo = days; s1.pbAllAt = Date.now(); saveSt(s1); log(`💰 v3.4: sab ${days.length} din dobara (bill ke andar wapsi ki khareed)`); await ref.set({ rd: { at: s1.pbAllAt, left: days.length, n: days.length, st: 'wk' } }, { merge: true }); } }
     const s0 = readSt();
     if (Array.isArray(s0.pbRedo) && s0.pbRedo.length) {
       const t0 = Date.now(), L = s0.pbRedo.slice(); let done = 0;
