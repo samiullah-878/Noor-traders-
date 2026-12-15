@@ -196,7 +196,7 @@ function stkRingsHTML(e, pk) {
   if (!e) return '';
   const f = q => q ? fmtQty(q, pk) : '0';
   const G = (e.at || []).filter(([bn, q]) => !/noor/i.test(String(bn)) && Number(q)).sort((x, y) => String(x[0]).localeCompare(String(y[0]), 'en', { numeric: true }));
-  const g = G.length ? G.map(([bn, q]) => `<span class="ir-ring gd" title="${esc(bn)}"><span class="ir-gn">${esc(gdNo(bn))}</span>${esc(f(Number(q)))}</span>`).join('') : '<span class="ir-ring gd z"><span class="ir-gn">Godam</span>0</span>';
+  const g = G.length ? G.map(([bn, q]) => `<span class="ir-ring igd" title="${esc(bn)}"><span class="ir-gn">${esc(gdNo(bn))}</span>${esc(f(Number(q)))}</span>`).join('') : '<span class="ir-ring igd z"><span class="ir-gn">Godam</span>0</span>';
   return ` ${g}<span class="ir-ring nt"><span class="ir-gn">Noor Traders</span>${esc(f(Number(e.nt) || 0))}</span>`;
 }
 const stkRing = it => { const e = stkMap().get?.(String(it.i)); if (!e) return ''; return stkRingsHTML(e, Number(it.pk) || Number(e.pack) || 0); };   // v2.249.0 gol circle -> v2.320.0 har godam ka number
@@ -1018,7 +1018,7 @@ document.addEventListener('input', e => {   // v2.101.1: search par sirf neeche 
 export const _irTest = { pkSet: d => { pkR = d; pkIdx = null; pkMemo.clear(); }, pkLine, pkKeys, ordTable, phAgg, setStock: f => { stockOf = f; }, nfBills, nfSum, nfHTML, nfC, nfSetT: t => { tdoc = t; }, nfSetFull: f => { full = f; }, mergeToday, ageText, setFull: (f, t) => { full = f; tdoc = t; remerge(); }, fmtQty, topHTML, nafaHTML, wsSplit, setRows: r => { lastRows = { sorted: r, srt: () => 0 }; }, agg, range, patterns, partRange, setData: d => { data = d; loaded = true; ix = null; }, st, pdfHTML, commAgg, setComm: c => { commCfg = c; } };
 
 // v2.103.48: 🤖 agent actions — item report (nafa / sale)
-import { agentRegister } from './agent.js?v=2.518.0';
+import { agentRegister } from './agent.js?v=2.519.0';
 agentRegister([
   { name: 'nafa_report', read: true, desc: 'Item report: muddat (from/to YYYY-MM-DD, default aaj) ki sale, nafa (andaza), top items nafa ke hisaab se; wholesale ke saath/baghair.', params: { type: 'OBJECT', properties: { from: { type: 'STRING' }, to: { type: 'STRING' }, top: { type: 'INTEGER' }, wholesale: { type: 'BOOLEAN' } } },
     run({ from, to, top, wholesale }) { if (!data?.meta) throw Error('Report abhi PC se nahi aayi'); const ws0 = st.ws; if (wholesale != null) st.ws = !!wholesale; try { const X = index(), a = /^\d{4}-\d\d-\d\d$/.test(from || '') ? from : X.days[X.days.length - 1], b = /^\d{4}-\d\d-\d\d$/.test(to || '') ? to : a, { rows, T } = agg(a, b), L = rows.filter(r => !r.noCost).sort((x, y) => y.pf - x.pf);

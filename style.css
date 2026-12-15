@@ -8775,10 +8775,10 @@ html.dk body #dialogBody .pdv-ln.r,html.dk body #dialogBody .pdv-st.r{color:#ff8
 html.dk body #dialogBody .pdv-r{background:linear-gradient(#1f2a3c,#182131)!important;border-color:#33425c!important;color:#e3eaf6!important}html.dk body #dialogBody .pdv-r.is-in{background:linear-gradient(#173327,#122a20)!important;border-color:#3d8b5f!important}
 /* v2.320.0: 📊 Item report / Supplier-wise / Sab suppliers — har godam ka number sunehri gol mein + 'Noor Traders' gol pill (malik 18 Nov); line wrap (Noor Traders kat-ne na paye) */
 html body :is(#summary,#dialogBody) .ir-chs.stk{white-space:normal;overflow:visible;text-overflow:clip}
-html body .ir-ring.gd{border-color:#d4a017;color:#6b4a00;background:linear-gradient(180deg,#fff9e6,#ffefb8);box-shadow:0 0 0 1px rgba(212,160,23,.18)}
+html body .ir-ring.igd{border-color:#d4a017;color:#6b4a00;background:linear-gradient(180deg,#fff9e6,#ffefb8);box-shadow:0 0 0 1px rgba(212,160,23,.18)}
 html body .ir-ring .ir-gn{display:inline-block;margin:0 5px 0 -7px;padding:0 6px;border-radius:999px;background:#b8860b;color:#fff;font-weight:800;font-size:.9em;line-height:1.45;white-space:nowrap}
 html body .ir-ring.nt .ir-gn{background:#c62828}
-html body .ir-ring.gd.z{opacity:.72}
+html body .ir-ring.igd.z{opacity:.72}
 
 /* v2.321.0: 🖐 Live — POS screen dabba khiskao (patti pakar kar) + chhota / bara (◢ kona) + ↺ pehli jagah; sirf landscape / PC (portrait = video ke neeche, pehle jaisa) */
 #lvDlg .lvs-h .lvs-tip{flex:1;min-width:0;text-align:right}
