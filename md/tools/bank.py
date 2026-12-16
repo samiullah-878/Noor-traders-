@@ -9,6 +9,7 @@ APPS = [
     ("com.techlogix.mobilinkcustomer", "JazzCash"),
     ("pk.com.telenor.phoenix", "easypaisa"),
     ("com.ubl.ubldigital", "UBL Digital"),
+    ("invo8.meezan.mb", "Meezan Mobile App"),   # v140 (16 Dec, malik: 'Meezan Bank add kar do')
 ]
 PK = [a for a, _ in APPS]
 NM = [b for _, b in APPS]

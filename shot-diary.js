@@ -8,7 +8,7 @@
 // Video ka asal link screenshot mein nahi hota — likha ho to 🔗; warna video kis ki (@naam) + us ka profile / 🔎 dhoondo link.
 // Recipe = cheezein + tareeqa; bachon ka craft / cardboard = saman + qadam ('🤖 andaza' jab tasveer mein poora na ho).
 // AI: haan — sirf detail nikalne mein (malik ki Gemini key, A.aiImage). Phone par AI nahi.
-import { smartFind } from './dukan/dhoond.js?v=2.521.0';
+import { smartFind } from './dukan/dhoond.js?v=2.522.0';
 
 let A = null, S = null, NOTES = null, RUN = null, ST = '', BAD = new Set();
 const $ = id => document.getElementById(id);
@@ -20,7 +20,7 @@ const KINDS = [['jagah', '📍', 'Jagah / dukan'], ['video', '🎬', 'Video'], [
 const KI = Object.fromEntries(KINDS.map(k => [k[0], k]));
 const icOf = t => (KI[t] || ['', '📌'])[1];
 // 🔒 phone ka package — yeh kabhi save nahi (phone ka macro bhi inhein nahi bhejta; yeh doosri hifazat)
-const PRIV = ['org.chromium.webapk', 'com.android.chrome', 'com.chrome.', 'com.google.android.apps.chrome', 'com.hbl.', 'com.ofss.digx', 'com.alhabib', 'com.base.bankalfalah', 'com.techlogix.mobilinkcustomer', 'pk.com.telenor.phoenix', 'com.ubl.', 'com.meezan', 'com.mcb', 'com.bankislami', 'com.askari', 'com.nbp', 'com.bop', 'com.scb.', 'com.faysal', 'pk.com.hbl'];
+const PRIV = ['org.chromium.webapk', 'com.android.chrome', 'com.chrome.', 'com.google.android.apps.chrome', 'com.hbl.', 'com.ofss.digx', 'com.alhabib', 'com.base.bankalfalah', 'com.techlogix.mobilinkcustomer', 'pk.com.telenor.phoenix', 'com.ubl.', 'com.meezan', 'invo8.meezan', 'com.mcb', 'com.bankislami', 'com.askari', 'com.nbp', 'com.bop', 'com.scb.', 'com.faysal', 'pk.com.hbl'];
 const privPk = pk => { const p = String(pk || '').toLowerCase(); return !!p && PRIV.some(x => p.startsWith(x)); };
 
 export const PROMPT = `Yeh ek phone ka screenshot hai. Is mein jo KAAM KI baat hai woh nikaalo taake malik baad mein dhoond sake.

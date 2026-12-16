@@ -18,7 +18,7 @@ BODY = "/storage/emulated/0/MacroDroid/nt-shot.json"
 # Blue Khata (installed app = WebAPK) + Chrome + bank / wallet apps — inhein kabhi nahi (malik). Bank list = bank.py (Bank mode) + aam Pakistani bank.
 NO = ["org.chromium.webapk", "com.android.chrome", "com.chrome.", "com.google.android.apps.chrome",
       "com.hbl.", "com.ofss.digx", "com.alhabib", "com.base.bankalfalah", "com.techlogix.mobilinkcustomer", "pk.com.telenor.phoenix",
-      "com.ubl.", "com.meezan", "com.mcb", "com.bankislami", "com.askari", "com.nbp", "com.bop", "com.faysal", "pk.com.hbl"]
+      "com.ubl.", "com.meezan", "invo8.meezan","com.mcb", "com.bankislami", "com.askari", "com.nbp", "com.bop", "com.faysal", "pk.com.hbl"]
 IGN = ["com.android.systemui", "android", "com.oplus.screenshot", "com.coloros.screenshot", "com.oneplus.screenshot", "com.oplus.gesture", "com.arlosoft.macrodroid"]
 def jarr(L): return 'new String[] { ' + ', '.join('"' + x + '"' for x in L) + ' }'
 

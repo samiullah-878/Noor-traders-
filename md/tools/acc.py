@@ -14,14 +14,14 @@
 #       se nahi pakri jati — report mein nazar aaye kahan ruka).
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from bank import RESTORE
+from bank import RESTORE, PK, NM
 D = os.path.dirname(os.path.abspath(__file__))
 SVC = ["com.arlosoft.macrodroid/com.arlosoft.macrodroid.MacroDroidAccessibilityService",
        "com.arlosoft.macrodroid/com.arlosoft.macrodroid.action.services.UIInteractionAccessibilityService"]
 NMS = ["MacroDroid", "MacroDroid UI Interaction"]
-BANK = ["com.hbl.android.hblmobilebanking", "com.ofss.digx.mobile.obdx.bahl", "com.alhabib.digitalapp",
-        "com.base.bankalfalah", "com.techlogix.mobilinkcustomer", "pk.com.telenor.phoenix"]
-BNM = ["HBL Mobile", "AL Habib Mobile", "AL Habib Digital", "Alfa", "JazzCash", "easypaisa"]
+# v140 (16 Dec): bank list EK jagah — bank.py APPS (pehle yahan alag purani list thi: UBL / Meezan nahi = un ke khulne par yeh macro har minute accessibility wapas ON kar deta)
+BANK = list(PK)
+BNM = list(NM)
 def off(i): return {"m_classType": "AccessibilityServiceStateConstraint", "m_SIGUID": 0, "option": 1, "idList": [SVC[i]], "nameList": [NMS[i]]}
 notBank = {"m_classType": "ActiveApplicationConstraint", "m_SIGUID": 0, "m_active": False, "m_foreground": True,
            "m_packageNameList": BANK, "m_applicationNameList": BNM, "usePackageNameOption": 0, "mechanismOption": 2}
