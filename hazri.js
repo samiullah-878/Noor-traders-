@@ -23,7 +23,7 @@
 // v2.426.0 (1 Dec raat, malik: 'kaam wale reminder ki tasveer mein multiple pics · sab larkon ki selfie bhi saath mein aaye · card print par bhi' +
 //   'Larkon ke khate mein naam sahi se nahi aa raha'): 🙂 hzPic/<code> (hazri app ki profile tasveer, PC hz-card v1.3) -> list / scan / cards / khate mein gol
 //   tasveer + card (PDF / print) par baayein tasveer · 📋 kaam: 5 tak tasveerein (hzKaamLog.pn + /p, kholne par) · khate: mashware neeche apni line mein. AI nahi.
-import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.524.0';
+import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.525.0';
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -683,11 +683,11 @@ function khateHTML() {
   if (!R.length) return '<div class="gn-empty">Larkon ki list abhi nahi aayi (hazri app juri ho).</div>';
   const pick = khPick ? R.find(x => x.c === khPick) : null;
   if (pick) {
-    const P = (() => { try { return partiesF() || []; } catch { return []; } })().filter(p => !p.kh && !p.bank && (!p.hzc || p.hzc === pick.c));
+    const P = (() => { try { return partiesF() || []; } catch { return []; } })().filter(p => !p.bank);   // v2.525.0 (malik: 'koi bhi khata kisi bhi mulazim se') — kharcha / doosre larke wala bhi; juda ho to jorte waqt popup
     const q = nk(khQ), L = (q ? P.filter(p => nk(p.name).includes(q)) : P).sort((a, b) => (pick.sug || []).includes(b) - (pick.sug || []).includes(a) || String(a.name).localeCompare(String(b.name))).slice(0, 60);
     return `<div class="gn-row"><b>🔗 ${esc(pick.c)} ${esc(pick.n)}</b> — kaun sa khata?<button type="button" class="gn-chip" data-hz-khx="1">✕</button></div>
       <label class="gn-search hz-s"><input type="search" data-hz-khq="1" placeholder="🔍 khate ka naam" value="${esc(khQ)}"></label>
-      <div class="gn-list">${L.map(p => `<button type="button" class="gn-r hz-r hz-khp${(pick.sug || []).includes(p) ? ' sug' : ''}" data-hz-khl="${esc(p.id)}"><div class="gn-l1"><b>${esc(p.name)}</b><span class="gn-p">${esc(balTxt(p.bal))}</span>${(pick.sug || []).includes(p) ? '<span class="gn-st ok">mashwara</span>' : ''}${p.act ? '' : '<span class="gn-st wait">band</span>'}</div></button>`).join('') || '<div class="gn-empty">Koi khata nahi mila.</div>'}</div>`;
+      <div class="gn-list">${L.map(p => `<button type="button" class="gn-r hz-r hz-khp${(pick.sug || []).includes(p) ? ' sug' : ''}" data-hz-khl="${esc(p.id)}"><div class="gn-l1"><b>${esc(p.name)}</b><span class="gn-p">${esc(balTxt(p.bal))}</span>${(pick.sug || []).includes(p) ? '<span class="gn-st ok">mashwara</span>' : ''}${p.hzc && p.hzc !== pick.c ? `<span class="gn-st wait">👥 ${esc(p.hzc)} se juda</span>` : ''}${p.act ? '' : '<span class="gn-st wait">band</span>'}</div></button>`).join('') || '<div class="gn-empty">Koi khata nahi mila.</div>'}</div>`;
   }
   return `<p class="gn-mut">Larke ka khata baqi khaton jaisa (search, baqaya, PDF) — rang <b>jamni</b>, upar mahine ka calendar. Naya khata POS mein bhi banta hai.</p>
     ${un.length ? `<div class="gn-row"><button type="button" class="gn-save is-in" data-hz-khall="1">➕ Sab ke naye khate (${un.length})</button><span class="gn-mut">jin ka pehle se khata hai un ko pehle 🔗 Jodo se jorein</span></div>` : ''}
@@ -892,7 +892,7 @@ function onClick(e) {
   if ((b = g('[data-hz-khu]'))) { khUnlink(Number(b.dataset.hzKhu)); return; }
   if ((b = g('[data-hz-khs]'))) { const [c, id] = b.dataset.hzKhs.split('|'); khLink(Number(c), id); return; }
   if ((b = g('[data-hz-khp]'))) { khPick = Number(b.dataset.hzKhp); khQ = ''; paintBody(); return; }
-  if ((b = g('[data-hz-khl]'))) { khLink(khPick, b.dataset.hzKhl); return; }
+  if ((b = g('[data-hz-khl]'))) { const id = b.dataset.hzKhl, k = (partiesF() || []).find(p => p.id === id), L = larkeList(), nmOf = c => (L.find(x => x.c === Number(c)) || {}).n || ''; if (k && k.hzc && k.hzc !== khPick && !confirm(`"${k.name}" khata pehle ${k.hzc} · ${nmOf(k.hzc)} se juda hai.\n\nUs se hata kar ${khPick} · ${nmOf(khPick)} se jorein?\n\n(entries aur baqaya wahi rahenge)`)) return; khLink(khPick, id); return; }
   if (g('[data-hz-khx]')) { khPick = 0; paintBody(); return; }
   if ((b = g('[data-hz-khn]'))) { khNew(Number(b.dataset.hzKhn)); return; }
   if (g('[data-hz-khall]')) { khAll(); return; }
