@@ -1,6 +1,6 @@
 {
- "version": "2026-12-16.2",
-  "note": "raat-report v3.5 (Profit khata: stock fraq bill ka farq) · ginti-wa v1.3 (malik ki ginti PDF: Raqam + is mahine ka farq) · auto-backup (dobara shuru)",
+ "version": "2026-12-16.3",
+  "note": "wa-a4.ps1 v1.7 (purchase ki WhatsApp tasveer: carton item par upar BARA 1 pc rate, neeche chhota ctn rate)",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "aa7d92add620e29a1bcbd27ffe89bcf5198b79366d194c8bc09c1aa1d82f3e7a",
@@ -101,7 +101,7 @@
   "a4-print-auto.bat": "c306dc288a3ab7390fb51fac96175893a7fae3ac93b5e2e26c296621c78ec269",
   "wa-parchi.js": "f4302965c2cc794c9841625584e8949534287af871c63552e857f2096848964f",
   "wa-parchi-auto.bat": "0d07e04e51af91a216b5f48e5b22d7e6bcdb0657e493a89ca4a6408dc8439c93",
-  "wa-a4.ps1": "d4a5bd9b129b9d3cdcf350615b9bcb3ed5466bdb684933a8a4b69922a3435563",
+  "wa-a4.ps1": "5c65da4361da39ff0cd2840575f52a7ae2d107b12cb18a64adaa43291bdf7871",
   "wa-pdf.ps1": "d525d18cac0b59539f41240ff4b3eefce6c116a8f1afeacb2c361656f714bf92",
   "dhoond.mjs": "967ba20504d1f0cfd9fb7c126800cd7767213989693d3516741983375fd4a4b3",
   "pos-jaanch.js": "fb67fcb4b1650b83ccdb2ab04a0ddb2d6e66842aa14618264647f5d3804f27e4",

@@ -1,6 +1,7 @@
 # =========================================================
 #  wa-a4.ps1  v1.3 (2026-11-09) - wa-parchi.js ka A4 PACKING page (System.Drawing) + chhoti tasveer (thumb)
 #    v1.6: -Mode pur -Spec <json> -Out <prefix> -> rangeen PURCHASE bill (Khareed + Bechna + Nafa % chip, TABDEELI, DHYAN) <prefix>-N.jpg - pur-wa v1.5
+#    v1.7 (16 Dec 2026, malik: 'carton rate chhota, piece rate bara'): carton wale item par upar BARA '1 pc' rate, neeche chhota grey 'ctn' rate
 #    v1.5: -Mode gahak -Spec <json> -Out <prefix> -> gahak ki khata parchi <prefix>-1.jpg (naam, raqam, sabqa / ab baqaya) - pos-khata-sync aa
 #    v1.4: -Mode daily -Spec <json> -Out <prefix> -> Daily Sale ka hisaab <prefix>-1.jpg (tiles + Wasooli / Akhrajat list) - raat-report v2.8
 #    v1.3: -Mode bill -Spec <json> -Out <prefix> -> gahak ka BILL (POS ki asal list) <prefix>-1.jpg ... (har safha ek line "OK <path>")
@@ -171,7 +172,7 @@ try {
 
   # ---------------- Purchase bill (rangeen) - malik ke WhatsApp par (pur-wa v1.5) ----------------
   # Spec: {W,q,fonts.la,title,kind,sub,info,wl,ch:[..],cnt,tot,farq,dh:[..],thanks,pages:[{rows:[{no,n,q,a,ap,s,sp,z,zc,r}]}]}
-  # Har item: naam (2 line tak) + tadad / godam, Khareed + Bechna (ctn, neeche 1 pc), Nafa % ka rangeen chip (ok / kam / gh / na), Raqam.
+  # Har item: naam (2 line tak) + tadad / godam, Khareed + Bechna (carton item: upar bara 1 pc, neeche chhota ctn - v1.7), Nafa % ka rangeen chip (ok / kam / gh / na), Raqam.
   if ($Mode -eq 'pur') {
     $o = Get-Content -Raw -Encoding UTF8 -LiteralPath $Spec | ConvertFrom-Json
     $W = [int]$o.W; if ($W -lt 600) { $W = 900 }
@@ -193,7 +194,7 @@ try {
     }
     $fT = PFont 40 $true; $fS = PFont 22 $false; $fKd = PFont 20 $true; $fInf = PFont 19 $false; $fWl = PFont 26 $true
     $fBxT = PFont 20 $true; $fBx = PFont 21 $false; $fH = PFont 19 $true; $fNo = PFont 20 $false
-    $fNm = PFont 22 $true; $fQ = PFont 17 $false; $fRt = PFont 21 $true; $fPc = PFont 16 $false; $fZ = PFont 17 $true
+    $fNm = PFont 22 $true; $fQ = PFont 17 $false; $fRt = PFont 21 $true; $fPc = PFont 16 $false; $fZ = PFont 17 $true; $fPr = PFont 23 $true
     $fA = PFont 22 $true; $fCnt = PFont 21 $false; $fK = PFont 34 $true; $fFt = PFont 19 $false
     $bNavy = PBrush 34 59 109; $bSub = PBrush 206 218 240; $bGrey = PBrush 100 106 118; $bZebra = PBrush 243 246 251
     $bHd = PBrush 222 231 247; $bInk = PBrush 20 24 32; $bGreen = PBrush 21 128 61; $bWhite = [System.Drawing.Brushes]::White
@@ -211,7 +212,7 @@ try {
     $mb = New-Object System.Drawing.Bitmap(16, 16); $gm = [System.Drawing.Graphics]::FromImage($mb)
     $gm.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
     $M = 28; $HB = 118; $TH = 40; $RH = 66; $EX = 28; $KB = 72
-    $wNo = 40; $wK = 124; $wB = 124; $wZ = 116; $wA = 132
+    $wNo = 40; $wK = 144; $wB = 144; $wZ = 116; $wA = 132
     $xA = $W - $M - $wA; $xZ = $xA - $wZ; $xB = $xZ - $wB; $xK = $xB - $wK; $xN = $M + $wNo + 6; $wN = $xK - $xN - 10
     $pages = @($o.pages); $np = $pages.Count
     if ($np -eq 0) { Write-Output 'ERR:khali'; exit 1 }
@@ -293,10 +294,15 @@ try {
         $qy = $y + 36
         if ($L2[$i]) { $g.DrawString([string]$L2[$i], $fNm, $bInk, (PRect $xN ($y + 34) $wN 30), $sfL); $qy += $EX }
         $g.DrawString([string]$l.q, $fQ, $bGrey, (PRect $xN $qy $wN 24), $sfL)
-        $g.DrawString([string]$l.a, $fRt, $bInk, (PRect $xK ($y + 6) ($wK - 8) 30), $sfR)
-        if ([string]$l.ap) { $g.DrawString(('1 pc ' + [string]$l.ap), $fPc, $bGrey, (PRect $xK ($y + 36) ($wK - 8) 24), $sfR) }
-        $g.DrawString([string]$l.s, $fRt, $bGreen, (PRect $xB ($y + 6) ($wB - 8) 30), $sfR)
-        if ([string]$l.sp) { $g.DrawString(('1 pc ' + [string]$l.sp), $fPc, $bGrey, (PRect $xB ($y + 36) ($wB - 8) 24), $sfR) }
+        # v1.7: carton item = upar BARA 1 pc rate, neeche chhota ctn rate (sirf piece wala item pehle jaisa)
+        if ([string]$l.ap) {
+          $g.DrawString(('1 pc ' + [string]$l.ap), $fPr, $bInk, (PRect $xK ($y + 5) ($wK - 8) 32), $sfR)
+          $g.DrawString(('ctn ' + [string]$l.a), $fPc, $bGrey, (PRect $xK ($y + 37) ($wK - 8) 24), $sfR)
+        } else { $g.DrawString([string]$l.a, $fRt, $bInk, (PRect $xK ($y + 6) ($wK - 8) 30), $sfR) }
+        if ([string]$l.sp) {
+          $g.DrawString(('1 pc ' + [string]$l.sp), $fPr, $bGreen, (PRect $xB ($y + 5) ($wB - 8) 32), $sfR)
+          $g.DrawString(('ctn ' + [string]$l.s), $fPc, $bGrey, (PRect $xB ($y + 37) ($wB - 8) 24), $sfR)
+        } else { $g.DrawString([string]$l.s, $fRt, $bGreen, (PRect $xB ($y + 6) ($wB - 8) 30), $sfR) }
         $zc = [string]$l.zc; if (-not $zBg.ContainsKey($zc)) { $zc = 'na' }
         $zt = [string]$l.z
         if ($zt) {
