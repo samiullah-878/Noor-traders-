@@ -17,7 +17,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Manrope:wght@500;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@700&text=%D9%86%D9%88%D8%B1%20%D9%B9%D8%B1%DB%8C%DA%88%D8%B1%D8%B2&display=swap">
-<link rel="stylesheet" href="dukan.css?v=2.523.0">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@600;700&display=swap">
+<link rel="stylesheet" href="dukan.css?v=2.524.0">
 </head>
 <body>
 <!-- 🏪 Andar: upar patti · racks ki gali · neeche counter -->
@@ -28,7 +29,9 @@
     <button type="button" class="ic" id="findBtn" aria-label="Dhoondo">🔍</button>
     <button type="button" class="ic" id="mapBtn" aria-label="Dukan ka naqsha">🗺</button>
     <button type="button" class="ic snd" id="sndBtn" aria-label="Awaaz" aria-pressed="false">🔇</button>
+    <button type="button" class="ic" id="viewBtn" aria-label="Aur — nazara badlo">⋮</button>
   </div>
+  <div class="vmenu" id="vMenu" hidden></div>
   <div class="walk" aria-hidden="true"><i id="walkBar"></i><b id="walkFeet">👣</b></div>
 </header>
 
@@ -42,6 +45,19 @@
   <!-- 🌙 v2.156.0: dukan band waqt — aadha shutter -->
   <div class="closed-band" id="closedBand" hidden><span class="cb-sh" aria-hidden="true"></span><p><b>🌙 Dukan abhi band hai</b><small id="cbTxt">Order chhor dein — dukan khulte hi bhej denge</small></p></div>
 </main>
+
+<!-- 🛒 v2.524.0: QATAR — ek item saamne, peeche baqi qatar mein (qatar.js) · daayein / baayein = item · upar / neeche = category -->
+<section class="qt" id="qt" hidden aria-label="Dukan ka maal">
+  <div class="qt-chips" id="qtChips"></div>
+  <div class="qt-scene" id="qtScene"><div class="qt-floor" aria-hidden="true"></div><div class="qt-wrap" id="qtWrap"></div></div>
+  <div class="qt-nav"><button type="button" class="qt-nb" id="qtPv" aria-label="Pichhla item">‹</button><span id="qtPos">0</span><button type="button" class="qt-nb" id="qtNx" aria-label="Agla item">›</button></div>
+  <div class="qt-info" id="qtInfo" hidden>
+    <div class="qt-tt"><b id="qtN"></b><span class="qt-iu" id="qtU" lang="ur" dir="rtl"></span></div>
+    <div class="qt-pr"><b id="qtP"></b><small id="qtS"></small></div>
+    <div class="qt-row"><div class="qt-qty"><button type="button" id="qtM" aria-label="Kam">−</button><span id="qtQ">1</span><button type="button" id="qtPl" aria-label="Zyada">+</button></div><button type="button" class="qt-add" id="qtAdd">🧺 Counter par rakho</button></div>
+  </div>
+  <p class="qt-hint" id="qtHint" hidden>👈 Ungli se agla item · ↕ upar / neeche = agli category · item par Pao / Aadha kg chunein</p>
+</section>
 
 <!-- 🗂 v2.156.0: neeche racks ke naam (chips) + 🧑‍💼 dukan wala -->
 <nav class="rkbar" id="rkBar" aria-label="Racks"><div class="rk-chips" id="rkChips"></div></nav>
@@ -154,6 +170,6 @@
 <div class="pz" id="pz" hidden><div class="pz-top"><b id="pzT">🔍 Qareeb se</b><button type="button" class="ic" data-pz-close aria-label="Band karo">✕</button></div><div class="pz-sc" id="pzSc"><div class="pz-in" id="pzIn"></div></div><p class="pz-tip">Ungli se idhar udhar · cheez par dabayein</p></div>
 
 <div class="oops" id="oops" hidden><p id="oopsTxt"></p><button type="button" id="retryBtn">🔄 Dobara koshish</button></div>
-<script type="module" src="dukan.js?v=2.523.0"></script>
+<script type="module" src="dukan.js?v=2.524.0"></script>
 </body>
 </html>

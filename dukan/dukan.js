@@ -24,10 +24,11 @@
 //   v2.166.0 (malik: "site chhoti screen jaisi — dukan jaise racks door se nazar aayein · daalein ek deewar, baqi racks doosri · jis rack ke paas jaye wo dikhe"):
 //     🏬 KAMRA (kamra.js) — 3D gali, ungli upar = aage · rack par tap = mud kar paas → yahi purana rack view ('near' khirki, phone back / 🏬 = wapas kamra).
 //     Abhi sirf ?kamra=1 link par (malik dekhe) — OK ke baad sab ke liye (ROOM_DEFAULT).
-import { firebaseConfig, BUSINESS_ID } from '../config.js?v=2.523.0';
-import { kindOf, drawBin, drawSack, thumbOf, pkLab, isKg, KHK, KH_NAME, KH_ON, grainRank, szW, rackCols, rackRows, rackRowsOf, rackLayout, trimUrl, dherN, effSz, itemBox, dherHTML, RK_RA, RK_ROWS, rackLayoutU, rkDeep, depthHTML } from './khula.js?v=2.523.0';
-import { smartFind } from './dhoond.js?v=2.523.0';
-import { makeKamra } from './kamra.js?v=2.523.0';
+import { firebaseConfig, BUSINESS_ID } from '../config.js?v=2.524.0';
+import { kindOf, drawBin, drawSack, thumbOf, pkLab, isKg, KHK, KH_NAME, KH_ON, grainRank, szW, rackCols, rackRows, rackRowsOf, rackLayout, trimUrl, dherN, effSz, itemBox, dherHTML, RK_RA, RK_ROWS, rackLayoutU, rkDeep, depthHTML, qLab, optQs, pkPick } from './khula.js?v=2.524.0';
+import { smartFind } from './dhoond.js?v=2.524.0';
+import { makeKamra } from './kamra.js?v=2.524.0';
+import { makeQatar } from './qatar.js?v=2.524.0';   // v2.524.0: 🛒 qatar — naya default nazara
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -86,8 +87,13 @@ const ss = { get(k) { try { return sessionStorage.getItem(k); } catch { return n
 SND = ls.get('nt-dk-snd', false) === true; sndPaint();
 // 🏬 v2.166.0: kamra (door se nazara) — ?kamra=1 / ?kamra=0 is session ke liye yaad
 const ROOM_DEFAULT = '1';   // v2.278.0 (malik 13 Nov: 'ye theek hai'): website khulte hi door se nazara — ?kamra=0 = purana seedha rack
-{ const q = new URLSearchParams(location.search).get('kamra'); if (q === '1' || q === '0') ss.set('nt-dk-kamra', q); }
-const ROOM = (ss.get('nt-dk-kamra') || (LITE ? '0' : ROOM_DEFAULT)) === '1';   // kamzor phone (LITE) = seedha rack (atke nahi) — ?kamra=1 se wahan bhi
+{ const q = new URLSearchParams(location.search).get('kamra'); if (q === '1' || q === '0') { ss.set('nt-dk-kamra', q); ss.set('nt-dk-view', 'old'); } }
+// 🛒 v2.524.0 (malik 17 Dec: preview ka OK — "ek item aage, peeche baqi qatar mein, ungli se aage peeche, har category"): QATAR = website ka DEFAULT nazara (qatar.js).
+//   Purana (kamra / seedha rack) ⋮ se (sessionStorage nt-dk-view 'old') ya ?view=old / ?kamra=1 / ?kamra=0 link — hataya NAHI.
+{ const v = new URLSearchParams(location.search).get('view'); if (v === 'q' || v === 'old') ss.set('nt-dk-view', v); }
+const QV = ss.get('nt-dk-view') !== 'old';
+document.body.classList.toggle('qv', QV);
+const ROOM = !QV && (ss.get('nt-dk-kamra') || (LITE ? '0' : ROOM_DEFAULT)) === '1';   // kamzor phone (LITE) = seedha rack (atke nahi) — ?kamra=1 se wahan bhi
 document.body.classList.toggle('room-on', ROOM); document.body.classList.toggle('in-room', ROOM);
 
 // ---------- ☁️ Firestore REST (sirf parhna) ----------
@@ -141,6 +147,7 @@ function build(d) {
   S.ar = R.ar && typeof R.ar === 'object' ? R.ar : {}; S.arRt = S.arRt || {};
   S.sn = R.sn && typeof R.sn === 'object' ? R.sn : {}; S.rn = R.rn && typeof R.rn === 'object' ? R.rn : {}; S.dh = R.dh && typeof R.dh === 'object' ? R.dh : {}; S.sh = R.sh && typeof R.sh === 'object' ? R.sh : {}; S.sz = R.sz && typeof R.sz === 'object' ? R.sz : {}; S.dq = R.dq && typeof R.dq === 'object' ? R.dq : {}; S.wx = R.wx && typeof R.wx === 'object' ? R.wx : {};
   S.nmOn = !!R.nmOn; S.lp = R.lp && typeof R.lp === 'object' ? R.lp : {}; S.draw = !!R.draw; S.cr = R.cr && typeof R.cr === 'object' ? R.cr : {};
+  S.urk = R.ur && typeof R.ur === 'object' ? R.ur : {}; S.pkSel = R.pk && typeof R.pk === 'object' ? R.pk : {};   // v2.524.0: rack ka Urdu naam (malik) · item par kaun si tadad (malik ke ☑)
   S.rps = Object.entries(R.rp && typeof R.rp === 'object' ? R.rp : {}).map(([pid, x]) => { let a = []; try { a = JSON.parse((x && x.s) || '[]'); } catch {}
     return { pid, k: String(x?.k || '').trim(), o: Number(x?.o) || 0, w: Number(x?.w) || 3, h: Number(x?.h) || 4, spots: (Array.isArray(a) ? a : []).filter(t => Array.isArray(t) && t[4]).map(t => ({ x: +t[0] || 0, y: +t[1] || 0, w: +t[2] || 0, h: +t[3] || 0, id: String(t[4]) })) }; })
     .filter(p => p.k && !hc[p.k] && p.spots.length && phV('rp_' + p.pid)).sort((a, b) => a.o - b.o);
@@ -151,7 +158,7 @@ function build(d) {
     if (!id || !n || hide[id] || rate <= 0) continue;
     const key0 = onPh.get(id) || String(ic[id] || r[2] || '').trim() || 'Mutafarriq';
     const pk = Array.isArray(r[5]) ? r[5].filter(x => Array.isArray(x) && Number(x[0]) > 0 && Number(x[1]) > 0).map(x => [Number(x[0]), Number(x[1])]) : [];
-    const it = { id, n, c: key0, r: rate, u: String(r[4] || '').trim(), pk };
+    const it = { id, n, c: key0, r: rate, u: String(r[4] || '').trim(), pk, ur: String(r[6] || '').trim() };   // v2.524.0: r[6] = Urdu naam (PC sync-stock v5)
     const kk = onPh.has(id) ? 'n' : kindOf(it, S.lp);   // 🌾 g = sheeshe ka dabba · s = tora · n = shelf
     it.kh = kk !== 'n'; it.k = KH_ON ? kk : 'n';   // v2.277.0: section band = sab shelf par (kh = khula maal: wazan ke chips wahi)
     const key = it.k !== 'n' ? KHK : key0;   // v2.160.0: sab dabbe / tore EK alag section mein
@@ -313,11 +320,10 @@ function khDraw(cv) {
   try { (host.classList.contains('tora') ? drawSack : drawBin)(cv, it.n, img || null, LITE); cv._ok = true; } catch (e) { console.warn('khula', e); }
 }
 // tap: dabba / tora halka sa uthe (jagah wahi)
-function optsOf(it) {   // packet chips: POS ke packet (sub-barcode) — na hon to khule maal ke aam wazan
-  const m = new Map(); (it.pk || []).forEach(([q, p]) => m.set(q, { q, p, pk: true }));
-  if (it.kh || m.size) { if (!m.has(1)) m.set(1, { q: 1, p: it.r, pk: false }); }
-  if (it.kh && isKg(it.u) && !(it.pk || []).length) [0.25, 0.5, 2, 5].forEach(q => { if (!m.has(q)) m.set(q, { q, p: Math.round(it.r * q * 100) / 100, pk: false }); });
-  return [...m.values()].sort((a, b) => a.q - b.q);
+function optsOf(it) {   // packet chips: POS ke packet (sub-barcode) — na hon to khule maal ke aam wazan · v2.524.0: qaida khula.js optQs (app ke ☑ ke saath EK) + malik ke ☑ (racks.pk)
+  const pm = new Map((it.pk || []).map(([q, p]) => [q, p]));
+  const qs = pkPick(optQs([...pm.keys()], it.kh, it.u), (S.pkSel || {})[it.id]);
+  return qs.map(q => pm.has(q) ? { q, p: pm.get(q), pk: true } : { q, p: q === 1 ? it.r : Math.round(it.r * q * 100) / 100, pk: false });
 }
 const keyOf = (it, q) => { if (!q) return it.id; const o = optsOf(it).find(x => x.q === q); return q === 1 && (!o || (!o.pk && o.p === it.r)) ? it.id : `${it.id}@${q}`; };
 function openPz(i) {
@@ -366,6 +372,10 @@ const K = ROOM ? makeKamra({ S, LITE, RM, esc, gth, hueOf, rpGet, sfx, buzz, sho
   onNear: rk => { if (!inRoom()) return; curRk = rk; markRk(); },
   onEnter: i => { document.body.classList.remove('in-room'); $('roomBtn').hidden = false; closeHelper(); go(i, true); filledAt = -99; onScroll(); openOv('near'); requestAnimationFrame(depth); } }) : null;
 function toRoom() { document.body.classList.add('in-room'); $('roomBtn').hidden = true; roomWhere(); K && K.back(S.cur); }
+// 🛒 v2.524.0: qatar — tokri / khirki / tasveer dukan.js ke PURANE functions se (naya raasta nahi)
+const Q = QV ? makeQatar({ S, LITE, RM, esc, rs, num, hueOf, optsOf, keyOf, cnt: id => cnt(id), sfx, buzz, addToCrate, openSheet,   // cnt neeche bana hai — lapet kar (TDZ)
+  phUrl: id => PHURL.get(id) || '', phHas: id => phV(id) > 0, phWant: ids => { let n = 0; ids.forEach(id => { if (phV(id) && !PHURL.has(id)) { want.add(id); n++; } }); if (n) loadPhotos(); },
+  where: h => { $('where').innerHTML = h; } }) : null;
 
 // ---------- 📷 tasveerein (sirf jo rack nazar aaye / qareeb ho) ----------
 let io = null, loadT = 0, loading = false;
@@ -426,7 +436,7 @@ async function loadShop() { try { const url = await bigPhoto('shop'); const el =
 const asBlob = async url => { if (!/^data:/.test(url)) return url; try { return URL.createObjectURL(await (await fetch(url)).blob()); } catch { return url; } };   // v2.273.0
 function setPhoto(id, url, done) {
   if (!done) trimUrl(url).catch(() => url).then(u => asBlob(u || url)).then(u => { if (u && u !== url && PHURL.get(id) === url) setPhoto(id, u, true); else if (K) K.photo(id, PHURL.get(id)); }).catch(() => { if (K) K.photo(id, PHURL.get(id)); });
-  PHURL.set(id, url); if (done && K) K.photo(id, url);   // 🏬 door wale rack par bhi wohi tasveer (chhota blob link aate hi — lamba data: link DOM mein nahi)
+  PHURL.set(id, url); if (done && K) K.photo(id, url); if (Q) Q.photo(id, url);   // 🏬 door wale rack par bhi wohi tasveer (chhota blob link aate hi — lamba data: link DOM mein nahi)
   document.querySelectorAll(`[data-kh="${CSS.escape(id)}"] canvas`).forEach(c => { c._ok = false; KQ.push(c); }); if (KQ.length && !kqRaf) kqRaf = requestAnimationFrame(khPump);   // 🌾 malik ki tasveer dabbe / tore mein
   document.querySelectorAll(`.it[data-id="${CSS.escape(id)}"] .it-box`).forEach(b => { const one = `<img src="${url}" alt="">`; b.innerHTML = b.closest('.shelf.fx') ? (done ? DEEP : x => x)(dherHTML(one, dherN(id, S.dh), !!(S.dq && S.dq[id]))) : one; });   // peeche ki qatarein sirf chhote (blob) link par — lamba data: link 3 dafa DOM mein nahi
   if (S.open === id) $('shImg').innerHTML = imgOf(S.items.get(id), true);
@@ -512,7 +522,7 @@ const pqOf = k => { k = String(k); const i = k.lastIndexOf('@'); return i < 0 ? 
 function lineOf(k, q) { const it = S.items.get(baseId(k)); if (!it) return null; const pq = pqOf(k), o = pq ? optsOf(it).find(x => x.q === pq) : null; return { k, it, q: Number(q) || 0, pq, pk: !!(o && o.pk), price: pq ? (o ? o.p : Math.round(it.r * pq * 100) / 100) : it.r }; }
 const lines = () => Object.entries(S.crate).map(([k, q]) => lineOf(k, q)).filter(x => x && x.q > 0);
 const cnt = id => { let n = 0; for (const [k, q] of Object.entries(S.crate)) if (baseId(k) === id) n += Number(q) || 0; return n; };
-const pkName = x => x.pq ? `${pkLab(x.pq, x.it.u)}${x.pk ? ' packet' : ''}` : '';
+const pkName = x => x.pq ? `${qLab(x.pq, x.it.u)}${x.pk ? ' packet' : ''}` : '';   // v2.524.0: Pao / Aadha kg (qLab)
 function paintCrate() {
   const L = lines(), n = L.length, tot = L.reduce((s, x) => s + x.q * x.price, 0);
   $('counterBar').classList.toggle('has', n > 0);
@@ -520,10 +530,11 @@ function paintCrate() {
   $('crateN').hidden = !n; $('crateN').textContent = String(n);
   $('cratePeek').innerHTML = L.slice(-4).map(x => `<span style="${thumbStyle(x.it)}"></span>`).join('');
   if (!$('cv').hidden) paintCounter();
+  if (Q) Q.info();
 }
 const thumbStyle = it => { const u = picOf(it); return u ? `background-image:url('${u}')` : `background:linear-gradient(160deg,hsl(${hueOf(it)} 72% 60%),hsl(${hueOf(it)} 66% 40%))`; };
 function markItem(id) {
-  const q = cnt(id);
+  const q = cnt(id); if (Q) Q.mark(id);
   document.querySelectorAll(`[data-kh="${CSS.escape(id)}"]`).forEach(el => { el.classList.toggle('in-crate', q > 0); let em = el.querySelector('.kq'); if (q) { if (!em) { em = document.createElement('em'); em.className = 'kq'; el.appendChild(em); } em.textContent = num(q); } else if (em) em.remove(); });   // 🌾
   document.querySelectorAll(`.it[data-id="${CSS.escape(id)}"]`).forEach(el => { el.classList.toggle('in-crate', q > 0); const p = el.querySelector('.plus'); if (p) p.textContent = q ? num(q) : '+'; });
   document.querySelectorAll(`.spot[data-spot="${CSS.escape(id)}"]`).forEach(el => { el.classList.toggle('in-crate', q > 0); const pin = el.querySelector('.pin'); if (!pin) return; let em = pin.querySelector('em'); if (q) { if (!em) { em = document.createElement('em'); pin.appendChild(em); } em.textContent = num(q); } else if (em) em.remove(); });   // 📸
@@ -608,9 +619,9 @@ function paintPk() {   // khirki: chuna hua packet → rate + "tokri mein"
   const it = S.items.get(S.open); if (!it) return;
   const O = optsOf(it), o = S.pkq ? O.find(x => x.q === S.pkq) : null, box = $('shPk');
   box.hidden = O.length < 2;
-  if (O.length > 1) box.innerHTML = `<p>${it.kh ? '🌾 Kitna chahiye?' : '📦 Packet chunein'}</p><div>${O.map(x => `<button type="button" class="pkc${x.q === S.pkq ? ' is-in' : ''}" data-pkq="${x.q}" aria-pressed="${x.q === S.pkq}"><b>${esc(pkLab(x.q, it.u))}${x.pk ? ' <i>📦</i>' : ''}</b><small>${rs(x.p)}</small></button>`).join('')}</div>`;
+  if (O.length > 1) box.innerHTML = `<p>${it.kh ? '🌾 Kitna chahiye?' : '📦 Packet chunein'}</p><div>${O.map(x => `<button type="button" class="pkc${x.q === S.pkq ? ' is-in' : ''}" data-pkq="${x.q}" aria-pressed="${x.q === S.pkq}"><b>${esc(qLab(x.q, it.u))}${x.pk ? ' <i>📦</i>' : ''}</b><small>${rs(x.p)}</small></button>`).join('')}</div>`;
   $('shRate').textContent = rs(o ? o.p : it.r);
-  $('shUnit').textContent = o ? `${pkLab(o.q, it.u)}${o.pk ? ' packet' : ''}${o.q !== 1 ? ` · ${rs(it.r)}/${unitTxt(it) || '1'}` : ''}` : (it.u ? 'fi ' + it.u : '');
+  $('shUnit').textContent = o ? `${qLab(o.q, it.u)}${o.pk ? ' packet' : ''}${o.q !== 1 ? ` · ${rs(it.r)}/${unitTxt(it) || '1'}` : ''}` : (it.u ? 'fi ' + it.u : '');
   const have = Number(S.crate[keyOf(it, S.pkq)]) || 0;
   $('shAdd').textContent = have ? `🧺 Aur rakho (tokri mein ${num(have)})` : '🧺 Counter par rakho';
 }
@@ -700,6 +711,7 @@ function findPaint() {   // v2.160.0: 🔍 smart (daal = dal = دال · sugar =
     || `<p class="find-empty">"${esc(q)}" nahi mila — doosra naam likh kar dekhein.</p>`;
 }
 function showOnRack(id) {
+  if (Q && Q.on()) { if (!Q.showItem(id)) afterBack(() => openSheet(id, null)); return; }   // 🛒 qatar mein wohi item saamne
   if (!S.bayOf.has(id)) { afterBack(() => openSheet(id, null)); return; }   // v2.160.0: rack par nahi (bane racks band) = seedha khirki (dhoondo band hone ke baad)
   if (inRoom()) K.enterBay(S.bayOf.get(id), true); else go(S.bayOf.get(id));
   setTimeout(() => document.querySelectorAll(`.it[data-id="${CSS.escape(id)}"], .spot[data-spot="${CSS.escape(id)}"], [data-kh="${CSS.escape(id)}"]`).forEach(el => { el.classList.remove('glow'); void el.offsetWidth; el.classList.add('glow'); setTimeout(() => el.classList.remove('glow'), 3600); }), 450);
@@ -707,6 +719,11 @@ function showOnRack(id) {
 
 // ---------- 🗺 naqsha ----------
 function openMap() {
+  if (Q && Q.on()) {   // 🛒 qatar: naqsha = categories ki list
+    $('mapList').innerHTML = Q.cats().map(c => `<li><button type="button" class="${c.cur ? 'cur' : ''}" data-qt-cat="${c.i}"><span class="n">${c.i + 1}</span><span class="t"><b>${esc(c.name)}${c.ur ? ` <span class="qt-mu" lang="ur" dir="rtl">${esc(c.ur)}</span>` : ''}</b><small>${c.n} cheezein</small></span></button></li>`).join('') +
+      `<li class="end"><button type="button" data-counter="1"><span class="n">🧾</span><span class="t"><b>Counter</b><small>Parchi + order</small></span></button></li>`;
+    $('map').hidden = false; openOv('map'); setTimeout(() => $('mapList').querySelector('.cur')?.scrollIntoView({ block: 'center' }), 30); return;
+  }
   const curRack = S.bays[S.cur]?.rk?.no;
   $('mapList').innerHTML = `<li><button type="button" data-go="0"><span class="n">🚪</span><span class="t"><b>Darwaza</b><small>Shuru</small></span></button></li>` +
     S.vis.map(rk => `<li><button type="button" class="${rk.no === curRack ? 'cur' : ''}" data-go="${rk.bay0 ?? 0}"><span class="n">${rk.no}</span><span class="t"><b>${esc(rk.name)}</b><small>${rk.items.length} cheezein</small></span></button></li>`).join('') +
@@ -739,7 +756,7 @@ function enter() {
   const d = $('door'); if (d.classList.contains('up')) return;
   d.classList.add('up'); ss.set('nt-dk-in', '1'); sfx('shutter'); buzz([18, 70, 18]);
   const sh = $('shutter'), board = $('board'), top = d.querySelector('.door-top');
-  const finish = () => { if (doorGone) return; doorGone = true; d.classList.add('gone'); lightsOn(); sfx('bell'); welcome(); if (inRoom()) K.showHint(); };
+  const finish = () => { if (doorGone) return; doorGone = true; d.classList.add('gone'); lightsOn(); sfx('bell'); welcome(); if (inRoom()) K.showHint(); if (Q) { Q.fit(); Q.hint(); } };
   if (RM) { finish(); return; }
   // ① jhatka · ② drum mein lipat kar upar · ③ board upar ghayab
   const j = anim(sh, [{ transform: 'translateY(0)' }, { transform: 'translateY(-16px)' }, { transform: 'translateY(-5px)' }, { transform: 'translateY(-12px)' }], { duration: 300, easing: 'ease-out', fill: 'forwards' });
@@ -773,7 +790,7 @@ function oops(t) { $('oopsTxt').textContent = t; $('oops').hidden = false; $('en
 //   badla ho to: sirf rate badle = parchi (tag) apni jagah badal jati hai (rack dobara nahi banta, jhalak nahi) · maal / rack / tasveer badli = rack dobara (jab koi khirki khuli na ho).
 const sigOf = d => [d.cat && (d.cat.h || d.cat.at), d.racks && d.racks.at, d.phIdx && d.phIdx.at, d.info && d.info.at].join('|');
 function structOf(d) { let rows = []; try { rows = JSON.parse((d.cat && d.cat.j) || '[]'); } catch {}
-  return [d.racks && d.racks.at, d.phIdx && d.phIdx.at, d.info && d.info.at, rows.map(r => Array.isArray(r) ? `${r[0]}~${r[1]}~${r[2]}~${Number(r[3]) > 0 ? 1 : 0}~${r[4]}~${Array.isArray(r[5]) ? r[5].map(x => x && x[0]).join('/') : ''}` : '').join(';')].join('|'); }
+  return [d.racks && d.racks.at, d.phIdx && d.phIdx.at, d.info && d.info.at, rows.map(r => Array.isArray(r) ? `${r[0]}~${r[1]}~${r[2]}~${Number(r[3]) > 0 ? 1 : 0}~${r[4]}~${Array.isArray(r[5]) ? r[5].map(x => x && x[0]).join('/') : ''}~${r[6] || ''}` : '').join(';')].join('|'); }
 let peekBusy = false, freshD = null;
 function ratesOnly(d) {   // wohi maal, sirf rate: apni jagah badlo
   let rows = []; try { rows = JSON.parse(d.cat.j || '[]'); } catch { return false; }
@@ -783,6 +800,7 @@ function ratesOnly(d) {   // wohi maal, sirf rate: apni jagah badlo
     if (it.r !== rate || JSON.stringify(it.pk) !== JSON.stringify(pk)) { ch.push(it); it.r = rate; it.pk = pk; } }
   if (ch.some(it => it.k !== 'n' || document.querySelector(`[data-spot="${CSS.escape(it.id)}"]`))) return false;   // 🌾 dabbe / 📸 photo par likha rate = rack dobara (neeche)
   for (const it of ch) document.querySelectorAll(`.it[data-id="${CSS.escape(it.id)}"]`).forEach(el => { const t = el.querySelector('.tag'); if (t) t.innerHTML = tagIn(it); el.setAttribute('aria-label', `${it.n}, ${rs(it.r)}`); });
+  for (const it of ch) if (Q) Q.mark(it.id);   // 🛒 qatar ke card par naya rate
   S.at = Number(d.cat.at) || S.at; paintCrate();
   return true;
 }
@@ -791,7 +809,7 @@ function applyFresh() {
   freshD = null;
   if (structOf(d) === S.struct && ratesOnly(d)) { S.sig = sigOf(d); return; }
   const keep = S.bays[S.cur]?.items?.[0]?.id;
-  build(d); renderAisle(keep); paintCrate(); paintDoor(); S.sig = sigOf(d); S.struct = structOf(d); S.loadedAt = Date.now();
+  build(d); renderAisle(keep); if (Q) Q.build(); paintCrate(); paintDoor(); S.sig = sigOf(d); S.struct = structOf(d); S.loadedAt = Date.now();
 }
 async function peek() {
   if (peekBusy || !S.loadedAt || document.visibilityState !== 'visible') return;
@@ -808,9 +826,9 @@ async function load(again) {
   try {
     const d = await batchGet(['cat', 'info', 'racks', 'phIdx']);
     if (!d.cat) throw Object.assign(Error('nocat'), { code: 'nocat' });
-    build(d); renderAisle(keep); paintCrate(); paintDoor(); if (phV('shop')) loadShop();
+    build(d); renderAisle(keep); if (Q) { Q.build(); Q.show(); } paintCrate(); paintDoor(); if (phV('shop')) loadShop();
     S.loadedAt = Date.now(); S.sig = sigOf(d); S.struct = structOf(d);
-    if (!again && ss.get('nt-dk-in') && S.info.on !== false) { $('door').classList.add('up', 'gone'); $('lights').classList.add('off'); doorGone = true; }
+    if (!again && ss.get('nt-dk-in') && S.info.on !== false) { $('door').classList.add('up', 'gone'); $('lights').classList.add('off'); doorGone = true; if (Q) Q.hint(); }
   } catch (e) {
     console.warn('dukan load', e);
     if (again) return;
@@ -853,6 +871,10 @@ document.addEventListener('click', e => {
   const fr = t.closest('[data-find]');
   if (fr) { const id = fr.dataset.find; closeOv('find'); showOnRack(id); return; }
   if (t.closest('#mapBtn')) { openMap(); return; }
+  const qc = t.closest('[data-qt-cat]'); if (qc) { closeOv('map'); const i = Number(qc.dataset.qtCat); afterBack(() => Q && Q.goCat(i)); return; }   // 🛒 naqsha → category
+  if (t.closest('#viewBtn')) { const m = $('vMenu'); m.hidden = !m.hidden; if (!m.hidden) m.innerHTML = QV ? '<button type="button" data-vw="old">🏬 Purana nazara — racks</button>' : '<button type="button" data-vw="q">🛒 Naya nazara — qatar</button>'; return; }
+  const vw = t.closest('[data-vw]'); if (vw) { ss.set('nt-dk-view', vw.dataset.vw); try { location.replace(location.pathname + location.hash); } catch { location.reload(); } return; }   // ⋮ nazara badlo (session yaad)
+  if (!t.closest('#vMenu') && $('vMenu') && !$('vMenu').hidden) $('vMenu').hidden = true;
   if (t.closest('[data-map-close]') || t === $('map')) { closeOv('map'); return; }
   const g = t.closest('[data-go]');
   if (g) { closeOv('map'); const gi = Number(g.dataset.go); if (inRoom()) afterBack(() => K.enterBay(gi, true)); else go(gi); return; }
@@ -877,11 +899,12 @@ $('aisle').addEventListener('scroll', () => { cancelAnimationFrame(onScroll.r); 
 addEventListener('keydown', e => {
   if (e.key === 'Escape' && OV.length) { closeOv(OV[OV.length - 1]); return; }
   if (OV.length || /input|textarea/i.test(e.target.tagName)) return;
+  if (Q && Q.on()) { if (Q.key(e.key)) e.preventDefault(); return; }   // 🛒 ← → item · ↑ ↓ category
   if (inRoom()) { if (e.key === 'ArrowUp') K.step(1); else if (e.key === 'ArrowDown') K.step(-1); return; }
   if (e.key === 'ArrowRight') go(S.cur + 1); else if (e.key === 'ArrowLeft') go(S.cur - 1);
 });
 let rzT = 0;
-addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { const D = dims(), o = S.dims; if (!o || D.bw !== o.bw || D.cols !== o.cols || D.rows !== o.rows || D.sc !== o.sc || D.sr !== o.sr) renderAisle(S.bays[S.cur]?.items?.[0]?.id); else { if (Math.abs((D.rk || 0) - (o.rk || 0)) > 6) { o.rk = D.rk; const G = ttGeo(o); bayEls.forEach(el => { if (el.classList.contains('tt')) { el.style.cssText = `--rows:${el.dataset.rows};--bayW:${o.bw}px;${ttStyle(G, Number(el.dataset.rows) || RK_ROWS)}`; el.classList.toggle('d7', G.u < 5); } }); } if (K) K.relayout(); } }, 180); });
+addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (Q) Q.fit(); const D = dims(), o = S.dims; if (!o || D.bw !== o.bw || D.cols !== o.cols || D.rows !== o.rows || D.sc !== o.sc || D.sr !== o.sr) renderAisle(S.bays[S.cur]?.items?.[0]?.id); else { if (Math.abs((D.rk || 0) - (o.rk || 0)) > 6) { o.rk = D.rk; const G = ttGeo(o); bayEls.forEach(el => { if (el.classList.contains('tt')) { el.style.cssText = `--rows:${el.dataset.rows};--bayW:${o.bw}px;${ttStyle(G, Number(el.dataset.rows) || RK_ROWS)}`; el.classList.toggle('d7', G.u < 5); } }); } if (K) K.relayout(); } }, 180); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !S.loadedAt) return; if (Date.now() - S.loadedAt > 15 * 60e3) load(true); else peek(); });   // v2.275.0: wapas aate hi rate taza
 
 document.querySelectorAll('#helpBtn,.hp-ava').forEach(el => { el.innerHTML = AVA; });   // v2.156.0

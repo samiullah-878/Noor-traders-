@@ -14,8 +14,9 @@
 //     photo → ph_rp_<pid> (≤1600px) · racks.rp[pid] = {k: rack, o, w, h, s: JSON [[x,y,w,h,itemId] | [x,y,w,h,'',aiLabel]]} (0–1000) ·
 //     🤖 AI (Gemini, box_2d) har cheez ka dabba + label → malik tap / ☑ kai dabbe → item (POS list, AI label se mashwara) — same label wale khud.
 //     racks.nmOn = customer ko photo par naam. Website: photo bay + tap wali jagah + rate ki parchi (rate POS se).
-import { kindOf, KHK, KH_NAME, KH_ON, netQuery, szW, rackCols, rackRowsOf, trimUrl, dherN, dherHTML, RK_RA, RK_ROWS, RK_K, rkImgU, sizeOf, itemU, rackLayoutU, imgAr, wxOf } from './dukan/khula.js?v=2.523.0';
-import { smartFind } from './dukan/dhoond.js?v=2.523.0';   // v2.160.0: 🔍 smart dhoondo (website ke saath EK qaida)
+import { kindOf, KHK, KH_NAME, KH_ON, netQuery, szW, rackCols, rackRowsOf, trimUrl, dherN, dherHTML, RK_RA, RK_ROWS, RK_K, rkImgU, sizeOf, itemU, rackLayoutU, imgAr, wxOf, qLab, optQs, pkPick } from './dukan/khula.js?v=2.524.0';
+import { roman2ur } from './dukan/urdu.js?v=2.524.0';   // v2.524.0: rack ka Urdu naam khud (PC urdu-names ki HUBAHU copy, bina AI)
+import { smartFind } from './dukan/dhoond.js?v=2.524.0';   // v2.160.0: 🔍 smart dhoondo (website ke saath EK qaida)
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-PK', { maximumFractionDigits: 2 });
@@ -52,7 +53,7 @@ function bizWaWatch() {
 const TH = new Map();   // id -> {v, url} chhoti tasveer (phone ki memory)
 
 function fresh() {
-  return { cat: {}, info: {}, racks: { order: [], cn: {}, hc: {}, hide: {}, ic: {}, rp: {}, nmOn: false, lp: {}, draw: false, cr: {}, sn: {}, sz: {}, rn: {}, sh: {}, dh: {}, ar: {}, dq: {}, wx: {} }, ph: {}, got: {}, q: '', ck: pref.ck || '', f: pref.f || 'all', lim: 120, view: 'list', busy: new Set(), ok: new Set(), err: new Map(), crop: null, pq: '', pck: '', arm: '', act: '', rkSt: '', infoSt: '', sel: null, ai: null, aiOpen: '', rpe: null, rpq: '', rpNew: null, rpDelArm: 0, lastF: [], rkIds: new Set(), rkWait: new Set() };
+  return { cat: {}, info: {}, racks: { order: [], cn: {}, hc: {}, hide: {}, ic: {}, rp: {}, nmOn: false, lp: {}, draw: false, cr: {}, sn: {}, sz: {}, rn: {}, sh: {}, dh: {}, ar: {}, dq: {}, wx: {}, ur: {}, pk: {} }, ph: {}, got: {}, q: '', ck: pref.ck || '', f: pref.f || 'all', lim: 120, view: 'list', busy: new Set(), ok: new Set(), err: new Map(), crop: null, pq: '', pck: '', arm: '', act: '', rkSt: '', infoSt: '', sel: null, ai: null, aiOpen: '', rpe: null, rpq: '', rpNew: null, rpDelArm: 0, lastF: [], rkIds: new Set(), rkWait: new Set() };
 }
 
 // ---------- 📦 items (POS stock → website wali list) ----------
@@ -116,7 +117,7 @@ export function webOpen(ctx, back) {
     if (k === 'cat') W.cat = v || {};
     else if (k === 'info') { W.info = v || {}; bizWaApply(); }
     else if (k === 'phIdx') W.ph = (v && v.m) || {};
-    else if (k === 'racks' && !W.rkDirty) W.racks = { order: Array.isArray(v?.order) ? v.order : [], cn: v?.cn || {}, hc: v?.hc || {}, hide: v?.hide || {}, ic: v?.ic || {}, rp: v?.rp || {}, nmOn: !!v?.nmOn, lp: v?.lp || {}, draw: !!v?.draw, cr: v?.cr || {}, sn: v?.sn || {}, sz: v?.sz || {}, rn: v?.rn || {}, sh: v?.sh || {}, dh: v?.dh || {}, ar: v?.ar || {}, dq: v?.dq || {}, wx: v?.wx || {} };
+    else if (k === 'racks' && !W.rkDirty) W.racks = { order: Array.isArray(v?.order) ? v.order : [], cn: v?.cn || {}, hc: v?.hc || {}, hide: v?.hide || {}, ic: v?.ic || {}, rp: v?.rp || {}, nmOn: !!v?.nmOn, lp: v?.lp || {}, draw: !!v?.draw, cr: v?.cr || {}, sn: v?.sn || {}, sz: v?.sz || {}, rn: v?.rn || {}, sh: v?.sh || {}, dh: v?.dh || {}, ar: v?.ar || {}, dq: v?.dq || {}, wx: v?.wx || {}, ur: v?.ur || {}, pk: v?.pk || {} };   // v2.524.0: ur = rack ka Urdu naam · pk = item par kaun si tadad (malik ke ☑)
     paintSoon();
   });
   paint();
@@ -302,6 +303,29 @@ async function netAll() {
 // v2.160.0: kaun se items kisi asal rack ki photo par lage hain (bane racks band hon to baqi website ke manzar mein nahi — sirf dhoondo)
 function onPhotoSet() { const S = new Set(); for (const pid of Object.keys(W.racks.rp || {})) for (const t of rpS(pid)) if (t[4]) S.add(String(t[4])); return S; }
 function nophCount() { const L = items() || [], P = onPhotoSet(); return L.filter(it => !it.hide && it.k === 'n' && !P.has(it.id)).length; }
+// 📦 v2.524.0 (malik 17 Dec: "konsi items ka barcode show karwana hai — check box · wo tadad item ke upar · 0.5 = Aadha kg · 0.250 = Pao · 0.125 = Aadha pao"):
+//   website ki nayi qatar mein item ke upar tadad ke chips. Kaun si tadad = WAHI qaida jo website (khula.js optQs) — yahan sirf malik ☑ se chune: racks.pk[id] = [tadad…]
+//   (na likha = sab dikhein). Sirf dikhawa — POS / stock / rate par asar nahi. Rate: POS ka sub-barcode rate, warna rate x tadad (website jaisa).
+function pkQsOf(it) {
+  const m = (base() || []).find(x => String(x.id) === it.id); const pks = m ? webPacks(m) : [];
+  const kh = kindOf({ id: it.id, n: it.n, u: it.u, pk: pks }, W.racks.lp) !== 'n';
+  return { qs: optQs(pks.map(x => x[0]), kh, it.u), pm: new Map(pks) };
+}
+function pkTicksHTML(it) {
+  if (!A.owner()) return '';
+  const { qs, pm } = pkQsOf(it); if (qs.length < 2) return '';
+  const sel = W.racks.pk[it.id], on = pkPick(qs, sel);
+  return `<h3>📦 Website par item ke upar kaun si tadad?</h3><div class="wd-chips">${qs.map(q => `<button type="button" class="wd-chip${on.includes(q) ? ' is-in' : ''}" data-pks="${q}" aria-pressed="${on.includes(q)}">${on.includes(q) ? '☑' : '☐'} ${esc(qLab(q, it.u))} <small>Rs ${num(pm.has(q) ? pm.get(q) : q === 1 ? it.r : it.r * q)}${pm.has(q) ? ' 📦' : ''}</small></button>`).join('')}</div>
+<p class="wd-note">☑ wali tadad gahak ko item par nazar aayegi (📦 = POS ka barcode). Kam az kam ek zaroor — sab hatao to sab dikhengi.</p>`;
+}
+function pkTick(q) {
+  const id = W.act, it = (items() || []).find(x => x.id === id); if (!it || !A.owner()) return;
+  const { qs } = pkQsOf(it), on = new Set(pkPick(qs, W.racks.pk[id]));
+  if (on.has(q)) on.delete(q); else on.add(q);
+  const keep = qs.filter(x => on.has(x));
+  if (!keep.length || keep.length === qs.length) delete W.racks.pk[id]; else W.racks.pk[id] = keep;   // sab / koi nahi = default (sab)
+  itemSheet(id); saveRacks();
+}
 function itemSheet(id) {
   const it = (items() || []).find(x => x.id === id); if (!it) return;
   W.act = id;
@@ -310,6 +334,7 @@ function itemSheet(id) {
 <button type="button" class="wd-chip" data-wd="mvrack">🗂 Rack badlo</button>
 <button type="button" class="wd-chip" data-wd="hide">${it.hide ? '👁 Website par dikhao' : '🙈 Website se chhupao'}</button>
 ${it.pic ? '<button type="button" class="wd-chip bad" data-wd="delph">🗑 Tasveer hatao</button>' : ''}</div>
+${pkTicksHTML(it)}
 ${it.k !== 'n' ? '<p class="wd-note">🌾 Ye item "' + esc(rackName(KHK)) + '" section mein hai (rack badalne se nahi hilta — ▦ Shelf chunein to wapas apne rack mein).</p>' : ''}${KH_ON ? `<h3>🌾 Website par kaise rakha ho?</h3><div class="wd-chips">${Object.entries(KIND).map(([k, t]) => `<button type="button" class="wd-chip${it.k === k ? ' is-in' : ''}" data-lp="${k}">${t}${it.auto === k ? ' <small>khud</small>' : ''}</button>`).join('')}</div>
 <p class="wd-note">🫙 sheeshe ka dabba (dry fruit / masale) · 🧺 farsh par tora (daal / chawal / cheeni) — customer tap kar ke packet chunta hai (250 g · 1 kg … ya POS ke packet). Tasveer lagao to dabbe / tore mein wohi dikhegi.</p>` : ''}`);
 }
@@ -558,7 +583,7 @@ async function rkFlush(w) {   // v2.177.0: 🐞 screen 0.5 sec mein band = rack 
 function paintRacks() {
   const L = items() || [], rk = racksOf(L);
   $('wdStrip').innerHTML = `<span>Upar wala rack website par pehle (darwaze ke paas) · ↑ ↓ tarteeb · naam badlo · 🔍 size (items chhote / bare) · 👁 chhupao · 📷 rack ki asal tasveer (🖼 = lagi hai)</span>${W.rkSt ? `<span class="wd-k">${W.rkSt === '⏳' ? '⏳ save…' : W.rkSt === '✅' ? '✅ save' : '✕ nahi hua'}</span>` : ''}`;
-  $('wdBody').innerHTML = `<ol class="wd-rks">${rk.map((r, i) => `<li class="${r.off ? 'off' : ''}"><span class="wd-no">${r.off ? '🙈' : i + 1}</span><span class="wd-rkn"><input value="${esc(r.name)}" placeholder="${esc(title(r.k))}" data-rn="${esc(r.k)}" maxlength="40" aria-label="Rack ka naam"><small>POS: ${esc(r.k)} · ${r.n} items</small></span><button type="button" class="wd-chip" data-rz="${esc(r.k)}" aria-label="Size">🔍</button><button type="button" class="wd-chip" data-up="${esc(r.k)}" aria-label="Upar">↑</button><button type="button" class="wd-chip" data-dn="${esc(r.k)}" aria-label="Neeche">↓</button><button type="button" class="wd-chip" data-hc="${esc(r.k)}" aria-label="Chhupao">${r.off ? '👁' : '🙈'}</button><button type="button" class="wd-chip wd-bgc${W.ph[rkPh(r.k)] ? ' has' : ''}" data-rbg="${esc(r.k)}" aria-label="Rack ki asal tasveer">${W.busy.has(rkPh(r.k)) ? '⏳' : W.ph[rkPh(r.k)] ? '🖼' : '📷'}</button></li>`).join('')}</ol>`;
+  $('wdBody').innerHTML = `<ol class="wd-rks">${rk.map((r, i) => `<li class="${r.off ? 'off' : ''}"><span class="wd-no">${r.off ? '🙈' : i + 1}</span><span class="wd-rkn"><input value="${esc(r.name)}" placeholder="${esc(title(r.k))}" data-rn="${esc(r.k)}" maxlength="40" aria-label="Rack ka naam"><input class="wd-ru" value="${esc(W.racks.ur[r.k] || '')}" placeholder="${esc(roman2ur(r.name))}" data-ru="${esc(r.k)}" maxlength="40" lang="ur" dir="rtl" aria-label="Rack ka Urdu naam"><small>POS: ${esc(r.k)} · ${r.n} items</small></span><button type="button" class="wd-chip" data-rz="${esc(r.k)}" aria-label="Size">🔍</button><button type="button" class="wd-chip" data-up="${esc(r.k)}" aria-label="Upar">↑</button><button type="button" class="wd-chip" data-dn="${esc(r.k)}" aria-label="Neeche">↓</button><button type="button" class="wd-chip" data-hc="${esc(r.k)}" aria-label="Chhupao">${r.off ? '👁' : '🙈'}</button><button type="button" class="wd-chip wd-bgc${W.ph[rkPh(r.k)] ? ' has' : ''}" data-rbg="${esc(r.k)}" aria-label="Rack ki asal tasveer">${W.busy.has(rkPh(r.k)) ? '⏳' : W.ph[rkPh(r.k)] ? '🖼' : '📷'}</button></li>`).join('')}</ol>`;
   $('wdFoot').innerHTML = `<button type="button" class="wd-main" data-wd="back">✓ Ho gaya</button>`;
 }
 // ---------- 📐 v2.270.0: RACK KA SIZE (malik 13 Nov: "⋮ mein · ek rack par kitni shelf 3-5-8-9 · shelf chun kar search se item lagao · item ka size box se haath se") ----------
@@ -618,7 +643,8 @@ function rzRackSheet() {
   const rk = racksOf(items() || []).filter(r => r.k !== KHK), k = W.rz.k;
   sheet(`<h3 class="wd-st">🗂 Racks</h3><div class="wd-chips">${rk.map((r, i) => `<button type="button" class="wd-chip${r.k === k ? ' is-in' : ''}" data-rz="${esc(r.k)}" data-rzf="keep">${r.off ? '🙈 ' : (i + 1) + '. '}${esc(r.name)} <small>${r.n}</small></button>`).join('')}</div>
 <form class="wd-newrk" data-form="rznewrk"><input name="k" placeholder="Naya rack ka naam" maxlength="40"><button type="submit" class="wd-chip">＋ Naya rack</button></form>
-<form class="wd-newrk" data-form="rzren"><input name="n" value="${esc(rackName(k))}" maxlength="40" aria-label="Is rack ka naam"><button type="submit" class="wd-chip">✏️ Naam badlo</button></form>`);
+<form class="wd-newrk" data-form="rzren"><input name="n" value="${esc(rackName(k))}" maxlength="40" aria-label="Is rack ka naam"><input name="u" value="${esc(W.racks.ur[k] || '')}" placeholder="${esc(roman2ur(rackName(k)))}" maxlength="40" lang="ur" dir="rtl" aria-label="Urdu naam"><button type="submit" class="wd-chip">✏️ Naam badlo</button></form>
+<p class="wd-note">Urdu naam khali chhoro to website khud bana leti hai (halka likha hua).</p>`);
 }
 function rzNewSheet() {
   sheet(`<h3 class="wd-st">➕ Naya rack</h3><form class="wd-newrk" data-form="rznewrk"><input name="k" placeholder="Naya rack ka naam" maxlength="40"><button type="submit" class="wd-chip">＋ Banao</button></form><p class="wd-note">Banate hi yehi screen naye rack par khul jayegi — phir ＋ se items lagayein.</p>`);
@@ -927,6 +953,8 @@ function onInput(e) {
 function onChange(e) {
   const rn = e.target.closest && e.target.closest('[data-rn]');
   if (rn && W) { const k = rn.dataset.rn, v = rn.value.trim(); if (v && v !== title(k)) W.racks.cn[k] = v; else delete W.racks.cn[k]; saveRacks(); }
+  const ru = e.target.closest && e.target.closest('[data-ru]');   // v2.524.0: Urdu naam (khali = website khud bana leti hai)
+  if (ru && W) { const k = ru.dataset.ru, v = ru.value.trim().slice(0, 40); if (v) W.racks.ur[k] = v; else delete W.racks.ur[k]; saveRacks(); }
 }
 async function onSubmit(e) {
   const f = e.target; if (!W) return;
@@ -940,7 +968,9 @@ async function onSubmit(e) {
     e.preventDefault(); const k = String(f.elements.k.value || '').trim().slice(0, 40); if (k && W.rz) rzNewRack(k);
   } else if (f.dataset.form === 'rzren') {
     e.preventDefault(); if (!W.rz) return; const k = W.rz.k, v = String(f.elements.n.value || '').trim().slice(0, 40);
-    if (v && v !== title(k)) W.racks.cn[k] = v; else delete W.racks.cn[k]; sheetClose(); saveRacks();
+    if (v && v !== title(k)) W.racks.cn[k] = v; else delete W.racks.cn[k];
+    const u = String(f.elements.u?.value || '').trim().slice(0, 40); if (u) W.racks.ur[k] = u; else delete W.racks.ur[k];   // v2.524.0
+    sheetClose(); saveRacks();
   } else if (f.dataset.form === 'munewrk') {
     e.preventDefault(); const k = String(f.elements.k.value || '').trim().slice(0, 40); if (k) muSetRack(k);
   } else if (f.dataset.form === 'rpnewrk') {   // v2.158.0
@@ -962,9 +992,18 @@ function webPacks(m) {
   for (const x of S) { const q = Math.round(Number(x.q) * 1000) / 1000; if (seen.has(q) || q <= 0) continue; const pr = Number(x.r) > 0 ? r2(x.r) : r2(q * m.r); if (pr > 0) seen.set(q, pr); }
   return [...seen.entries()].sort((a, b) => a[0] - b[0]).slice(0, 8);
 }
+// v2.524.0: row[6] = item ka Urdu naam (blueAccess/urduNames — PC wala hi, ek dafa parh kar) · PC sync-stock v5 bhi yehi bhejta hai (hash ek)
+let urMap = null;
+function urLoad() {
+  if (urMap) return Promise.resolve(urMap);
+  if (!A.cloud.listenUrdu) return Promise.resolve({});
+  return new Promise(ok => { let done = false, off = () => {}; const fin = m => { if (done) return; done = true; urMap = m || {}; try { off(); } catch {} ok(urMap); };
+    try { off = A.cloud.listenUrdu(m => fin(m)) || (() => {}); } catch { fin({}); } setTimeout(() => fin(urMap || {}), 4000); });
+}
 async function publish() {
   const B = base(); if (!B) { A.notice('⏳ Stock abhi load nahi hua'); return; }
-  const rows = B.sort((a, b) => Number(a.id) - Number(b.id)).map(m => { const row = [m.id, m.n, m.c, Math.round(m.r * 100) / 100, m.u], pk = webPacks(m); if (pk.length) row.push(pk); return row; });
+  const U = await urLoad();
+  const rows = B.sort((a, b) => Number(a.id) - Number(b.id)).map(m => { const row = [m.id, m.n, m.c, Math.round(m.r * 100) / 100, m.u], pk = webPacks(m), ur = String(U[m.id] || U[String(m.id)] || '').trim(); if (pk.length || ur) row.push(pk); if (ur) row.push(ur); return row; });
   try { await A.cloud.publishWebCat(rows); A.notice(`✅ ${num(rows.length)} items ke rates website par`); } catch (e) { A.notice('❌ ' + (e.message || e)); }
 }
 async function copyLink() { const url = WEB_URL(); try { await navigator.clipboard.writeText(url); A.notice('📋 Link copy ho gaya: ' + url); } catch { A.notice('🔗 ' + url); } }
@@ -1052,6 +1091,7 @@ function onClick(e) {
   const nm = t.closest('[data-netmore]'); if (nm) { netLoad(nm.dataset.netmore, true); return; }
   const ng = t.closest('[data-netg]'); if (ng) { const it = (items() || []).find(x => x.id === ng.dataset.netg); if (it) { window.open('https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(it.n), '_blank', 'noopener'); A.notice('🔎 Google se tasveer save karein, phir yahan 🖼 Gallery dabayein'); } return; }
   const nga = t.closest('[data-netgal]'); if (nga) { shotBack = 'net'; shoot('gal', nga.dataset.netgal); return; }
+  const pks = t.closest('[data-pks]'); if (pks) { pkTick(Number(pks.dataset.pks)); return; }   // v2.524.0: 📦 tadad ☑
   const lpb = t.closest('[data-lp]'); if (lpb) { const id = W.act; if (id) lpMany([id], lpb.dataset.lp); return; }
   const slp = t.closest('[data-slp]'); if (slp) { if (W.sel && W.sel.size) lpMany([...W.sel], slp.dataset.slp); return; }
   const mv = t.closest('[data-mv]'); if (mv) { const id = W.act, it = (items() || []).find(x => x.id === id); if (it) { if (mv.dataset.mv === it.pc) delete W.racks.ic[id]; else W.racks.ic[id] = mv.dataset.mv; } sheetClose(); saveRacks(); return; }

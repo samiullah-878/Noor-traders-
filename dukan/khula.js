@@ -200,6 +200,13 @@ export function thumbOf(name, kind, px = 120) {
 }
 // packet ka naam: 0.25 kg = 250 g · 1 = 1 kg · Pcs wale = "6 Pcs"
 export function pkLab(q, u) { const kg = /^(kg|kgs|kilo|kilogram)$/i.test(String(u || '').trim()) || !u; if (!kg) return `${q} ${u}`; return q < 1 ? `${Math.round(q * 1000)} g` : `${+q.toFixed(3)} kg`; }
+// v2.524.0 (malik 17 Dec: "0.5 = aadha kg likha de · 0.250 = pao · 0.125 = aadha pao — item ke upar, customer tadad chune"): tadad ka naam (website qatar + app ke tick + counter / WhatsApp) — EK jagah
+export const SZN = { 5: ['5 kg', '5 کلو'], 2: ['2 kg', '2 کلو'], 1.5: ['Dedh kg', 'ڈیڑھ کلو'], 1: ['1 kg', 'ایک کلو'], 0.75: ['Pauna kg', 'پونا کلو'], 0.5: ['Aadha kg', 'آدھا کلو'], 0.25: ['Pao', 'پاؤ'], 0.125: ['Aadha pao', 'آدھا پاؤ'] };
+export const qLab = (q, u) => { const kg = KG(u) || !String(u || '').trim(); return kg && SZN[q] ? SZN[q][0] : pkLab(q, u); };
+// item par kaun si tadad: POS ke packet (sub-barcode) + 1 — packet na hon to khule (kg) maal ke aam wazan · website optsOf aur app ke ☑ tick EK qaida
+export function optQs(pkQs, kh, u) { const s = new Set((pkQs || []).map(Number).filter(q => q > 0)); if (kh || s.size) s.add(1); if (kh && KG(u) && !(pkQs || []).length) [0.25, 0.5, 2, 5].forEach(q => s.add(q)); return [...s].sort((a, b) => a - b); }
+// malik ne app mein jo tick kiye (racks.pk[id] = [q…]) — na ho / sab hat jayein = sab (item kabhi bina tadad nahi)
+export const pkPick = (qs, sel) => { const on = Array.isArray(sel) ? qs.filter(q => sel.map(Number).includes(q)) : qs; return on.length ? on : qs; };
 
 // v2.267.0: 🔍 har rack ka apna size + item ka qad (malik 13 Nov) — app ka preview aur website EK qaida
 export const SZW = { s: 0.7, l: 1.5 };

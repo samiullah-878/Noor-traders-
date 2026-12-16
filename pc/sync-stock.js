@@ -6,6 +6,7 @@
 //  2026-10-08: ws = W PCS (SaleRateSize) jab W CTN÷pack (SaleRate3 = wrate) se alag ho — app CTN aur PCS alag dikhaye
 //  v4 (2026-10-31): 🌾 website ko packet (sub-barcode tadad + bechne ka rate) bhi · v3 (2026-10-30): 🏪 ONLINE DUKAN — customer website ke liye webDukan/cat [[id, naam, category, RETAIL rate, unit]] (sirf majood + rate > 0, ⛔ band nahi;
 //                   khareed / nafa / ginti KABHI nahi — ye doc sab parhte hain). Badla na ho to nahi likhta.
+//  v5 (2026-12-17): 🛒 website ki nayi qatar ke liye har item ka URDU naam row[6] (blueAccess/urduNames — wahi jo parchi par; sirf naam) — na ho to row 6 khane ki.
 // =========================================================
 //
 //  Chalane ka tareeqa:   node sync-stock.js
@@ -330,6 +331,12 @@ function webPacks(m) {
 const webCol = db.collection('businesses').doc(BUSINESS_ID).collection('webDukan');
 const bandRef = db.collection('businesses').doc(BUSINESS_ID).collection('stockCount').doc('_hidden');
 let webHash = '', webBandAt = 0, webBand = {};
+let webUr = {};   // v5: item id -> Urdu naam (transfer-sync fillItems / malik ka likha) — sirf naam, public website par
+function webUrSub() {   // listener toote to 5 min baad naya (SDK 'max retries' ke baad khud nahi jurta) — naam purane rehte hain, kaam nahi rukta
+  try { const off = db.collection('businesses').doc(BUSINESS_ID).collection('blueAccess').doc('urduNames').onSnapshot(d => { webUr = (d.exists && d.data() && d.data().map) || {}; }, e => { console.log('🏪 Urdu naam nahi parhe:', e.message); try { off(); } catch {} setTimeout(webUrSub, 5 * 60e3); }); }
+  catch (e) { console.log('🏪 Urdu naam:', e.message); setTimeout(webUrSub, 5 * 60e3); }
+}
+webUrSub();
 async function pushWeb(byBranch, names) {
   try {
     if (Date.now() - webBandAt > 10 * 60e3) { try { const b = await bandRef.get(); webBand = (b.exists && b.data() && b.data().items) || {}; } catch {} webBandAt = Date.now(); }
@@ -346,7 +353,7 @@ async function pushWeb(byBranch, names) {
       else if (!m.shop && Number(r.rate) > m.r) m.r = Number(r.rate);
     }
     const rows = [...M.values()].filter(m => m.s > 0 && m.r > 0 && m.n && !webBand[String(m.id)])
-      .sort((a, b) => Number(a.id) - Number(b.id)).map(m => { const pk = webPacks(m); return pk.length ? [m.id, m.n, m.c, round2(m.r), m.u, pk] : [m.id, m.n, m.c, round2(m.r), m.u]; });
+      .sort((a, b) => Number(a.id) - Number(b.id)).map(m => { const pk = webPacks(m), ur = String(webUr[m.id] || webUr[String(m.id)] || '').trim().slice(0, 60), row = [m.id, m.n, m.c, round2(m.r), m.u]; if (pk.length || ur) row.push(pk); if (ur) row.push(ur); return row; });   // v5: row[6] Urdu (app publish() jaisa — hash ek)
     const h = hashOf(rows);
     if (h === webHash) return;
     await webCol.doc('cat').set({ j: JSON.stringify(rows), n: rows.length, h, at: Date.now(), by: 'pc' });
