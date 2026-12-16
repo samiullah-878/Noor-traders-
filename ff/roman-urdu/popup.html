@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roman Urdu</title>
+<style>
+  :root{color-scheme:light dark}
+  body{margin:0;min-width:260px;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f8fafc;color:#0f172a}
+  @media (prefers-color-scheme:dark){body{background:#0b1220;color:#e2e8f0}}
+  .w{padding:16px;display:grid;gap:10px}
+  h1{font-size:18px;font-weight:600;margin:0 0 4px}
+  button{height:44px;border-radius:999px;border:1px solid rgba(29,78,216,.25);background:linear-gradient(180deg,#eff6ff,#dbeafe);color:#1e3a8a;font:600 16px system-ui,sans-serif;cursor:pointer}
+  button.pri{background:linear-gradient(180deg,#3b82f6,#1d4ed8);color:#fff;border-color:transparent}
+  #st{font-size:14px;color:#64748b;min-height:20px}
+</style>
+</head>
+<body>
+<div class="w">
+  <h1>🌐 Roman Urdu tarjuma</h1>
+  <button id="ru" class="pri">🌐 Is page ko Roman Urdu</button>
+  <button id="asal">↩ Asal likhai</button>
+  <button id="show">👁 Neeche ka button dikhao</button>
+  <button id="opt">⚙️ Settings (AI key)</button>
+  <div id="st"></div>
+</div>
+<script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "manifest_version": 2,
+  "name": "Roman Urdu tarjuma",
+  "version": "1.0",
+  "description": "Website ki likhai usi jagah Roman Urdu mein badalta hai (Gemini se). Noor Traders.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "roman-urdu@noortraders.pk",
+      "strict_min_version": "120.0",
+      "data_collection_permissions": { "required": ["websiteContent"] }
+    },
+    "gecko_android": { "strict_min_version": "120.0" }
+  },
+  "permissions": ["storage", "tabs", "clipboardRead", "https://generativelanguage.googleapis.com/*"],
+  "background": { "scripts": ["background.js"], "persistent": false },
+  "content_scripts": [
+    { "matches": ["http://*/*", "https://*/*"], "js": ["content.js"], "run_at": "document_idle" }
+  ],
+  "browser_action": {
+    "default_title": "Roman Urdu tarjuma",
+    "default_popup": "popup.html",
+    "default_icon": { "48": "icon48.png", "96": "icon96.png" }
+  },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "icons": { "48": "icon48.png", "96": "icon96.png" }
+}
