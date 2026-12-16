@@ -1,4 +1,7 @@
-// qatar.js — v2.524.0 (17 Dec 2026): 🛒 QATAR — website ka naya (default) nazara
+// qatar.js — v2.526.0 (17 Dec 2026): 🛒 QATAR — website ka naya (default) nazara
+//   v2.526.0 (malik: 'kisi bhi item par click se basket mein aa jaye · Pao / Aadha kilo / kisi aur hisab par click = basket' + 'upar neeche wala function band'):
+//     saamne wale item par tap = 1 adad counter par (bari khirki tap par NAHI) · tadad ke chip par tap = wohi tadad chuni + 1 adad counter par ·
+//     ungli upar / neeche = KUCH NAHI (category sirf chips / naqshe se; PC ka wheel aur keyboard wahi).
 //   Malik: "ek item aage, peeche 10 items — ungli se aage peeche · 3D mein peeche wali bhi nazar aayein · har category mein" +
 //          "item bara · category mein jitne items · category ke naam ke saath Urdu · kaun se barcode dikhane hain (check box) — 0.5 = Aadha kg,
 //           0.250 = Pao, 0.125 = Aadha pao item ke upar, customer wahin tadad chune · right se left" (preview dekh kar OK).
@@ -6,8 +9,8 @@
 //   Urdu naam row[6] (PC) · tasveer = wahi ph_ (na ho = bani hui shakal) · tadad = dukan.js optsOf (POS packet + malik ke ☑ racks.pk).
 //   Tokri / counter / WhatsApp order = dukan.js ka PURANA raasta (addToCrate + keyOf) — naya raasta nahi.
 //   Raftaar: sirf qareeb ke ~12 items DOM mein (hazar items par bhi halka) · sirf transform / opacity · kamzor phone (LITE) par kam items peeche. AI NAHI.
-import { qLab } from './khula.js?v=2.525.0';
-import { roman2ur } from './urdu.js?v=2.525.0';
+import { qLab } from './khula.js?v=2.526.0';
+import { roman2ur } from './urdu.js?v=2.526.0';
 
 const BOT = /(oil|sharbat|shampoo|syrup|vinegar|sirka|sauce|ketchup|ltr|litre|liter|\d\s?ml\b|bottle|squash|lotion|bleach|phenyl|cleaner|juice|drink|water|honey|shehad|cola|pepsi|sprite|7up)/i;
 const TIN = /(ghee|banaspati|\btin\b|dabba)/i;
@@ -147,18 +150,19 @@ export function makeQatar(api) {
     if (P.ax === 'x') {
       const now = performance.now(), dt = Math.max(1, now - P.lt); P.v = 0.8 * P.v + 0.2 * ((P.lx - e.clientX) / dt); P.lx = e.clientX; P.lt = now;
       let p = P.p + (P.x - e.clientX) / 200; const n = N() - 1; if (p < 0) p *= 0.35; if (p > n) p = n + (p - n) * 0.35; pos = p; place();
-    } else if (P.ax === 'y') { wrap.style.transition = 'none'; wrap.style.transform = `translateY(${(dy * 0.5).toFixed(1)}px)`; }
+    }
   });
   function up(e) {
     if (!P) return; const dy = e.clientY - P.y, ax = P.ax, el = P.el; P = null;
     if (ax === 'x') { tgt = pos; go(Math.round(pos + lastV * 1000 / 200 * 0.22)); api.buzz(6); return; }
-    if (ax === 'y') { wrap.style.transition = ''; wrap.style.transform = ''; if (Math.abs(dy) > 60) setCat(ci + (dy < 0 ? 1 : -1), dy < 0 ? 1 : -1); return; }
+    if (ax === 'y') return;   // v2.526.0: ungli upar / neeche = kuch nahi (malik: band)
     const card = el && el.closest && el.closest('.qt-it'); if (!card) return;
     const i = Number(card.dataset.qi), it = itAt(i); if (!it) return;
     if (i !== cur()) { go(i); api.sfx('pick'); return; }
     const pb = el.closest('[data-qt-sz]');
-    if (pb) { SEL.set(it.id, Number(pb.dataset.qtSz)); QTY = 1; repaint(it.id); info(); api.buzz(6); return; }
-    api.sfx('pick'); api.openSheet(it.id, card.querySelector('.qt-art'));   // saamne wale item par tap = bari khirki (purana raasta)
+    if (pb) { SEL.set(it.id, Number(pb.dataset.qtSz)); repaint(it.id); }
+    const o = optOf(it);
+    api.addToCrate(api.keyOf(it, o ? o.q : 0), 1, card); QTY = 1; info();   // v2.526.0: tap = 1 adad counter par (chip par tap = wohi tadad)
   }
   scene.addEventListener('pointerup', e => { lastV = P ? P.v : 0; up(e); });
   scene.addEventListener('pointercancel', e => { lastV = 0; if (P) { P.ax = P.ax === 'y' ? 'y' : 0; P.el = null; } up(e); });
