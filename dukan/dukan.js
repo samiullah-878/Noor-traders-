@@ -24,11 +24,11 @@
 //   v2.166.0 (malik: "site chhoti screen jaisi — dukan jaise racks door se nazar aayein · daalein ek deewar, baqi racks doosri · jis rack ke paas jaye wo dikhe"):
 //     🏬 KAMRA (kamra.js) — 3D gali, ungli upar = aage · rack par tap = mud kar paas → yahi purana rack view ('near' khirki, phone back / 🏬 = wapas kamra).
 //     Abhi sirf ?kamra=1 link par (malik dekhe) — OK ke baad sab ke liye (ROOM_DEFAULT).
-import { firebaseConfig, BUSINESS_ID } from '../config.js?v=2.527.0';
-import { kindOf, drawBin, drawSack, thumbOf, pkLab, isKg, KHK, KH_NAME, KH_ON, grainRank, szW, rackCols, rackRows, rackRowsOf, rackLayout, trimUrl, dherN, effSz, itemBox, dherHTML, RK_RA, RK_ROWS, rackLayoutU, rkDeep, depthHTML, qLab, optQs, pkPick } from './khula.js?v=2.527.0';
-import { smartFind } from './dhoond.js?v=2.527.0';
-import { makeKamra } from './kamra.js?v=2.527.0';
-import { makeQatar } from './qatar.js?v=2.527.0';   // v2.524.0: 🛒 qatar — naya default nazara
+import { firebaseConfig, BUSINESS_ID } from '../config.js?v=2.528.0';
+import { kindOf, drawBin, drawSack, thumbOf, pkLab, isKg, KHK, KH_NAME, KH_ON, grainRank, szW, rackCols, rackRows, rackRowsOf, rackLayout, trimUrl, dherN, effSz, itemBox, dherHTML, RK_RA, RK_ROWS, rackLayoutU, rkDeep, depthHTML, qLab, optQs, pkPick } from './khula.js?v=2.528.0';
+import { smartFind } from './dhoond.js?v=2.528.0';
+import { makeKamra } from './kamra.js?v=2.528.0';
+import { makeQatar } from './qatar.js?v=2.528.0';   // v2.524.0: 🛒 qatar — naya default nazara
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -147,7 +147,7 @@ function build(d) {
   S.ar = R.ar && typeof R.ar === 'object' ? R.ar : {}; S.arRt = S.arRt || {};
   S.sn = R.sn && typeof R.sn === 'object' ? R.sn : {}; S.rn = R.rn && typeof R.rn === 'object' ? R.rn : {}; S.dh = R.dh && typeof R.dh === 'object' ? R.dh : {}; S.sh = R.sh && typeof R.sh === 'object' ? R.sh : {}; S.sz = R.sz && typeof R.sz === 'object' ? R.sz : {}; S.dq = R.dq && typeof R.dq === 'object' ? R.dq : {}; S.wx = R.wx && typeof R.wx === 'object' ? R.wx : {};
   S.nmOn = !!R.nmOn; S.lp = R.lp && typeof R.lp === 'object' ? R.lp : {}; S.draw = !!R.draw; S.cr = R.cr && typeof R.cr === 'object' ? R.cr : {};
-  S.urk = R.ur && typeof R.ur === 'object' ? R.ur : {}; S.pkSel = R.pk && typeof R.pk === 'object' ? R.pk : {};   // v2.524.0: rack ka Urdu naam (malik) · item par kaun si tadad (malik ke ☑)
+  S.urk = R.ur && typeof R.ur === 'object' ? R.ur : {}; S.pkSel = R.pk && typeof R.pk === 'object' ? R.pk : {}; S.ds = R.ds && typeof R.ds === 'object' ? R.ds : {};   // v2.528.0: ds = item ki tafseel (malik ki item screen) · v2.524.0: rack ka Urdu naam (malik) · item par kaun si tadad (malik ke ☑)
   S.rps = Object.entries(R.rp && typeof R.rp === 'object' ? R.rp : {}).map(([pid, x]) => { let a = []; try { a = JSON.parse((x && x.s) || '[]'); } catch {}
     return { pid, k: String(x?.k || '').trim(), o: Number(x?.o) || 0, w: Number(x?.w) || 3, h: Number(x?.h) || 4, spots: (Array.isArray(a) ? a : []).filter(t => Array.isArray(t) && t[4]).map(t => ({ x: +t[0] || 0, y: +t[1] || 0, w: +t[2] || 0, h: +t[3] || 0, id: String(t[4]) })) }; })
     .filter(p => p.k && !hc[p.k] && p.spots.length && phV('rp_' + p.pid)).sort((a, b) => a.o - b.o);

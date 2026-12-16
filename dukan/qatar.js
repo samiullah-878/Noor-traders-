@@ -9,8 +9,8 @@
 //   Urdu naam row[6] (PC) · tasveer = wahi ph_ (na ho = bani hui shakal) · tadad = dukan.js optsOf (POS packet + malik ke ☑ racks.pk).
 //   Tokri / counter / WhatsApp order = dukan.js ka PURANA raasta (addToCrate + keyOf) — naya raasta nahi.
 //   Raftaar: sirf qareeb ke ~12 items DOM mein (hazar items par bhi halka) · sirf transform / opacity · kamzor phone (LITE) par kam items peeche. AI NAHI.
-import { qLab } from './khula.js?v=2.527.0';
-import { roman2ur } from './urdu.js?v=2.527.0';
+import { qLab } from './khula.js?v=2.528.0';
+import { roman2ur } from './urdu.js?v=2.528.0';
 
 const BOT = /(oil|sharbat|shampoo|syrup|vinegar|sirka|sauce|ketchup|ltr|litre|liter|\d\s?ml\b|bottle|squash|lotion|bleach|phenyl|cleaner|juice|drink|water|honey|shehad|cola|pepsi|sprite|7up)/i;
 const TIN = /(ghee|banaspati|\btin\b|dabba)/i;
@@ -24,7 +24,7 @@ export function makeQatar(api) {
   const $ = id => document.getElementById(id);
   const root = $('qt'), wrap = $('qtWrap'), scene = $('qtScene'), chipsEl = $('qtChips');
   const BEHIND = api.LITE ? 5 : 8, SEL = new Map(), EL = new Map();
-  let C = [], ci = 0, pos = 0, tgt = 0, raf = 0, W = 220, H = 310, QTY = 1, on = false, win = '', P = null, wl = 0, lastV = 0, hintT = 0;
+  let C = [], ci = 0, pos = 0, tgt = 0, raf = 0, W = 220, H = 310, QTY = 1, infoH = 0, on = false, win = '', P = null, wl = 0, lastV = 0, hintT = 0;
   const ss = { get(k) { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} } };
   const cat = () => C[ci] || { items: [] };
   const N = () => cat().items.length;
@@ -138,6 +138,7 @@ export function makeQatar(api) {
     $('qtP').textContent = rs(priceOf(it, o));
     $('qtS').textContent = o ? `${qLab(o.q, it.u)}${o.q < 1 ? ` (${fq(o.q)})` : ''}${o.pk ? ' · packet' : ''}${o.q !== 1 ? ` · ${rs(it.r)}/${it.u || 'kg'}` : ''}` : (it.u ? 'fi ' + it.u : '');
     $('qtQ').textContent = String(QTY);
+    const dEl = $('qtD'); if (dEl) { const t = String((S.ds || {})[it.id] || '').replace(/\s+/g, ' ').trim().slice(0, 140); dEl.textContent = t; dEl.hidden = !t; const hh = box.offsetHeight; if (hh !== infoH) { infoH = hh; fit(); } }   // v2.528.0: malik ki likhi tafseel (dabba bara / chhota hua to qatar dobara naapo)
     const a = $('qtAdd'); a.classList.toggle('ok', have > 0); a.textContent = have ? `🧺 Aur rakho (${num(have)})` : '🧺 Counter par rakho';
   }
   function repaint(id) { for (const el of EL.values()) if (el.dataset.id === id) { const it = S.items.get(id); if (it) el.innerHTML = cardHTML(it); } }

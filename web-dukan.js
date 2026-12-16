@@ -14,9 +14,15 @@
 //     photo → ph_rp_<pid> (≤1600px) · racks.rp[pid] = {k: rack, o, w, h, s: JSON [[x,y,w,h,itemId] | [x,y,w,h,'',aiLabel]]} (0–1000) ·
 //     🤖 AI (Gemini, box_2d) har cheez ka dabba + label → malik tap / ☑ kai dabbe → item (POS list, AI label se mashwara) — same label wale khud.
 //     racks.nmOn = customer ko photo par naam. Website: photo bay + tap wali jagah + rate ki parchi (rate POS se).
-import { kindOf, KHK, KH_NAME, KH_ON, netQuery, szW, rackCols, rackRowsOf, trimUrl, dherN, dherHTML, RK_RA, RK_ROWS, RK_K, rkImgU, sizeOf, itemU, rackLayoutU, imgAr, wxOf, qLab, optQs, pkPick } from './dukan/khula.js?v=2.527.0';
-import { roman2ur } from './dukan/urdu.js?v=2.527.0';   // v2.524.0: rack ka Urdu naam khud (PC urdu-names ki HUBAHU copy, bina AI)
-import { smartFind } from './dukan/dhoond.js?v=2.527.0';   // v2.160.0: 🔍 smart dhoondo (website ke saath EK qaida)
+import { kindOf, KHK, KH_NAME, KH_ON, netQuery, szW, rackCols, rackRowsOf, trimUrl, dherN, dherHTML, RK_RA, RK_ROWS, RK_K, rkImgU, sizeOf, itemU, rackLayoutU, imgAr, wxOf, qLab, optQs, pkPick } from './dukan/khula.js?v=2.528.0';
+import { roman2ur } from './dukan/urdu.js?v=2.528.0';   // v2.524.0: rack ka Urdu naam khud (PC urdu-names ki HUBAHU copy, bina AI)
+import { smartFind } from './dukan/dhoond.js?v=2.528.0';   // v2.160.0: 🔍 smart dhoondo (website ke saath EK qaida)
+import { makeMalik } from './web-malik.js?v=2.528.0';
+// v2.528.0 (malik 17 Dec: "Malik ki bhi aisi screen banao same [website jaisi] · yahan par hi sara kaam · pehle wali setting nahi samajh aati, us ki ab zaroorat bhi nahi"):
+//   🧑‍💼 MALIK KI ITEM SCREEN (web-malik.js, view 'mk') = Online Dukan ka GHAR. Purani list + us ka ⋮ menu MITAYE NAHI — nazar se hataye (W.home):
+//   MK_ON false = purani list hi ghar · MK_OLD false = ⋮ ki aakhri line "🗒 Purani list wali screen" bhi gayab. Naya data: sirf racks.ds[id] = item ki tafseel (website par).
+const MK_ON = true, MK_OLD = true, HOME = MK_ON ? 'mk' : 'list';
+let MK = null;
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-PK', { maximumFractionDigits: 2 });
@@ -53,7 +59,7 @@ function bizWaWatch() {
 const TH = new Map();   // id -> {v, url} chhoti tasveer (phone ki memory)
 
 function fresh() {
-  return { cat: {}, info: {}, racks: { order: [], cn: {}, hc: {}, hide: {}, ic: {}, rp: {}, nmOn: false, lp: {}, draw: false, cr: {}, sn: {}, sz: {}, rn: {}, sh: {}, dh: {}, ar: {}, dq: {}, wx: {}, ur: {}, pk: {} }, ph: {}, got: {}, q: '', ck: pref.ck || '', f: pref.f || 'all', lim: 120, view: 'list', busy: new Set(), ok: new Set(), err: new Map(), crop: null, pq: '', pck: '', arm: '', act: '', rkSt: '', infoSt: '', sel: null, ai: null, aiOpen: '', rpe: null, rpq: '', rpNew: null, rpDelArm: 0, lastF: [], rkIds: new Set(), rkWait: new Set() };
+  return { cat: {}, info: {}, racks: { order: [], cn: {}, hc: {}, hide: {}, ic: {}, rp: {}, nmOn: false, lp: {}, draw: false, cr: {}, sn: {}, sz: {}, rn: {}, sh: {}, dh: {}, ar: {}, dq: {}, wx: {}, ur: {}, pk: {}, ds: {} }, ph: {}, got: {}, q: '', ck: pref.ck || '', f: pref.f || 'all', lim: 120, view: HOME, home: HOME, busy: new Set(), ok: new Set(), err: new Map(), crop: null, pq: '', pck: '', arm: '', act: '', rkSt: '', infoSt: '', sel: null, ai: null, aiOpen: '', rpe: null, rpq: '', rpNew: null, rpDelArm: 0, lastF: [], rkIds: new Set(), rkWait: new Set() };
 }
 
 // ---------- 📦 items (POS stock → website wali list) ----------
@@ -93,6 +99,10 @@ const rackName = k => String(W.racks.cn[k] || '').trim() || (k === KHK ? KH_NAME
 // ---------- 🪟 khirki ----------
 export function webOpen(ctx, back) {
   A = ctx; W = fresh();
+  if (MK_ON && !MK) MK = makeMalik({ $, esc, num, title, W: () => W, own: () => A.owner(), items, racksOf, rackName, save: saveRacks, sheet, sheetClose, moveRack, pkQs: pkQsOf, pkPick, qLab, oldOn: () => MK_OLD,
+    phUrl: id => { const c = TH.get(id); return c && W && (c.v === -1 || c.v === W.ph[id]) ? c.url : ''; },
+    phWant: ids => { for (const id of ids) if (W && W.ph[id] && TH.get(id)?.v !== W.ph[id] && !thQ.includes(id)) thQ.push(id); thPump(); },
+    onPh: id => onPhotoSet().has(id), find: (F, q) => smartFind(F, q, it => it.n + ' ' + rackName(it.c), it => it.id) });
   if (back && back.v === 'racks') W.view = 'racks'; else if (back && back.v === 'rsz' && back.k) { W.view = 'rsz'; W.rz = { k: String(back.k) }; }   // v2.269.0: app dobara khuli = wahin wapas
   let d = $('wdDlg');
   if (!d) {
@@ -117,7 +127,7 @@ export function webOpen(ctx, back) {
     if (k === 'cat') W.cat = v || {};
     else if (k === 'info') { W.info = v || {}; bizWaApply(); }
     else if (k === 'phIdx') W.ph = (v && v.m) || {};
-    else if (k === 'racks' && !W.rkDirty) W.racks = { order: Array.isArray(v?.order) ? v.order : [], cn: v?.cn || {}, hc: v?.hc || {}, hide: v?.hide || {}, ic: v?.ic || {}, rp: v?.rp || {}, nmOn: !!v?.nmOn, lp: v?.lp || {}, draw: !!v?.draw, cr: v?.cr || {}, sn: v?.sn || {}, sz: v?.sz || {}, rn: v?.rn || {}, sh: v?.sh || {}, dh: v?.dh || {}, ar: v?.ar || {}, dq: v?.dq || {}, wx: v?.wx || {}, ur: v?.ur || {}, pk: v?.pk || {} };   // v2.524.0: ur = rack ka Urdu naam · pk = item par kaun si tadad (malik ke ☑)
+    else if (k === 'racks' && !W.rkDirty) W.racks = { order: Array.isArray(v?.order) ? v.order : [], cn: v?.cn || {}, hc: v?.hc || {}, hide: v?.hide || {}, ic: v?.ic || {}, rp: v?.rp || {}, nmOn: !!v?.nmOn, lp: v?.lp || {}, draw: !!v?.draw, cr: v?.cr || {}, sn: v?.sn || {}, sz: v?.sz || {}, rn: v?.rn || {}, sh: v?.sh || {}, dh: v?.dh || {}, ar: v?.ar || {}, dq: v?.dq || {}, wx: v?.wx || {}, ur: v?.ur || {}, pk: v?.pk || {}, ds: v?.ds || {} };   // v2.524.0: ur = rack ka Urdu naam · pk = item par kaun si tadad (malik ke ☑) · v2.528.0: ds = item ki tafseel
     paintSoon();
   });
   paint();
@@ -132,11 +142,12 @@ export function webClose() {
   if (!$('wdSheet').hidden) { sheetClose(); return true; }
   if (W.sel && W.view === 'list') { W.sel = null; paint(); return true; }   // v2.156.0: back = chunne ka mode band
   if (W.view === 'rpe') { if (W.rpe?.draw || W.rpe?.sel?.size) { W.rpe.draw = false; W.rpe.sel = new Set(); } else { W.rpe = null; W.view = 'rps'; } paint(); return true; }   // v2.158.0
-  if (W.view === 'multi') { if (W.multi?.rows?.length && !W.multi.saving && !confirm('Yeh tasveerein chhor dein? (save nahi hui)')) return true; { const bk = W.multi && W.multi.rz && W.rz; W.multi = null; W.view = bk ? 'rsz' : 'list'; } paint(); return true; }
+  if (W.view === 'multi') { if (W.multi?.rows?.length && !W.multi.saving && !confirm('Yeh tasveerein chhor dein? (save nahi hui)')) return true; { const bk = W.multi && W.multi.rz && W.rz; W.multi = null; W.view = bk ? 'rsz' : W.home; } paint(); return true; }
   if (W.view === 'crop' && W.crop && W.crop.back === 'rsz' && W.rz) { W.crop = null; W.rz.pend = ''; W.view = 'rsz'; paint(); return true; }   // v2.272.0: rack ke size se aayi crop = wapas wahin
-  if (W.view === 'rsz') { if (W.rz && W.rz.it) { W.rz.it = ''; paint(); return true; } const fr = W.rz && W.rz.from; W.rz = null; W.view = fr === 'racks' ? 'racks' : 'list'; paint(); return true; }
+  if (W.view === 'rsz') { if (W.rz && W.rz.it) { W.rz.it = ''; paint(); return true; } const fr = W.rz && W.rz.from; W.rz = null; W.view = fr === 'racks' ? 'racks' : W.home; paint(); return true; }
   if (W.view === 'pick') { W.view = 'crop'; paint(); return true; }
-  if (W.view !== 'list') { if (W.ai) W.ai.run = false; W.ai = null; W.view = 'list'; W.crop = null; paint(); return true; }
+  if (W.view === 'list' && W.home === 'list' && HOME !== 'list') { W.home = HOME; W.view = HOME; paint(); return true; }   // v2.528.0: purani list se back = Malik ki screen (ek qadam)
+  if (W.view !== W.home) { if (W.ai) W.ai.run = false; W.ai = null; W.view = W.home; W.crop = null; paint(); return true; }
   try { d.close(); } catch { d.removeAttribute('open'); }
   if (un) { try { un(); } catch {} un = null; }
   if (bizUn) { try { bizUn(); } catch {} bizUn = null; }
@@ -154,6 +165,7 @@ function paint() {
   if (!W || !$('wdDlg')) return;
   const v = W.view;
   try { localStorage.setItem(WD_ON, JSON.stringify({ t: Date.now(), v, k: W.rz?.k || '' })); } catch {}
+  $('wdDlg').classList.toggle('mkv', v === 'mk' && !!MK);
   $('wdT').textContent = v === 'crop' ? '✂️ Photo se items' : v === 'pick' ? '🔎 Ye kaun sa item?' : v === 'racks' ? '🗂 Racks ki tarteeb' : v === 'info' ? '🏪 Dukan ki maloomat' : v === 'ai' ? '🤖 Racks khud banao' : '🏪 Online Dukan';
   if (v === 'ai') return paintAi();
   if (v === 'net') { $('wdT').textContent = '🌐 Khula maal ki tasveerein'; return paintNet(); }
@@ -164,6 +176,7 @@ function paint() {
   if (v === 'rsz') { $('wdT').textContent = '🗂 ' + rackName(W.rz?.k || '') + ' ▾'; return paintRsz(); }
   if (v === 'racks') return paintRacks();
   if (v === 'info') return paintInfo();
+  if (v === 'mk' && MK) return MK.paint();   // v2.528.0: 🧑‍💼 Malik ki item screen
   paintList();
 }
 function stripHTML(L) {
@@ -241,7 +254,7 @@ function menuHTML() {
   const oldH = !MENU_OLD ? '' : `<h3>📸 Asal rack ki photo</h3><div class="wd-chips">${ch(0, 'data-wd="rps"', `📸 Rack ki photos <small>${Object.keys(W.racks.rp || {}).length}</small>`)}${ch(!!W.racks.draw, 'data-wd="draw"', W.racks.draw ? '▦ Bane hue racks: ON' : '▦ Bane hue racks: Band')}</div>
 <h3>🌾 Khula maal</h3><div class="wd-chips">${ch(0, 'data-wd="net"', '🌐 Internet se tasveerein')}</div>
 <h3>☑ Kai items ek saath</h3><div class="wd-chips">${ch(!!W.sel, 'data-wd="sel"', W.sel ? '☑ Chunne ka mode ON — band karo' : '☑ Items chuno → ek saath rack mein')}</div>`;
-  return `<h3>🌐 Website</h3><div class="wd-chips">${ch(0, 'data-wd="share"', '🔗 Link bhejo')}${ch(0, 'data-wd="copy"', '📋 Link copy')}</div>
+  return `${MK_ON ? `<h3>🧑‍💼 Malik ki screen</h3><div class="wd-chips">${ch(0, 'data-wd="mkhome"', '🏪 Nayi screen par wapas')}</div>` : ''}<h3>🌐 Website</h3><div class="wd-chips">${ch(0, 'data-wd="share"', '🔗 Link bhejo')}${ch(0, 'data-wd="copy"', '📋 Link copy')}</div>
 ${oldH}
 <h3>📂 Category · 📐 Rack</h3><div class="wd-chips">${ch(!!W.ck, 'data-wd="cats"', `📂 Category: ${W.ck ? esc(rackName(W.ck)) : 'Sab'}`)}${ch(0, 'data-wd="rsize"', '📐 Rack ka size')}</div>
 <h3>🔎 Dikhao</h3><div class="wd-chips">${[['all', 'Sab'], ['nopic', '📷 Bina tasveer'], ['pic', '✅ Tasveer wale'], ...(MENU_OLD ? [['noph', `📸 Rack photo par nahi <small>${num(nophCount())}</small>`]] : []), ['hid', '🙈 Chhupe']].map(([k, t]) => ch(W.f === k, `data-f="${k}"`, t)).join('')}</div>
@@ -496,7 +509,7 @@ function aiGroups() {
   return [...G.entries()].filter(([, L]) => L.length);
 }
 function paintAi() {
-  const R = W.ai; if (!R) { W.view = 'list'; return paint(); }
+  const R = W.ai; if (!R) { W.view = W.home; return paint(); }
   const got = Object.keys(R.map).length, G = aiGroups();
   $('wdStrip').innerHTML = R.run ? `<span>🤖 AI items ke naam parh rahi hai…</span><span class="wd-k">⏳ ${num(R.done)} / ${num(R.n)}</span>`
     : R.err ? `<span class="wd-k bad">✕ ${esc(R.err)}</span>${got ? `<span>${num(got)} items ho gaye</span>` : ''}`
@@ -515,7 +528,7 @@ function aiApply() {
   W.racks.order = gi < 0 ? [...ai, ...mine, 'Mutafarriq'] : [...ai.slice(0, gi), ...mine, ...ai.slice(gi), 'Mutafarriq'];   // malik ke apne rack Ghee & Oil se pehle — ghee / oil aakhir mein
   for (const k of AIR) if (k !== title(k) && !W.racks.cn[k]) W.racks.cn[k] = k;   // naam jaisa likha (title() "Ka" bana deta)
   delete W.racks.cn.Mutafarriq;   // sab items wale dabbe ka purana naam ("Surf") wapas
-  W.ai = null; W.view = 'list'; W.ck = ''; keep(); saveRacks();
+  W.ai = null; W.view = W.home; W.ck = ''; keep(); saveRacks();
   A.notice(`🤖 ${num(n)} items racks mein lag rahe hain ⏳`);
 }
 
@@ -741,7 +754,7 @@ async function gotMulti(files) {
   M.load = 0; if (W && W.multi === M) paint();
 }
 function paintMulti() {
-  const M = W.multi; if (!M) { W.view = 'list'; return paint(); }
+  const M = W.multi; if (!M) { W.view = W.home; return paint(); }
   const L = items() || [], by = new Map(L.map(i => [i.id, i])), ok = M.rows.filter(r => r.id).length;
   $('wdStrip').innerHTML = `<span>🗄 Har tasveer ka <b>naam</b> chunein → shelf par khud lag jayegi</span><span class="wd-k">✓ ${ok} / ${M.rows.length}</span>${M.load ? `<span class="wd-k">⏳ ${M.load} tasveer aa rahi…</span>` : ''}`;
   $('wdBody').innerHTML = `<div class="wd-chips wd-mrk"><button type="button" class="wd-chip${M.k ? ' is-in' : ''}" data-wd="murack">🗂 Rack: ${M.k ? esc(rackName(M.k)) : 'chunein ▾'}</button></div>`
@@ -781,7 +794,7 @@ async function muSave() {
   if (W !== w) return;
   const bad = M.rows.filter(r => r.st === '✕').length, left = M.rows.filter(r => !r.id).length;
   A.notice(`🗄 ${n} items "${rackName(M.k)}" ki shelf par lag gaye${bad ? ` · ✕ ${bad} nahi hue` : ''}`);
-  if (!bad && !left) { w.view = M.rz && w.rz ? 'rsz' : 'list'; w.multi = null; } else M.rows = M.rows.filter(r => r.st !== '✅');
+  if (!bad && !left) { w.view = M.rz && w.rz ? 'rsz' : w.home; w.multi = null; } else M.rows = M.rows.filter(r => r.st !== '✅');
   paint();
 }
 async function gotFile(f) {
@@ -840,7 +853,7 @@ async function acRun(manual) {
   acPaint();
 }
 function paintCrop() {
-  const C = W.crop; if (!C) { W.view = 'list'; return paint(); }
+  const C = W.crop; if (!C) { W.view = W.home; return paint(); }
   const it = C.one ? (items() || []).find(x => x.id === C.one) : null;
   $('wdStrip').innerHTML = `<span>${C.ai || ((C.one || C.rz) && A.aiImage) ? '✂️ Dabba: kone khench kar chhota / bara' : '✂️ Ungli se item ke gird dabba banayein · kone khench kar chhota / bara'}</span>${acChip(C)}${C.done.length ? `<span class="wd-k ok">✅ Is photo se ${C.done.length}</span>` : ''}`;
   $('wdBody').innerHTML = `<div class="wd-cw" id="wdCw"><div class="wd-cimg"><img id="wdCi" src="${C.url}" alt="" draggable="false"><div class="wd-box" id="wdBox"><i data-h="tl"></i><i data-h="tr"></i><i data-h="bl"></i><i data-h="br"></i></div></div></div>${C.done.length ? `<p class="wd-done">${C.done.map(d => `✅ ${esc(d)}`).join(' · ')}</p>` : ''}`;
@@ -914,7 +927,7 @@ async function cropSave(id) {
   let bytes; try { bytes = await cropBytes(); } catch (e) { A.notice('❌ ' + (e.message || e)); return; }
   const it = (items() || []).find(x => x.id === id);
   putPhoto(id, bytes);
-  if (W.crop.one) { const bk = W.crop.back || 'list'; W.view = bk === 'rsz' && !W.rz ? 'list' : bk; W.crop = null;
+  if (W.crop.one) { const bk = W.crop.back || W.home; W.view = bk === 'rsz' && !W.rz ? W.home : bk; W.crop = null;
     if (W.view === 'rsz' && W.rz.pend === id) { W.rz.pend = ''; rzPlace(id); return; }   // v2.272.0: 📸 lagate waqt li gayi tasveer = chuni hui shelf par
     paint(); return; }   // 🌐 net screen se aaye to wapas wahin
   if (W.crop.rz && W.rz) { W.crop = null; W.view = 'rsz'; W.pq = ''; W.arm = ''; rzPlace(id); return; }   // v2.281.0: ＋ 📸 = ek tasveer ek item, chuni shelf par, wapas rack
@@ -943,6 +956,7 @@ async function previewCrop() { try { const b = await cropBytes(), el = $('wdPv')
 // ---------- 👆 ----------
 function onInput(e) {
   if (!W) return;
+  if (MK && MK.input(e)) return;   // v2.528.0: 🔍 Malik ki screen ka dhoondna
   if (e.target.id === 'wdZQ' && W.rz) { W.rz.q = e.target.value; clearTimeout(onInput.z); onInput.z = setTimeout(() => { const l = $('wdZL'); if (l && W && W.rz) { l.innerHTML = rzFindHTML(); thumbs(); } }, 140); return; }
   if (e.target.id === 'wdZPQ' && W.rz) { W.rz.pq = e.target.value; clearTimeout(onInput.zp); onInput.zp = setTimeout(() => { const l = $('wdZPL'); if (l && W && W.rz) l.innerHTML = rzPickList(); }, 120); return; }
   if (e.target.id === 'wdQ') { W.q = e.target.value; W.lim = 120; W.qFocus = 1; clearTimeout(onInput.t); onInput.t = setTimeout(() => { paint(); W && (W.qFocus = 0); }, 140); }
@@ -958,6 +972,7 @@ function onChange(e) {
 }
 async function onSubmit(e) {
   const f = e.target; if (!W) return;
+  if (MK && String(f.dataset.form || '').startsWith('mk')) { e.preventDefault(); MK.submit(f); return; }   // v2.528.0
   if (f.dataset.form === 'info') {
     e.preventDefault();
     const g = n => String(f.elements[n].value || '').trim();
@@ -1015,9 +1030,12 @@ async function share() {
 function onClick(e) {
   if (!W) return;
   const t = e.target, a = t.closest('[data-wd]'), k = a && a.dataset.wd;
+  if (MK && t.closest('[data-mk]')) { MK.click(e); return; }   // v2.528.0: 🧑‍💼 Malik ki screen ke chips (data-mk — purane data-* se alag)
   if (t.closest('#wdT') && W.view === 'rsz' && W.rz) { rzRackSheet(); return; }
   if (k === 'back') { webClose(); return; }
-  if (k === 'menu') { sheet(menuHTML()); return; }
+  if (k === 'menu') { sheet(W.view === 'mk' && MK ? MK.menu() : menuHTML()); return; }
+  if (k === 'oldlist') { sheetClose(); W.home = 'list'; W.view = 'list'; paint(); return; }   // v2.528.0: purani list (nazar se hatai, mitai nahi)
+  if (k === 'mkhome') { sheetClose(); W.sel = null; W.home = HOME; W.view = HOME; paint(); return; }
   if (k === 'cats') { sheet(catsHTML()); return; }
   if (k === 'rsize') { sheet(rsizeHTML()); return; }
   if (k === 'sclose') { sheetClose(); return; }
