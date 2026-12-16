@@ -13,7 +13,7 @@
 //   · aaj ki list (kiosk + app) hzDay/<din> — sirf code, naam, kaam, waqt (number nahi)
 // AI: sirf kaam ki tasveer jaanchne mein (Gemini, blueAccess/aiConfig — key kabhi log mein nahi). Hazri / warning / faisla = qaide, AI nahi.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const VER = '1.11';   // v1.11 (14 Dec 2026, malik: 'jo log bahar hon wo neeche aayein aur un ka time stop watch jaisa chale'): aaj ki list (hzDay) ki bahar wali qatar mein `ot` = bahar jane ka waqt (ms) — card / ijazat ka asal waqt (l.ot), warna hazri app ke record (r.b) ka HH:MM   // purana: v1.10 (14 Dec 2026): outDecided(…, msg) — hz-wa ka ⌛ 10 min khud-cancel kiosk par apni likhai   // v1.9 (14 Dec 2026): publish() aaj ki list hz-wa ke onDay ko bhi deta hai (🖥 hz-bahar — bina login bahar jane ki screen)   // purana v1.8   // v1.8 (9 Dec 2026, malik: 'larkon ko paigham — 9 baje tak dukan pohancho warna shaam ko late · kal late / nahi aaye + time par walon ko shukriya · subah 8 baje'): subahTick — hzSet.sb / sbt (default ON, 08:00), pichhla kaam ka din hazri ke 'month' se (L / A / P), haal blueAccess/hzSb   // v1.7 (9 Dec 2026, malik: 'upar Hazri par click = scan se hazri · Checkout ka button · ek dafa dabaya to chalta rahe'): kiosk ka chuna tareeqa hzScan.m ('in' = sirf hazri, 'co' = seedhi chhutti — jaldi bhi, bina sawal, scan wale ke naam se early:1 okBy) · na ho = purana Auto   // v1.6 (6 Dec 2026): bharose wala scanner (hzSet.ts) = selfie link nahi   // v1.5 (5 Dec 2026): hzCmd 'att' (calendar se hazri) · kaam ka link / ⏳ duty khatam ke baad nahi   // v1.4 (5 Dec 2026, malik: 'tasveerein zyada bhi lag sakein · kaam ki pic malik ko bhejo'): kaam ki tasveerein 5 -> 10 (MAXP)
+const VER = '1.12';   // v1.12 (17 Dec 2026, malik: 'khate wale ko hi mulazim bana do'): hzCmd 'staff' op 'add' {n, p} -> hazri bluein staff add (naya larka, sab wali duty) -> code (hz-wa codesSync) ka ~100 s intezar -> {c, n, had}   // purana: v1.11 (14 Dec 2026, malik: 'jo log bahar hon wo neeche aayein aur un ka time stop watch jaisa chale'): aaj ki list (hzDay) ki bahar wali qatar mein `ot` = bahar jane ka waqt (ms) — card / ijazat ka asal waqt (l.ot), warna hazri app ke record (r.b) ka HH:MM   // purana: v1.10 (14 Dec 2026): outDecided(…, msg) — hz-wa ka ⌛ 10 min khud-cancel kiosk par apni likhai   // v1.9 (14 Dec 2026): publish() aaj ki list hz-wa ke onDay ko bhi deta hai (🖥 hz-bahar — bina login bahar jane ki screen)   // purana v1.8   // v1.8 (9 Dec 2026, malik: 'larkon ko paigham — 9 baje tak dukan pohancho warna shaam ko late · kal late / nahi aaye + time par walon ko shukriya · subah 8 baje'): subahTick — hzSet.sb / sbt (default ON, 08:00), pichhla kaam ka din hazri ke 'month' se (L / A / P), haal blueAccess/hzSb   // v1.7 (9 Dec 2026, malik: 'upar Hazri par click = scan se hazri · Checkout ka button · ek dafa dabaya to chalta rahe'): kiosk ka chuna tareeqa hzScan.m ('in' = sirf hazri, 'co' = seedhi chhutti — jaldi bhi, bina sawal, scan wale ke naam se early:1 okBy) · na ho = purana Auto   // v1.6 (6 Dec 2026): bharose wala scanner (hzSet.ts) = selfie link nahi   // v1.5 (5 Dec 2026): hzCmd 'att' (calendar se hazri) · kaam ka link / ⏳ duty khatam ke baad nahi   // v1.4 (5 Dec 2026, malik: 'tasveerein zyada bhi lag sakein · kaam ki pic malik ko bhejo'): kaam ki tasveerein 5 -> 10 (MAXP)
 const MAXP = 10;
 // v1.3 (1 Dec 2026, malik: 'kaam wale reminder ki tasveer mein multiple pics lagayi ja sakein · sab larkon ki selfie bhi saath mein aaye · card print par bhi'):
 //   · kaam: link se 5 tak tasveerein (hzUp/<token> {im, n} + hzUp/<token>/p/<1..4>) -> Gemini sab ek saath -> hzKaamLog {im, pn} + hzKaamLog/<id>/p/<i>
@@ -579,6 +579,21 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
         return cmdRes(doc.ref, { st: 'ok', r: `✅ ${r.name || st.name} — ${day.slice(8)} tareekh: ${what}` });
       }
       if (d.a === 'staff') {   // v1.2: ✏️ / 🗑 Cards se
+        if (x.op === 'add') {   // v1.12: ➕ khate wale ko hi mulazim banao (app ke 👥 'Kis mulazim se jorein?' ka chip) — hazri bluein staff add, code hz-wa codesSync deta hai
+          const nm = String(x.n || '').trim().slice(0, 60); if (!nm) return cmdRes(doc.ref, { st: 'x', r: '✕ Naam likhein' });
+          const r = await call({ a: 'staff', by, op: 'add', phone: String(x.p || '').slice(0, 20), name: nm, role: String(x.r || '').trim().slice(0, 40) });
+          if (!r || !r.ok) return cmdRes(doc.ref, { st: 'x', r: '⚠️ ' + (r && r.err === 'phone' ? 'Mobile number sahi nahi (03XXXXXXXXX likhein)' : schedErr(r && r.err)) });
+          if (r.off) return cmdRes(doc.ref, { st: 'x', r: `⚠️ Is number ka larka (${r.name || '?'}) hazri app mein BAND hai — pehle hazri app se chalu karein` });
+          const ph = String(r.phone || ''); let code = 0;
+          for (let i = 0; i < 20 && !code; i++) {   // ~100 s: hazri ka khulasa -> aaj ki list -> hz-wa (har 30 s) naya code lagata hai
+            try { const c = await codesGet(true); if (!(c.x && c.x[ph])) code = Number(c.m[ph]) || 0; } catch {}
+            if (!code) await new Promise(z => setTimeout(z, 5000));
+          }
+          const who = r.name || nm;
+          log(`➕ ${code || '?'} ${who} ${r.had ? 'pehle se hazri app mein' : 'naya mulazim (khate se)'} (${by})`);
+          pubLast = ''; pubSoon();
+          return cmdRes(doc.ref, { st: 'ok', r: code ? `✅ ${who} — ${r.had ? 'pehle se mulazim' : 'naya mulazim'} · code ${code}` : `✅ ${who} ${r.had ? 'pehle se hazri app mein hai' : 'hazri app mein ban gaya'} — code thori der mein aayega`, c: code, n: who, had: r.had ? 1 : 0 });
+        }
         const op = x.op === 'del' ? 'del' : x.op === 'ed' ? 'ed' : '';
         if (!op) return cmdRes(doc.ref, { st: 'x', r: '✕ Anjaan hukum' });
         const st = await staffOf(Number(x.c)); if (!st) return cmdRes(doc.ref, { st: 'x', r: '✕ Larka nahi mila (code ' + (Number(x.c) || '?') + ')' });

@@ -9,8 +9,8 @@
 //   Urdu naam row[6] (PC) · tasveer = wahi ph_ (na ho = bani hui shakal) · tadad = dukan.js optsOf (POS packet + malik ke ☑ racks.pk).
 //   Tokri / counter / WhatsApp order = dukan.js ka PURANA raasta (addToCrate + keyOf) — naya raasta nahi.
 //   Raftaar: sirf qareeb ke ~12 items DOM mein (hazar items par bhi halka) · sirf transform / opacity · kamzor phone (LITE) par kam items peeche. AI NAHI.
-import { qLab } from './khula.js?v=2.526.0';
-import { roman2ur } from './urdu.js?v=2.526.0';
+import { qLab } from './khula.js?v=2.527.0';
+import { roman2ur } from './urdu.js?v=2.527.0';
 
 const BOT = /(oil|sharbat|shampoo|syrup|vinegar|sirka|sauce|ketchup|ltr|litre|liter|\d\s?ml\b|bottle|squash|lotion|bleach|phenyl|cleaner|juice|drink|water|honey|shehad|cola|pepsi|sprite|7up)/i;
 const TIN = /(ghee|banaspati|\btin\b|dabba)/i;
