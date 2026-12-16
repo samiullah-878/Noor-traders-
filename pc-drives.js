@@ -18,6 +18,8 @@
 //    (sirf naam) ☐ / ✅ Admin, kaun se table dekh raha, aakhri paigham + namoona. u khali = jin ka naam 'admin' se shuru. AI nahi.
 //  v1.6 (app v2.459.0, 9 Dec 2026, malik: 'es ko PC ke saath connect karwa lo, wo report bhejta rahe' + 'PC script mein bhi daal do'): 📱 Phone report (#pcPhr)
 //    — phoneRep/cur (phone MacroDroid '📡 Phone report', md pkg v126): kab aayi · pkg · accessibility · battery · macros ON / off + '📡 Abhi maango' (webhook nt_rep). AI nahi.
+//  v1.7 (app v2.523.0, 17 Dec 2026, malik: 'Firestore ka bill script mein jor do — khatam hone se pehle bhara ja sake' + OK): 💳 Firestore ka bill (#pcFsb, 📱 ke
+//    neeche) — PC doctor v3.19 fs-bill.js → blueAccess/fsBill (andaza + billing chalu / band) · setting fsBillCfg {lim, r, wa, req} (sirf malik). AI nahi.
 // =========================================================
 let A = {}, wired = false, stop = null, pc = null, cfg = null, want = '', wantD = 0, busy = '';
 let gc = null, gp = null, aiStop = null, aiWant = null, aiBusy = false;   // v1.1: 🤖 Camera AI (gintiCam / gintiPc)
@@ -61,7 +63,7 @@ export function setup(deps) {
 
 export async function open(force) {
   if (!box()) return;
-  nmOpen(); phOpen(); aiOpen(); rlOpen(); ppOpen(); adOpen();   // v1.4: 📶 sab se upar · v1.5: 🔐 · v1.6: 📱 phone report (📶 ke neeche)
+  nmOpen(); phOpen(); fsbOpen(); aiOpen(); rlOpen(); ppOpen(); adOpen();   // v1.4: 📶 sab se upar · v1.5: 🔐 · v1.6: 📱 phone report (📶 ke neeche) · v1.7: 💳 Firestore ka bill (📱 ke neeche)
   paint();
   try { cfg = await A.cloud.getBillClipCfg(); } catch { cfg = cfg || {}; }
   paint();
@@ -490,4 +492,94 @@ async function phAskNow() {
 document.addEventListener('click', e => {
   const t = e.target.closest?.('[data-phr]'); if (!t || !phBox()?.contains(t)) return;
   if (t.dataset.phr === 'ask') phAskNow(); else if (t.dataset.phr === 'more') { phMore = !phMore; phPaint(); }
+});
+
+// ---------- 💳 v1.7 (app v2.523.0, 17 Dec 2026, malik: 'Firestore ka bill script mein jor do — khatam hone se pehle bhara ja sake' + OK) ----------
+//   FIRESTORE KA BILL (andaza) + billing ka haal — PC doctor v3.19 (fs-bill.js) har ghante blueAccess/fsBill likhta hai (Google Monitoring ki ginti +
+//   Cloud Billing ka haal). Setting blueAccess/fsBillCfg {lim Rs, r dollar rate, wa, req} — sirf malik (setHzBA). Asal bill / baqi balance Google sirf apne
+//   page par deta hai — yahan andaza. Ijazat / API band = saaf qadam + Google ka link (khamosh nahi). Paisa app se nahi bharta. AI nahi.
+let fsbD = null, fsbC = null, fsbStop = null, fsbBusy = false, fsbMore = false, fsbAsk = 0;
+const fsbBox = () => document.getElementById('pcFsb');
+const FSB_DEF = { lim: 2000, r: 285 };
+const fsbR = () => Number(fsbC?.r) > 0 ? Number(fsbC.r) : FSB_DEF.r;
+const fsbLim = () => Number(fsbC?.lim) > 0 ? Number(fsbC.lim) : FSB_DEF.lim;
+const fsbRs = x => 'Rs ' + Math.round(Number(x) || 0).toLocaleString('en-US');
+const fsbN = n => { n = Number(n) || 0; return n >= 100000 ? (Math.round(n / 10000) / 10) + ' lakh' : Math.round(n).toLocaleString('en-US'); };
+const FSB_MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const fsbMo = mo => { const m = String(mo || '').match(/^(\d{4})-(\d{2})$/); return m ? FSB_MO[Number(m[2]) - 1] + ' ' + m[1] : 'Is mahine'; };
+const fsbDay = d => { const m = String(d || '').match(/^\d{4}-(\d{2})-(\d{2})$/); return m ? Number(m[2]) + ' ' + FSB_MO[Number(m[1]) - 1] : d; };
+function fsbOpen() {
+  if (!fsbBox()) { const p = phBox(), b = box(); if (!b) return; const d = document.createElement('div'); d.id = 'pcFsb'; (p ? p.after(d) : b.before(d)); }
+  fsbPaint();
+  if (fsbStop || !A.cloud?.listenHzBA) return;
+  const u1 = A.cloud.listenHzBA('fsBill', d => { if (!fsbBox()) return fsbOff(); fsbD = d; if (fsbAsk && d && Number(d.at) > fsbAsk) { fsbAsk = 0; A.notice?.('💳 Firestore ka bill taza ho gaya'); } fsbPaint(); });
+  const u2 = A.cloud.listenHzBA('fsBillCfg', d => { if (!fsbBox()) return fsbOff(); if (!fsbBusy) fsbC = d || {}; fsbPaint(); });
+  fsbStop = () => { try { u1(); } catch {} try { u2(); } catch {} };
+}
+function fsbOff() { try { fsbStop && fsbStop(); } catch {} fsbStop = null; }
+function fsbChip() {
+  const c = (k, x) => `<span class="pai-st${k ? ' ' + k : ''}">${x}</span>`;
+  if (fsbAsk) return Date.now() - fsbAsk > 90000 ? c('r', '⚠️ PC chup') : c('w', '⏳ PC se poochh rahe…');
+  const d = fsbD;
+  if (!d || !d.at) return c('w', '⏳ PC update (3-5 min)');
+  if (Date.now() - Number(d.at) > 3 * 3600000) return c('r', '🔴 PC chup (' + esc(ago(Number(d.at))) + ')');
+  if (d.be === false || d.bo === false) return c('r', '🔴 Billing BAND');
+  if (d.err || !d.ok) return c('r', '⚠️ ' + (d.mErr?.k === 'perm' ? 'ijazat chahiye' : d.mErr?.k === 'api' ? 'Google API band' : 'ginti nahi aayi'));
+  const pj = Number(d.proj) * fsbR();
+  return pj > fsbLim() ? c('w', '⚠️ ' + esc(fsbRs(pj))) : c('g', '✅ ' + esc(fsbRs(pj)) + ' / mahina');
+}
+function fsbErrHTML(e, what) {
+  if (!e) return '';
+  const pid = esc(fsbD?.pid || ''), sa = esc(fsbD?.sa || '');
+  const iam = `<a class="fsb-a" href="https://console.cloud.google.com/iam-admin/iam?project=${pid}" target="_blank" rel="noopener">🔗 Google IAM kholo</a>`;
+  if (e.k === 'perm') return `<p class="pai-note pps-warn">${what}: Google ne PC ki chaabi ko ijazat nahi di. Ek dafa: ${iam} → <b>${sa}</b> ke saath ✏️ → 'Add another role' → <b>Viewer</b> → Save. Phir 🔄 Abhi taza.</p>`
+    + (sa ? `<p class="pai-note"><button type="button" class="pps-more" data-fsb="cp">📋 Chaabi ka naam copy</button></p>` : '');
+  if (e.k === 'api') return `<p class="pai-note pps-warn">${what}: Google mein yeh raasta (API) band hai — ek dafa chalu karna hai: ${e.u ? `<a class="fsb-a" href="${esc(e.u)}" target="_blank" rel="noopener">🔗 Chalu karo (Enable)</a>` : ''} phir 🔄 Abhi taza.</p>`;
+  return `<p class="pai-note pps-warn">${what}: ${esc(String(e.m || e.k || '?').slice(0, 140))}</p>`;
+}
+function fsbPaint() {
+  const b = fsbBox(); if (!b) return;
+  const d = fsbD || {}, r = fsbR(), lim = fsbLim(), wa = fsbC?.wa !== false;
+  let body = '';
+  if (d.be === false || d.bo === false) body += `<p class="pai-note pps-warn"><b>🔴 Firebase ki billing BAND hai</b> — muft hadd ke baad app / PC scripts ruk jayengi (25 Oct jaisa). Card / payment theek karein:
+    <a class="fsb-a" href="https://console.cloud.google.com/billing?project=${esc(d.pid || '')}" target="_blank" rel="noopener">💳 Google billing kholo</a></p>`;
+  if (d.err) body += `<p class="pai-note pps-warn">✕ ${esc(String(d.err).slice(0, 140))}</p>`;
+  if (d.ok) {
+    const mtd = Number(d.mtd) * r, pj = Number(d.proj) * r, over = pj > lim;
+    let days = []; try { days = JSON.parse(d.d || '[]'); } catch {}
+    const t = days[0] || [];
+    body += `<p class="pai-note">📅 ${esc(fsbMo(d.mo))}: ab tak <b>${esc(fsbRs(mtd))}</b> · poore mahine ka andaza <b${over ? ' class="pps-warn"' : ''}>${esc(fsbRs(pj))}</b> · hadd ${esc(fsbRs(lim))}</p>`
+      + `<p class="pai-note">${t[0] ? esc(fsbDay(t[0])) + ': ' : ''}parhe ${esc(fsbN(t[1]))} · likhe ${esc(fsbN(t[2]))} · mitaye ${esc(fsbN(t[3]))}${d.gb != null ? ' · data ' + esc(String(d.gb)) + ' GB' : ''} · billing ${d.be === true ? '🟢 chalu' : d.be === false ? '🔴 BAND' : '❔'}</p>`
+      + (fsbMore ? `<p class="pai-note">${days.map(x => esc(fsbDay(x[0])) + ' · parhe ' + esc(fsbN(x[1])) + ' · likhe ' + esc(fsbN(x[2])) + ' · mitaye ' + esc(fsbN(x[3]))).join('<br>')}</p>` : '');
+  }
+  body += fsbErrHTML(d.mErr, 'Ginti') + (d.ok || !d.mErr ? fsbErrHTML(d.bErr, 'Billing ka haal') : '');
+  if (!fsbD) body += '<p class="pai-note">PC scripts update hone ke 3-5 min baad pehli ginti aayegi, phir har ghante khud.</p>';
+  const dis = fsbBusy || !fsbC ? ' disabled' : '';
+  b.innerHTML = `<div class="pai-box"><div class="pai-r"><span class="pai-ic">💳</span><span class="pai-nm"><b>Firestore ka bill (andaza)</b><small>Blue Khata · har ghante PC Google se poochhta hai${d.at ? ' · ' + esc(ago(Number(d.at))) : ''}</small></span>${fsbChip()}</div>
+    ${body}
+    <p class="pai-note fsb-r"><button type="button" class="pps-more" data-fsb="ask"${fsbAsk && Date.now() - fsbAsk < 90000 ? ' disabled' : dis}>🔄 Abhi taza</button><button type="button" class="pps-more" data-fsb="lim"${dis}>Hadd ${esc(fsbRs(lim))} ✏️</button><button type="button" class="pps-more" data-fsb="r"${dis}>Dollar ${esc(String(r))} ✏️</button><button type="button" class="pps-more${wa ? ' fsb-on' : ''}" data-fsb="wa"${dis}>📲 WhatsApp ${wa ? 'ON' : 'BAND'}</button>${d.ok ? `<button type="button" class="pps-more" data-fsb="more">${fsbMore ? '▴ Kam' : '▾ 8 din'}</button>` : ''}<a class="fsb-a" href="https://console.cloud.google.com/billing?project=${esc(d.pid || '')}" target="_blank" rel="noopener">💳 Asal bill (Google)</a></p>
+    <p class="pai-note">Google ki aam qeemat se andaza (muft roz: 50k parhe · 20k likhe · 1 GB) — asal bill / baqi balance sirf Google ke page par. WhatsApp sirf aap ko: billing band ho ya andaza hadd se upar jaye. Hazri app ka Firebase is mein nahi.</p></div>`;
+}
+async function fsbSave(o, msg) {
+  const was = fsbC; fsbBusy = true; fsbC = { ...(fsbC || {}), ...o }; fsbPaint();
+  try { await A.cloud.setHzBA('fsBillCfg', o, true); if (msg) A.notice?.(msg); }
+  catch (e) { fsbC = was; A.notice?.('✕ ' + (e?.message || e)); }
+  fsbBusy = false; fsbPaint();
+}
+function fsbNum(cur, label, lo, hi) {
+  const v = prompt(label, String(cur)); if (v == null) return null;
+  const n = Math.round(Number(String(v).replace(/[^\d.]/g, '')));
+  if (!(n >= lo && n <= hi)) { A.notice?.(`✕ ${lo} se ${hi} ke darmiyan likhein`); return null; }
+  return n;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest?.('[data-fsb]'); if (!t || !fsbBox()?.contains(t)) return;
+  const k = t.dataset.fsb;
+  if (k === 'more') { fsbMore = !fsbMore; fsbPaint(); return; }
+  if (k === 'cp') { const s = String(fsbD?.sa || ''); try { navigator.clipboard.writeText(s); A.notice?.('📋 Copy: ' + s); } catch { A.notice?.(s); } return; }
+  if (fsbBusy || !fsbC) return;
+  if (k === 'ask') { fsbAsk = Date.now(); fsbSave({ req: fsbAsk }, '🔄 PC se poochh rahe — 1-2 min'); setTimeout(() => { if (fsbAsk) fsbPaint(); }, 91000); }
+  else if (k === 'lim') { const n = fsbNum(fsbLim(), 'Mahine ki hadd (Rs) — andaza is se upar jaye to WhatsApp:', 100, 1000000); if (n != null) fsbSave({ lim: n }, '✅ Hadd ' + fsbRs(n)); }
+  else if (k === 'r') { const n = fsbNum(fsbR(), 'Dollar ka rate (Rs):', 100, 1000); if (n != null) fsbSave({ r: n }, '✅ Dollar ' + n); }
+  else if (k === 'wa') { const nx = fsbC.wa === false; fsbSave({ wa: nx }, nx ? '📲 Bill ki khabar WhatsApp par ON' : '⚫ Bill ki khabar WhatsApp par band'); }
 });

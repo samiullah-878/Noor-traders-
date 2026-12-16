@@ -1,4 +1,7 @@
 // =========================================================
+//  v3.19 (2026-12-17, app v2.523.0, malik: 'Firestore ka bill script mein jor do — khatam hone se pehle bhara ja sake' + OK): 💳 fs-bill.js — har ghante
+//    Google se Firestore ki ginti (reads / writes / deletes + data) → mahine ka ANDAZA kharcha + billing chalu / band → blueAccess/fsBill + fs-bill.txt;
+//    billing band / andaza hadd se upar = malik ko WhatsApp (waOut rp-fsb-*). Sirf parhta hai. AI nahi.
 //  v3.18 (2026-12-09, app v2.459.0, malik: 'es ko PC ke saath connect karwa lo, wo report bhejta rahe' + OK): 📡 phone-rep.js — malik ke phone ka MacroDroid
 //    report (Firestore phoneRep/cur, md pkg v126 '📡 Phone report') har 60 s EK parhai, naya ho to C:\khata-sync\phone-report.txt + phone-report-log.txt. AI nahi.
 //  v3.17 (2026-12-01 raat, app v2.423.0, malik: 'camera sirf WiFi par hi chalein · dukan ka hotspot par nahi · or bhi dekh lo'): 📶 net-mode.js — har 10 s PC ke IP
@@ -46,7 +49,7 @@ const crypto = require('crypto');
 const { execSync, execFileSync, execFile, spawn } = require('child_process');
 
 const DIR = __dirname;
-const VER = '3.18';
+const VER = '3.19';
 const EVERY = 30 * 60 * 1000;          // GitHub
 const QUICK = 2 * 60 * 1000;           // zinda + atka kaam
 const GITQ = 3 * 60 * 1000;            // v2.7: GitHub naya version? (chhota manifest)
@@ -646,6 +649,7 @@ lock.on('listening', async () => {
   try { require('./nabz.js')({ fb, log, dir: DIR, blocked: () => BLOCKED, thermal: () => { let off = false; try { off = fs.existsSync(thOffFile()); } catch {} return { off, q: Number(SPL.qPrev) || 0 }; } }); } catch (e) { log('⚠ nabz: ' + String(e && e.message || e).slice(0, 80)); }   // v3.13: 🚨 phone ke liye dukan ki nabz
   try { require('./net-mode.js').watch({ fb, log, psRun, blocked: () => BLOCKED }); } catch (e) { log('⚠ net-mode: ' + String(e && e.message || e).slice(0, 80)); }   // v3.17: 📶 WiFi / hotspot
   try { require('./phone-rep.js')({ fb, log, dir: DIR, blocked: () => BLOCKED }); } catch (e) { log('⚠ phone-rep: ' + String(e && e.message || e).slice(0, 80)); }   // v3.18: 📡 phone ki MacroDroid report
+  try { require('./fs-bill.js')({ fb, log, dir: DIR, blocked: () => BLOCKED }); } catch (e) { log('⚠ fs-bill: ' + String(e && e.message || e).slice(0, 80)); }   // v3.19: 💳 Firestore ka bill (andaza) + billing ka haal
   setInterval(() => cycle('30 minute'), EVERY);
   setInterval(() => cycle('2 minute', false), QUICK);
   // v2.7: har 3 min sirf manifest ka version — naya ho to foran update (30 min ka intezar nahi)

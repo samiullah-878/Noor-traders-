@@ -10163,3 +10163,8 @@ html body #dialogBody .yd-btns .yd-go:disabled{opacity:.7}
 .pfk-hero .pfk-sfo{display:block;margin-top:2px;font-size:11.5px;font-weight:700;color:#a15c00}
 html body dialog.pfk-dlg .pfk-q .pfk-dt.pfk-sfc{padding:0 8px!important;max-width:34%;font-size:12px}
 html body dialog.pfk-dlg .pfk-q .pfk-dt.pfk-sfc:not(.is-in){background:linear-gradient(180deg,#fff7ed,#ffedd5)!important;border-color:#f3c48b!important;color:#9a4b00!important}
+/* v2.523.0: 💳 Firestore ka bill (pc-drives.js #pcFsb, Settings → PC scripts, sirf malik) — pai-box ke saath; link = pps-more jaisa gol chip */
+html body #dialogBody #pcFsb .fsb-r{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+html body #dialogBody #pcFsb a.fsb-a{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;font-size:11.5px;font-weight:700;border:1px solid #c9d3e6;background:linear-gradient(#fff,#eef2fa);color:#1d3a6e;text-decoration:none;white-space:nowrap;vertical-align:middle}
+html body #dialogBody #pcFsb button.pps-more.fsb-on{border-color:#9fd8b6!important;background:linear-gradient(#f3fcf6,#e3f6ea)!important;color:#0f6b3d!important}
+html.dk body #dialogBody #pcFsb a.fsb-a{background:#1b2438;border-color:#3b4a6b;color:#dfe8ff}
