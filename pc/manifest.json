@@ -1,6 +1,6 @@
 {
- "version": "2026-12-19.1",
-  "note": "net-mode v1.1 + doctor v3.20 (📶 sirf TP-Link / malik ka bataya WiFi dukan ka — baqi har WiFi hotspot)",
+ "version": "2026-12-19.2",
+  "note": "pos-sales-dekho v2.26 + pr-total v1.0 (🖥 PC ki Sale report ka Total Sale — formula malik ki raqam se mila kar)",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "42fffa9ccae7e6ff99c524018dbc7565911f1d1904824715e4c9876636b87d19",
@@ -44,7 +44,8 @@
   "sm-wa.js": "2791a01cbd91703d8e79b5be83ec614e327878dc503c539a5881346bcf8e5c2e",
   "oc-naam.js": "77093ab381d6475daabd4f99c19e923ca3c39efff760a041082d6555f9f7e90e",
   "post-pc.js": "6b492ed43414c8e1f90a9825a8d6a7b565f14a69780020ae2a2bd63c116cab99",
-  "pos-sales-dekho.js": "10ccc131721ec6688a2cc87b2257e266f15910effb7cde01c44aec329a777f8c",
+  "pos-sales-dekho.js": "681ae186c2de91972f105f1219198203b9cd94399eecb2c98f37de739a7d7fca",
+  "pr-total.js": "293813f0d52bf2a17da4565de38a75f355bfe476938ac99421594e46e3fe578f",
   "pos-sales-auto.bat": "aef4a274bb9cdcde344028e9ad2de8fe7a3572580a0b20f3e3f7b1e806d33e11",
   "nt-print.js": "35ba43c66cb21ee04e7cd13029fe562cd5bd3ff3e3c41f85da94c72eb8faf420",
   "nt-print-auto.bat": "6d2d36d3e6db49986502bdf20df2dd3fe8d2bcce6aca4b807d7b8ed9294dccce",

@@ -1,4 +1,7 @@
 // =========================================================
+//  v2.26 (2026-12-19, malik: app ki screenshot + PC ki Sale report ki photo 'Total Sale 2,309,077.75' — 'yahan par PC wali sale aani chahiye' · 'us ko minus karna chahiye'):
+//    🖥 PC REPORT KA TOTAL SALE — pr-total.js (formula malik ki report wali raqam se MILA kar chuna, pr-formula.json; pichhle 10 din). Mila = sum.pr / prk / prF / prC / prR
+//    + auto sale (fl) = wohi raqam (wapsi minus, stock fraq shamil — jo formula mile). Na mila = sum.prn (chhoti line) aur sab pehle jaisa. Sirf SELECT. AI nahi.
 //  v2.25 (2026-12-01 raat): zinda v1.2 — network badla = 15 s mein jaanch, liveReq / scan / ocr jaisa koi sunne wala hissa net se toote = khud dobara (POS mein kuch nahi likhti). AI nahi.
 //  v2.24 (2026-12-01 2:35 pm, malik: Bills screen net aane ke baad bhi atki — 2:10 se har likhai DEADLINE_EXCEEDED, PC ka network badla tha 192.168.1.72 -> 10.93…):
 //    zinda.js v1.1 fsExit — likhai (bigPut / fastPut) ya Firebase jaanch 3 min lagatar atki + internet chal raha = script khud dobara (naya rabta). Yeh script POS mein
@@ -270,7 +273,17 @@ const isFarqName = n => /stock\s*['"]?\s*f[ae]?r?a?q/i.test(String(n || ''));
 // wale voucher hi laata hai — yeh CRV app mein wasooli nahi bante, do dafa nahi gine jate.
 const isWsName = n => /whole\s*sale/i.test(String(n || ''));
 const FULL_FROM = '2026-11-29';   // v2.21
-function fullOf(day, s) { return s && String(day) >= FULL_FROM ? { ...s, ca: s.amt, amt: Math.round(Number(s.g) || 0) * 100, fl: 1 } : s; }
+const PRT = (() => { try { return require('./pr-total.js'); } catch (e) { return null; } })();
+const PR_FILE = path.join(DIR, 'pr-formula.json');
+let PRN = null;
+let PRK = (() => { try { const k = String((JSON.parse(fs.readFileSync(PR_FILE, 'utf8')) || {}).k || ''); return PRT && PRT.NAMES[k] ? k : ''; } catch { return ''; } })();
+function prOf(s) { if (!PRT || !PRK || !s || !s.px || !s.rok) return null; const v = PRT.total(PRK, s.px); return v == null ? null : { v, ...PRT.parts(PRK, s.px) }; }
+function fullOf(day, s) {
+  if (!(s && String(day) >= FULL_FROM)) return s;
+  const pr = prOf(s), o = { ...s, ca: s.amt, amt: Math.round(Number(s.g) || 0) * 100, fl: 1 };
+  if (pr) { o.amt = Math.round(pr.v * 100); o.pr = pr.v; o.prk = PRK; o.prF = pr.f; o.prC = pr.c; o.prR = pr.r; }
+  return o;
+}
 function saleSum(rows, crv = new Map(), rets = null) {
   let cash = 0, n = 0, fq = 0, fqRs = 0, cx = 0, cxRs = 0, ws = 0, wsRs = 0, wsCash = 0, rt = 0, rtRs = 0, rtU = 0, gc = 0, gu = 0, un = 0;
   for (const r of rows) {
@@ -283,10 +296,13 @@ function saleSum(rows, crv = new Map(), rets = null) {
     if (r.IsCreditSale) gu += t; else gc += t;
     un += t - (wsB ? t : paid);
   }
+  let rAll = 0, rFqX = 0;
   const rtd = []; let rtL = 0, rtA = 0;   // v2.3: 🔎 jaanch — bill se juri (SaleID) / alag
   for (const r of rets || []) {   // v2.2: ↩ POS Sale Return
-    if (Number(r.DocStatusID) === 3 || isFarqName(r.PartyName)) continue;
+    if (Number(r.DocStatusID) === 3) continue;
+    if (isFarqName(r.PartyName)) { rFqX += Math.max(0, Number(r.TotalSaleReturn) || 0); continue; }
     const t = Number(r.TotalSaleReturn) || 0; if (!(t > 0)) continue;
+    rAll += t;
     const cr = r.IsCreditRturn === true || Number(r.IsCreditRturn) === 1, sid = Number(r.SaleID) || 0;
     rtd.push({ no: String(r.SaleReturnNo || r.SaleReturnID).trim(), p: String(r.PartyName || '').trim().slice(0, 30), t: Math.round(t), cr: cr ? 1 : 0, sid,
       sno: sid ? String(r.LSaleNo || '').trim() : '', st: sid ? Math.round(Number(r.LTotal) || 0) : 0, sd: sid ? Math.round(Number(r.LDet) || 0) : 0,
@@ -297,7 +313,8 @@ function saleSum(rows, crv = new Map(), rets = null) {
     rt++; rtRs += t;
   }
   cash -= rtRs;
-  return { amt: Math.round(cash * 100), n, fq, fqRs: Math.round(fqRs), cx, cxRs: Math.round(cxRs), ws, wsRs: Math.round(wsRs), wsCash: Math.round(wsCash), rt, rtRs: Math.round(rtRs), rtU, rtL, rtA, rtd: rtd.slice(0, 40), rok: rets != null, g: Math.round(gc + gu), gc: Math.round(gc), gu: Math.round(gu), un: Math.round(un) };
+  return { amt: Math.round(cash * 100), n, fq, fqRs: Math.round(fqRs), cx, cxRs: Math.round(cxRs), ws, wsRs: Math.round(wsRs), wsCash: Math.round(wsCash), rt, rtRs: Math.round(rtRs), rtU, rtL, rtA, rtd: rtd.slice(0, 40), rok: rets != null, g: Math.round(gc + gu), gc: Math.round(gc), gu: Math.round(gu), un: Math.round(un),
+    px: { gx: gc + gu, fq: fqRs, cx: cxRs, rAll, rCash: rtRs, rFq: rFqX } };
 }
 async function retFor(p, d0, d1) {   // v2.2: ↩ us din ki POS Sale Return (r.* — IsCreditRturn POS ke version par na ho to bhi chale) · ghalti = null (minus nahi)
   try {
@@ -418,11 +435,33 @@ async function writeSale(day, s, force = false) {
   const ref = KHATA.doc('possale-' + day), ex = await ref.get(), old = ex.exists ? ex.data() : null, t = Date.now();
   saleSeen.set(day, { key, at: t }); if (saleSeen.size > 10) saleSeen.delete(saleSeen.keys().next().value);
   if (s.amt <= 0) { if (old && !old.deleted) { await ref.set({ deleted: true, updatedAt: t, updatedBy: 'pc-sale' }, { merge: true }); log(`🖥 ${day}: POS sale 0 — auto entry hatayi`); } return; }
-  const note = `🖥 POS ki sale (auto)${s.fl ? ' · POS report ka POORA (udhaar + wapsi shamil)' : ''} · ${s.n} bill${s.cx ? ' · ' + s.cx + ' cancel' : ''}${s.ws ? ` · 📦 Wholesale ${s.ws} bill Rs ${s.wsRs.toLocaleString('en-US')} POORA shamil (cash mila ${s.wsCash.toLocaleString('en-US')}${s.wsRs - s.wsCash > 0 ? ' · udhaar ' + (s.wsRs - s.wsCash).toLocaleString('en-US') : ''})` : ''}${s.fq ? ` · stock fraq ke ${s.fq} bill (Rs ${s.fqRs.toLocaleString('en-US')}) nahi gine` : ''}${s.rt ? ` · ↩ wapsi ${s.rt} bill Rs ${s.rtRs.toLocaleString('en-US')} minus` : ''}${s.rtU ? ` · udhaar wapsi ${s.rtU} (cash nahi — minus nahi)` : ''}${(s.rtL || s.rtA) ? ` · 🔎 wapsi: bill se juri ${s.rtL || 0} · alag ${s.rtA || 0}` : ''}`;   // v2.3: 🔎 jaanch · v2.2: ↩
+  const note = `🖥 POS ki sale (auto)${s.pr != null ? ' · PC report ka Total Sale (udhaar shamil, wapsi minus)' : s.fl ? ' · POS report ka POORA (udhaar + wapsi shamil)' : ''} · ${s.n} bill${s.cx ? ' · ' + s.cx + ' cancel' : ''}${s.ws ? ` · 📦 Wholesale ${s.ws} bill Rs ${s.wsRs.toLocaleString('en-US')} POORA shamil (cash mila ${s.wsCash.toLocaleString('en-US')}${s.wsRs - s.wsCash > 0 ? ' · udhaar ' + (s.wsRs - s.wsCash).toLocaleString('en-US') : ''})` : ''}${s.fq ? ` · stock fraq ke ${s.fq} bill (Rs ${s.fqRs.toLocaleString('en-US')}) nahi gine` : ''}${s.rt ? ` · ↩ wapsi ${s.rt} bill Rs ${s.rtRs.toLocaleString('en-US')} minus` : ''}${s.rtU ? ` · udhaar wapsi ${s.rtU} (cash nahi — minus nahi)` : ''}${(s.rtL || s.rtA) ? ` · 🔎 wapsi: bill se juri ${s.rtL || 0} · alag ${s.rtA || 0}` : ''}`;   // v2.3: 🔎 jaanch · v2.2: ↩
   if (old && !old.deleted && old.amount === s.amt && old.note === note) return;
   await ref.set({ id: 'possale-' + day, type: 'entry', kind: 'sale', amount: s.amt, date: day, note, partyId: '', account: '', posAuto: true, posNo: true, deleted: false,
     by: 'pc-sale', updatedBy: 'pc-sale', createdAt: Number(old && old.createdAt) || t, updatedAt: t, rev: (Number(old && old.rev) || 0) + 1 }, { merge: true });
   log(`🖥 ${day}: Daily Sale mein POS sale Rs ${(s.amt / 100).toLocaleString('en-US')} (${s.n} bill${s.fq ? ', stock fraq ' + s.fq + ' nahi' : ''})`);
+}
+async function prScan() {
+  if (!PRT || PRK) return;
+  const p = await getPool(), days = [], t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  for (let i = 1; i <= 10; i++) {
+    const a = new Date(t0); a.setDate(a.getDate() - i); const b = new Date(a); b.setDate(b.getDate() + 1);
+    try { const s = await saleFor(p, a, b); if (s && s.rok) days.push({ day: dayOf(a), x: s.px, s }); } catch (e) { log('PC report jaanch ' + dayOf(a) + ': ' + e.message); }
+  }
+  const r = PRT.pick(days), A = PRT.ANCHORS[0];
+  if (!r.k) {
+    PRN = r.near ? { a: A, day: r.near.day, d: r.near.d } : { a: A };
+    log(`PC report ka Total Sale (${A}) pichhle 10 din ke kisi hisaab se nahi mila` + (r.near ? ` — sab se qareeb ${r.near.day} '${PRT.NAMES[r.near.k]}' farq ${r.near.d}` : '') + ' — app pehle jaisi');
+    return;
+  }
+  PRK = r.k;
+  try { fs.writeFileSync(PR_FILE, JSON.stringify({ k: r.k, day: r.day, amb: r.amb, a: A, at: Date.now() })); } catch (e) { log('pr-formula.json: ' + e.message); }
+  log(`PC report ka formula mil gaya: '${PRT.NAMES[r.k]}' (${r.day}${r.amb.length > 1 ? ', barabar: ' + r.amb.join('') : ''})`);
+  for (const d of days) {
+    if (d.day < FULL_FROM) continue;
+    const pr = prOf(d.s); if (!pr) continue;
+    try { const ref = col.doc(d.day), ex = await ref.get(); if (ex.exists && (ex.data() || {}).sum) await ref.set({ sum: { pr: pr.v, prk: PRK, prF: pr.f, prC: pr.c, prR: pr.r } }, { merge: true }); } catch (e) { log('PC report ' + d.day + ': ' + e.message); }
+  }
 }
 async function saleFor(p, d0, d1) {
   const rows = (await p.request().input('a', sql.DateTime, d0).input('b', sql.DateTime, d1).query(`
@@ -621,6 +660,7 @@ async function slow() {
   try {
     const p = await getPool(), rows = [...cache.values()], rets = await retFor(p, d0, d1), sm = fullOf(day, saleSum(rows, await crvFor(p, d0, d1), rets));
     const sum = { amt: sm.amt, n: sm.n, cx: sm.cx, cxRs: sm.cxRs || 0, fq: sm.fq, fqRs: sm.fqRs, ws: sm.ws, wsRs: sm.wsRs, wsCash: sm.wsCash, rt: sm.rt, rtRs: sm.rtRs, rtU: sm.rtU, rtL: sm.rtL, rtA: sm.rtA, rtd: JSON.stringify(sm.rtd || []), auto: AUTO, g: sm.g, gc: sm.gc, gu: sm.gu, un: sm.un, fl: sm.fl || 0, ca: sm.ca || 0 };
+    if (sm.pr != null) Object.assign(sum, { pr: sm.pr, prk: sm.prk, prF: sm.prF, prC: sm.prC, prR: sm.prR }); else if (PRN && !PRK) sum.prn = JSON.stringify(PRN);
     const mn = await minusFor(p, d0, d1); if (mn) sum.mn = JSON.stringify(mn);   // v2.11: bill ke andar minus lines (JSON text)   // v2.3: rtd JSON text (list ke andar list nahi)   // v2.2: ↩ wapsi   // v1.8: app milane ke liye (ginti nahi)
     const sh = day + JSON.stringify(sum);
     if (sh !== lastSumHash) { await col.doc(day).set({ sum }, { merge: true }); lastSumHash = sh; }
@@ -638,9 +678,10 @@ lock.on('error', () => { console.log('pos-sales-dekho pehle se chal raha hai —
 lock.on('listening', async () => {
   try { await getPool(); log('SQL se jur gaya'); } catch (e) { log('SQL masla: ' + e.message); process.exit(1); }
   for (let i = 0; i < 50 && !cfgReady; i++) await new Promise(r => setTimeout(r, 200));   // v1.8: setting (10 sec tak)
+  try { await prScan(); } catch (e) { log('PC report formula: ' + e.message); }
   try { const p = await getPool(), y1 = new Date(); y1.setHours(0, 0, 0, 0); const y0 = new Date(y1); y0.setDate(y0.getDate() - 1);   // v1.5: kal ki aakhri sale bhi (PC raat ko band ho gaya ho)
     await writeSale(dayOf(y0), fullOf(dayOf(y0), await saleFor(p, y0, y1)), true); } catch (e) { log('Kal ki POS sale: ' + e.message); }
-  log('pos-sales-dekho v2.24 chal raha hai — har 0.15 second (sirf naye / badle bill parhta hai, bill pehle — Daily Sale / items peeche)…');
+  log('pos-sales-dekho v2.26 chal raha hai — har 0.15 second (sirf naye / badle bill parhta hai, bill pehle — Daily Sale / items peeche)…');
   if (WSWA) { try { WSWA.start({ db, BUSINESS_ID, getPool, sql, log, DIR, billOf: r => billOf(r, pcNames()), guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('ws-wa start: ' + e.message); } }   // v2.18
   if (SMWA) { try { SMWA.start({ db, BUSINESS_ID, log, DIR, getPool, guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('sm-wa start: ' + e.message); } }
   if (POSTPC) { try { POSTPC.start({ db, BUSINESS_ID, getPool, sql, log, DIR, onTime, pcName: h => { const n = pcNames(); return n[h] || n[String(h).toUpperCase()] || String(h).replace(/^DESKTOP-/i, ''); }, guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('post-pc start: ' + e.message); } }   // v2.20
