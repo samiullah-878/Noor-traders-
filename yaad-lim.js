@@ -1,4 +1,4 @@
-// yaad-lim.js v1.0 (2026-12-16) — 🔔 YAAD + 🔒 UDHAAR LIMIT (sirf malik)
+// yaad-lim.js v1.1 (2026-12-20: ek-click limit mein mulazim ke khate bhi) · v1.0 (2026-12-16) — 🔔 YAAD + 🔒 UDHAAR LIMIT (sirf malik)
 // Malik: "khate par chip — dabane se phone ki reminder list mein amount + party ka naam, aur PC ki taraf se SMS · last kab aaya, number, naam"
 //   + "dono ko SMS jaye" (party + malik) · "sab khaton par aik click mein un ke baqaye par limit — us se zyada baqaya na krwa sakein, parchi na bane"
 //   + preview OK · 0 / dena wale khate chhor do.
@@ -8,7 +8,7 @@
 // 🔒 Limit: party.ul (PAISA) — cloud.setPartyLimits (writeBatch, sirf ul / ulAt). Khaas khate (whole sale, cash, closing, galla, counter) ek-click mein nahi.
 // AI nahi.
 let D = null;
-export const VER = '1.0';
+export const VER = '1.1';
 export function ydSetup(d) { D = d; }
 const SPECIAL = /whole\s*sale|cash|closing|cloing|galla|counter|walk\s*-?in/i;
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -127,9 +127,9 @@ export async function ulAll(btn) {
     const b = Math.round(Number(D.balance(p)) || 0);
     if (b >= 100) { L.push({ id: p.id, ul: b }); sum += b; } else z.push(p);
   }
-  if (!L.length) { D.notice('Kisi customer ka baqaya lena nahi — limit lagane ko kuch nahi'); return; }
-  const old = L.filter(x => D.ulOf(D.party(x.id))).length;
-  const msg = `🔒 Sab customers ki udhaar limit = un ka abhi ka baqaya\n\nLagegi: ${L.length} khate (kul ${D.money(sum)})${old ? '\n(' + old + ' par pehle se limit — naye baqaye par)' : ''}\nChhode: ${z.length} (baqaya 0 / dena)${sp.length ? '\nKhaas khate nahi: ' + sp.slice(0, 6).map(p => p.name).join(', ') + (sp.length > 6 ? ' +' + (sp.length - 6) : '') : ''}\n\nIs ke baad:\n• baqaya limit se barhe = mulazim ki entry rukegi (📲 malik se ijazat)\n• POS mein barhe = aap ko foran WhatsApp\n• Voucher posting par aise udhaar bill ⏸\n\n↩ ⋮ "🔓 Sab limit hatao" se wapas.`;
+  if (!L.length) { D.notice('Kisi customer / mulazim ka baqaya lena nahi — limit lagane ko kuch nahi'); return; }
+  const old = L.filter(x => D.ulOf(D.party(x.id))).length, mz = L.filter(x => D.party(x.id)?.hzc).length;
+  const msg = `🔒 Sab customers aur mulazimon ki udhaar limit = un ka abhi ka baqaya\n\nLagegi: ${L.length} khate (kul ${D.money(sum)})${mz ? ' — in mein ' + mz + ' mulazim ke' : ''}${old ? '\n(' + old + ' par pehle se limit — naye baqaye par)' : ''}\nChhode: ${z.length} (baqaya 0 / dena)${sp.length ? '\nKhaas khate nahi: ' + sp.slice(0, 6).map(p => p.name).join(', ') + (sp.length > 6 ? ' +' + (sp.length - 6) : '') : ''}\n\nIs ke baad:\n• baqaya limit se barhe = mulazim ki entry rukegi (📲 malik se ijazat)\n• POS mein barhe = aap ko foran WhatsApp\n• Voucher posting par aise udhaar bill ⏸\n\n↩ ⋮ "🔓 Sab limit hatao" se wapas.`;
   if (!confirm(msg)) return;
   const t0 = btn ? btn.textContent : ''; if (btn) { btn.disabled = true; btn.textContent = '⏳ Limit lag rahi…'; }
   try {

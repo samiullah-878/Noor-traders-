@@ -12086,3 +12086,20 @@ KYA BANA (app v2.534.0):
  * pc-drives.js (🖥️ PC scripts -> 📱 Phone report): 📡 Abhi maango ke saath '🔔 Phone dhoondo' (`phFind`, wahi Falcon wala device link `phBase`).
 JO NAHI BADLA: rules, PC scripts, baqi macros (pkg ka farq jaancha: sirf 📸 Screenshot diary badla + 2 naye). Naya CAP nahi (button sirf malik ke PC scripts wale dabbe mein).
 Azmaish: MacroDroid validator (dono macro VALID), node --check, pinNote ka chhota test (jagah wala / bina jagah / ghalat naam). ASAL PHONE PAR KUCH NAHI DEKHA: ghanti bajti hai ya nahi, lock screen par camera tasveer leta hai ya nahi (OnePlus par pakka nahi), tasveer diary tak pohanchti hai ya nahi, {last_loc_latlong} file ke naam mein theek aata hai ya nahi. Phone ki ON / off list sirf 16 Dec ki export (Gmail) se milai — PC ki phone-report.txt yahan se nahi khulti. AI: nahi.
+
+==================== App v2.535.0 (2026-12-20) — 🔒 Udhaar limit mulazim ke khaton par bhi ====================
+Malik (khata 'nabeel shop', chip '👥 40 · Nabeel', lena Rs 33,195 ki screenshot): "Mulazim par limit nahi lagi hui" -> wajah batayi + plan -> "Bana do".
+WAJAH: v2.520.0 mein `ulKind(p)` mulazim se jure khate (party.hzc) ko bahar rakhta tha -> us par 🔒 Limit chip nahi, save() ki rok nahi,
+  aur ek-click 'Sab ki limit' (kTab Customer = hzc ke baghair) bhi usay chhorta tha.
+KYA BADLA:
+ * app.js `ulKind`: `!p.hzc` hata — mulazim khate par bhi 🔒 Limit chip (malik tap = raqam; mulazim sirf lagi limit dekhe), save() ki wohi rok
+   (malik = sawal · mulazim = 📲 ijazat kind 'ulim'). `ulChipHTML`: khali chip ab category Customer YA hzc par.
+ * app.js `ydCan`: `!p.hzc` yahan rakha — 🔔 Yaad chip mulazim khate par pehle ki tarah NAHI (malik ne nahi maanga).
+ * ydSetup ka `kTab` = Customer ya hzc -> yaad-lim.js v1.1 `ulAll` mein mulazim ke khate (lena >= Rs 1) bhi; sawal mein 'in mein N mulazim ke'.
+   Button ki choti line 'customers + mulazim'. '🔓 Sab limit hatao' pehle se sab par tha.
+JO NAHI BADLA: rules (ul sirf malik likhta hai — wahi), PC scripts (pos-khata-sync `ulCheck` aur vpost `ulHold` sirf party.ul dekhte hain,
+  hzc ki koi shart nahi — limit lagte hi mulazim ke POS-jure khate par bhi WhatsApp khabar + udhaar bill ⏸ khud chalenge). Naya CAP nahi.
+QAIDA: limit kis khate par chale = sirf `ulKind` (bank / card / kharcha / chhoot bahar). 🔔 Yaad ki shart alag = `ydCan`.
+Azmaish: node --check (app.js, yaad-lim.js) + chhota mock test (chip malik / mulazim, limit se upar ⚠️, Yaad chip nahi, ek-click mein mulazim +
+  customer, supplier / kharcha / zero / whole sale nahi). ASAL PHONE / ASAL DATA / PC par NAHI dekha. Malik ne pehle se 'Sab ki limit' chalayi ho
+  to mulazim khaton par ab bhi limit nahi — chip se ya button dobara chalane se lagegi. AI: nahi.
