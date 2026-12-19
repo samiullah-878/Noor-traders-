@@ -1,6 +1,6 @@
 {
- "version": "2026-12-19.3",
-  "note": "pos-khata-sync (ai): 🕘 History mein PC ki tabdeeli ka pehle -> baad (app v2.530.0)",
+ "version": "2026-12-19.4",
+  "note": "wa-parchi v2.76 + wa-ai v1.3: 🤖 AI parchi — gahak + Mubeen ko malik ke number se, start ke paigham band, pakki jaanch (hadd 90)",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "42fffa9ccae7e6ff99c524018dbc7565911f1d1904824715e4c9876636b87d19",
@@ -101,7 +101,7 @@
   "gate-pass-auto.bat": "346f3aaa8be4f1923775d6d9ca364dbc12f7089ba50e90a68c750f98a0f4d751",
   "a4-print.js": "0545c10bb829e82917e906da8fd336fb9198d926ed1127fde6b2d167a143d6c3",
   "a4-print-auto.bat": "c306dc288a3ab7390fb51fac96175893a7fae3ac93b5e2e26c296621c78ec269",
-  "wa-parchi.js": "f4302965c2cc794c9841625584e8949534287af871c63552e857f2096848964f",
+  "wa-parchi.js": "79df0883ec194a4f34c4052a838972defc32b377a95342ad1dbdd33db80857b5",
   "wa-parchi-auto.bat": "0d07e04e51af91a216b5f48e5b22d7e6bcdb0657e493a89ca4a6408dc8439c93",
   "wa-a4.ps1": "5c65da4361da39ff0cd2840575f52a7ae2d107b12cb18a64adaa43291bdf7871",
   "wa-pdf.ps1": "d525d18cac0b59539f41240ff4b3eefce6c116a8f1afeacb2c361656f714bf92",
@@ -137,7 +137,7 @@
   "admin-wa.js": "7639f57977c0afb94cf4756388aad8a182cdd0b2c2e8258c74165d8060cc234d",
   "vpost.js": "c609676860f4727f109f6a9c36a7bc156d68df1f947ba4106d6b2b17c6240ba9",
   "phone-rep.js": "f054744f396518234762161f6d5ec3c15b8af093aae6cc241ed5cd0e01a0fa26",
-  "wa-ai.js": "6eeb9ff31c53c57555f433273265305e5bf04ad2def1f401d62475c44cea4089",
+  "wa-ai.js": "b5d8d2e1aa54837b56fa1b6a37f1c45d650f202bee04aa414dbbb0b289935fdc",
   "wa-saaf.js": "f647343b1cc1a27861dddf02cd1378d5dd8b108b148d14f4c88a3fe4d4e4021c",
   "wa-keysafe.js": "a12f5570a8f3443f52f760f748d54253c307f1967815cea1bb9e6b0bcb7da5ae",
   "sig-quiet.js": "312db3aaad976fb4221e137cd067bff65d5ed305685084be723c8e191bf2be86",

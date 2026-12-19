@@ -21,10 +21,17 @@
 //    ST.k = aaj har qism ki ginti → raat-report shaam ki Daily Sale report mein '🤖 WhatsApp AI' hissa.
 //  v1.2 (14 Dec, malik: 'AI only parchiya saman wali dekhain, bas baqi kuch bhi nahi · voice bhi nahi' + OK): 🖼 CF.im 'Sirf saman ki parchi' (default ON) —
 //    likha paigham / voice AI ko jate hi NAHI (take false = purane raaste); tasveer parchi na nikle = kuch nahi (shikayat / sawal / haal / jawab nahi). im band = pehle jaisa.
+//  v1.3 (19 Dec, malik: 'AI ko train karo ke farq kare parchi mein aur doosri tasveeron mein' + 'Bana do'): 🎯 PAKKI JAANCH — Gemini ko asal training mumkin nahi, is liye:
+//    (1) sakht hidayat: parchi = sirf khareedne ki cheezon ki LIST (bill / raseed / bank screenshot / card / product ki tasveer / rate list / log = nahi)
+//    (2) AI har tasveer par c (0-100 yaqeen) + n (kitni cheezein) deta hai (3) hadd CF.pm (blueAccess/waAi.pm, default 90) + kam se kam 3 cheezein — poori ho tabhi
+//    print + Print auto (gahak / Mubeen ko paigham). Kam = kisi ko kuch nahi, malik ko Business number se '🤔 pakka nahi' khabar (tasveer ke saath, waOut pp 'shak:<wid>');
+//    us par reply 1 = confirm() (print + Print auto), 0 = kuch nahi. Tasveer 6 ghante PC ki yaad mein (HOLD, sirf memory).
+//    (4) malik 'Parchi Mubeen ko gayi' par 0 likhe = wrong(): log mein ✕ + blueAccess/waAiGhalat (aakhri 60) — in se hidayat behtar karni hai. c / n log mein (e.c / e.n).
 // =========================================================
 'use strict';
-const VER = '1.2';
+const VER = '1.3';
 const FRESH = 10 * 60000, FB_MODEL = 'gemini-3.8-flash', SIGN = '\n\n_— Noor Traders · 🤖 auto jawab_';
+const MIN_N = 3, HOLD_MS = 6 * 3600000;
 const KINDS = ['parchi', 'shikayat', 'sawal', 'haal', 'paisa', 'aam'];
 const SMALL_RE = /^(ok+|okay|oky|okk|k|kk|theek|thik|theek hai|thik hai|ji|jee|g|haan|han|hmm+|acha|achha|accha|shukriya|shukria|thanks?|thank you|thx|ty|jazakallah|jazak allah|ameen|aameen|walaikum ?salam|wa ?alaikum ?(us)? ?salam|salam|assalam ?o? ?alaikum|aoa|ok ji|ji ok|done|good|nice|sahi|bilkul)[\s.!?]*$/i;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -45,7 +52,7 @@ function prompt(kind, ilm, cap) {
   const src = kind === 'img' ? 'The person sent this PHOTO' + (cap ? ` with caption: "${String(cap).slice(0, 200)}"` : '') + '.'
     : kind === 'voice' ? 'The person sent this VOICE NOTE (Urdu / Punjabi / Saraiki / English).' : 'The person sent the text message below.';
   return `You help the owner of NOOR TRADERS (a grocery / general store in Pakistan) with messages people send to his PERSONAL WhatsApp. ${src}
-Reply with ONLY one JSON object: {"t":"...","s":"...","q":"...","l":"...","r":"..."}
+Reply with ONLY one JSON object: {"t":"...","s":"...","q":"...","l":"...","r":"...","c":0,"n":0}
 t = one of:
  "parchi"   = an ORDER: photo of a handwritten / printed shopping list, a typed list of items to buy, or a voice note listing items / asking the shop to prepare or send items.
  "shikayat" = a COMPLAINT about the shop: wrong / missing / damaged / expired item, wrong or high bill, late / missing delivery, bad behaviour of shop staff.
@@ -53,7 +60,11 @@ t = one of:
  "haal"     = asking about the STATUS of an order / parchi ALREADY sent to the shop: is it ready, when will it come, has it been started or sent, was the bill made. NOT the bill amount or prices (that is "paisa").
  "paisa"    = prices / rates, stock ("ye cheez hai?"), payment, bank transfer, udhaar / balance / khata, discount, money return, bill amount.
  "aam"      = everything else: greetings, thanks, personal or family talk, forwarded videos / news / religious messages, photos of people / places / documents, screenshots.
- A photo is "parchi" ONLY if it clearly shows a list of things to buy. When unsure, do NOT choose "parchi".
+ A photo is "parchi" ONLY if it is a customer's SHOPPING LIST: a handwritten, printed or typed list (a paper, a notebook page, or a phone note that is itself a list) of grocery / general-store items the person wants to BUY, normally one item per line, often with quantities.
+ These photos are NOT "parchi" (choose "aam", or "paisa" for money matters) even if they contain item names: a shop bill / receipt / invoice with prices and totals, a bank or wallet payment screenshot, a deposit slip or cheque, an ID card or visiting card, a photo of a product, packet, carton or shelf, a supplier rate list / price list, a stock, ledger or khata page with amounts, a delivery challan, a chat screenshot that is conversation and not a list, a photo of people or places, a meme, a religious or news forward.
+ When unsure, do NOT choose "parchi".
+c = for a PHOTO only: an integer 0-100 = how sure you are that this photo is a customer's shopping list as defined above. Use 90 or more ONLY when you can clearly read a list of items to buy and nothing suggests it is one of the NOT-parchi kinds. If t is not "parchi", c must be low. For text / voice c = 0.
+n = for a PHOTO only: an integer = how many separate item lines (things to buy) you can see in the list. For text / voice, or when it is not a list, n = 0.
 s = ONE short line in Roman Urdu (Urdu written in ENGLISH letters — never Urdu or Hindi script): what the person wants. Max 120 characters.
 q = only for a voice note: what was said, in Roman Urdu (English letters), max 400 characters. Otherwise "".
 l = only for "parchi" from a text or voice note: the items, one per line, as the person said them (Roman Urdu / English, with quantity). Max 30 lines. Otherwise "".
@@ -68,15 +79,16 @@ function parseOut(raw) {
   const t = KINDS.includes(String(o.t || '').toLowerCase().trim()) ? String(o.t).toLowerCase().trim() : 'aam';
   let r = t === 'sawal' ? str(o.r, 300) : '';
   if (SCRIPT_RE.test(r)) r = '';   // Urdu / Hindi harf wala jawab kabhi nahi bhejna
-  return { t, s: str(o.s, 160), q: str(o.q, 500), l: t === 'parchi' ? str(o.l, 1200) : '', r };
+  const num = (v, max) => { const x = Math.round(Number(v)); return v === '' || v == null || !Number.isFinite(x) ? -1 : Math.max(0, Math.min(max, x)); };
+  return { t, s: str(o.s, 160), q: str(o.q, 500), l: t === 'parchi' ? str(o.l, 1200) : '', r, c: num(o.c, 100), n: num(o.n, 999) };
 }
 
 module.exports = function make({ BA, log, H, opt = {} }) {
   // ---------- ⚙️ setting (app) ----------
-  let CF = { on: true, im: true, pa: true, sk: true, vo: true, jw: false, hm: 300, jm: 40, skip: new Set(), ilm: '' }, cfReady = false;
+  let CF = { on: true, im: true, pa: true, sk: true, vo: true, jw: false, hm: 300, jm: 40, pm: 90, skip: new Set(), ilm: '' }, cfReady = false;
   BA.doc('waAi').onSnapshot(s => {
     const d = (s.exists && s.data()) || {};
-    CF = { on: d.on !== false, im: d.im !== false, pa: d.pa !== false, sk: d.sk !== false, vo: d.vo !== false, jw: d.jw === true, hm: clamp(d.hm, 20, 3000, 300), jm: clamp(d.jm, 1, 300, 40),
+    CF = { on: d.on !== false, im: d.im !== false, pa: d.pa !== false, sk: d.sk !== false, vo: d.vo !== false, jw: d.jw === true, hm: clamp(d.hm, 20, 3000, 300), jm: clamp(d.jm, 1, 300, 40), pm: clamp(d.pm, 50, 100, 90),
       skip: new Set(arr(d.skip).map(H.normPh).filter(Boolean)), ilm: String(d.ilm || '').slice(0, 800) };
     cfReady = true;
   }, e => { log('⚠️ waAi setting: ' + e.message); cfReady = true; });
@@ -196,6 +208,7 @@ module.exports = function make({ BA, log, H, opt = {} }) {
       } else parts = [{ text: prompt('txt', CF.ilm) + '\nMessage:\n' + H.txtOf(J.c).slice(0, 3000) }];
       const R = await gem(parts);
       Object.assign(e, { k: R.t, s: R.s, q: R.q, l: R.l });
+      if (J.kind === 'img') { e.c = R.c; e.n = R.n; }
       stDay(); ST.k[R.t] = (ST.k[R.t] || 0) + 1;   // v1.1: shaam ke khulase ke liye
       log(`🤖 ${H.phPretty(J.from)} (${J.kind}) = ${R.t} · ${R.s.slice(0, 60)} · ${Date.now() - t0} ms`);
       rec(e);
@@ -209,6 +222,7 @@ module.exports = function make({ BA, log, H, opt = {} }) {
     if (R.t === 'parchi') {
       if (!CF.pa) { e.d.push('🧾 parchi — auto print BAND (⚙️)'); return; }
       if (J.kind === 'img') {
+        if (!(R.c >= CF.pm && R.n >= MIN_N)) { await shak(J, e, R, im, buf); return; }   // v1.3: 🎯 pakka nahi = kisi ko kuch nahi, malik se poocho
         if (H.a4On()) { await H.printImg(J.m, im, J.from, J.jid, buf); e.d.push('🖨 A4 print'); } else e.d.push('🖨 A4 band (WhatsApp Parchi ⚙️)');
         const ok = await H.track(J.m, J.c, J.from, buf, {}); e.d.push(ok ? '📋 Print auto: Mubeen + gahak ko paigham' : '📋 pehle se Print auto list mein');
       } else {
@@ -249,6 +263,46 @@ module.exports = function make({ BA, log, H, opt = {} }) {
     if (R.t === 'paisa') { e.d.push('💰 rate / paisa — AI jawab nahi deta, aap dekhein'); return; }
   }
 
+  // ---------- 🎯 v1.3: pakka nahi (malik se poocho) · malik ka 1 / 0 · ghalat pehchan ki yaad ----------
+  const HOLD = new Map();
+  let GH = [], ghT = null;
+  (async () => { try { const s = await BA.doc('waAiGhalat').get(); const L = JSON.parse(((s.exists && s.data()) || {}).j || '[]'); if (Array.isArray(L)) GH = GH.concat(L).slice(0, 60); } catch {} })();
+  const saveGh = () => { clearTimeout(ghT); ghT = setTimeout(() => { const snap = { j: JSON.stringify(GH.slice(0, 60)), at: Date.now() }; wq = wq.then(() => BA.doc('waAiGhalat').set(snap)).catch(e => log('⚠️ waAiGhalat likha nahi: ' + e.message)); }, 800); };
+  async function shak(J, e, R, im, buf) {
+    const S = H.S(), mk = S.prFrom[0] || H.me(), who = (e.nm ? e.nm + ' · ' : '') + H.phPretty(J.from);
+    for (const [k, h] of [...HOLD]) if (Date.now() - h.at > HOLD_MS) HOLD.delete(k);
+    while (HOLD.size >= 12) HOLD.delete(HOLD.keys().next().value);
+    HOLD.set(J.wid, { J, im, buf, at: Date.now() });
+    const why = R.c < 0 ? 'AI ne yaqeen nahi bataya' : `AI ${R.c}% pakka` + (R.n >= 0 && R.n < MIN_N ? ` · sirf ${R.n} cheez` : '');
+    let pic = null; try { pic = H.small ? await H.small(buf) : null; } catch {}
+    const ok = !!mk && await H.out('ai-shak-' + J.wid, { to: mk, nm: 'Malik', kind: 'rem', eid: 'ai-shak-' + J.wid, pp: 'shak:' + J.wid, ...(pic ? { im: pic } : {}),
+      txt: `🤔 Parchi lagti hai, pakka nahi (${why}): ${who} (${H.tstr(J.ts)})\nKisi ko koi paigham nahi gaya, print bhi nahi.\nParchi hai to IS paigham par reply mein 1 likhein (print + Mubeen + gahak ko paigham). Nahi hai to 0 likhein ya chhor dein.` });
+    e.d.push(`🤔 pakka nahi (${why} · hadd ${CF.pm}%) — kisi ko kuch nahi gaya${ok ? ' · aap ko khabar' : ''}`);
+    log(`🤔 ${H.phPretty(J.from)}: parchi pakki nahi (${why}) — malik se poocha`);
+  }
+  async function confirm(wid, yes) {
+    const h = HOLD.get(wid), e = LOG.find(x => x.w === wid) || null;
+    if (!h || Date.now() - h.at > HOLD_MS) { HOLD.delete(wid); return yes ? '✕ Yeh tasveer PC ki yaad mein nahi rahi (6 ghante / PC dobara chala). Gahak ki chat mein us tasveer par reply mein "auto print" likh dein.' : '👍 Theek — kuch nahi kiya.'; }
+    HOLD.delete(wid);
+    if (!yes) { if (e) { e.d.push('✕ aap ne kaha: parchi nahi'); rec(e); } return '👍 Theek — kuch nahi kiya.'; }
+    try {
+      const J = h.J;
+      if (H.a4On()) await H.printImg(J.m, h.im, J.from, J.jid, h.buf);
+      const ok = await H.track(J.m, J.c, J.from, h.buf, { at: Date.now() });
+      if (e) { e.k = 'parchi'; e.d.push('✅ aap ne 1 kaha — ' + (ok ? 'print + Print auto' : 'pehle se list mein')); rec(e); }
+      return ok ? '✅ Parchi maan li — print, Mubeen aur gahak ko paigham ja raha hai.' : 'ℹ️ Yeh parchi pehle hi Print auto list mein hai.';
+    } catch (er) { log('⚠️ AI confirm: ' + er.message); return '✕ Nahi ho saka: ' + String(er.message || er).slice(0, 90); }
+  }
+  function wrong(ids) {
+    for (const w of arr(ids)) {
+      const e = LOG.find(x => x.w === w);
+      if (e && !e.x) { e.x = 1; e.d.push('✕ aap ne bataya: yeh parchi nahi thi (AI ki ghalti)'); rec(e); }
+      if (!GH.some(g => g.w === w)) GH.unshift({ w, at: Date.now(), ph: (e && e.ph) || '', nm: (e && e.nm) || '', s: (e && e.s) || '', c: e && e.c != null ? e.c : -1, n: e && e.n != null ? e.n : -1 });
+    }
+    if (GH.length > 60) GH.length = 60;
+    saveGh(); log(`✕ 🤖 ghalat pehchan darj (${arr(ids).length})`);
+  }
+
   // ---------- 📥 darwaza: wa-parchi handleMsg se (jaldi lautta hai — AI peeche apni qatar mein) ----------
   async function take(m, s) {
     try {
@@ -276,6 +330,6 @@ module.exports = function make({ BA, log, H, opt = {} }) {
     } catch (e) { log('⚠️ AI darwaza: ' + e.message); return false; }
   }
   log(`🤖 wa-ai v${VER} — aap ke WhatsApp par AI (setting: app WhatsApp Parchi ⋮ → 🤖 WhatsApp AI)`);
-  return { take, own, ver: VER, _t: { isSmall, parseOut, prompt } };
+  return { take, own, confirm, wrong, ver: VER, _t: { isSmall, parseOut, prompt, HOLD } };
 };
 module.exports._t = { isSmall, parseOut, prompt, dayOf };
