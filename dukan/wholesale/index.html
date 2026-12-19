@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Noor Traders · Wholesale Rate List</title>
+<meta name="description" content="Noor Traders ki wholesale rate list — item dhoondein aur rate dekhein.">
+<meta name="theme-color" content="#1b2f5c">
+<meta property="og:title" content="Noor Traders · Wholesale Rate List">
+<meta property="og:description" content="Wholesale ke rates — item dhoondein aur rate dekhein.">
+<link rel="icon" href="../../favicon-64.png">
+<!-- 📦 WHOLESALE RATE LIST (v2.536.0, 20 Dec 2026) — khula page, bina login. Data SIRF webDukan/ws (PC sync-stock v6): naam + wholesale rate.
+     Yahan app ka koi aur data / link mat jodo (malik: 'login ya meri apps ki baqi malomat ke baghair khule'). -->
+<style>
+:root{--bg:#eef2f9;--card:#fff;--ink:#14213d;--mut:#62708a;--line:#dbe2ee;--blue:#1b2f5c;--blue2:#2f55a4;--red:#b3261e;--gold:#ffd84d}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1524;--card:#17203a;--ink:#eef2fb;--mut:#9aa7c2;--line:#27324f;--blue:#101a33;--blue2:#7fa2ee;--red:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#1b2f5c,#22407c);color:#fff;padding:10px 12px 8px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.hd{display:flex;align-items:center;gap:10px;max-width:860px;margin:0 auto}
+.logo{width:36px;height:36px;border-radius:11px;background:var(--gold);color:#1b2f5c;font-weight:800;display:grid;place-items:center;flex:none}
+.hd b{display:block;font-size:16px}.hd small{display:block;opacity:.8;font-size:12px}
+.sr{max-width:860px;margin:8px auto 0;display:flex;gap:6px}
+#q{flex:1;min-width:0;height:40px;border:0;border-radius:999px;padding:0 16px;font:inherit;font-size:16px;background:#fff;color:#14213d;outline:none}
+#qx{height:40px;width:40px;border:0;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font-size:16px}
+#cats{max-width:860px;margin:8px auto 0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+#cats::-webkit-scrollbar{display:none}
+.chip{flex:none;height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:13px;white-space:nowrap}
+.chip.is-in{background:var(--gold);color:#1b2f5c;border-color:var(--gold);font-weight:700}
+main{max-width:860px;margin:0 auto;padding:8px 10px 60px}
+#info{color:var(--mut);font-size:12.5px;padding:4px 4px 8px}
+.row{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:6px}
+.nm{flex:1;min-width:0}.nm b{display:block;font-weight:650;overflow-wrap:anywhere}
+.nm small{display:block;color:var(--mut);font-size:12.5px}
+.nm .ur{direction:rtl;text-align:left;font-size:14px}
+.rt{flex:none;text-align:right;white-space:nowrap}
+.rt b{display:block;color:var(--red);font-size:16.5px;font-variant-numeric:tabular-nums}
+.rt small{display:block;color:var(--mut);font-size:12px}
+.rt .ct{color:var(--blue2);font-weight:650;font-size:13px;margin-top:2px}
+.sec{color:var(--mut);font-size:12.5px;font-weight:700;margin:12px 4px 6px}
+#more{display:block;margin:10px auto;height:38px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+.msg{text-align:center;color:var(--mut);padding:40px 16px}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd"><span class="logo" aria-hidden="true">NT</span><span><b>Noor Traders</b><small>Wholesale Rate List</small></span></div>
+  <div class="sr"><input id="q" type="search" inputmode="search" autocomplete="off" placeholder="🔍 Item dhoondein (cheeni, ghee, daal…)" aria-label="Item dhoondein"><button id="qx" type="button" aria-label="Saaf karo" hidden>✕</button></div>
+  <div id="cats"></div>
+</header>
+<main>
+  <div id="info"></div>
+  <div id="list"><div class="msg">⏳ Rate list khul rahi hai…</div></div>
+  <button id="more" type="button" hidden>Aur dikhao</button>
+</main>
+<script type="module">
+import { firebaseConfig, BUSINESS_ID } from '../../config.js?v=2.536.0';
+import { smartFind } from '../dhoond.js?v=2.536.0';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = n => { n = Number(n) || 0; return n.toLocaleString('en-PK', { maximumFractionDigits: 2 }); };
+const PAGE = 150;
+let ITEMS = [], cat = '', shown = PAGE, at = 0;
+
+// ☁️ Firestore REST — SIRF webDukan/ws ke 3 khane (j, n, at). Rules: webDukan read true.
+const URL_WS = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/businesses/${BUSINESS_ID}/webDukan/ws?mask.fieldPaths=j&mask.fieldPaths=at&key=${encodeURIComponent(firebaseConfig.apiKey)}`;
+async function load() {
+  const r = await fetch(URL_WS, { cache: 'no-store' });
+  if (r.status === 404) return { rows: null };
+  if (!r.ok) throw Error('HTTP ' + r.status);
+  const f = (await r.json()).fields || {};
+  const rows = JSON.parse((f.j && f.j.stringValue) || '[]');
+  return { rows: Array.isArray(rows) ? rows : [], at: Number((f.at && (f.at.integerValue || f.at.doubleValue)) || 0) };
+}
+// row = [id, naam, category, W fi piece, unit, pack, W fi carton, carton ka naam, Urdu]
+const toItem = r => ({ id: r[0], n: String(r[1] || ''), c: String(r[2] || ''), w: Number(r[3]) || 0, u: String(r[4] || 'Pcs'), pk: Number(r[5]) || 0, wc: Number(r[6]) || 0, cn: String(r[7] || 'Ctn'), ur: String(r[8] || '') });
+
+const rowHTML = it => `<div class="row"><div class="nm"><b>${esc(it.n)}</b>${it.ur ? `<small class="ur">${esc(it.ur)}</small>` : ''}${it.c ? `<small>${esc(it.c)}</small>` : ''}</div>
+<div class="rt"><b>Rs ${num(it.w)}</b><small>fi ${esc(it.u)}</small>${it.wc > 0 && it.pk > 1 ? `<small class="ct">${esc(it.cn)} (${num(it.pk)}) Rs ${num(it.wc)}</small>` : ''}</div></div>`;
+
+function paint() {
+  const q = $('q').value.trim(); $('qx').hidden = !q;
+  let L = cat ? ITEMS.filter(it => it.c === cat) : ITEMS, near = [];
+  if (q) { const r = smartFind(L, q, it => it.n + ' ' + it.ur + ' ' + it.c, it => it.id, 400); L = r.hits; near = r.near; }
+  const when = at ? new Date(at).toLocaleString('en-PK', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+  $('info').textContent = `${L.length} item${q || cat ? ' mile' : ''}${when ? ' · rate ' + when + ' tak ke' : ''}`;
+  let h = L.slice(0, shown).map(rowHTML).join('');
+  if (!L.length) h = `<div class="msg">${q ? '"' + esc(q) + '" nahi mila' : 'Is category mein koi item nahi'}</div>`;
+  if (near.length) h += `<div class="sec">Shayad ye:</div>` + near.map(rowHTML).join('');
+  $('list').innerHTML = h;
+  $('more').hidden = L.length <= shown; $('more').textContent = `Aur dikhao (${L.length - shown} baqi)`;
+}
+function paintCats() {
+  const m = new Map(); for (const it of ITEMS) if (it.c) m.set(it.c, (m.get(it.c) || 0) + 1);
+  const C = [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  $('cats').innerHTML = `<button type="button" class="chip${cat ? '' : ' is-in'}" data-ws-c="">Sab (${ITEMS.length})</button>` + C.map(([c, n]) => `<button type="button" class="chip${c === cat ? ' is-in' : ''}" data-ws-c="${esc(c)}">${esc(c)} (${n})</button>`).join('');
+}
+$('cats').addEventListener('click', e => { const b = e.target.closest('[data-ws-c]'); if (!b) return; cat = b.dataset.wsC; shown = PAGE; paintCats(); paint(); scrollTo(0, 0); });
+let tm = 0; $('q').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { shown = PAGE; paint(); }, 120); });
+$('qx').addEventListener('click', () => { $('q').value = ''; shown = PAGE; paint(); $('q').focus(); });
+$('more').addEventListener('click', () => { shown += PAGE * 2; paint(); });
+
+async function start(quiet) {
+  try {
+    const d = await load();
+    if (!d.rows) { if (!quiet) $('list').innerHTML = '<div class="msg">Rate list abhi tayyar ho rahi hai — thori der baad dobara kholein.</div>'; return; }
+    ITEMS = d.rows.map(toItem).filter(it => it.n && it.w > 0).sort((a, b) => a.n.localeCompare(b.n)); at = d.at;
+    if (cat && !ITEMS.some(it => it.c === cat)) cat = '';
+    paintCats(); paint();
+  } catch (e) { if (!quiet) $('list').innerHTML = '<div class="msg">Rate list nahi khuli (internet dekhein) — <a href="">dobara koshish</a></div>'; }
+}
+start();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastLoad > 5 * 60e3) { lastLoad = Date.now(); start(true); } });   // wapas aane par taza rate (5 min mein ek dafa)
+let lastLoad = Date.now();
+</script>
+</body>
+</html>

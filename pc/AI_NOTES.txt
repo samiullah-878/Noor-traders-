@@ -7973,3 +7973,7 @@ PC ki koi script nahi badli. App ke 🖥️ PC scripts -> 📱 Phone report mein
 
 === 20 Dec 2026 — (sirf app v2.535.0) 🔒 Udhaar limit mulazim ke khaton par bhi ===
 PC ki koi script nahi badli. pos-khata-sync `ulCheck` + vpost `ulHold` sirf party.ul dekhte hain (hzc ki shart nahi), is liye malik mulazim ke khate par limit lagaye to WhatsApp khabar / udhaar bill ⏸ khud chalenge. Tafseel root AI_NOTES.txt ke aakhir mein.
+
+=== 20 Dec 2026 — (app v2.536.0) 📦 sync-stock v6: Wholesale rate list ===
+sync-stock.js: `wsRows` + `pushWs` — har chakkar mein pushWeb ke baad webDukan/ws likhta hai (sirf badla ho to): [[id, naam, category, W fi piece, unit, pack, W fi carton, carton ka naam, Urdu]] — khule page dukan/wholesale/ ke liye.
+Sirf stock wali + W rate lagi + band na ki hui items. Khareed / nafa / ginti is doc mein KABHI nahi (sab parhte hain). SQL mein kuch naya nahi (wahi readStock ka data). manifest 2026-12-20.1 (doctor ~3 min). AI nahi.

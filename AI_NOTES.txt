@@ -12103,3 +12103,15 @@ QAIDA: limit kis khate par chale = sirf `ulKind` (bank / card / kharcha / chhoot
 Azmaish: node --check (app.js, yaad-lim.js) + chhota mock test (chip malik / mulazim, limit se upar ⚠️, Yaad chip nahi, ek-click mein mulazim +
   customer, supplier / kharcha / zero / whole sale nahi). ASAL PHONE / ASAL DATA / PC par NAHI dekha. Malik ne pehle se 'Sab ki limit' chalayi ho
   to mulazim khaton par ab bhi limit nahi — chip se ya button dobara chalane se lagegi. AI: nahi.
+
+=== 20 Dec 2026 — 📦 Wholesale rate list ka KHULA link (v2.536.0, PC sync-stock v6, manifest 2026-12-20.1) ===
+MALIK KI BAAT (channel 'ali'): "Wholesale ki poori ek list chahie — kisi ko bhi link bhejoon to login ya meri apps ki baqi malomat ke baghair khul jaye · sab items ke rates · search mein saath rates dikhen" -> plan -> "Bana do".
+LINK: https://samiullah-878.github.io/Noor-traders-/dukan/wholesale/
+KYA BANA:
+ * pc/sync-stock.js v6: `wsRows()` + `pushWs()` (pushWeb ke foran baad) -> Firestore `webDukan/ws` {j, n, h, at, by:'pc'}; j = [[id, naam, category, W fi piece, unit, pack, W fi carton, carton ka naam, Urdu naam]].
+   W fi piece = ws (SaleRateSize) warna wrate (SaleRate3); W fi carton = wrate x pack (app ke ctnR jaisa gol). Dukan (NOOR TRADERS) branch ka rate pehle, warna kisi godam ka (pushWeb wala hi qaida).
+   Sirf: kul stock > 0, W rate > 0, band (stockCount/_hidden) nahi. Badla na ho to nahi likhta; 900 KB se bari = nahi likhta (log).
+ * dukan/wholesale/index.html (naya, ek hi file): bina login, SIRF webDukan/ws parhta hai (Firestore REST). Search = dukan/dhoond.js ka smartFind (cheeni / chini / Urdu), category chips, har item: naam + Urdu + 'Rs X fi unit' + carton ka rate, 'rate kab tak ke'. 150-150 kar ke dikhata hai. noindex (Google mein na aaye). Wapas aane par 5 min baad taza.
+JO NAHI BADLA: rules (webDukan/{doc} pehle se sab ke liye read, likhna malik / PC) · retail website (dukan/) · app ki koi screen (link ka button app mein nahi banaya — malik ne nahi maanga) · naya CAP nahi.
+HIFAZAT: webDukan/ws mein khareed rate / nafa / stock ginti / retail / khate KABHI nahi — ye doc har koi parh sakta hai. Is page par app ka koi aur data ya link mat jodo.
+Azmaish: node test wsRows (dukan ka rate pehle, carton ka hisaab, band / zero stock / bina W rate bahar, khareed rate row mein nahi) PASS · jsdom par page (list, search 'chini', category chip, 404 / ghalti ka paigham, naam mein HTML nahi chalta) PASS · node --check. ASAL DATA PAR: neeche report mein likha (PC ne list likhi ya nahi). AI: nahi.

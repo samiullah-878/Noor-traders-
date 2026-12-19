@@ -6,6 +6,7 @@
 //  2026-10-08: ws = W PCS (SaleRateSize) jab W CTN÷pack (SaleRate3 = wrate) se alag ho — app CTN aur PCS alag dikhaye
 //  v4 (2026-10-31): 🌾 website ko packet (sub-barcode tadad + bechne ka rate) bhi · v3 (2026-10-30): 🏪 ONLINE DUKAN — customer website ke liye webDukan/cat [[id, naam, category, RETAIL rate, unit]] (sirf majood + rate > 0, ⛔ band nahi;
 //                   khareed / nafa / ginti KABHI nahi — ye doc sab parhte hain). Badla na ho to nahi likhta.
+//  v6 (2026-12-20): 📦 WHOLESALE RATE LIST — webDukan/ws (sirf naam + wholesale rate fi piece / fi carton) khule page dukan/wholesale/ ke liye.
 //  v5 (2026-12-17): 🛒 website ki nayi qatar ke liye har item ka URDU naam row[6] (blueAccess/urduNames — wahi jo parchi par; sirf naam) — na ho to row 6 khane ki.
 // =========================================================
 //
@@ -362,6 +363,38 @@ async function pushWeb(byBranch, names) {
   } catch (e) { console.log('🏪 Online dukan list nahi likhi:', e.message); }
 }
 
+// v6 (2026-12-20): 📦 WHOLESALE RATE LIST (website dukan/wholesale/) — webDukan/ws = [[id, naam, category, W fi piece, unit, pack, W fi carton, carton ka naam, Urdu]].
+//   SIRF naam + wholesale rate (ye doc bhi sab parhte hain) — khareed / nafa / stock ginti / retail KABHI nahi. Sirf stock wali, W rate lagi, band na ki hui items. Badla na ho to nahi likhta.
+function wsRows(byBranch, names, band, ur) {
+  const keys = [...byBranch.keys()];
+  const shopB = keys.find(b => /noor/i.test(String(names[b] || ''))) ?? (byBranch.has(1) ? 1 : keys[0]);
+  const M = new Map();
+  for (const [b, items] of byBranch) for (const r of items) {
+    const k = String(r.id); let m = M.get(k);
+    if (!m) { m = { id: r.id, n: r.name, c: r.cat || '', w: 0, ws: 0, pk: 0, u: r.uName || 'Pcs', cn: r.cName || 'Ctn', s: 0, shop: false }; M.set(k, m); }
+    m.s += Number(r.stock) || 0;
+    if (!m.c && r.cat) m.c = r.cat;
+    const w = Number(r.wrate) || 0, set = () => { m.w = w; m.ws = Number(r.ws) || 0; m.pk = Number(r.pack) || 0; m.u = r.uName || m.u; m.cn = r.cName || m.cn; };
+    if (b === shopB && w > 0) { set(); m.shop = true; }
+    else if (!m.shop && w > m.w) set();
+  }
+  return [...M.values()].filter(m => m.s > 0 && m.w > 0 && m.n && !band[String(m.id)])
+    .sort((a, b) => Number(a.id) - Number(b.id))
+    .map(m => { const x = m.w * m.pk, n = Math.round(x), wc = m.pk > 1 ? (Math.abs(x - n) <= 0.005 * m.pk + 1e-6 ? n : round2(x)) : 0;   // app ke ctnR jaisa (pos-stock.js)
+      return [m.id, m.n, m.c, round2(m.ws || m.w), m.u, m.pk > 1 ? m.pk : 0, wc, m.cn, String(ur[m.id] || ur[String(m.id)] || '').trim().slice(0, 60)]; });
+}
+let wsHash = '';
+async function pushWs(byBranch, names) {
+  try {
+    const rows = wsRows(byBranch, names, webBand, webUr), j = JSON.stringify(rows), h = hashOf(rows);
+    if (h === wsHash) return;
+    if (Buffer.byteLength(j) > 900000) { console.log('📦 Wholesale list bohat bari (' + rows.length + ' items) — nahi likhi'); return; }   // Firestore doc 1 MB
+    await webCol.doc('ws').set({ j, n: rows.length, h, at: Date.now(), by: 'pc' });
+    wsHash = h;
+    console.log(`[${new Date().toLocaleTimeString()}] 📦 Wholesale list: ${rows.length} items website par`);
+  } catch (e) { console.log('📦 Wholesale list nahi likhi:', e.message); }
+}
+
 let cycle = 0;
 
 const readState = () => {
@@ -507,6 +540,7 @@ async function runOnce() {
       console.log(`[${new Date().toLocaleTimeString()}] ${name} (${branch}): ${r.total} items, ${r.chunks} chunks | likhe ${r.written} | chhore ${r.skipped} | hataye ${r.removed}${tag}`);
     }
     await pushWeb(byBranch, names);
+    await pushWs(byBranch, names);   // v6: webBand / webUr pushWeb ne abhi taza kiye
   } catch (e) { await resetPool(); throw e; }
   await markLive(anyChange);
   return anyChange;
