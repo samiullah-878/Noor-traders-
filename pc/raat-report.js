@@ -23,7 +23,8 @@ const os = require('os');
 const net = require('net');
 const path = require('path');
 
-const VER = '3.5';   // 2026-12-16 (v3.5, malik: 'khata ma profit wala ma stock fraq ki total raqam bi Kam honi chahie'): 💰 Profit khata — har din POS ke 'stock fraq' khate ke bill (Sale = kami, Return = zyada; post-farq khareed rate par banata hai) profitBook.d.<din> {f (paisa, + = nuqsan), fk, fz, fn} · ek dafa sab 62 din dobara · sirf SELECT · AI nahi
+const VER = '3.6';   // 2026-12-19 (v3.6, malik: 'larka-wise mein wholesale ki sale add nahi honi chahiye' + 'Bana do'): 👦 Larka-wise — 'whole sale' party ke bill larkon ki Sale / Bill / KUL se bahar, KUL ke neeche alag line 'Wholesale (alag)' (`larkaWs`); godam ka minus pehle jaisa · sirf SELECT · AI nahi
+const VER_35 = '3.5';   // 2026-12-16 (v3.5, malik: 'khata ma profit wala ma stock fraq ki total raqam bi Kam honi chahie'): 💰 Profit khata — har din POS ke 'stock fraq' khate ke bill (Sale = kami, Return = zyada; post-farq khareed rate par banata hai) profitBook.d.<din> {f (paisa, + = nuqsan), fk, fz, fn} · ek dafa sab 62 din dobara · sirf SELECT · AI nahi
 const VER_34 = '3.4';   // 2026-12-15 (v3.4): ↩ bill ke andar wapsi — counter bill mein wapas aaye maal (dbo.SaleReturn.SaleID = bill) ki khareed nafa mein wapas (pehle sirf bill kam hota tha = jhoota ghaata) · raat ki report + Profit khata dono · ek dafa sab 62 din dobara · sirf SELECT · AI nahi
 const VER_33 = '3.3';   // 2026-12-15 (v3.3): 💰 Profit khata — POS ka apna khareed (SaleDetail.Cost, bill ke waqt) se doosra nafa pp/np + ghaate ki WAJAH + muft (Bonus) ki khareed + sab din ke bills pehle se (ek dafa khud dobara) · sirf SELECT · AI nahi
 const VER_32 = '3.2';   // 2026-12-15 (v3.2): 💰 Profit khata BILL-WISE — har bill ka nafa + items blueAccess/pbBills-<din> (roz 7 bje 3 din + app ke maangne par reportConfig.pbReq) · '🔄 Sab din dobara' (reportConfig.pbAll, haal profitBook.rd) · sirf SELECT · AI nahi
@@ -81,6 +82,10 @@ function pieceCost(cost, pack, rate) {
   return gap(whole) < gap(cost) ? whole : cost;
 }
 const isWs = (party, names) => { const p = norm(party); return !!p && (names || []).some(n => norm(n) && p.includes(norm(n))); };
+// v3.6: larka-wise ke SQL jawab (N larka, W 1 = 'whole sale' party, C bill, T raqam) -> larkon ki list (wholesale ke BAGHAIR, bari sale pehle) + wholesale ka alag jor
+const larkaSplit = rows => { const larka = [], ws = { c: 0, t: 0 };
+  for (const x of rows || []) { const n = String(x.N || '').trim().slice(0, 30), c = Number(x.C) || 0, t = Number(x.T) || 0; if (Number(x.W)) { ws.c += c; ws.t += t; } else if (n) larka.push({ n, c, t: r2(t) }); }
+  larka.sort((a, b) => b.t - a.t || a.n.localeCompare(b.n)); return { larka: larka.slice(0, 40), larkaWs: ws.c ? { c: ws.c, t: r2(ws.t) } : null }; };
 const phone92 = p => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('0092')) d = d.slice(2); if (d.startsWith('03') && d.length === 11) d = '92' + d.slice(1); else if (d.startsWith('3') && d.length === 10) d = '92' + d; return /^923\d{9}$/.test(d) ? d : ''; };
 // app ke model.daily jaisa (cash ka farq)
 function dailyOf(day, rows) {
@@ -219,15 +224,17 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
       shakN: wsBills.filter(x => x.shak).length, shakFarq: r2(wsBills.filter(x => x.shak).reduce((s, x) => s + x.farq, 0)), counterN: wsBills.filter(x => x.counter).length, small, bills: wsBills.slice(0, 40) };
     // --- v1.5: larka-wise + sab se zyada nafe wale items ---
     // v2.1 (15 Nov, malik: 'godam 1 / 2 / 3 se biki items larkon ki sale mein na aayein'): godam ki lines minus (larka-stats v3 wala hi qaida); SQL na chale = purana hisaab
-    let larka = [];
-    const larkaQ = async q => (await p.request().input('a', sql.DateTime, d0).input('b', sql.DateTime, d1).query(q)).recordset.map(x => ({ n: String(x.N || '').trim().slice(0, 30), c: Number(x.C) || 0, t: r2(x.T) })).slice(0, 40);
-    try { larka = await larkaQ(`SELECT m.SupplyManName AS N, COUNT(*) AS C, SUM(CAST(s.TotalSale AS FLOAT)) AS T
-      FROM ${GD_SALE} s JOIN dbo.SupplyMan m ON m.SupplyManID = s.SupplyManID LEFT JOIN dbo.Party pt ON pt.PartyID = s.PartyID
+    // v3.6 (19 Dec, malik: 'wholesale ki sale is mein add nahi honi chahiye'): 'whole sale' party ke bill (naam LIKE '%whole%sale%' — app ki Larka Sale screen / larka-stats wala hi qaida) larkon ki Sale / Bill / KUL se BAHAR;
+    //   un ka jor alag `larkaWs` {c, t} (larka laga ho ya na ho, godam ki lines wahan bhi minus) — report mein KUL ke neeche 'Wholesale (alag)' line, KUL mein nahi jurta
+    let larka = [], larkaWs = null;
+    const WS_SQL = `CASE WHEN LOWER(ISNULL(pt.PartyName, '')) LIKE '%whole%sale%' THEN 1 ELSE 0 END`;
+    const larkaSql = src => `SELECT ISNULL(m.SupplyManName, '') AS N, ${WS_SQL} AS W, COUNT(*) AS C, SUM(CAST(s.TotalSale AS FLOAT)) AS T
+      FROM ${src} s LEFT JOIN dbo.SupplyMan m ON m.SupplyManID = s.SupplyManID LEFT JOIN dbo.Party pt ON pt.PartyID = s.PartyID
       WHERE s.SaleDate >= @a AND s.SaleDate < @b AND ISNULL(s.DocStatusID, 0) <> 3 AND ISNULL(pt.PartyName, '') NOT LIKE '%noor%trader%'
-      GROUP BY m.SupplyManName ORDER BY SUM(CAST(s.TotalSale AS FLOAT)) DESC`); } catch (e) { log('larka (godam ke baghair) nahi chala: ' + e.message + ' — purana hisaab'); try { larka = await larkaQ(`SELECT m.SupplyManName AS N, COUNT(*) AS C, SUM(CAST(s.TotalSale AS FLOAT)) AS T
-      FROM dbo.Sale s JOIN dbo.SupplyMan m ON m.SupplyManID = s.SupplyManID LEFT JOIN dbo.Party pt ON pt.PartyID = s.PartyID
-      WHERE s.SaleDate >= @a AND s.SaleDate < @b AND ISNULL(s.DocStatusID, 0) <> 3 AND ISNULL(pt.PartyName, '') NOT LIKE '%noor%trader%'
-      GROUP BY m.SupplyManName ORDER BY SUM(CAST(s.TotalSale AS FLOAT)) DESC`); } catch (e2) { log('larka nahi parhe: ' + e2.message); } }
+        AND (m.SupplyManID IS NOT NULL OR ${WS_SQL} = 1)
+      GROUP BY ISNULL(m.SupplyManName, ''), ${WS_SQL}`;
+    const larkaQ = async src => larkaSplit((await p.request().input('a', sql.DateTime, d0).input('b', sql.DateTime, d1).query(larkaSql(src))).recordset);
+    try { ({ larka, larkaWs } = await larkaQ(GD_SALE)); } catch (e) { log('larka (godam ke baghair) nahi chala: ' + e.message + ' — purana hisaab'); try { ({ larka, larkaWs } = await larkaQ('dbo.Sale')); } catch (e2) { log('larka nahi parhe: ' + e2.message); } }
     const topNafa = [...ipf].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, v]) => ({ n, rs: r2(v) }));
     // --- purchase ---
     const pl = (await p.request().input('a', sql.DateTime, d0).input('b', sql.DateTime, d1).query(`SELECT d.PurchaseID, d.ItemID, d.Qty, d.Rate, i.ItemName, ISNULL(i.PackQty,0) AS Pack,
@@ -284,7 +291,7 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
     if (purchase.mehngaN) flags.push(`${purchase.mehngaN} item mehngay khareede`);
     if (ginti && ginti.farqN) flags.push(`Ginti mein ${ginti.farqN} item ka farq (${rs(ginti.farqRs)})`);
     if (alert && alert.redN) flags.push(`${alert.redN} item ${alert.red} din mein khatam`);
-    return { day, at: Date.now(), ver: VER, larka, topNafa, sale, loss: loss.slice(0, 8), lossN: loss.length, lossRs: r2(lossRs), ws, purchase, stock, khata, transfer, ginti,
+    return { day, at: Date.now(), ver: VER, larka, larkaWs, topNafa, sale, loss: loss.slice(0, 8), lossN: loss.length, lossRs: r2(lossRs), ws, purchase, stock, khata, transfer, ginti,
       alert: alert ? { red: alert.red, redN: alert.redN, yellowN: alert.yellowN, top: alert.items.filter(x => x.lvl === 'red').slice(0, 8).map(x => ({ n: x.n, left: x.left })) } : null, flags };
   }
 
@@ -620,10 +627,10 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
           spec: { title: 'NOOR TRADERS - DAILY SALE', sub: [`${dLong(r.day)}   -   ${tm} tak`], blocks: [
             { cols: KV, rows: [['Sale', P(k.sale)], ['Wasooli', P(k.collection)], ['Akhrajat', P((Number(k.expense) || 0) + (Number(k.payment) || 0))], ['Kal ka change', P(k.opening)], ['Aaj ka change', P(k.change)], ['Galle mein hona', P(galla)], ['Udhaar diya', P(k.credit)]], bold: i => i === 5 },
             { h: 'POS' }, { cols: KV, rows: [['POS sale', rs(r.sale.total)], ['Bill', String(r.sale.n || 0)], ['Cash', rs(r.sale.cash)], ['Udhaar', rs(r.sale.credit)]] }, ...(r.wai ? waiBlocks(r.wai) : [])] } } : null]); }
-    if (cfg.waL !== false) { const L = r.larka || [], sum = L.reduce((a, x) => a + (Number(x.t) || 0), 0), bills = L.reduce((a, x) => a + (Number(x.c) || 0), 0);
-      out.push(['l', [`👦 *Larka-wise — ${dt}* (${tm} tak)`, ...(L.length ? L.map((x, i) => `${i + 1}. ${x.n} — ${rs(x.t)} · ${x.c} bill`) : ['Aaj kisi larke ke naam bill nahi'])].join('\n'),
-        L.length ? { cap: rpCap(`👦 *Larka-wise — ${dt}* (${tm} tak)`, `${L.length} larke · kul ${rs(sum)} · ${bills} bill`), fn: `Larka-wise-${r.day}.pdf`,
-          spec: { title: 'NOOR TRADERS - LARKA-WISE SALE', sub: [`${dLong(r.day)}   -   ${tm} tak`], blocks: [{ cols: [{ h: '#', w: 3, r: 1 }, { h: 'Larka', w: 24 }, { h: 'Sale', w: 14, r: 1 }, { h: 'Bill', w: 6, r: 1 }], rows: [...L.map((x, i) => [String(i + 1), x.n, rs(x.t), String(x.c)]), ['', 'KUL', rs(sum), String(bills)]], bold: i => i === L.length }] } } : null]); }
+    if (cfg.waL !== false) { const L = r.larka || [], sum = L.reduce((a, x) => a + (Number(x.t) || 0), 0), bills = L.reduce((a, x) => a + (Number(x.c) || 0), 0), W = r.larkaWs && Number(r.larkaWs.c) > 0 ? r.larkaWs : null, wTxt = W ? `📦 Wholesale (alag, upar shamil nahi): ${rs(W.t)} · ${W.c} bill` : '';
+      out.push(['l', [`👦 *Larka-wise — ${dt}* (${tm} tak)`, ...(L.length ? L.map((x, i) => `${i + 1}. ${x.n} — ${rs(x.t)} · ${x.c} bill`) : ['Aaj kisi larke ke naam bill nahi']), ...(wTxt ? ['', wTxt] : [])].join('\n'),
+        L.length ? { cap: rpCap(`👦 *Larka-wise — ${dt}* (${tm} tak)`, `${L.length} larke · kul ${rs(sum)} · ${bills} bill`, wTxt), fn: `Larka-wise-${r.day}.pdf`,
+          spec: { title: 'NOOR TRADERS - LARKA-WISE SALE', sub: [`${dLong(r.day)}   -   ${tm} tak`], blocks: [{ cols: [{ h: '#', w: 3, r: 1 }, { h: 'Larka', w: 24 }, { h: 'Sale', w: 14, r: 1 }, { h: 'Bill', w: 6, r: 1 }], rows: [...L.map((x, i) => [String(i + 1), x.n, rs(x.t), String(x.c)]), ['', 'KUL', rs(sum), String(bills)], ...(W ? [['', 'Wholesale (alag)', rs(W.t), String(W.c)]] : [])], bold: i => i === L.length }] } } : null]); }
     if (cfg.waP !== false) { const T = r.topNafa || [];
       out.push(['p', [`💰 *Profit — ${dt}* (${tm} tak)`, `Sale: ${rs(r.sale.total)} · ${r.sale.n} bill`, `Nafa (andaza): ~${rs(r.sale.profit)} (${r.sale.profitPct}%)`, r.lossN ? `⚠️ Ghaate wale bill: ${r.lossN} (${rs(r.lossRs)})` : '',
         T.length ? '\nSab se zyada nafa:' : '', ...T.map((x, i) => `${i + 1}. ${x.n} — ${rs(x.rs)}`)].filter(Boolean).join('\n'),
@@ -834,7 +841,7 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
   return { pbCalc, pbTick, buildAlert, buildReport, runAlert, runReport, tick, cfgGet, hzText, hzPull, hzSend, udCalc, udText, udSend, hrData, hrParts, hrSend, hrDue };
 }
 
-module.exports = { makeReporter, dailyOf, perPiece, pieceCost, isWs, phone92, DEF };
+module.exports = { makeReporter, dailyOf, perPiece, pieceCost, isWs, larkaSplit, phone92, DEF };
 
 if (require.main === module) {
   const hb = path.join(DIR, 'raat-report.alive'), beat = () => { try { fs.writeFileSync(hb, String(Date.now())); } catch {} }; beat();   // v1.1: har kamyab chakkar par (30 sec) — atke to doctor 3 min mein dobara
