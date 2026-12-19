@@ -1,3 +1,4 @@
+// v2.530.0 (19 Dec 2026): har badli par pehle -> baad (har khana) · stamp wali line par asal naam (staffDevices / 🖥 PC) · ⇄ transfer bhi diary mein · PC ki tabdeeli pos-khata-sync (ai) likhta hai (POS sale auto = din ki ek line, roll).
 // audit.js — v2.22.0: 🕘 HISTORY — poori app ki har harkat ek jagah (kis ne, kab, kya kiya, kya badla)
 // - App ki har likhai cloud.js ke methods se guzarti hai: auditAttach(cloud) un methods ko lapet kar auditLog/<id> likhta hai.
 // - Khata (blueKhata) ki entry/party/closing... app.js save() se auditKhata(payload, existing) — PEHLE/BAAD ka farq (diff) ke sath.
@@ -5,7 +6,7 @@
 //   Jo records PC ne likhe (POS sync) ya is update se PEHLE ke hain, un ka sirf "kab bani / kab badli / kis ne" record ke apne stamp se.
 // - Rules 2.12: auditLog sirf JOR sakte hain (create), badal/mita nahi (sirf malik mita sake). Parh sakte: malik + Full mulazim.
 // - 30 din: malik History kholta hai to purani (30 din se pehle) khud saaf; button bhi hai.
-import { smartHit } from './smart-search.js?v=2.529.0';   // v2.98: 🔎 spelling-maafi list search
+import { smartHit } from './smart-search.js?v=2.530.0';   // v2.98: 🔎 spelling-maafi list search
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => new Intl.NumberFormat('en-PK').format(Math.round((Number(n) || 0) * 100) / 100);
@@ -21,9 +22,9 @@ let fPeriod = 'today', fWho = 'all', fArea = 'all', fQ = '';
 
 export function auditSetup(o) {
   cloud = o.cloud || cloud; notice = o.notice || notice; whoOf = o.who || whoOf;
-  recordsOf = o.records || recordsOf; partyNameOf = o.partyName || partyNameOf; openRef = o.open || openRef;
+  recordsOf = o.records || recordsOf; partyNameOf = o.partyName || partyNameOf; openRef = o.open || openRef; uidNameOf = o.uidName || uidNameOf;
 }
-export function auditStop() { if (stop) { try { stop(); } catch {} stop = null; stopFrom = ''; } }
+export function auditStop() { if (stop) { try { stop(); } catch {} stop = null; stopFrom = ''; } if (devStop) { try { devStop(); } catch {} devStop = null; } }
 
 // ---------- likhna ----------
 const ID = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -32,8 +33,9 @@ export function auditEvent(ev) {   // {area, act, what, ref, refType, party, amo
     if (!cloud?.addAudit) return;
     const w = whoOf() || {};
     if (!w.uid) return;
+    const AT = Number(ev.at) > 0 ? Math.round(Number(ev.at)) : Date.now();   // v2.530.0: record ka apna waqt (stamp wali line dohri na aaye)
     const d = {
-      id: ID(), at: Date.now(), day: dayOf(), by: String(w.uid), byName: String(w.name || (w.role === 'owner' ? 'Malik' : 'Mulazim')).slice(0, 60),
+      id: ID(), at: AT, day: dayOf(AT), by: String(w.uid), byName: String(w.name || (w.role === 'owner' ? 'Malik' : 'Mulazim')).slice(0, 60),
       role: String(w.role || '').slice(0, 12), scope: String(w.scope || '').slice(0, 12),
       area: String(ev.area || 'app').slice(0, 20), act: String(ev.act || 'add').slice(0, 20), what: String(ev.what || '').slice(0, 120),
       ref: String(ev.ref || '').slice(0, 120), refType: String(ev.refType || '').slice(0, 20), party: String(ev.party || '').slice(0, 120),
@@ -55,14 +57,36 @@ const FIELDS = {
   cashCustody: [['moves', 'harkatein', v => (Array.isArray(v) ? v.length : 0) + ' move']],
   expenseAccount: [['name', 'naam'], ['deleted', 'delete', v => v ? 'haan' : 'nahi']],
 };
+// v2.530.0 (malik: "pehle kya tha, baad mein kya kiya — sab aana chahiye"): FIELDS ke ilawa jo bhi khana badla wo bhi (sirf wo khane jo nayi likhai mein hain).
+const SKIP = new Set(['id', 'type', 'createdAt', 'by', 'updatedAt', 'updatedBy', 'rev']);
+const XLAB = { posBill: 'POS bill', posBillIds: 'POS bills', posStatus: 'POS post', posDiffOk: 'POS farq OK', pn: 'tasveer', via: 'raasta', editOk: 'edit ki ijazat', editOkBy: 'ijazat kis ne', limit: 'loan limit', ul: 'udhaar limit', wa: 'WhatsApp', waOff: 'WhatsApp band', bank: 'bank khata', kharcha: 'kharcha khata', cashRows: 'cash ki lines', changeRows: 'change ki lines', openingRows: 'opening ki lines', purchase: 'purchase', dueTime: 'waqt', larka: 'larka', staffId: 'mulazim', fromPartyId: 'kis se', toPartyId: 'kis ko' };
+const MONEY = /^(amount|cash|change|opening|limit|ul)$/;
+function xFmt(k, v) {
+  if (v == null || v === '') return '—';
+  if (typeof v === 'boolean') return v ? 'haan' : 'nahi';
+  if (typeof v === 'number') { if (MONEY.test(k)) return rs(v / 100); if (v > 1e12) { try { return new Date(v).toLocaleString('en-PK', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch {} } return String(v); }
+  if (/PartyId$/.test(k)) return partyNameOf(v) || String(v);
+  if (Array.isArray(v) && /Rows$/.test(k)) return v.map(n => rs((Number(n) || 0) / 100)).join(' + ');
+  if (typeof v === 'object') { try { return JSON.stringify(v); } catch { return '…'; } }
+  return String(v);
+}
 export function diffOf(before, after, type) {
-  const out = [];
+  const out = [], seen = new Set();
   for (const [f, lab, fmt] of (FIELDS[type] || FIELDS.entry)) {
+    seen.add(f);
     const a = before?.[f], b = after?.[f];
     const same = JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
     if (same) continue;
     const F = fmt || (v => v == null || v === '' ? '—' : String(v));
     out.push({ f: lab, a: F(a), b: F(b) });
+  }
+  for (const k of Object.keys(after || {})) {
+    if (seen.has(k) || SKIP.has(k)) continue;
+    const a = before?.[k], b = after[k];
+    if (JSON.stringify(a ?? null) === JSON.stringify(b ?? null)) continue;
+    if ((a == null || a === '' || a === false) && (b == null || b === '' || b === false)) continue;
+    if (/Rows$/.test(k) && seen.has(k.slice(0, -4)) && (!Array.isArray(a) || a.length <= 1) && (!Array.isArray(b) || b.length <= 1)) continue;   // ek hi line = upar wali raqam ki dohrai
+    out.push({ f: XLAB[k] || k, a: xFmt(k, a), b: xFmt(k, b) });
   }
   return out;
 }
@@ -73,9 +97,8 @@ export function auditKhata(payload, existing) {
     const t = payload.type || 'entry';
     const act = !existing ? 'add' : (payload.deleted && !existing.deleted) ? 'del' : (!payload.deleted && existing.deleted) ? 'restore' : 'edit';
     const diff = existing ? diffOf(existing, payload, t) : [];
-    if (existing && !diff.length && act === 'edit') return;   // kuch badla hi nahi
     const party = t === 'party' ? payload.name : (payload.partyId ? partyNameOf(payload.partyId) : (payload.account || ''));
-    auditEvent({ area: 'khata', act, what: whatOfRecord(payload), ref: payload.id, refType: 'khata', party, amount: t === 'entry' ? (Number(payload.amount) || 0) / 100 : undefined, diff, note: act === 'add' && payload.note ? payload.note : '' });
+    auditEvent({ area: 'khata', act, what: whatOfRecord(payload), ref: payload.id, refType: 'khata', party, amount: t === 'entry' ? (Number(payload.amount) || 0) / 100 : undefined, diff, at: payload.updatedAt, note: (payload.transferId ? '⇄ ' + (payload.fromName || '') + ' → ' + (payload.toName || '') + ' · ' : '') + (act === 'add' && payload.note ? payload.note : (act === 'edit' && !diff.length ? 'dobara save — kuch nahi badla' : '')) });
   } catch (e) { console.warn('auditKhata', e); }
 }
 
@@ -138,14 +161,21 @@ function watch() {
 }
 const ACT = { add: ['➕', 'nayi', 'add'], edit: ['✏️', 'badli', 'edit'], del: ['🗑', 'hatai', 'del'], restore: ['↩', 'wapas', 'add'], post: ['📌', 'post', 'post'], pay: ['💵', 'diye', 'pay'], print: ['🖨', 'print', 'edit'], cancel: ['✕', 'cancel', 'del'], retry: ['🔁', 'dobara', 'edit'], done: ['✓', 'ho gaya', 'add'], count: ['🔢', 'ginti', 'edit'], setting: ['⚙️', 'setting', 'edit'], close: ['🔒', 'band', 'del'], open: ['🔓', 'khola', 'add'], password: ['🔑', 'password', 'edit'], login: ['👤', 'login', 'edit'] };
 const AREA = { khata: '📒 Khata', purchase: '🧾 Purchase', sale: '🧾 Sale', stock: '📦 Stock', galla: '💰 Galla', din: '📅 Din', staff: '👤 Mulazim', app: 'App' };
-const nameOfUid = (uid, ev) => ev?.byName || names.get(uid) || (!uid ? '🖥 PC' : (whoOf()?.uid === uid ? (whoOf().name || 'Main') : 'Mulazim'));
+// v2.530.0 (malik: "yahan par naam aana chahiye"): stamp wali line par bhi asal naam — PC ki script = 🖥 PC, larke ka phone = staffDevices (uid -> naam), malik = Malik.
+const PCW = /^(pos-sync|pc-|shop-pc|auto$)/, PCL = { 'pc-sale': 'POS sale auto', 'pc-bank': 'bank SMS', 'pc-wa': 'WhatsApp', 'pos-sync': 'POS sync', 'pos-sync-fix': 'POS sync', 'pc-purchase-post': 'purchase post' };
+const isPc = uid => PCW.test(String(uid || ''));
+let devNames = new Map(), devStop = null, uidNameOf = () => '';
+function watchDev() { if (devStop || !cloud?.listenStaffDevices) return; try { devStop = cloud.listenStaffDevices(l => { const m = new Map(); for (const d of l || []) { const nm = String(d?.name || d?.dn || '').trim(); if (d?.by && nm) m.set(String(d.by), nm); } devNames = m; paint(); }); } catch (e) { console.warn('history: device naam', e); } }
+const nameOfUid = (uid, ev) => ev?.byName || names.get(uid) || (!uid ? '🖥 PC' : isPc(uid) ? '🖥 PC' + (PCL[uid] ? ' · ' + PCL[uid] : '') : (whoOf()?.uid === uid ? (whoOf().name || 'Main') : (devNames.get(String(uid)) || uidNameOf(uid) || 'Mulazim')));
 function stampEvents() {   // records ke apne stamp — jin ki history auditLog mein nahi (PC / purani)
-  const out = [], have = new Set(logs.map(x => x.refType + '|' + x.ref + '|' + Math.round((x.at || 0) / 15000)));
+  const out = [], have = new Set(), roll = new Set();
+  for (const x of logs) { const b = Math.round((x.at || 0) / 15000); for (const k of [b - 1, b, b + 1]) have.add(x.refType + '|' + x.ref + '|' + k); if (x.roll) roll.add(x.ref + '|' + x.day); }
   const from = new Date(daysAgo(KEEP_DAYS - 1)).getTime();
   for (const r of recordsOf() || []) {
     if (!r || !r.id) continue;
     const mk = (at, by, act) => { if (!(at >= from)) return; const k = 'khata|' + r.id + '|' + Math.round(at / 15000); if (have.has(k)) return;
-      out.push({ id: 'st-' + r.id + '-' + at, at, day: dayOf(at), by: by || '', byName: '', area: 'khata', act, what: whatOfRecord(r), ref: r.id, refType: 'khata', party: r.type === 'party' ? r.name : (r.partyId ? partyNameOf(r.partyId) : (r.account || '')), amount: r.type === 'entry' ? (Number(r.amount) || 0) / 100 : undefined, diff: [], stamp: true }); };
+      if (act !== 'add' && roll.has(r.id + '|' + dayOf(at))) return;
+      out.push({ id: 'st-' + r.id + '-' + at, at, day: dayOf(at), by: by || '', byName: (act === 'add' && r.byName && !isPc(by)) ? String(r.byName) : '', area: 'khata', act, what: whatOfRecord(r), ref: r.id, refType: 'khata', party: r.type === 'party' ? r.name : (r.partyId ? partyNameOf(r.partyId) : (r.account || '')), amount: r.type === 'entry' ? (Number(r.amount) || 0) / 100 : undefined, diff: [], stamp: true }); };
     mk(Number(r.createdAt) || 0, r.by, 'add');
     if (Number(r.updatedAt) > (Number(r.createdAt) || 0) + 2000 && (Number(r.rev) || 0) > 1) mk(Number(r.updatedAt), r.updatedBy, r.deleted ? 'del' : 'edit');
   }
@@ -156,13 +186,13 @@ function filtered() {
   const from = periodFrom(), q = fQ.trim().toLowerCase();
   return logs.concat(stampEvents())
     .filter(x => x.day >= from)
-    .filter(x => fWho === 'all' || (x.by || 'pc') === fWho)
+    .filter(x => fWho === 'all' || (isPc(x.by) ? 'pc' : (x.by || 'pc')) === fWho)
     .filter(x => fArea === 'all' || x.area === fArea)
     .filter(x => !q || smartHit([x.what, x.party, x.note, x.byName, x.amount != null ? String(Math.round(x.amount)) : '', ...(x.diff || []).flatMap(d => [d.f, d.a, d.b])].join(' '), q))
     .sort((a, b) => (b.at || 0) - (a.at || 0));
 }
 export function renderHistory() {
-  watch();
+  watch(); watchDev();
   const w = whoOf();
   if (w?.role === 'owner' && !pruned && cloud?.pruneAudit) { pruned = true; Promise.resolve(cloud.pruneAudit(daysAgo(KEEP_DAYS - 1))).then(n => { if (n) console.log('history: purani', n, 'saaf'); }).catch(() => {}); }
   $('summary').innerHTML = '<div class="hs-root" id="hsRoot"></div>';
@@ -172,7 +202,7 @@ export function renderHistory() {
 function paint() {
   const root = $('hsRoot'); if (!root) return;
   const all = filtered();
-  const people = new Map(); for (const x of logs.concat(stampEvents())) { if (x.day < periodFrom()) continue; const k = x.by || 'pc'; people.set(k, (people.get(k) || 0) + 1); }
+  const people = new Map(); for (const x of logs.concat(stampEvents())) { if (x.day < periodFrom()) continue; const k = isPc(x.by) ? 'pc' : (x.by || 'pc'); people.set(k, (people.get(k) || 0) + 1); }
   const who = whoOf();
   const bySum = [...people.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `<button type="button" class="rc${fWho === k ? ' on' : ''}" data-hs-who="${esc(k)}">${esc(nameOfUid(k === 'pc' ? '' : k))} ${n}</button>`).join('');
   let day = '', rows = '';
@@ -183,7 +213,7 @@ function paint() {
       <span class="hs-time">${esc(clock(x.at))}</span>
       <span class="hs-main"><span class="hs-top"><b class="hs-act ${a[2]}">${a[0]} ${esc(a[1])}</b><span class="hs-what">${esc(x.what || '')}</span>${x.party ? `<span class="hs-party">${esc(x.party)}</span>` : ''}${x.amount != null ? `<span class="hs-amt">${rs(x.amount)}</span>` : ''}</span>
       ${(x.diff && x.diff.length) ? `<span class="hs-diff">${x.diff.map(d => `<i>${esc(d.f)}: <s>${esc(d.a)}</s> → <b>${esc(d.b)}</b></i>`).join('')}</span>` : ''}
-      <span class="hs-meta">${esc(nameOfUid(x.by, x))}${x.scope && x.scope !== 'full' && x.scope !== 'owner' ? ' · ' + esc(x.scope) : ''}${x.note ? ' · ' + esc(x.note) : ''}${x.stamp ? ' · <em>record ka stamp</em>' : ''}</span></span></button>`;
+      <span class="hs-meta">${esc(nameOfUid(x.by, x))}${x.scope && x.scope !== 'full' && x.scope !== 'owner' ? ' · ' + esc(x.scope) : ''}${x.note ? ' · ' + esc(x.note) : ''}${x.stamp ? ' · <em>record ka stamp' + (x.act === 'edit' ? ' — pehle wali cheez save nahi hui' : '') + '</em>' : ''}</span></span></button>`;
   }
   root.innerHTML = `<div class="hs-head"><div class="mchips">${[['today', 'Aaj'], ['7', '7 din'], ['30', '30 din']].map(([k, l]) => `<button type="button" class="rc${fPeriod === k ? ' on' : ''}" data-hs-p="${k}">${l}</button>`).join('')}</div>
     <div class="mchips">${[['all', 'Sab'], ['khata', '📒 Khata'], ['purchase', '🧾 Purchase'], ['sale', '🧾 Sale'], ['stock', '📦 Stock'], ['galla', '💰 Galla'], ['din', '📅 Din'], ['staff', '👤 Mulazim']].map(([k, l]) => `<button type="button" class="rc${fArea === k ? ' on' : ''}" data-hs-a="${k}">${l}</button>`).join('')}</div>

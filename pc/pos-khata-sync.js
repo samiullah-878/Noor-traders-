@@ -1,3 +1,4 @@
+// 2026-12-19 (ai): 🕘 HISTORY mein PC ki tabdeeli (app v2.530.0, malik: 'pehle kya tha, baad mein kya kiya — sab aana chahiye') — app listener par jo record PC ki kisi script (updatedBy pc-* / pos-sync) ne BADLA, us ka pehle -> baad auditLog mein (histPc). POS sale auto (pc-sale) ki din mein EK line (subah ki raqam -> abhi ki, 5 min mein ek likhai). POS / khata mein kuch nahi likhta.
 // 2026-12-16 (ah): 🔒 UDHAAR LIMIT (app v2.520.0) — POS baqaya (posLedger wala m) party.ul se upar + pichhli dekhi raqam se BARHA = malik ko WhatsApp (waOut ul-*) · limit lagi / badli = chup bunyad (ul-alert.json). POS / app mein kuch nahi likhta.
 // 2026-12-15 (ag): 🧾 DAILY PARCHI = TABLE (malik ki Akhrajat parchi photo: 'Fonts' -> namoona Table 1 ka OK) — daySlip: har entry UR.row qatar (moti lakeerein, kaali sar-khi, raqam daayein bari), baqi likhai Font A moti, KUL kaale dabbe mein. Sale / Wasooli / Akhrajat / Sab print.
 // 2026-12-12 (af): ijazat nama ki tarteeb — tasveer SAB SE UPAR (320 dots), phir naam / code, waqt, wajah, ijazat; dukan ka naam + tareekh aakhir mein chhoti (malik ki parchi photo).
@@ -171,11 +172,73 @@ function sideBroke(nm, e) {   // 2026-12-01 raat: side listener toota = main jai
   const t0 = Date.now(), go = () => { let b = false; try { b = vBusy || pBusy; } catch {} if (b && Date.now() - t0 < 90000) return setTimeout(go, 2000); process.exit(1); };
   setTimeout(go, 500);
 }
+// ---------- (ai) 🕘 History: PC ki tabdeeli ka pehle -> baad ----------
+const H_PCW = /^(pos-sync|pc-)/, H_LBL = { 'pc-sale': 'POS sale auto', 'pc-bank': 'bank SMS', 'pc-wa': 'WhatsApp', 'pos-sync': 'POS sync', 'pos-sync-fix': 'POS sync', 'pc-purchase-post': 'purchase post' };
+const H_SKIP = new Set(['id', 'type', 'createdAt', 'by', 'updatedAt', 'updatedBy', 'rev']);
+const H_MAIN = ['amount', 'partyId', 'date', 'note', 'deleted', 'kind', 'name', 'phone', 'opening'];
+const H_LAB = { amount: 'raqam', partyId: 'party', date: 'tareekh', note: 'note', deleted: 'delete', kind: 'qism', name: 'naam', phone: 'phone', opening: 'opening', posBill: 'POS bill', posBillIds: 'POS bills', posStatus: 'POS post', cash: 'cash', change: 'change' };
+const H_KIND = { purchaseCash: 'Cash purchase', sale: 'Daily sale', collection: 'Wasooli', payment: 'Party ko payment', expense: 'Akhrajat', credit: 'Udhar diya', borrow: 'Hum ne dena hai' };
+const hRs = v => 'Rs ' + (Math.round(Number(v) || 0) / 100).toLocaleString('en-US');
+const hDay = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function hFmt(k, v) {
+  if (v == null || v === '') return '—';
+  if (typeof v === 'boolean') return v ? 'haan' : 'nahi';
+  if (/^(amount|cash|change|opening|limit|ul)$/.test(k) && typeof v === 'number') return hRs(v);
+  if (/artyId$/.test(k)) { const p = app.get(String(v)); return String((p && p.name) || v).slice(0, 80); }
+  if (k === 'kind') return H_KIND[v] || String(v);
+  if (typeof v === 'object') { try { return JSON.stringify(v).slice(0, 80); } catch { return '…'; } }
+  return String(v).slice(0, 80);
+}
+const hRoll = new Map();   // possale record id|din -> { a: din ki pehli raqam, n, last, timer, pend }
+function histPc(prev, cur) {
+  try {
+    if (DRY || !prev || !cur) return;
+    const w = String(cur.updatedBy || '');
+    if (!H_PCW.test(w) || !['entry', 'party', 'closing'].includes(cur.type)) return;
+    const sale = w === 'pc-sale';
+    const keys = sale ? ['amount', 'deleted'] : w === 'pos-sync' ? H_MAIN : Object.keys(cur).filter(k => !H_SKIP.has(k));
+    const diff = [];
+    for (const k of keys) {
+      const a = prev[k], b = cur[k];
+      if (JSON.stringify(a == null ? null : a) === JSON.stringify(b == null ? null : b)) continue;
+      if (!a && !b) continue;
+      diff.push({ f: String(H_LAB[k] || k).slice(0, 40), a: hFmt(k, a), b: hFmt(k, b) });
+      if (diff.length >= 12) break;
+    }
+    if (!diff.length) return;
+    const at = Number(cur.updatedAt) > 1e12 ? Math.round(Number(cur.updatedAt)) : Date.now();
+    const pn = cur.type === 'party' ? cur.name : (cur.partyId ? ((app.get(String(cur.partyId)) || {}).name || '') : (cur.account || ''));
+    const what = cur.type === 'entry' ? (H_KIND[cur.kind] || 'Entry') : cur.type === 'party' ? 'Khata (party)' : 'Closing cash';
+    const d = { at, day: hDay(at), by: w, byName: ('🖥 PC' + (H_LBL[w] ? ' · ' + H_LBL[w] : '')).slice(0, 60), role: 'pc', scope: '',
+      area: 'khata', act: cur.deleted && !prev.deleted ? 'del' : !cur.deleted && prev.deleted ? 'restore' : 'edit', what: String(what).slice(0, 120),
+      ref: String(cur.id).slice(0, 120), refType: 'khata', party: String(pn || '').slice(0, 120), note: '', diff };
+    if (cur.type === 'entry') d.amount = Math.round(Number(cur.amount) || 0) / 100;
+    const put = (id, doc) => biz.collection('auditLog').doc(id).set({ ...doc, id }).catch(e => log('🕘 history (PC) nahi likhi: ' + e.message));
+    if (!sale) { put('pc' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), d); return; }
+    // POS sale auto: din ki EK line — pehli raqam yaad, 5 min mein ek likhai (har bill par nahi)
+    const key = String(cur.id) + '|' + d.day, id = ('pcs-' + cur.id + '-' + d.day).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+    let r = hRoll.get(key);
+    const go = async () => {
+      try {
+        const x = hRoll.get(key); if (!x || !x.pend) return;
+        if (x.a === undefined) { const ex = await biz.collection('auditLog').doc(id).get(); const o = ex.exists ? ((ex.data().diff || []).find(q => q.f === 'raqam') || {}) : {}; x.a = o.a != null ? o.a : x.a0; if (ex.exists) x.n += Number(ex.data().n) || 0; }
+        const { amt100, ...p } = x.pend; x.pend = null; x.last = Date.now();
+        await put(id, { ...p, roll: true, n: x.n, diff: [{ f: 'raqam', a: x.a, b: hFmt('amount', amt100) }].concat(p.diff.filter(q => q.f !== 'raqam')).map(q => ({ f: q.f, a: q.a, b: q.b })), note: 'aaj ' + x.n + ' dafa badli (har bill par)' });
+      } catch (e) { log('🕘 history (POS sale) masla: ' + e.message); }
+    };
+    if (!r) { r = { a: undefined, a0: hFmt('amount', prev.amount), n: 0, last: 0, timer: null, pend: null }; hRoll.set(key, r); if (hRoll.size > 20) hRoll.delete(hRoll.keys().next().value); }
+    r.n++; r.pend = { ...d, amt100: cur.amount };
+    if (r.timer) return;
+    const wait = Math.max(0, 5 * 60000 - (Date.now() - r.last));
+    r.timer = setTimeout(() => { r.timer = null; go(); }, wait); try { r.timer.unref(); } catch {}
+  } catch (e) { try { log('🕘 history (PC) masla: ' + e.message); } catch {} }
+}
 function listenApp() {
   return new Promise((resolve, reject) => {
     khata.onSnapshot(s => {
       let userChange = false;
       s.docChanges().forEach(c => {
+        if (appReady && c.type === 'modified') histPc(app.get(c.doc.id), { ...c.doc.data(), id: c.doc.id });   // (ai) 🕘 PC ki tabdeeli History mein
         if (c.type === 'removed') app.delete(c.doc.id);
         else app.set(c.doc.id, { ...c.doc.data(), id: c.doc.id });
         if (c.type === 'added' && appReady) { try { ctOf.set(c.doc.id, c.doc.createTime.toMillis()); } catch {} }   // (q) server par kab bani (sec ginne ke liye)
