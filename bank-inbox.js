@@ -2,7 +2,7 @@
 // Firestore businesses/noor-traders/bankSms (rules 2.38) mein aate hain. Yahan: parhna (bank-sms.js), khata ka andaza (yaad + naam),
 // ✓ par HBL khate mein entry: aaye = khata -> HBL transfer · gaye = HBL -> khata transfer · Cash Deposit = closing ka cash HBL ko ("Cash diya").
 // Bina ✓ kuch nahi lagta. Ek len-den ek hi dafa (TXN ID). Malik: Setup (chaabi, MacroDroid ki body, Gmail ka script).
-import { parseBank, bankKeyOf, guessParty, aliasKey } from './bank-sms.js?v=2.531.0';
+import { parseBank, bankKeyOf, guessParty, aliasKey } from './bank-sms.js?v=2.532.0';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
 let testBusy = false, testMsg = '', testOk = false;
@@ -279,6 +279,7 @@ async function postFee(id, r, H, date) {
 async function apply(id, auto = false) {
   const x = rows().pend.find(z => z.d.id === id); if (!x || busy.has(id)) return;
   if (!auto && !capOk('hbl.ok')) { O.notice?.('Is kaam ki ijazat nahi — malik se kahein'); return; }
+  if (khTwin(x)) { if (!auto) O.notice?.('✍ Yeh raqam pehle haath se lagi lagti hai — HBL screen ke "Baqi" mein "Wohi hai" ya "Alag hai" chunein'); return; }
   const r = x.r, H = bankOf(r); if (!H) { if (!auto) O.notice?.(r.kind === 'card' ? 'Pehle chunein: card …' + r.card + ' kis khate ka' : (acctK(r.acct) || holderAcct(r)) ? 'Pehle chunein: yeh kaun sa account hai (A/C …' + (acctK(r.acct) || holderAcct(r)) + ')' : r.bankAc === 'alfalah' ? 'Pehle chunein: Alfalah ka kaun sa account' : 'Pehle HBL khata chunein'); return; }
   const BW = r.kind === 'card' ? 'Card' : r.bankAc === 'alfalah' ? 'Alfalah' : 'HBL';   // v2.99.75: note ka pehla lafz
   const w = who(), own = O.owner && O.owner(), today = O.today ? O.today() : '';
@@ -406,6 +407,7 @@ async function autoRun() {
       if ((x.r.kind === 'cash' && x.r.dir !== 'in') || autoFail.has(x.d.id) || busy.has(x.d.id) || pick.has(x.d.id)) continue;
       if (!x.r.day || x.r.day !== (O.today ? O.today() : '')) continue;   // v2.99.58: purani tareekh = pehle poocho, khud nahi
       if (!bankOf(x.r)) continue;                                          // v2.99.59: anjaan account number = pehle poocho
+      if (khTwin(x)) continue;
       if (x.self) { /* v2.99.75: ⇄ apna transfer — dono taraf maloom, khud */ }
       else if (x.r.kind === 'card' || x.r.kind === 'fee') { if (!mTo(x.r)) continue; }   // v2.99.75: dukan ka kharcha khata yaad ho to khud
       else if (x.r.kind === 'bill') { if (!billTo()) continue; }                // v2.99.59: bill = kharcha khata yaad ho to khud
@@ -799,13 +801,14 @@ function pPend(x) {
     : cash ? `<div class="bkp-who cash">🏦 ${r.dir === 'in' ? 'Branch mein cash jama → "Cash diya" (closing se)' : 'ATM se nikala — khata mein haath se'}</div>`
     : s && !q ? `<div class="bkp-who">${sugPk(s, r)}<b>${esc(s.p.name)}</b><small>${sugSm(s, r)}</small><button type="button" class="bkp-ic" data-bk-chg="${id}" title="Badlo">✏️</button></div>`
     : `<div class="bkp-ask">${r.dir === 'out' ? '💸 <b>Kis ko diya?</b>' : '👤 <b>Kis ka paisa?</b>'}<div class="bk-pick"><input type="search" placeholder="🔍 ${r.dir === 'out' && capOk('hbl.kharcha') ? 'khata / kharcha' : 'khata'} ka naam…" data-bk-q="${id}" data-bk-dir="${esc(r.dir)}" autocomplete="off"><div class="bk-res" id="bkRes-${id}">${resHTML(x.d.id, '', r.dir)}</div></div></div>`);
-  const mh = memoHTML(x.d);
+  const mh = memoHTML(x.d), tw = khTwin(x);
+  const twH = tw ? `<div class="bkp-who"><span class="bkp-pk">✍ Haath se</span><b>${esc(dShort(tw.date))} ko yehi raqam lagi hai</b><small>${esc(tw.toName || tw.account || '')} — wohi kharcha hai?</small></div>` : '';
   return `<article class="bkp-row pend ${r.dir}${old ? ' old' : ''}">
     <div class="bkp-av ${r.dir}">${r.dir === 'in' ? '↓' : '↑'}<i>${esc(initials(r.name))}</i></div>
     <div class="bkp-mid"><div class="bkp-top"><b class="bkp-nm">${esc(r.name || '—')}</b><span class="bkp-badge ${old ? 'old' : 'new'}">${old ? '📅 ' + esc(dShow(r).split(' · ')[0]) + ' · purana' : 'NAYA'}</span></div>
-      <div class="bkp-meta">${srcIc(x.d.src)} ${meta}${r.txn ? ` <span class="bkp-txn">${esc(r.txn)}</span>` : ''}</div>${who}
+      <div class="bkp-meta">${srcIc(x.d.src)} ${meta}${r.txn ? ` <span class="bkp-txn">${esc(r.txn)}</span>` : ''}</div>${who}${twH}
       ${old ? `<div class="bkp-q">📅 Yeh <b>${esc(dShow(r).split(' · ')[0])}</b> ka purana len-den hai — khate mein lagana hai?</div>` : ''}
-      <div class="bkp-acts"><button type="button" class="bkp-go" data-bk-ok="${id}"${can ? '' : ' disabled'}>${b ? '⏳ Lag raha hai…' : old ? '✓ Haan, lagao' : r.dir === 'out' ? '✓ Khate mein lagao' : '✓ Lagao'}</button>${capOk('hbl.skip') ? `<button type="button" class="bkp-no" data-bk-skip="${id}"${b ? ' disabled' : ''}>${old ? '✕ Nahi' : '✕'}</button>` : ''}${noteBtn(r.txn, 'p:' + x.d.id).replace('bk-nb', 'bkp-ic bk-nb')}${memoIn(mh) ? mh : ''}</div>${memoIn(mh) ? '' : mh}</div>
+      <div class="bkp-acts">${tw ? `<button type="button" class="bkp-go" data-kh-same="${id}"${b || !capOk('hbl.ok') ? ' disabled' : ''}>${b ? '⏳…' : '✓ Wohi hai'}</button><button type="button" class="bkp-no" data-kh-diff="${id}"${b ? ' disabled' : ''}>Alag hai</button>` : `<button type="button" class="bkp-go" data-bk-ok="${id}"${can ? '' : ' disabled'}>${b ? '⏳ Lag raha hai…' : old ? '✓ Haan, lagao' : r.dir === 'out' ? '✓ Khate mein lagao' : '✓ Lagao'}</button>`}${capOk('hbl.skip') ? `<button type="button" class="bkp-no" data-bk-skip="${id}"${b ? ' disabled' : ''}>${old ? '✕ Nahi' : '✕'}</button>` : ''}${noteBtn(r.txn, 'p:' + x.d.id).replace('bk-nb', 'bkp-ic bk-nb')}${memoIn(mh) ? mh : ''}</div>${memoIn(mh) ? '' : mh}</div>
     <div class="bkp-amt ${r.dir}">${r.dir === 'in' ? '+' : '−'}${m(r.amt)}<small>⏳ Baqi</small></div></article>`;
 }
 // ================= v2.389.0 💰 AAYE paise par WASOOLI chip =================
@@ -892,7 +895,7 @@ function pDone(v) {
   const txn = (String(v.note).match(/TXN (\S+)/) || [])[1] || '', src = v.e ? (docs || []).find(d => d.st === 'done' && d.entryId && (d.entryId === v.e.transferId || String(d.entryId).split('|').includes(v.e.id))) : null;
   const name = v.e && !v.e.transferId && !(v.e.bankSms) ? (nameFromNote(v.note) || v.name) : v.name;
   const r = src ? parseBank(src.text, src.src, src.subj) : null, meta = r ? [r.bank, r.via, r.time].filter(Boolean).join(' · ') : String(v.note).replace(/^HBL (aaye|gaye) · [^·]*· ?/, '').replace(/· TXN \S+/, '').slice(0, 70);
-  const undo = src && O.owner && O.owner() ? `<button type="button" class="bkp-ic" title="Wapas lo" data-bk-undo="${esc(src.id)}">↩</button>` : '';
+  const undo = src && O.owner && O.owner() ? `<button type="button" class="bkp-ic" title="Wapas lo" data-bk-undo="${esc(src.id)}">↩</button>` : !src && v.e && isKhud(v.e) && O.owner && O.owner() ? `<button type="button" class="bkp-ic" title="Haath ki entry hatao" data-kh-del="${esc(v.e.id)}">🗑 Hatao</button>` : '';
   const mvB = mvTarget(v, src, r), mvBtn = mvB ? `<button type="button" class="bkp-ic mv" data-bk-mv="${esc(src.id)}|${esc(v.e.id)}">⇄ ${esc(mvB.name)} mein</button>` : '';   // v2.311.0
   const kx = kxName(src);   // v2.113.0: 🧾 kharcha mein laga
   const mh = src ? memoHTML(src, true, v.id) : '', pc = v.e && O.printChip ? shortCode(O.printChip(v.e)) : '';
@@ -947,8 +950,142 @@ function cardBox(H, R) {
   return `<div class="bkp-card"><div class="bkp-cl"><span>Limit</span><b>Rs ${fmtR(lim * 100)}</b></div><i class="bkp-cbar"><u style="width:${pc}%"></u></i>
     <div class="bkp-crow"><div><small>Istemal (dena)</small><b class="red">Rs ${fmtR(owe)}</b></div><div><small>Bachi limit (app)</small><b class="green">Rs ${fmtR(Math.max(0, left))}</b></div>${last ? `<div><small>SMS Avl Limit · ${esc(dShow(last.r).split(' · ')[0])}</small><b>Rs ${fmtR(last.r.avl)}</b>${Math.abs(last.r.avl - left) > 100000 ? '<em class="bad">⚠ app se farq ' + fmtR(Math.abs(last.r.avl - left)) + '</em>' : ''}</div>` : ''}</div>
     ${st ? `<div class="bkp-stmt${dLeft != null && dLeft <= 3 ? ' due' : ''}">📄 <b>Statement:</b> Amt Due Rs ${fmtR(st.r.amt)} · Min Rs ${fmtR(st.r.minPmt || 0)} · <b>Due ${esc(st.r.due.split('-').reverse().join('/'))}</b>${dLeft != null ? (dLeft < 0 ? ` · <em>${-dLeft} din guzar gaye!</em>` : dLeft === 0 ? ' · <em>AAJ aakhri din!</em>' : ` · ${dLeft} din baqi`) : ''}</div>` : `<div class="bkp-stmt">📄 Statement ka SMS abhi nahi aaya${dd ? ' (due date har mahine ' + dd + ' tareekh)' : ''}</div>`}
-    ${O.owner && O.owner() ? `<button type="button" class="bkp-chip" data-bk-lim="${esc(c)}">✏️ Limit / due tareekh</button>` : ''}</div>`;
+    ${capOk('hbl.khud') ? `<button type="button" class="bkp-chip" data-kh-open="${esc(c)}">➕ Khud entry</button> ` : ''}${O.owner && O.owner() ? `<button type="button" class="bkp-chip" data-bk-lim="${esc(c)}">✏️ Limit / due tareekh</button>` : ''}</div>`;
 }
+// ================= v2.532.0 ✍ CARD PAR KHUD ENTRY (malik 19 Dec 2026: "yahan par khud entry bhi daali ja sake") =================
+// 💳 card ke panel mein "➕ Khud entry" (CAP hbl.khud — OPT_IN, malik hamesha): 🧾 Kharcha (card -> kharcha khata) ya 💰 Jama (bank -> card, bill bhara).
+// Entry WAHI transfer (O.pay) jo card SMS lagata hai — note "✍ Haath se · …" se pehchan. Istemal / Bachi limit khate ke baqaye se khud badalte hain.
+// Dohra bachao: baad mein usi card + usi raqam ka SMS 2 din ke andar aaye to khud nahi lagta — Baqi mein "✓ Wohi hai" (SMS done, WAHI entry se jura,
+// nayi entry nahi) / "Alag hai" (alias '@nk:<sms id>' = '1', phir aam tareeqa). AI nahi.
+const KH_TAG = '✍ Haath se';
+const isKhud = e => String((e && e.note) || '').startsWith(KH_TAG);
+const dayGap = (a, b) => Math.abs(Math.round((Date.parse(a + 'T12:00:00') - Date.parse(b + 'T12:00:00')) / 864e5));
+function khTwin(x) {
+  const r = x && x.r; if (!r || r.kind !== 'card' || !r.amt || alias['@nk:' + x.d.id]) return null;
+  const B = bankOf(r); if (!B) return null;
+  const day = r.day || (O.today ? O.today() : ''); if (!day) return null;
+  const used = new Set(); for (const d of (docs || [])) if (d.st === 'done' && d.entryId) for (const i of String(d.entryId).split('|')) used.add(i);
+  return (O.entries ? O.entries() : []).find(e => e && !e.deleted && e.partyId === B.id && sgn(e) < 0 && e.amount === r.amt && isKhud(e) && e.date && dayGap(e.date, day) <= 2 && !used.has(e.transferId || e.id)) || null;
+}
+async function khSameAs(id) {
+  const x = rows().pend.find(z => z.d.id === id), e = x && khTwin(x); if (!e || busy.has(id)) return;
+  if (!capOk('hbl.ok')) { O.notice?.('Is kaam ki ijazat nahi — malik se kahein'); return; }
+  const w = who(), B = bankOf(x.r); busy.add(id); paint();
+  try {
+    const entryId = e.transferId || (e.id + '|' + String(e.id).replace(/b$/, 'x'));
+    await O.cloud.bankSmsSet(id, { st: 'done', by: String(w.uid || ''), byName: String(w.name || '').slice(0, 60), doneAt: Date.now(), partyId: e.transferId ? String(e.toPartyId || B.id) : B.id, entryId, kind: 'card' });
+    O.notice?.('✓ Wohi entry — dobara nahi gini');
+  } catch (er) { O.notice?.('⚠️ ' + (er?.message || er)); }
+  finally { busy.delete(id); paint(); onCount(rows().pend.length); }
+}
+async function khDel(eid) {
+  if (!(O.owner && O.owner())) return;
+  const e = (O.entries ? O.entries() : []).find(z => z && z.id === eid && !z.deleted); if (!e || !isKhud(e)) return;
+  if (!confirm(`🗑 Haath ki entry hatayein?\n\n${m(e.amount)} · ${dShort(e.date)}\nKhate se bhi hat jayegi.`)) return;
+  try {
+    if (e.transferId) { const ok = await O.pay({ id: e.transferId, rev: e.rev, remove: true, fromPartyId: e.fromPartyId, toPartyId: e.toPartyId, amount: e.amount, date: e.date, note: e.note }); if (ok === false) throw Error('Entry nahi hati'); }
+    else await O.unpost([e.id, String(e.id).replace(/b$/, 'x')]);
+    O.notice?.('🗑 Haath ki entry hata di');
+  } catch (er) { O.notice?.('⚠️ ' + (er?.message || er)); }
+  paint();
+}
+let khS = null;
+const khBanks = () => { const ids = ownIds().filter(id => !cardOf(id)), h = hbl(); if (h && !ids.includes(h.id)) ids.unshift(h.id); return ids.map(id => O.party(id)).filter(Boolean); };
+function khListHTML() {
+  const S = khS; if (!S) return '';
+  if (S.mode === 'jm') return khBanks().map(p => `<button type="button" class="cc-c${S.bank === p.id ? ' is-in' : ''}" data-kh-bank="${esc(p.id)}">🏦 ${esc(p.name)}</button>`).join('') || '<small class="cc-no">Pehle bank ka khata HBL screen par jorein</small>';
+  const l = billChoices(S.q).slice(0, 10);
+  if (S.to && !l.some(a => a.id === S.to)) l.unshift({ id: S.to, name: kNm(S.to), kharcha: true });
+  return l.map(a => `<button type="button" class="cc-c${S.to === a.id ? ' is-in' : ''}" data-kh-to="${esc(a.id)}">${isKhC(a) ? '🧾' : '👤'} ${esc(a.name)}</button>`).join('') || '<small class="cc-no">Nahi mila</small>';
+}
+function khPaint() {
+  const S = khS, f = $('khF'); if (!S || !f) return;
+  f.querySelectorAll('[data-kh-mode]').forEach(b => b.classList.toggle('is-in', b.dataset.khMode === S.mode));
+  $('khH').textContent = S.mode === 'kh' ? '🧾 Kharcha kis khate mein?' : '🏦 Bill kis bank se bhara?';
+  $('khQ').hidden = S.mode !== 'kh'; $('khL').innerHTML = khListHTML();
+  const H = O.party ? O.party(S.pid) : null, amt = Math.round(parseFloat(String(f.elements.amt.value || '').replace(/[, ]/g, '')) * 100) || 0;
+  const lim = (Number(alias['@lim:' + S.c]) || (CARD_INFO[S.c] ? CARD_INFO[S.c].lim : 0)) * 100, bal = hblBalance(H), owe = bal < 0 ? -bal : 0, nw = Math.max(0, S.mode === 'kh' ? owe + amt : owe - amt);
+  $('khPv').innerHTML = amt > 0 ? `Istemal <b>Rs ${fmtR(owe)}</b> → <b class="${S.mode === 'kh' ? 'bad' : 'ok'}">Rs ${fmtR(nw)}</b>${lim ? ` · Bachi limit <b class="${lim - nw < 0 ? 'bad' : 'ok'}">Rs ${fmtR(Math.max(0, lim - nw))}</b>` : ''}` : 'Raqam likhein — Istemal aur Bachi limit yahan nazar aayegi';
+}
+function khOpen(c) {
+  const H = curAcct(); if (!H || cardOf(H.id) !== c) return;
+  if (!capOk('hbl.khud')) { O.notice?.('Is kaam ki ijazat nahi — malik se kahein'); return; }
+  const t = O.today ? O.today() : '', own = O.owner && O.owner(), bk = khBanks();
+  khS = { c, pid: H.id, mode: 'kh', to: '', bank: bk.length === 1 ? bk[0].id : '', q: '', busy: false };
+  const dl = $('dialog'); dl.classList.remove('search-dialog'); dl.classList.add('full-dialog');
+  $('dialogTitle').textContent = '✍ Khud entry — ' + H.name;
+  $('dialogBody').innerHTML = `<form class="cc-f" id="khF">
+  <div class="cc-opts"><button type="button" class="cc-c is-in" data-kh-mode="kh">🧾 Kharcha (card se kharch)</button><button type="button" class="cc-c" data-kh-mode="jm">💰 Jama (card ka bill bhara)</button></div>
+  <div class="cc-row2"><label>Raqam (Rs)<input name="amt" type="number" inputmode="decimal" min="0" step="1" placeholder="jaise 5000"></label><label>Tareekh<input name="date" type="date" value="${esc(t)}" max="${esc(t)}"${own ? '' : ' readonly'}></label></div>
+  <div class="cc-blk"><small class="cc-h" id="khH"></small><input type="search" class="cc-q" id="khQ" placeholder="🔍 kharcha / khata ka naam…" autocomplete="off"><div class="cc-opts" id="khL"></div></div>
+  <label>Note<input name="note" maxlength="200" autocomplete="off" placeholder="ikhtiyari — dukan ka naam waghera"></label>
+  <div class="cc-pv" id="khPv"></div><p class="cc-err" id="khErr" hidden></p>
+  <button type="submit" class="cc-save">✓ Save</button>
+ </form>`;
+  const f = $('khF');
+  f.addEventListener('click', e => {
+    const b = e.target.closest('[data-kh-mode],[data-kh-to],[data-kh-bank]'); if (!b || !khS) return;
+    if (b.dataset.khMode) khS.mode = b.dataset.khMode; else if (b.dataset.khTo) khS.to = b.dataset.khTo; else khS.bank = b.dataset.khBank;
+    khPaint();
+  });
+  f.addEventListener('input', e => { if (!khS) return; if (e.target.id === 'khQ') { khS.q = e.target.value; $('khL').innerHTML = khListHTML(); } else if (e.target.name === 'amt') khPaint(); });
+  f.addEventListener('submit', e => { e.preventDefault(); khSave(f); });
+  khPaint();
+  if (!dl.open) dl.showModal();
+}
+function khSame(pid, amt, date, sg) {
+  return (O.entries ? O.entries() : []).find(e => e && !e.deleted && e.partyId === pid && sgn(e) === sg && e.amount === amt && e.date && dayGap(e.date, date) <= 2) || null;
+}
+async function khSave(f) {
+  const S = khS; if (!S || S.busy) return;
+  const er = $('khErr'), btn = f.querySelector('.cc-save'), fail = t => { er.textContent = t; er.hidden = false; };
+  er.hidden = true;
+  const amt = Math.round(parseFloat(String(f.elements.amt.value || '').replace(/[, ]/g, '')) * 100);
+  if (!Number.isSafeInteger(amt) || amt <= 0) return fail('Raqam likhein');
+  const today = O.today ? O.today() : '', own = O.owner && O.owner(), date = own ? (f.elements.date.value || today) : today;
+  if (!/^\d{4}-\d\d-\d\d$/.test(date) || date > today) return fail('Tareekh aaj ya pehle ki ho');
+  const H = O.party ? O.party(S.pid) : null; if (!H) return fail('Card ka khata nahi mila');
+  if (S.mode === 'kh' ? !S.to : !S.bank) return fail(S.mode === 'kh' ? 'Kharcha ka khata chunein' : 'Bank chunein — bill kis se bhara');
+  const nt = String(f.elements.note.value || '').trim().replace(/\s+/g, ' ').slice(0, 200);
+  const dup = khSame(H.id, amt, date, S.mode === 'kh' ? -1 : 1);
+  if (dup && !confirm(`Isi raqam (${m(amt)}) ki entry ${dShort(dup.date)} ko is card par pehle se lagi hai.\n\nPhir bhi nayi entry lagayein?`)) return;
+  S.busy = true; btn.disabled = true; btn.textContent = '⏳ Save ho rahi hai…';
+  try {
+    const id = crypto.randomUUID ? crypto.randomUUID() : 'kh' + Date.now();
+    let nm = '';
+    if (S.mode === 'kh') {
+      const v = String(await kResolve(S.to)), note = `${KH_TAG} · 💳 Card ${S.c} se kharcha${nt ? ' · ' + nt : ''}`;
+      if (v.startsWith('party:')) {
+        const T = O.party(v.slice(6)); if (!T || T.id === H.id) throw Error('Kharcha ka khata durust chunein');
+        const ok = await O.pay({ id, rev: 0, fromPartyId: H.id, toPartyId: T.id, amount: amt, date, note, posPending: false, posVoucher: '' });
+        if (ok === false) throw Error('Entry nahi lagi');
+        nm = T.name;
+      } else if (v.startsWith('expense:') && O.post) {
+        const base = { amount: amt, date, note, dailyIncluded: false, posPending: false };
+        await O.post([{ ...base, id: 'kh' + id + 'b', kind: 'borrow', partyId: H.id, posNo: true }, { ...base, id: 'kh' + id + 'x', kind: 'expense', account: v.slice(8), partyId: '' }]);
+        nm = v.slice(8);
+      } else throw Error('Kharcha ka khata durust chunein');
+    } else {
+      const B = O.party(S.bank); if (!B || B.id === H.id) throw Error('Bank durust chunein');
+      const ok = await O.pay({ id, rev: 0, fromPartyId: B.id, toPartyId: H.id, amount: amt, date, note: `${KH_TAG} · 💳 Card ${S.c} ka bill bhara${nt ? ' · ' + nt : ''}`, posPending: false, posVoucher: '' });
+      if (ok === false) throw Error('Entry nahi lagi');
+      nm = B.name;
+    }
+    khS = null; try { $('dialog').close(); } catch {}
+    O.notice?.(`✍ ${m(amt)} — ${S.mode === 'kh' ? 'Card ' + S.c + ' → ' + nm : nm + ' → Card ' + S.c}`);
+    paint();
+  } catch (e2) { S.busy = false; btn.disabled = false; btn.textContent = '✓ Save'; fail('✕ ' + (e2?.message || e2)); }
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest?.('[data-kh-open],[data-kh-same],[data-kh-diff],[data-kh-del]'); if (!t || !live()) return;
+  e.preventDefault(); e.stopPropagation();
+  const d = t.dataset;
+  if (d.khOpen) { khOpen(d.khOpen); return; }
+  if (d.khSame) { khSameAs(d.khSame); return; }
+  if (d.khDel) { khDel(d.khDel); return; }
+  if (d.khDiff) setAlias('@nk:' + d.khDiff, '1', 'Alag hai — ab aam tareeqe se lagayein');
+});
+
 export function renderHbl() {
   memoEd = new Set();
   if (!$('list')) return;
