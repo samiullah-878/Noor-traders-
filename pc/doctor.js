@@ -1,4 +1,6 @@
 // =========================================================
+//  v3.20 (2026-12-19, malik: 'TP link wala hamara router hai, baqi sab hotspot — un par camera ruk jaye' + 'Bana do'): 📶 net-mode.js v1.1 —
+//    WiFi sirf 'TP-Link' naam / malik ka bataya / NVR wala network = dukan; baqi har WiFi hotspot. Doctor sirf naya net-mode lene ke liye dobara shuru. AI nahi.
 //  v3.19 (2026-12-17, app v2.523.0, malik: 'Firestore ka bill script mein jor do — khatam hone se pehle bhara ja sake' + OK): 💳 fs-bill.js — har ghante
 //    Google se Firestore ki ginti (reads / writes / deletes + data) → mahine ka ANDAZA kharcha + billing chalu / band → blueAccess/fsBill + fs-bill.txt;
 //    billing band / andaza hadd se upar = malik ko WhatsApp (waOut rp-fsb-*). Sirf parhta hai. AI nahi.
@@ -49,7 +51,7 @@ const crypto = require('crypto');
 const { execSync, execFileSync, execFile, spawn } = require('child_process');
 
 const DIR = __dirname;
-const VER = '3.19';
+const VER = '3.20';
 const EVERY = 30 * 60 * 1000;          // GitHub
 const QUICK = 2 * 60 * 1000;           // zinda + atka kaam
 const GITQ = 3 * 60 * 1000;            // v2.7: GitHub naya version? (chhota manifest)

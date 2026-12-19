@@ -1,5 +1,11 @@
 // =========================================================
-//  net-mode.js  v1.0 (2026-12-01, app v2.423.0) — 📶 PC KA INTERNET: DUKAN KA WiFi YA HOTSPOT?
+//  net-mode.js  v1.1 (2026-12-19) — 📶 PC KA INTERNET: DUKAN KA WiFi YA HOTSPOT?
+//  v1.1 (19 Dec 2026, malik: 'TP link wala hamara router hai, baqi sab hotspot hi hain — un par camera ruk jaye' + 'Bana do'): PAKKA QAIDA —
+//    WiFi sirf tab dukan ka jab naam 'TP-Link' se shuru ho, ya malik ne '📶 Yeh dukan ka WiFi hai' kaha ho, ya gateway NVR wale network ka ho.
+//    Baqi HAR WiFi (anjaan naam bhi) = hotspot (pehle anjaan WiFi 'dukan ka WiFi (andaza)' gina jata tha = camera chalta rehta).
+//    Ghalti theek: HS_DEV mein 'lte' 'Realtek' adapter se bhi milta tha (Realtek wala PC har network par 'phone ki USB' = hotspot) — ab poora lafz.
+//    Taar (phone ki USB nahi) pehle jaisa dukan ka. PC ka lagaya metered nishan dukan ke WiFi se khud wapas. PC ki disk wali recording is se NAHI rukti (internet nahi khati).
+//  v1.0 (2026-12-01, app v2.423.0):
 //  Malik (1 Dec 2026): "Camera sirf WiFi par hi chalein · dukan ka hotspot par nahi chalein · or bhi dekh lo koi".
 //
 //  Do kaam, ek file:
@@ -19,7 +25,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const VER = '1.0';
+const VER = '1.1';
 const F = path.join(__dirname, 'net-mode.json');
 const MT_F = path.join(__dirname, 'net-mode-mt.json');   // PC ne jin WiFi ko metered kiya (wapas karne ke liye)
 
@@ -59,7 +65,8 @@ const low = s => String(s || '').trim().toLowerCase();
 const net24 = ip => { const m = String(ip || '').trim().match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.\d{1,3}$/); return m ? m.slice(1, 4).join('.') : ''; };
 const HS_GW = /^(192\.168\.43|172\.20\.10|192\.168\.42|192\.168\.137|192\.168\.44)\./;   // Android / iPhone / USB tethering / Windows ka apna hotspot
 const HS_NAME = /iphone|android|hotspot|galaxy|redmi|xiaomi|poco|oneplus|infinix|tecno|vivo|oppo|realme|huawei|honor|pixel|nokia|itel|sparx|motorola|moto |samsung|mobile|jazz ?4g|zong ?4g|ufone|telenor|evo|charji|4g ?device|mifi/i;
-const HS_DEV = /rndis|remote ndis|android|iphone|apple mobile|tether|mobile broadband|wwan|lte|4g|modem/i;
+const SHOP_NAME = /^\s*tp[-_ ]?link/i;   // v1.1: malik ka apna router — sirf yeh naam dukan ka WiFi
+const HS_DEV = /rndis|remote ndis|android|iphone|apple mobile|tether|mobile broadband|wwan|\blte\b|\b4g\b|modem/i;   // v1.1: 'lte' poora lafz (pehle 'Realtek' adapter bhi phone ki USB gina jata tha)
 function decide(d, ov, nvrIp) {
   d = d || {}; ov = ov || {};
   const name = String(d.ss || d.pn || d.al || '').trim().slice(0, 60);
@@ -72,11 +79,13 @@ function decide(d, ov, nvrIp) {
   if (name && L(ov.wifi).includes(low(name))) return out(base, false, 'malik ne bataya: dukan ka WiFi', { ov: 1 });
   const nv = net24(nvrIp);
   if (nv && net24(d.gw) === nv) return out(base, false, `dukan ka network (NVR wala, gateway ${d.gw})`);
+  if (wifi && name && SHOP_NAME.test(name)) return out(base, false, 'dukan ka WiFi (TP-Link)');
   if (d.ia === '243' || d.ia === '244' || HS_DEV.test(d.ds)) return out('hs', true, 'phone ki USB / mobile internet');
   if (/^(fixed|variable)$/i.test(String(d.co || ''))) return out('hs', true, 'Windows: metered network (hotspot)');
   if (HS_GW.test(String(d.gw || ''))) return out('hs', true, `hotspot wala gateway ${d.gw}`);
   if (name && HS_NAME.test(name)) return out('hs', true, 'naam phone / hotspot jaisa');
-  return out(base, false, wifi ? 'dukan ka WiFi (andaza)' : 'taar wala network (andaza)');
+  if (wifi) return out('hs', true, 'TP-Link nahi — hotspot gina');
+  return out(base, false, 'taar wala network (andaza)');
 }
 
 // ---------- PowerShell (doctor) ----------
@@ -132,9 +141,9 @@ function watch(o) {
       log(`📶 hotspot "${ss}" — ${W.mtSay}`);
       return W.mtSay;
     }
-    if (!r.hs && r.ov && MT[ss]) {
+    if (!r.hs && MT[ss]) {
       const x = await netsh(['wlan', 'set', 'profileparameter', 'name=' + ss, 'cost=Default']);
-      log(`📶 "${ss}" malik ke mutabiq dukan ka WiFi — metered nishan wapas: ${x}`);
+      log(`📶 "${ss}" dukan ka WiFi — metered nishan wapas: ${x}`);
       if (x === 'ok') { delete MT[ss]; try { fs.writeFileSync(MT_F, JSON.stringify(MT)); } catch {} }
       return '';
     }
