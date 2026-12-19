@@ -476,13 +476,23 @@ function phPaint() {
   else body = '<p class="pai-note">Phone par MacroDroid chalu ho to har 30 min khud aati hai. Pehli dafa 📡 Abhi maango dabayein.</p>';
   const ask = phAsk && Date.now() - phAsk > 120000 ? '<p class="pai-note pps-warn">Phone ne 2 min mein jawab nahi diya — MacroDroid band hai ya phone ka net nahi.</p>' : '';
   b.innerHTML = `<div class="pai-box"><div class="pai-r"><span class="pai-ic">📱</span><span class="pai-nm"><b>Phone report (MacroDroid)</b><small>malik ka phone · har 30 min + update ke baad · PC file</small></span>${phChip()}</div>
-    ${body}${ask}<p class="pai-note"><button type="button" class="pps-more" data-phr="ask"${phAsk && Date.now() - phAsk < 120000 ? ' disabled' : ''}>📡 Abhi maango</button>${ph && lines.length ? ` <button type="button" class="pps-more" data-phr="more">${phMore ? '▴ Macros chhupao' : '▾ Macros'}</button>` : ''}</p></div>`;
+    ${body}${ask}<p class="pai-note"><button type="button" class="pps-more" data-phr="ask"${phAsk && Date.now() - phAsk < 120000 ? ' disabled' : ''}>📡 Abhi maango</button> <button type="button" class="pps-more" data-phr="find">🔔 Phone dhoondo</button>${ph && lines.length ? ` <button type="button" class="pps-more" data-phr="more">${phMore ? '▴ Macros chhupao' : '▾ Macros'}</button>` : ''}</p></div>`;
+}
+async function phBase() {
+  let base = '';
+  try { const C = (await A.cloud.getFxCfg?.()) || {}; const m = String(C.wh || '').trim().match(/^(https:\/\/trigger\.macrodroid\.com\/[A-Za-z0-9_-]{6,})\//); base = m ? m[1] : ''; } catch {}
+  if (!base) A.notice?.('✕ Phone ka webhook link nahi mila — Gaari → ⚙️ Falcon setup mein MacroDroid ka link lagayein');
+  return base;
+}
+// 🔔 v2.534.0: phone ka macro '🔔 Phone dhoondo' (md/tools/find.py, webhook nt_find) — 2 minute poori ghanti. Jawab nahi parh sakte (no-cors). AI nahi.
+async function phFind() {
+  const base = await phBase(); if (!base) return;
+  try { await fetch(base + '/nt_find?t=' + Date.now(), { method: 'GET', mode: 'no-cors', cache: 'no-store' }); A.notice?.('🔔 Phone ko kaha — net ho to 2 minute ghanti bajegi'); }
+  catch { A.notice?.('✕ Internet? Phone tak hukum nahi gaya'); }
 }
 async function phAskNow() {
   if (phAsk && Date.now() - phAsk < 120000) return;
-  let base = '';
-  try { const C = (await A.cloud.getFxCfg?.()) || {}; const m = String(C.wh || '').trim().match(/^(https:\/\/trigger\.macrodroid\.com\/[A-Za-z0-9_-]{6,})\//); base = m ? m[1] : ''; } catch {}
-  if (!base) { A.notice?.('✕ Phone ka webhook link nahi mila — Gaari → ⚙️ Falcon setup mein MacroDroid ka link lagayein'); return; }
+  const base = await phBase(); if (!base) return;
   phAsk = Date.now(); phAsk0 = Number(ph?.at || 0); phPaint();
   try { await fetch(base + '/nt_rep?prW=app&t=' + Date.now(), { method: 'GET', mode: 'no-cors', cache: 'no-store' }); A.notice?.('📡 Phone ko kaha — 1-2 min mein report'); }
   catch { A.notice?.('✕ Internet? Phone tak hukum nahi gaya'); phAsk = 0; }
@@ -491,7 +501,7 @@ async function phAskNow() {
 }
 document.addEventListener('click', e => {
   const t = e.target.closest?.('[data-phr]'); if (!t || !phBox()?.contains(t)) return;
-  if (t.dataset.phr === 'ask') phAskNow(); else if (t.dataset.phr === 'more') { phMore = !phMore; phPaint(); }
+  if (t.dataset.phr === 'ask') phAskNow(); else if (t.dataset.phr === 'find') phFind(); else if (t.dataset.phr === 'more') { phMore = !phMore; phPaint(); }
 });
 
 // ---------- 💳 v1.7 (app v2.523.0, 17 Dec 2026, malik: 'Firestore ka bill script mein jor do — khatam hone se pehle bhara ja sake' + OK) ----------

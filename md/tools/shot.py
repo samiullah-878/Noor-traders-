@@ -13,7 +13,9 @@ from cb import iff, END, strne, var, lvar, setv
 from remind import java, LOOP, ENDLOOP, BREAK
 D = os.path.dirname(os.path.abspath(__file__))
 T1, T2, T3, T4 = 112233445568011, 112233445568012, 112233445568013, 112233445568014
-DIRS = ["/storage/emulated/0/DCIM/Screenshots", "/storage/emulated/0/Pictures/Screenshots", "/storage/emulated/0/Pictures/Screenshot", "/storage/emulated/0/DCIM/Screenshot"]
+T5 = 112233445568015   # v141: NT PIN folder (aakhir mein — pehle 4 trigger ke SIGUID wahi)
+PINDIR = "/storage/emulated/0/Pictures/NT PIN"   # v141: 🚨 Ghalat PIN par photo (pin.py) ki tasveerein — pk 'ghalat.pin', app AI nahi lagati
+DIRS = ["/storage/emulated/0/DCIM/Screenshots", "/storage/emulated/0/Pictures/Screenshots", "/storage/emulated/0/Pictures/Screenshot", "/storage/emulated/0/DCIM/Screenshot", PINDIR]
 BODY = "/storage/emulated/0/MacroDroid/nt-shot.json"
 # Blue Khata (installed app = WebAPK) + Chrome + bank / wallet apps — inhein kabhi nahi (malik). Bank list = bank.py (Bank mode) + aam Pakistani bank.
 NO = ["org.chromium.webapk", "com.android.chrome", "com.chrome.", "com.google.android.apps.chrome",
@@ -86,6 +88,7 @@ PREP = '\n'.join(['import android.app.usage.UsageStatsManager;', 'import android
  '    java.io.File f = (java.io.File) L.get(i); long m = f.lastModified();',
  '    if (System.currentTimeMillis() - m < 1500L) { try { Thread.sleep(1600L); } catch (Throwable e) { } }',
  '    String pk = pkName(f.getName()); if (pk.length() == 0 && now - m < 180000L) pk = fgAt(m);',
+ '    if (f.getAbsolutePath().indexOf("/NT PIN/") >= 0) pk = "ghalat.pin";',
  '    if (no(pk)) { dn.put(f.getAbsolutePath()); nx++; continue; }',
  '    org.json.JSONObject o = new org.json.JSONObject(); o.put("p", f.getAbsolutePath()); o.put("k", pk); o.put("m", m); o.put("n", 0); q.put(o); nn++;',
  '  }',
@@ -200,7 +203,8 @@ SHOT = {"macroExportVersion": 1, "macro": {
     "m_triggerList": [
         ftrig(T1, DIRS[0]), ftrig(T2, DIRS[1]),
         {"m_classType": "RegularIntervalTrigger", "m_SIGUID": T3, "m_seconds": 900, "m_useAlarm": False},
-        {"m_classType": "WebHookTrigger", "m_SIGUID": T4, "identifier": "nt_shot", "variableWhiteListEnabled": True, "variableWhiteList": ["ntU", "ntK"]}],
+        {"m_classType": "WebHookTrigger", "m_SIGUID": T4, "identifier": "nt_shot", "variableWhiteListEnabled": True, "variableWhiteList": ["ntU", "ntK"]},
+        ftrig(T5, PINDIR)],
     "m_actionList": acts, "m_constraintList": []},
     "globalVariables": [var("scQ", 2), var("scD", 2), var("scF", 2), var("scN"), var("scS"), var("scX"), var("scC"), var("scR"), var("scE"), var("scL"), var("scA"), var("ntU", 2), var("ntK", 2)],
     "userIcons": None}

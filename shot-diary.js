@@ -8,7 +8,7 @@
 // Video ka asal link screenshot mein nahi hota — likha ho to 🔗; warna video kis ki (@naam) + us ka profile / 🔎 dhoondo link.
 // Recipe = cheezein + tareeqa; bachon ka craft / cardboard = saman + qadam ('🤖 andaza' jab tasveer mein poora na ho).
 // AI: haan — sirf detail nikalne mein (malik ki Gemini key, A.aiImage). Phone par AI nahi.
-import { smartFind } from './dukan/dhoond.js?v=2.533.0';
+import { smartFind } from './dukan/dhoond.js?v=2.534.0';
 
 let A = null, S = null, NOTES = null, RUN = null, ST = '', BAD = new Set();
 const $ = id => document.getElementById(id);
@@ -63,6 +63,11 @@ export function parseAi(raw) {
   if (/[؀-ۿऀ-ॿ]/.test(JSON.stringify(out))) out.ur = 1;   // Urdu / Hindi harf aa gaye (AI ne qaida toda) — sirf nishan, dikhate hain
   return out;
 }
+// 🚨 v2.534.0: phone par ghalat PIN ki tasveer (MacroDroid md/tools/pin.py, pk 'ghalat.pin') — AI nahi. Jagah file ke naam se: PIN_<waqt>_<lat,long>.
+export function pinNote(fn) {
+  const m = /_(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/.exec(String(fn || ''));
+  return { t: 'jagah', nm: '🚨 Ghalat PIN', sum: 'Phone par kisi ne ghalat PIN lagaya — yeh us waqt saamne wale camera ki tasveer hai.' + (m ? '' : ' Jagah phone ne nahi di.'), pata: m ? m[1] + ',' + m[2] : '' };
+}
 export function waOf(ph) {   // 0300 1234567 -> 923001234567 · +966… waise hi
   let d = String(ph || '').replace(/\D/g, '');
   if (d.startsWith('00')) d = d.slice(2);
@@ -105,9 +110,9 @@ async function one(it) {
   const c = A.cloud;
   if (!it.b64) { await c.delShotIn(it.id); return 'khali'; }
   if (privPk(it.pk)) { await c.delShotIn(it.id); return 'private'; }   // phone ne galti se bheji — AI se pehle hi mit
-  if (!A.aiImage) throw Error('AI tayyar nahi');
-  const raw = await withT(A.aiImage(it.b64, PROMPT), 70000, 'AI ne 70 sec mein jawab nahi diya');
-  const o = parseAi(raw);
+  const pin = it.pk === 'ghalat.pin';
+  if (!pin && !A.aiImage) throw Error('AI tayyar nahi');
+  const o = pin ? pinNote(it.fn) : parseAi(await withT(A.aiImage(it.b64, PROMPT), 70000, 'AI ne 70 sec mein jawab nahi diya'));
   if (o.t === 'private') { await c.delShotIn(it.id); if (NOTES) NOTES = NOTES.filter(n => n.id !== it.id); return 'private'; }
   const th = await thumb(it.b64);
   const note = { at: it.at || Date.now(), t: o.t, j: JSON.stringify(o), hid: o.t === 'skip' ? 1 : 0, pk: it.pk || '', th };

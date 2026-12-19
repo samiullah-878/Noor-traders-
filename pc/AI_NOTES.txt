@@ -7967,3 +7967,6 @@ Azmaish: node --check + naqli data (sqlite par wohi SQL: dukan / godam / wholesa
 
 === 19 Dec 2026 — (sirf app v2.533.0) 👤 Khate ki screen par poora naam ===
 Phone par khule khate ka naam ab 2 line mein (style.css #title[data-kh] + app.js). PC ki koi script nahi badli; tafseel root AI_NOTES.txt ke aakhir mein.
+
+=== 20 Dec 2026 — (sirf app v2.534.0 + phone md pkg v141) 🔔 Phone dhoondo + 🚨 Ghalat PIN par photo ===
+PC ki koi script nahi badli. App ke 🖥️ PC scripts -> 📱 Phone report mein naya button '🔔 Phone dhoondo' (phone ka webhook nt_find); tafseel root AI_NOTES.txt ke aakhir mein.
