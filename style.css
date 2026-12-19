@@ -10272,3 +10272,5 @@ html body #wdDlg .mk-row{min-height:0;padding:8px 12px;border-radius:12px;border
 #wdDlg .mk-row b{font-size:14px;font-weight:800}
 #wdDlg .mk-row small{font-size:11.5px;font-weight:600;color:#6b7891}
 html body #wdDlg .mk-old{display:block;min-height:0;margin:12px auto 0;padding:6px 10px;border:0!important;background:transparent!important;color:#6b7891!important;font-size:12px;font-weight:700;text-decoration:underline;box-shadow:none!important}
+/* v2.533.0: 👤 khate ka POORA naam (malik 19 Dec: 'khata par poora naam nahi aa raha' — 'Umer sh…') — sirf phone, sirf khula khata (#title[data-kh], app.js renderSurface): 2 line + chhota font; 2 line se lamba = tap → notice */
+@media (max-width:1099.98px){html body main>header #title[data-kh]{font-size:16px!important;line-height:1.2!important;white-space:normal!important;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;cursor:pointer}}
