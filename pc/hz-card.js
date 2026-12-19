@@ -13,7 +13,7 @@
 //   · aaj ki list (kiosk + app) hzDay/<din> — sirf code, naam, kaam, waqt (number nahi)
 // AI: sirf kaam ki tasveer jaanchne mein (Gemini, blueAccess/aiConfig — key kabhi log mein nahi). Hazri / warning / faisla = qaide, AI nahi.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const VER = '1.12';   // v1.12 (17 Dec 2026, malik: 'khate wale ko hi mulazim bana do'): hzCmd 'staff' op 'add' {n, p} -> hazri bluein staff add (naya larka, sab wali duty) -> code (hz-wa codesSync) ka ~100 s intezar -> {c, n, had}   // purana: v1.11 (14 Dec 2026, malik: 'jo log bahar hon wo neeche aayein aur un ka time stop watch jaisa chale'): aaj ki list (hzDay) ki bahar wali qatar mein `ot` = bahar jane ka waqt (ms) — card / ijazat ka asal waqt (l.ot), warna hazri app ke record (r.b) ka HH:MM   // purana: v1.10 (14 Dec 2026): outDecided(…, msg) — hz-wa ka ⌛ 10 min khud-cancel kiosk par apni likhai   // v1.9 (14 Dec 2026): publish() aaj ki list hz-wa ke onDay ko bhi deta hai (🖥 hz-bahar — bina login bahar jane ki screen)   // purana v1.8   // v1.8 (9 Dec 2026, malik: 'larkon ko paigham — 9 baje tak dukan pohancho warna shaam ko late · kal late / nahi aaye + time par walon ko shukriya · subah 8 baje'): subahTick — hzSet.sb / sbt (default ON, 08:00), pichhla kaam ka din hazri ke 'month' se (L / A / P), haal blueAccess/hzSb   // v1.7 (9 Dec 2026, malik: 'upar Hazri par click = scan se hazri · Checkout ka button · ek dafa dabaya to chalta rahe'): kiosk ka chuna tareeqa hzScan.m ('in' = sirf hazri, 'co' = seedhi chhutti — jaldi bhi, bina sawal, scan wale ke naam se early:1 okBy) · na ho = purana Auto   // v1.6 (6 Dec 2026): bharose wala scanner (hzSet.ts) = selfie link nahi   // v1.5 (5 Dec 2026): hzCmd 'att' (calendar se hazri) · kaam ka link / ⏳ duty khatam ke baad nahi   // v1.4 (5 Dec 2026, malik: 'tasveerein zyada bhi lag sakein · kaam ki pic malik ko bhejo'): kaam ki tasveerein 5 -> 10 (MAXP)
+const VER = '1.13';   // v1.13 (19 Dec 2026, malik: 'hazri check box — tick kar ke Hazri par click, time aaye aur hazri lag jaye · Mubeen bhi laga sakta hai'): hzCmd 'hin' {cs: [codes], mk} -> har larke ki AAJ ki hazri PC ke ABHI ke waqt par (hazri bluein att st in — via blue, 'haath se'); pehle se lagi = nahi chhuti; sirf malik (mk 1) ya bharose wala (hzSet.ts, na ho = Mubeen); larke ko WhatsApp / selfie link NAHI · hzDay.hb = bharose walon ke naam (app check box kis ko dikhaye)   // purana: v1.12 — v1.12 (17 Dec 2026, malik: 'khate wale ko hi mulazim bana do'): hzCmd 'staff' op 'add' {n, p} -> hazri bluein staff add (naya larka, sab wali duty) -> code (hz-wa codesSync) ka ~100 s intezar -> {c, n, had}   // purana: v1.11 (14 Dec 2026, malik: 'jo log bahar hon wo neeche aayein aur un ka time stop watch jaisa chale'): aaj ki list (hzDay) ki bahar wali qatar mein `ot` = bahar jane ka waqt (ms) — card / ijazat ka asal waqt (l.ot), warna hazri app ke record (r.b) ka HH:MM   // purana: v1.10 (14 Dec 2026): outDecided(…, msg) — hz-wa ka ⌛ 10 min khud-cancel kiosk par apni likhai   // v1.9 (14 Dec 2026): publish() aaj ki list hz-wa ke onDay ko bhi deta hai (🖥 hz-bahar — bina login bahar jane ki screen)   // purana v1.8   // v1.8 (9 Dec 2026, malik: 'larkon ko paigham — 9 baje tak dukan pohancho warna shaam ko late · kal late / nahi aaye + time par walon ko shukriya · subah 8 baje'): subahTick — hzSet.sb / sbt (default ON, 08:00), pichhla kaam ka din hazri ke 'month' se (L / A / P), haal blueAccess/hzSb   // v1.7 (9 Dec 2026, malik: 'upar Hazri par click = scan se hazri · Checkout ka button · ek dafa dabaya to chalta rahe'): kiosk ka chuna tareeqa hzScan.m ('in' = sirf hazri, 'co' = seedhi chhutti — jaldi bhi, bina sawal, scan wale ke naam se early:1 okBy) · na ho = purana Auto   // v1.6 (6 Dec 2026): bharose wala scanner (hzSet.ts) = selfie link nahi   // v1.5 (5 Dec 2026): hzCmd 'att' (calendar se hazri) · kaam ka link / ⏳ duty khatam ke baad nahi   // v1.4 (5 Dec 2026, malik: 'tasveerein zyada bhi lag sakein · kaam ki pic malik ko bhejo'): kaam ki tasveerein 5 -> 10 (MAXP)
 const MAXP = 10;
 // v1.3 (1 Dec 2026, malik: 'kaam wale reminder ki tasveer mein multiple pics lagayi ja sakein · sab larkon ki selfie bhi saath mein aaye · card print par bhi'):
 //   · kaam: link se 5 tak tasveerein (hzUp/<token> {im, n} + hzUp/<token>/p/<1..4>) -> Gemini sab ek saath -> hzKaamLog {im, pn} + hzKaamLog/<id>/p/<i>
@@ -355,7 +355,7 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
       if (r.v) o.v = r.v; if (r.e) o.e = String(r.e).slice(0, 5); if (S.wn[r.p]) o.w1 = 1; if (S.told[r.p]) o.tb = String(S.told[r.p]).slice(0, 20);
       const wn = (W[r.p] || []).length; if (wn) o.wn = wn;
       if (r.q) o.q = 1; return o; }).sort((a, b) => a.c - b.c);
-    const doc = { d: today(), at: Date.now(), co: cfg.co, sf: cfg.sf ? 1 : 0, closed: h && h.closed ? 1 : 0, hzAt: h ? Number(h.at) || 0 : 0, rows, ver: VER };
+    const doc = { d: today(), at: Date.now(), co: cfg.co, sf: cfg.sf ? 1 : 0, closed: h && h.closed ? 1 : 0, hzAt: h ? Number(h.at) || 0 : 0, rows, ver: VER, hb: cfg.ts ? cfg.ts.slice(0, 12) : null };
     if (typeof onDay === 'function') { try { onDay(doc); } catch (e) { log('⚠️ hz onDay: ' + e.message); } }   // v1.9: 🖥 bahar screen (hz-bahar) ko aaj ki list
     const sig = JSON.stringify({ ...doc, at: Math.floor(Date.now() / 300000) }); if (sig === pubLast) return; pubLast = sig;   // badla ho ya 5 min = likho (app 'PC chup' pehchane)
     await HD.doc(doc.d).set(doc);
@@ -613,6 +613,23 @@ function makeCard({ biz, log, put: put0, dir, hz, call, approvers, codesGet, tel
         pubLast = ''; pubSoon();   // aaj ki list foran (publish hataye hue ko chhorta hai)
         log(`🗑 ${st.code} ${st.name} hazri app se hataya (${by})${r.gone ? ' — pehle se nahi tha' : ''}`);
         return cmdRes(doc.ref, { st: 'ok', r: `✅ ${st.name} hata diya${r.gone ? ' (hazri app mein pehle se nahi tha)' : ''} · card band`, c: st.code, n: st.name });
+      }
+      if (d.a === 'hin') {   // v1.13: ☑ Hazri list ke check box se haath ki hazri (malik / bharose wala) — waqt PC ka abhi ka
+        if (!(x.mk === 1 || trusted(by))) return cmdRes(doc.ref, { st: 'x', r: '✕ Haath se hazri sirf malik / bharose wale (⋮ Duty + qaide → ✅ Scanner) laga sakte hain' });
+        const cs = [...new Set((Array.isArray(x.cs) ? x.cs : []).map(Number).filter(n => n > 0 && n < 100000))].slice(0, 40);
+        if (!cs.length) return cmdRes(doc.ref, { st: 'x', r: '✕ Koi larka nahi chuna' });
+        const S = st0(), nm = nowMin(), hm = String(Math.floor(nm / 60)).padStart(2, '0') + ':' + String(nm % 60).padStart(2, '0'), ok = [], had = [], bad = [];
+        for (const c of cs) {
+          const st = await staffOf(c); if (!st) { bad.push('code ' + c + ' nahi mila'); continue; }
+          const l = S.loc[st.phone] || (S.loc[st.phone] = {}), was = pick(l, rowOf(st.phone) || {}, 'i');
+          if (was) { had.push(first(st.name)); continue; }
+          const r = await call({ a: 'att', by, phone: st.phone, date: today(), st: 'in', i: hm, o: '' });
+          if (!r || !r.ok) { bad.push(first(st.name) + ': ' + attErr(r && r.err)); continue; }
+          l.i = hm; ok.push(first(st.name)); log(`☑ ${st.code} ${st.name} — haath se hazri ${hm} (${by})`);
+        }
+        stSave(); if (ok.length) pubSoon();
+        const txt = [ok.length ? `✅ ${ok.length} ki hazri lagi — ${t12(nm)}` : '', had.length ? `• pehle se lagi: ${had.join(', ')}` : '', bad.length ? `✕ ${bad.join(' · ')}` : ''].filter(Boolean).join('  ');
+        return cmdRes(doc.ref, { st: ok.length || (had.length && !bad.length) ? 'ok' : 'x', r: txt.slice(0, 400), n: ok.length });
       }
       if (d.a === 'mon') {
         const ym = /^\d{4}-\d\d$/.test(String(x.ym || '')) ? String(x.ym) : ymOf(today());

@@ -23,7 +23,7 @@
 // v2.426.0 (1 Dec raat, malik: 'kaam wale reminder ki tasveer mein multiple pics · sab larkon ki selfie bhi saath mein aaye · card print par bhi' +
 //   'Larkon ke khate mein naam sahi se nahi aa raha'): 🙂 hzPic/<code> (hazri app ki profile tasveer, PC hz-card v1.3) -> list / scan / cards / khate mein gol
 //   tasveer + card (PDF / print) par baayein tasveer · 📋 kaam: 5 tak tasveerein (hzKaamLog.pn + /p, kholne par) · khate: mashware neeche apni line mein. AI nahi.
-import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.530.0';
+import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.531.0';
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -44,6 +44,45 @@ let partiesF = () => [], khNewF = null, khLinkF = null, khOpenF = null, khRenF =
 let mon = { ym: ymNow(), M: null, err: '', unsub: null, asked: {} }, du = null, duEdit = 0, duOwn = null, cmdSt = null, cmdUn = null, khBusy = {}, khPick = 0, khQ = '', repOpen = 0;
 // v2.426.0: 🙂 larkon ki tasveer (hazri app ki profile photo -> PC -> hzPic/<code>) · kaam ki baqi tasveerein (hzKaamLog/<id>/p, kholne par)
 let pics = {}, kPics = {};
+// v2.531.0 (19 Dec 2026, malik: 'hazri check box — tick kar ke Hazri par click, time aaye aur hazri lag jaye · Mubeen bhi laga sakta hai'): ☑ haath ki hazri
+//   list mein jis ki hazri nahi lagi us ke haal wale chip mein ☐ (ek ya kai) -> neeche '✅ Hazri lagao (N)' -> hzCmd 'hin' {cs, mk} -> PC hz-card v1.13 (waqt PC ka abhi ka,
+//   hazri app mein 'Blue Khata se' — larke ko WhatsApp / selfie link NAHI) -> ⏳ / ✅ / ✕. Kaun: malik ya bharose wala (hzDay.hb = ⋮ Duty + qaide ka ✅ Scanner, na ho = Mubeen).
+const HIN = { sel: new Set(), busy: new Set(), msg: null, id: '', un: null, t: 0 };
+const hinCan = () => { if (own) return true; if (!canKaam) return false; const b = String(whoF() || '').toLowerCase().trim(); return !!b && (Array.isArray(day?.hb) ? day.hb.includes(b) : /mubeen/.test(b)); };
+const hinOpen = r => !r.i && !r.o;
+function hinBarHTML() {
+  const n = [...HIN.sel].filter(c => (day?.rows || []).some(r => Number(r.c) === c && hinOpen(r))).length;
+  const m = HIN.msg ? `<div class="hz-cmsg ${HIN.msg.st === 'ok' ? 'ok' : HIN.msg.st === 'x' ? 'al' : ''}">${HIN.msg.st === 'new' ? '⏳ ' : ''}${esc(HIN.msg.r)}</div>` : '';
+  return `<div class="hz-hbar" id="hzHbar">${m}${n ? `<div class="hz-hrow"><button type="button" class="gn-save is-in" data-hz-hgo="1">✅ Hazri lagao (${n})</button><button type="button" class="gn-chip hz-sm" data-hz-hx="1">✕ Tick hatao</button><span class="gn-mut">waqt = abhi ka</span></div>` : ''}</div>`;
+}
+function hinEnd(st, r) { clearTimeout(HIN.t); try { HIN.un && HIN.un(); } catch {} HIN.un = null; HIN.busy.clear(); HIN.msg = { st, r }; if (view === 'list') paintBody(); }
+async function hinOld(cs) {   // naye rules / naya PC abhi na aaya ho: malik ke liye purana raasta (calendar wala hzCmd 'att', waqt phone ka) — ek ek larka
+  const d = new Date(), i = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`, dd = dayOf(d), by = String(whoF() || 'Malik').slice(0, 40), run = HIN.id = 'o' + Date.now();
+  let ok = 0; const bad = [];
+  clearTimeout(HIN.t); HIN.t = setTimeout(() => { if (HIN.id === run && HIN.busy.size) hinEnd('x', '⚠️ PC ne jawab nahi diya — server PC on hai? Hazri lagi ho to list mein khud aa jayegi.'); }, 30000 + cs.length * 8000);
+  for (const c of cs) {
+    if (HIN.id !== run) return;
+    try {
+      const id = await cloud.hzCmdAdd('att', { c, d: dd, st: 'in', i, o: '' }, by);
+      const x = await new Promise(res => { let un = null; const t = setTimeout(() => { try { un && un(); } catch {} res(null); }, 25000); un = cloud.listenHzCmd(id, y => { if (!y || y.st === 'new') return; clearTimeout(t); try { un && un(); } catch {} res(y); }); });
+      if (x && x.st === 'ok') ok++; else bad.push(`code ${c}: ${x ? String(x.r || 'nahi hua') : 'PC chup'}`);
+    } catch (e) { bad.push(`code ${c}: ${String(e?.message || e)}`); }
+    HIN.busy.delete(c); if (view === 'list' && HIN.id === run) paintBody();
+  }
+  if (HIN.id === run) hinEnd(ok && !bad.length ? 'ok' : ok ? 'ok' : 'x', [ok ? `✅ ${ok} ki hazri lagi — ${t12(i)}` : '', bad.length ? '✕ ' + bad.join(' · ') : ''].filter(Boolean).join('  ').slice(0, 400));
+}
+async function hinGo() {
+  const cs = [...HIN.sel].filter(c => (day?.rows || []).some(r => Number(r.c) === c && hinOpen(r))).sort((a, b) => a - b).slice(0, 40);
+  if (!cs.length || HIN.busy.size) return;
+  HIN.sel.clear(); cs.forEach(c => HIN.busy.add(c)); HIN.msg = { st: 'new', r: `${cs.length} ki hazri PC ko bhej di…` }; paintBody();
+  let id = '';
+  try { id = await cloud.hzCmdAdd('hin', own ? { cs, mk: 1 } : { cs }, String(whoF() || '').slice(0, 40)); }
+  catch (e) { const pm = /permission/i.test(String(e?.message || e)); if (pm && own) { hinOld(cs); return; }
+    hinEnd('x', pm ? '⚠️ Naye rules abhi nahi lage (ya ijazat nahi) — 5 min baad dobara azmayein' : '✕ Nahi gaya: ' + String(e?.message || e)); return; }
+  HIN.id = id;
+  HIN.t = setTimeout(() => { if (HIN.id === id && HIN.busy.size) hinEnd('x', '⚠️ PC ne 1 minute mein jawab nahi diya — server PC on hai? Hazri lagi ho to list mein khud aa jayegi.'); }, 60000);
+  HIN.un = cloud.listenHzCmd(id, x => { if (!x || HIN.id !== id || x.st === 'new') return; if (own && x.st === 'x' && /Anjaan hukum/i.test(String(x.r || ''))) { clearTimeout(HIN.t); try { HIN.un && HIN.un(); } catch {} HIN.un = null; hinOld(cs); return; } hinEnd(x.st === 'ok' ? 'ok' : 'x', String(x.r || (x.st === 'ok' ? '✅ Ho gaya' : '✕ Nahi hua'))); });
+}
 const av = (c, n) => { const s = pics[String(c)]; return s ? `<img class="hz-av" src="${esc(s)}" alt="" loading="lazy" decoding="async">` : `<span class="hz-av hz-avn">${esc(String(n || '?').trim().slice(0, 1).toUpperCase() || '?')}</span>`; };
 
 function dlg() {
@@ -56,7 +95,7 @@ function dlg() {
   }
   return d;
 }
-function stopAll() { kioskStop(); unsubs.forEach(u => { try { u(); } catch {} }); unsubs = []; monStop(); try { cmdUn && cmdUn(); } catch {} cmdUn = null; }
+function stopAll() { kioskStop(); unsubs.forEach(u => { try { u(); } catch {} }); unsubs = []; monStop(); try { cmdUn && cmdUn(); } catch {} cmdUn = null; clearTimeout(HIN.t); try { HIN.un && HIN.un(); } catch {} HIN.un = null; HIN.id = ''; HIN.busy.clear(); HIN.sel.clear(); HIN.msg = null; }
 window.ntHzClose = () => {   // phone back = ek qadam
   const d = $('hzDlg'); if (!d?.open) return false;
   if (menu) { menu = false; paint(); return true; }
@@ -104,6 +143,7 @@ function head() {
 function helpHTML() {
   return `<div class="gn-help" data-hz-help="1">🪪 Har larke ka card (⋮ → Cards). Card PC ke camera ke saamne = <b>pehli dafa hazri</b>, phir <b>bahar</b> (wajah chunein) · bahar se aa kar = <b>wapsi</b> ·
   har larke ki <b>duty khatam</b> ke baad (Juma ko Juma wali) = <b>chhutti</b>. Pehle ghar jana ho = 🏠 chunein → malik / Mubeen ko WhatsApp, reply 1 = ijazat.<br>
+  ☑ Card na ho to: list mein <b>nahi aaya</b> wale ka ☐ tick karein (ek ya kai) → <b>✅ Hazri lagao</b> = abhi ke waqt par hazri (malik / bharose wala; larke ko paigham nahi jata).<br>
   📲 Har hazri / chhutti par larke ko WhatsApp + selfie ka link (bina login, sirf live camera) — selfie = 🤳 hazri pakki.<br>
   ⚠️ Duty ke ${esc(String(set?.lm || 60))} min baad hazri na ho = larke ko WhatsApp; malik / Mubeen <b>bataya 3 7</b> likhein to us din warning nahi. 3 warning = malik ko khabar (app kisi ko nahi nikalti).<br>
   📋 Kaam: waqt par larke ko link — tasveer lagaye, 🤖 PC ka AI dekh kar malik ko tasveer ke saath report.<span class="gn-mut"> · tap = band</span></div>`;
@@ -126,16 +166,16 @@ function patHTML() {
 }
 function rowHTML(r) {
   const [st, cl] = stOf(r);
-  const l2 = [r.r ? esc(r.r) : '', r.e ? `🏠 ${esc(t12(r.e))}` : '', r.l ? `⏰ ${dur(Number(r.l))} late` : '', r.i && !r.sf && day?.sf ? '🤳 selfie baqi' : '', r.o && r.of ? '🤳 chhutti selfie' : '', r.v === 'card' ? '🪪 card' : r.v === 'wa' ? '📲 WhatsApp' : '',
+  const l2 = [r.r ? esc(r.r) : '', r.e ? `🏠 ${esc(t12(r.e))}` : '', r.l ? `⏰ ${dur(Number(r.l))} late` : '', r.i && !r.sf && day?.sf ? '🤳 selfie baqi' : '', r.o && r.of ? '🤳 chhutti selfie' : '', r.v === 'card' ? '🪪 card' : r.v === 'wa' ? '📲 WhatsApp' : r.v === 'blue' ? '✋ haath se' : '',
     !r.i && r.w1 ? '⚠️ WhatsApp gaya' : '', r.tb ? `👍 bata diya (${esc(r.tb)})` : '', r.wn ? `⚠️ ${r.wn} warning` : '', r.q ? '⏳ request' : ''].filter(Boolean).join(' · ');
-  return `<div class="gn-r hz-r st-${cl === 'bina' ? 'bina' : cl === 'ok' ? 'ok' : cl === 'kam' ? 'kam' : 'wait'}"><div class="gn-l1">${av(r.c, r.n)}<span class="hz-c">${esc(r.c)}</span><b>${esc(r.n)}</b><span class="gn-p"></span><span class="gn-st ${cl === 'done' ? 'wait' : cl}">${esc(st)}</span></div>${l2 ? `<div class="gn-l2">${l2}</div>` : ''}</div>`;
+  return `<div class="gn-r hz-r st-${cl === 'bina' ? 'bina' : cl === 'ok' ? 'ok' : cl === 'kam' ? 'kam' : 'wait'}"><div class="gn-l1">${av(r.c, r.n)}<span class="hz-c">${esc(r.c)}</span><b>${esc(r.n)}</b><span class="gn-p"></span>${hinCan() && hinOpen(r) ? (HIN.busy.has(Number(r.c)) ? `<span class="gn-st wait">⏳ lag rahi…</span>` : `<label class="gn-st ${cl} hz-hin${HIN.sel.has(Number(r.c)) ? ' is-in' : ''}"><input type="checkbox" data-hz-hin="${esc(r.c)}" ${HIN.sel.has(Number(r.c)) ? 'checked' : ''}>${esc(st.replace(/^⬜\s*/, ''))}</label>`) : `<span class="gn-st ${cl === 'done' ? 'wait' : cl}">${esc(st)}</span>`}</div>${l2 ? `<div class="gn-l2">${l2}</div>` : ''}</div>`;
 }
 function listHTML() {
   if (dayErr) return `<p class="gn-warn">${esc(dayErr)}</p>`;
   if (!day) return `<div class="gn-empty">Aaj ki list abhi nahi aayi.<br><span class="gn-mut">Server PC (WhatsApp wali script) chal raha ho aur hazri app juri ho (Reports → 🔗 Hazri app jorein) — 1-2 min mein khud aa jayegi.</span></div>`;
   let R = day.rows || [];
   const s = q.trim().toLowerCase(); if (s) R = R.filter(r => String(r.n).toLowerCase().includes(s) || String(r.c) === s);
-  return `${(day.rows || []).length > 10 ? `<label class="gn-search hz-s"><input type="search" data-hz-q="1" placeholder="🔍 naam ya code" value="${esc(q)}"></label>` : ''}<div class="gn-list">${R.map(rowHTML).join('') || '<div class="gn-empty">Kuch nahi mila.</div>'}</div>`;
+  return `${(day.rows || []).length > 10 ? `<label class="gn-search hz-s"><input type="search" data-hz-q="1" placeholder="🔍 naam ya code" value="${esc(q)}"></label>` : ''}<div class="gn-list">${R.map(rowHTML).join('') || '<div class="gn-empty">Kuch nahi mila.</div>'}</div>${hinCan() ? hinBarHTML() : ''}`;
 }
 
 // ---------- 📷 kiosk ----------
@@ -864,6 +904,8 @@ function onClick(e) {
   if ((b = g('[data-hz-km]'))) { kmSet(b.dataset.hzKm); return; }
   if ((b = g('[data-hz-w]'))) { const [id, w] = b.dataset.hzW.split('|'); pick(id, w); return; }
   if (g('[data-hz-flip]')) { kioskStop(); K.camI = K.cams.length > 1 ? (K.camI + 1) % K.cams.length : -1; K.facing = K.facing === 'user' ? 'environment' : 'user'; paint(); kioskStart(); return; }
+  if (g('[data-hz-hgo]')) { hinGo(); return; }
+  if (g('[data-hz-hx]')) { HIN.sel.clear(); HIN.msg = null; paintBody(); return; }
   if (g('[data-hz-pdf]')) { cardsPdf(); return; }
   if (g('[data-hz-print]')) { cardsPrint(cardList().filter(x => cardSel.has(x.p)), false); return; }
   if (g('[data-hz-wa]')) { cardsWa(cardList().filter(x => cardSel.has(x.p)), false); return; }   // v2.464.0
@@ -925,6 +967,7 @@ function onInput(e) {
 }
 function onChange(e) {
   const t = e.target;
+  if (t.dataset.hzHin) { const c = Number(t.dataset.hzHin); if (t.checked) HIN.sel.add(c); else HIN.sel.delete(c); if (HIN.msg && HIN.msg.st !== 'new') HIN.msg = null; paintBody(); return; }
   if (t.dataset.hzCk) { if (t.checked) cardSel.add(t.dataset.hzCk); else cardSel.delete(t.dataset.hzCk); paintBody(); return; }
   if (t.dataset.hzKc && kForm) { const c = Number(t.dataset.hzKc); if (t.checked) kForm.cs.add(c); else kForm.cs.delete(c); paintBody(); return; }
   if (t.dataset.hzKf && kForm) { kForm[t.dataset.hzKf] = t.value; if (t.dataset.hzKf === 'at') { const n = $('hzKat'); if (n) n.textContent = minOf(t.value) == null ? '' : t12(t.value); } }

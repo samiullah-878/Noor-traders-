@@ -1,6 +1,6 @@
 {
- "version": "2026-12-19.5",
-  "note": "wa-parchi v2.77: 🧾 AI parchi ka bill bhi gahak ko malik ke apne number se (na ja sake to Business number)",
+ "version": "2026-12-19.6",
+  "note": "hz-card v1.13: ☑ Hazri list ke check box se haath ki hazri (malik / bharose wala, waqt PC ka)",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "42fffa9ccae7e6ff99c524018dbc7565911f1d1904824715e4c9876636b87d19",
@@ -61,8 +61,8 @@
   "raat-report.js": "134c43501d4882abf1fc808a254370b402b43180c58464b78f472880bff97194",
   "report-auto.bat": "867f58bc2fee20409d1682975ebaa305d5cf287a3dad6e1cd3e4f08708130af8",
   "kh-wa.js": "99e2306609242619da84a138fc4396ddabb7e635ecd89a1b747f5e4ba1a1abd0",
-  "hz-wa.js": "9ca7561ed5fbb2835b9c836e726929e01fc17cc62d69e4944328e18082dc21a1",
-  "hz-card.js": "eaf5586c3a767552bedcfd82a48c85d5b46195a691ac7bb1cce8e8f35e601fe4",
+  "hz-wa.js": "538551cae1029a5257b270d7daf7cd03fc17a4453400885092e4903784e45db4",
+  "hz-card.js": "8ec7cc0477a0fa5839d440a154cbaa4991647470d51798fb8db25ecd8d7f974f",
   "hz-bahar.js": "12322581d21bfb9a00cf8636ead43c11b91fdeb5ad590a7675641dc92302cffa",
   "net-mode.js": "5c74f0d0f9228707319e5d4a461e454212c1c779b736947eced4bc2b5e64511b",
   "zinda.js": "1dcba0e483f4de6399913bb619938cdd98c933c0aa1f7bd1669aa88a212f2baa",
@@ -109,7 +109,7 @@
   "pos-jaanch.js": "fb67fcb4b1650b83ccdb2ab04a0ddb2d6e66842aa14618264647f5d3804f27e4",
   "rate-change.js": "3815215fc03918b61b60ec61a08b98fab59e268593ca0b477a61dac9a701fe75",
   "rate-change-auto.bat": "d7200a332dba717aaceb9126e0d03b70efddc262832bd4e6f1ae57070c0b40f9",
-  "wa-out.js": "770297de4f2008278054f7f6d027f6ae890b4b5713c59d3c49d7c3e1d681a718",
+  "wa-out.js": "3ba1da8bfe6e64a59d82e4974a20fe1f0a3054cf4659ca8f0d13c55849303c0b",
   "wa-out-auto.bat": "0e360898f98b844136dbe917ab27295ac020c0e79d59a2ec40e39c5e5aefde66",
   "bill-clip.js": "7c8fff1803dadc0e31510876ce8b4d2d2b36a4f6b7ffe621edbc5c0ee8b6c4d6",
   "bill-clip-auto.bat": "c6fa1db0ce55a1617105ee4fb3bc63978dd6741cbbf79694b720d8bf6265e8ce",
