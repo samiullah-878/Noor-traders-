@@ -16,6 +16,7 @@
 :root{--bg:#eef2f9;--card:#fff;--ink:#14213d;--mut:#62708a;--line:#dbe2ee;--blue:#1b2f5c;--blue2:#2f55a4;--red:#b3261e;--gold:#ffd84d}
 @media (prefers-color-scheme:dark){:root{--bg:#0e1524;--card:#17203a;--ink:#eef2fb;--mut:#9aa7c2;--line:#27324f;--blue:#101a33;--blue2:#7fa2ee;--red:#ff8a80}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#1b2f5c,#22407c);color:#fff;padding:10px 12px 8px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .hd{display:flex;align-items:center;gap:10px;max-width:860px;margin:0 auto}
@@ -75,7 +76,7 @@ async function load() {
   return { rows: Array.isArray(rows) ? rows : [], at: Number((f.at && (f.at.integerValue || f.at.doubleValue)) || 0) };
 }
 // row = [id, naam, category, W fi piece, unit, pack, W fi carton, carton ka naam, Urdu]
-const toItem = r => ({ id: r[0], n: String(r[1] || ''), c: String(r[2] || ''), w: Number(r[3]) || 0, u: String(r[4] || 'Pcs'), pk: Number(r[5]) || 0, wc: Number(r[6]) || 0, cn: String(r[7] || 'Ctn'), ur: String(r[8] || '') });
+const toItem = r => ({   /* unit ka naam POS mein kabhi ghalat likha hota hai ('168', '9', 'P') = Pcs */ id: r[0], n: String(r[1] || ''), c: String(r[2] || ''), w: Number(r[3]) || 0, u: /^[A-Za-z]{2,}/.test(String(r[4] || '')) ? String(r[4]) : 'Pcs', pk: Number(r[5]) || 0, wc: Number(r[6]) || 0, cn: String(r[7] || 'Ctn'), ur: String(r[8] || '') });
 
 const rowHTML = it => `<div class="row"><div class="nm"><b>${esc(it.n)}</b>${it.ur ? `<small class="ur">${esc(it.ur)}</small>` : ''}${it.c ? `<small>${esc(it.c)}</small>` : ''}</div>
 <div class="rt"><b>Rs ${num(it.w)}</b><small>fi ${esc(it.u)}</small>${it.wc > 0 && it.pk > 1 ? `<small class="ct">${esc(it.cn)} (${num(it.pk)}) Rs ${num(it.wc)}</small>` : ''}</div></div>`;
