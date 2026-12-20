@@ -101,6 +101,26 @@ RESTORE = "\n".join([
     'Settings.Secure.putString(cr, "accessibility_enabled", "1");',
     'return "on";',
 ])
+# v145 (20 Dec, malik: call ke dauran popup 'Can't complete action during call … accessibility' — Cube ka connector chal raha tha phir
+#   bhi aaya): naya Android call / ghanti ke dauran accessibility ON karna rokta hai aur yehi popup dikhata hai. Is liye accessibility
+#   wapas ON karne wala har kaam (Bank mode ki wapsi, 🛠 Accessibility khud ON) pehle yeh dekhta hai: 'k…' = call / ghanti chal rahi
+#   (kuch mat likho, call ke baad), 'n' = koi call nahi. EK jagah — acc.py bhi yahin se leta hai.
+CALL = "\n".join([
+    'import android.media.AudioManager;',
+    'import android.telecom.TelecomManager;',
+    'int md = 0;',
+    'try { md = ((AudioManager) appContext.getSystemService("audio")).getMode(); } catch (Throwable x1) { md = 0; }',
+    'if (md >= 1 && md <= 6) return "k" + md;',
+    'try {',
+    '  TelecomManager tm = (TelecomManager) appContext.getSystemService("telecom");',
+    '  if (tm != null && tm.isInCall()) return "kt";',
+    '} catch (Throwable x2) { }',
+    'return "n";',
+])
+
+def has(n, s, yes=True):
+    return {"m_classType": "CompareValueConstraint", "m_SIGUID": 0, "type": 2, "value1": "{v=" + n + "}", "value2": s,
+            "comparisonType": 4 if yes else 5, "ignoreCase": False}
 
 acts = [
     expr("bkAge", "{system_time}-{v=bkBeat}"),
@@ -124,9 +144,18 @@ acts = [
             END,
           END,
         {"m_classType": "EndLoopAction", "m_SIGUID": 0},
-        java(RESTORE, "bkRes"),
-        setv("bankOn", 0, m_newBooleanValue=False),
-        toast("✅ Bank band — Accessibility + Developer options wapas ON"),
+        # v145: call / ghanti chal rahi ho to wapsi NAHI (Android popup laata) — bankOn true rehta hai, dhadkan ruk jati hai,
+        # call khatam hote hi 🛠 Accessibility khud ON (45 s purani dhadkan) wohi RESTORE kar deta hai
+        setv("bkCl", 2, m_newStringValue="n"),
+        java(CALL, "bkCl"),
+        iff([has("bkCl", "k")]),
+          expr("bkBeat", "{system_time}"),
+          expr("bkCk", "{v=bkCk}+1"),
+        {"m_classType": "ElseAction", "m_SIGUID": 0},
+          java(RESTORE, "bkRes"),
+          setv("bankOn", 0, m_newBooleanValue=False),
+          toast("✅ Bank band — Accessibility + Developer options wapas ON"),
+        END,
       END,
     {"m_classType": "ElseAction", "m_SIGUID": 0},
       iff([boolc("bankOn", True), stale()]),
@@ -158,7 +187,8 @@ out = {
         "m_actionList": acts,
         "m_constraintList": [],
     },
-    "globalVariables": [var("bankOn", 0), var("bkSave", 2), var("bkRes", 2), var("bkBeat", 1), var("bkAge", 1)],
+    "globalVariables": [var("bankOn", 0), var("bkSave", 2), var("bkRes", 2), var("bkBeat", 1), var("bkAge", 1),
+                        var("bkCl", 2), var("bkCk", 1)],
     "userIcons": None,
     "aiFeedback": "WRITE_SECURE_SETTINGS (ADB hack) zaroori; Usage Access bhi.",
 }

@@ -20,9 +20,15 @@
 #   accessibility list mein 'catalinagroup' package ya 'Cube ACR' naam se dhoondta hai. Hindse: cbH haal (c0 Cube nahi mila · c1 chal raha ·
 #   c2 ON magar chal nahi raha · c3 band · w ijazat · k call chal rahi · F ON kiya · S pehli dafa ruka dekha · R dobara jora · c8 list nahi
 #   mili · c9 java ruka) · cbN kitni dafa ON kiya · cbR kitni dafa dobara jora · cbT aakhri waqt.
+# v145 (20 Dec, malik ki screenshot: v143 ke baad bhi call ke dauran wohi popup — 10 baje Cube ka connector chal raha tha):
+#   phone report: accN 35,198 = yeh droid ~25 Nov se HAR MINUTE MacroDroid ka 'Accessibility ON' (AccessibilityServiceAction) chalata
+#   tha (MacroDroid ki 'service band' wali shart har dafa sach — wajah pakki nahi), call ke dauran bhi. Naya Android call / ghanti ke
+#   dauran accessibility ON karna rokta hai aur yehi popup dikhata hai (andaza — pakka nahi). Ab: (1) shuru mein CALL (bank.py) — call /
+#   ghanti = poora macro chup (accK ginti); (2) NW Java khud dekhti hai service setting mein hai ya nahi — sirf nahi ho tab ON (M, accA
+#   ginti); MacroDroid ka action SIRF jab WRITE_SECURE_SETTINGS na ho (w0). Bank mode ki wapsi bhi call ke dauran nahi (bank.py bkCk).
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from bank import RESTORE, PK, NM
+from bank import RESTORE, PK, NM, CALL
 D = os.path.dirname(os.path.abspath(__file__))
 SVC = ["com.arlosoft.macrodroid/com.arlosoft.macrodroid.MacroDroidAccessibilityService",
        "com.arlosoft.macrodroid/com.arlosoft.macrodroid.action.services.UIInteractionAccessibilityService"]
@@ -67,6 +73,19 @@ NW = "\n".join([
     '  if (en == null) en = "";',
     '  boolean e1 = en.indexOf("MacroDroidAccessibilityService") >= 0;',
     '  boolean e2 = en.indexOf("UIInteractionAccessibilityService") >= 0;',
+    # v145: band service ko yahin Java se ON karo (pehle MacroDroid ka AccessibilityServiceAction har minute andha chalta tha — accN 35k)
+    '  boolean ws = appContext.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") == 0;',
+    '  if (!e1 || !e2) {',
+    '    if (!ws) return "a0w0";',
+    '    String ad = "";',
+    '    if (!e1) ad = "' + SVC[0] + '";',
+    '    if (!e2) ad = ad.length() > 0 ? ad + ":' + SVC[1] + '" : "' + SVC[1] + '";',
+    '    String bs = en.trim();',
+    '    while (bs.endsWith(":")) bs = bs.substring(0, bs.length() - 1);',
+    '    Settings.Secure.putString(cr, "enabled_accessibility_services", bs.length() > 0 ? bs + ":" + ad : ad);',
+    '    Settings.Secure.putString(cr, "accessibility_enabled", "1");',
+    '    return "a0w1M" + (e1 ? "" : "1") + (e2 ? "" : "2");',
+    '  }',
     '  boolean r1 = false; boolean r2 = false; boolean ok = true;',
     '  try {',
     '    AccessibilityManager am = (AccessibilityManager) appContext.getSystemService("accessibility");',
@@ -79,7 +98,6 @@ NW = "\n".join([
     '    }',
     '  } catch (Throwable x1) { ok = false; }',
     '  if (!ok) return "a8";',
-    '  boolean ws = appContext.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") == 0;',
     '  int ac = (r1 && r2) ? 1 : ((e1 || e2) ? 2 : 0);',
     '  String r = "a" + ac + "w" + (ws ? 1 : 0);',
     '  if (ac != 2) return r;',
@@ -190,6 +208,12 @@ def var(n, t, **kw):
 
 acts = [
     expr("acAge", "{system_time}-{v=bkBeat}"),
+    # v145: call / ghanti chal rahi ho to KUCH nahi (Android call ke dauran accessibility ON karna rokta hai aur popup dikhata hai)
+    sets("acCl", "n"),
+    java(CALL, "acCl"),
+    iff([has("acCl", "k")]),
+      expr("accK", "{v=accK}+1"),
+    ELSE,
     # Bank mode phansa: bankOn true magar 45 s se us ki dhadkan nahi (bank app saamne nahi — macro ki shart)
     iff([boolc("bankOn", True), gt("acAge", 45)]),
       java(RESTORE, "bkRes"),
@@ -198,26 +222,36 @@ acts = [
       java(WHEN, "accW"),
     END,
     iff([boolc("bankOn", False)]),
-      iff([off(0), off(1)], orc=True),
-        {"m_classType": "AccessibilityServiceAction", "m_SIGUID": 0, "option": 0, "idList": SVC, "nameList": NMS},
+      # v145: pehle MacroDroid ka 'Accessibility ON' har minute andha chalta tha (accN 35k). Ab Java khud dekhti hai: service setting
+      # mein nahi = sirf tab ON (M), ON magar chal nahi rahi = purana S / F ilaaj. WRITE_SECURE_SETTINGS na ho (w0) to hi MacroDroid ka action.
+      sets("accH", "a9 java ruka"),
+      jbg(NW, "accH"),
+      iff([has("accH", "M")]),
         expr("accN", "{v=accN}+1"),
+        expr("accA", "{v=accA}+1"),
         java(WHEN, "accT"),
         expr("acc2", "0"),
-      ELSE,   # v139: dono ON hain — asal mein chal bhi rahi hain? ('Not working')
-        sets("accH", "a9 java ruka"),
-        jbg(NW, "accH"),
-        iff([has("accH", "S")]),
-          expr("acc2", "{system_time}"),
-        END,
-        iff([has("accH", "a2", False)]),
+      END,
+      iff([has("accH", "w0")]),
+        iff([off(0), off(1)], orc=True),
+          {"m_classType": "AccessibilityServiceAction", "m_SIGUID": 0, "option": 0, "idList": SVC, "nameList": NMS},
+          expr("accN", "{v=accN}+1"),
+          expr("accA", "{v=accA}+1"),
+          java(WHEN, "accT"),
           expr("acc2", "0"),
         END,
-        iff([has("accH", "F")]),
-          expr("accQ", "{system_time}+600"),
-          expr("acc2", "0"),
-          expr("accF", "{v=accF}+1"),
-          java(WHEN, "accU"),
-        END,
+      END,
+      iff([has("accH", "S")]),
+        expr("acc2", "{system_time}"),
+      END,
+      iff([has("accH", "a2", False)]),
+        expr("acc2", "0"),
+      END,
+      iff([has("accH", "F")]),
+        expr("accQ", "{system_time}+600"),
+        expr("acc2", "0"),
+        expr("accF", "{v=accF}+1"),
+        java(WHEN, "accU"),
       END,
       # v143: 🎙 Cube ACR ka connector — call se pehle ON (call ke dauran Java khud kuch nahi karta)
       sets("cbH", "c9 java ruka"),
@@ -239,10 +273,11 @@ acts = [
         java(WHEN, "cbT"),
       END,
     END,
+    END,   # v145: call wali shart ka END
 ]
 out = {"macroExportVersion": 1, "macro": {
     "m_name": "🛠 Accessibility khud ON",
-    "m_description": "Unlock / screen ON / Falcon / service band hote hi / har 1 min ALARM se / phone restart / MacroDroid shuru (v139: Not working bhi pakarta hai — dono service hata kar dobara, 10 min mein ek dafa; v74; v110: phansa Bank mode bhi khud khatam): MacroDroid ki dono accessibility services band hon to khud ON. Bank app saamne ho to nahi. Ginti accN / accT (kab), accB / accW (phansa Bank mode). v143: 🎙 Cube ACR ka App Connector bhi band mile to call se pehle chupke se ON (call ke dauran kuch nahi) — cbH / cbN / cbR / cbT.",
+    "m_description": "Unlock / screen ON / Falcon / service band hote hi / har 1 min ALARM se / phone restart / MacroDroid shuru (v139: Not working bhi pakarta hai — dono service hata kar dobara, 10 min mein ek dafa; v74; v110: phansa Bank mode bhi khud khatam): MacroDroid ki dono accessibility services band hon to khud ON. Bank app saamne ho to nahi. Ginti accN / accT (kab), accB / accW (phansa Bank mode). v143: 🎙 Cube ACR ka App Connector bhi band mile to call se pehle chupke se ON (call ke dauran kuch nahi) — cbH / cbN / cbR / cbT. v145: call / ghanti ke dauran poora macro chup (accK), band service ko sirf asal band hone par ON (accA) — har minute andha ON nahi.",
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
     "m_triggerList": [
         {"m_classType": "DeviceUnlockedTrigger", "m_SIGUID": 112233445566771},
@@ -258,7 +293,8 @@ out = {"macroExportVersion": 1, "macro": {
     "globalVariables": [var("bankOn", 0), var("bkBeat", 1), var("bkSave", 2), var("bkRes", 2),
                         var("acAge", 1), var("accN", 1), var("accB", 1), var("accT", 2), var("accW", 2),
                         var("accH", 2), var("acc2", 1), var("accQ", 1), var("accF", 1), var("accU", 2),
-                        var("cbH", 2), var("cbN", 1), var("cbT", 2), var("cbS", 1), var("cbQ", 1), var("cbR", 1)],
+                        var("cbH", 2), var("cbN", 1), var("cbT", 2), var("cbS", 1), var("cbQ", 1), var("cbR", 1),
+                        var("acCl", 2), var("accA", 1), var("accK", 1)],
     "userIcons": None, "aiFeedback": "WRITE_SECURE_SETTINGS zaroori."}
 json.dump(out, open(os.path.join(D, "acc.json"), "w"), ensure_ascii=False, separators=(",", ":"))
 print("ok")
