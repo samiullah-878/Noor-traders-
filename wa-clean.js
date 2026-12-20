@@ -1,4 +1,7 @@
-// wa-clean.js v2.4 · v2.4 (app v2.546.0, 20 Dec 2026, malik: 'awaz chalane mein bohat time — PC ne 30 s jawab nahi diya' + OK): 🎤 PC aakhri 10 awazein pehle se bhejta hai (wsi au 1) — ▶ foran · ▶ = waSaafCv.pl (👻 suni) · bheji awaz ke hisse bina intezar · file ka intezar 60 s
+// wa-clean.js v2.5 · v2.5 (app v2.547.0, 20 Dec 2026, malik ki screenshot: '⚪ PC chup hai' — 'Pc on ha' + OK): PC chal raha tha, phone ka net (4G 16 KB/s,
+//   battery 5%) atka tha — app ne purani yaad dekh kar PC ko ilzam diya. Ab cvW (setDoc ka promise server ke OK par poora — 15 s atka = net) +
+//   listenWaSaaf fromCache (8 s se zyada sirf yaad) + navigator.onLine -> '📶 Phone ka net' (NET_TXT), '⚪ PC chup' sirf jab phone ka net theek ho.
+// v2.4 (app v2.546.0, 20 Dec 2026, malik: 'awaz chalane mein bohat time — PC ne 30 s jawab nahi diya' + OK): 🎤 PC aakhri 10 awazein pehle se bhejta hai (wsi au 1) — ▶ foran · ▶ = waSaafCv.pl (👻 suni) · bheji awaz ke hisse bina intezar · file ka intezar 60 s
 // v1.0 (app v2.478.0, 11 Dec 2026) — 🧹 WHATSAPP SAAF (sirf malik, ☰)
 // v1.1 (app v2.479.0, 11 Dec 2026 12:00): 🩺 PC ki sehat (waSaaf.hl) — link jura magar paigham nahi = laal line + Pin se jorne ka raasta; khali list par bhi.
 // v1.2 (app v2.480.0, 11 Dec 2026 13:00, malik: '✅ hat gayi' magar chat phone par wahin + 'Snapchat jaisa — parhte hi hat jaye, calls bhi'):
@@ -236,7 +239,7 @@ async function changeCode() {
 // ---------- 📋 list ----------
 function listen() {
   if (!S || S.un) return;
-  try { S.un = A.cloud.listenWaSaaf((d, er) => { if (!S) return; if (er) { S.err = '✕ List nahi khuli: ' + msg(er); } else { S.D = d || {}; S.err = ''; const jb = S.D.jb; if (S.sent && jb && jb.id === S.sent) S.sent = ''; } bodyPaint(); if (S.cv) cvStat(); }); }
+  try { S.un = A.cloud.listenWaSaaf((d, er, fc) => { if (!S) return; if (!er) { const f = !!fc; if (f && !S.fc) S.fcAt = Date.now(); S.fc = f; S.nb = netBad(); } if (er) { S.err = '✕ List nahi khuli: ' + msg(er); } else { S.D = d || {}; S.err = ''; const jb = S.D.jb; if (S.sent && jb && jb.id === S.sent) S.sent = ''; } bodyPaint(); if (S.cv) cvStat(); }); }
   catch (e) { S.err = '✕ ' + msg(e); }
   try { S.ung = A.cloud.listenWaSaafGh((d, er) => { if (!S || er) return; S.G = new Set(Array.isArray(d?.g) ? d.g.map(String) : []); S.F = new Set(Array.isArray(d?.f) ? d.f.map(String) : []); S.N = (d && d.nm && typeof d.nm === 'object') ? d.nm : {}; S.gp.clear(); bodyPaint(); }); } catch {}   // v1.2: 👻 · v1.8: ⚡ S.F
 }
@@ -245,8 +248,10 @@ function stHTML() {
   const D = S.D, out = [];
   if (S.err) out.push(`<div class="wcl-st bad">${esc(S.err)}</div>`);
   const old = D.at ? Date.now() - D.at : 0;
+  const nb = netBad();   // v2.5: 📶 phone ka net — PC ko ilzam nahi
+  if (nb && !(old > 12 * 60000)) out.push(`<div class="wcl-st bad">${esc(NET_TXT)}</div>`);
   if (!D.at) out.push('<div class="wcl-st bad">⚪ PC ne abhi list nahi bheji — PC on ho to 1-2 min mein aayegi (naya update lagne ke baad).</div>');
-  else if (old > 12 * 60000) out.push(`<div class="wcl-st bad">⚪ PC ${esc(ago(D.at))} se chup — jo hatayenge woh PC on hote hi hogi.</div>`);
+  else if (old > 12 * 60000) out.push(nb ? `<div class="wcl-st bad">${esc(NET_TXT)} (PC ki aakhri khabar ${esc(ago(D.at))} pehle)</div>` : `<div class="wcl-st bad">⚪ PC ${esc(ago(D.at))} se chup — jo hatayenge woh PC on hote hi hogi.</div>`);
   else if (!D.op) out.push('<div class="wcl-st bad">🔴 Aap ka WhatsApp PC se juda nahi — WhatsApp Parchi ⋮ se jorein, phir hatana chalega.</div>');
   else if (D.hl && Number(D.hl.ok) === 0) out.push(`<div class="wcl-st bad">🔴 WhatsApp juda dikhta hai magar ${D.hl.k === 'pc' ? 'paigham PC par khul nahi rahe' : 'paigham aa hi nahi rahe'}${Number(D.hl.since) ? ' (aakhri paigham ' + esc(ago(Number(D.hl.since))) + ' pehle)' : ''} — 📲 WhatsApp Parchi Sale → ⋮ → ⚙️ WhatsApp setting → ① <b>🔢 Pin se jorein</b>. Dobara jurte hi haal ki chats yahan aa jayengi.</div>`);   // v2.479.0: 🩺 PC wa-parchi v2.57
   // v1.2: 🔑 chabiyan (PC wa-keysafe) — gum hon to hatana ruka rehta hai, jhoota ✅ nahi
@@ -290,8 +295,10 @@ function warnTxt() {
   const D = S.D, L = [];
   if (S.err) L.push('✕ List nahi khuli');
   const old = D.at ? Date.now() - D.at : 0;
+  const nb = netBad();
+  if (nb && !(old > 12 * 60000)) L.push('📶 Net kamzor');
   if (!D.at) L.push('⚪ PC ki list nahi');
-  else if (old > 12 * 60000) L.push('⚪ PC chup');
+  else if (old > 12 * 60000) L.push(nb ? '📶 Phone ka net' : '⚪ PC chup');
   else if (!D.op) L.push('🔴 WhatsApp juda nahi');
   else if (D.hl && Number(D.hl.ok) === 0) L.push('🔴 Pin se jorein');
   const ak = D.ak;
@@ -537,7 +544,7 @@ function sessOn() {
   S.clr = A.cloud.clearWaSaafView({ lo: S.lo });
   try { S.unp = A.cloud.listenWaSaafPre((L, er) => { if (!S || er || !Array.isArray(L)) return; S.pre = new Map(L.filter(d => d && d.k).map(d => [String(d.k), d])); const c = S.cv; if (c && !c.real && preUse(c)) cvPaint(); else bodyPaint(); }); } catch {}
   try { S.uni = A.cloud.listenWaSaafImg((L, er) => { if (S && !er && Array.isArray(L)) imgGot(L); }); } catch {}
-  S.loT = setInterval(() => { if (!S || S.lk || !S.sess) return; const now = Date.now(); if (now - S.loAt > 3 * 60000) { S.loAt = S.lo = now; A.cloud.setWaSaafCv({ lo: now }).catch(() => {}); } }, 15000);
+  S.loT = setInterval(() => { if (!S || S.lk || !S.sess) return; netTick(); const now = Date.now(); if (now - S.loAt > 3 * 60000) { S.loAt = S.lo = now; cvW({ lo: now }).catch(() => {}); } }, 15000);
 }
 function sessOff() {
   if (!S) return;
@@ -577,7 +584,7 @@ function cvSeen(c) {
     if (!S || S.cv !== c || !((S.G && S.G.has(c.k)) || (S.F && S.F.has(c.k))) || document.visibilityState !== 'visible') return;
     let last = 0; for (const m of c.msgs) if (m && !m.f && Number(m.t) > last) last = Number(m.t);
     const now = Date.now(); if (!last || last <= (c.snT || 0) || now - (c.snAt || 0) < 500) return;   // v1.8: 3 s -> 0.5 s (foran)
-    c.snT = last; c.snAt = now; A.cloud.setWaSaafCv({ sn: now, hb: now }).catch(() => { c.snT = 0; });
+    c.snT = last; c.snAt = now; cvW({ sn: now, hb: now }).catch(() => { c.snT = 0; });
   } catch {}
 }
 function cvOnChN(c, d) {
@@ -614,6 +621,25 @@ function cvOp() {
   if (!m || Date.now() - m > 12 * 60000) return -1;
   return Number(b > a ? C.op : D?.op) ? 1 : 0;
 }
+// v2.5: 📶 PC chup ya phone ka net? Har hukum (waSaafCv) ka waqt yaad — setDoc ka promise server ke OK par hi poora hota hai.
+function cvW(p, fresh) {
+  const s = S, tk = {};
+  if (s) (s.wf || (s.wf = new Map())).set(tk, Date.now());
+  const fin = () => { if (s && s.wf) s.wf.delete(tk); if (S === s) netTick(); };
+  return A.cloud.setWaSaafCv(p, fresh).then(v => { if (s) s.ack = Date.now(); fin(); return v; }, e => { fin(); throw e; });
+}
+// '' = theek · off = phone offline · wait = hukum 15 s se server tak nahi pohancha · cache = list 8 s se sirf phone ki yaad se
+function netBad() {
+  if (!S) return '';
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'off';
+  const now = Date.now();
+  if (S.wf) for (const t of S.wf.values()) if (now - t > 15000) return 'wait';
+  if (S.fc && S.D && now - (S.fcAt || 0) > 8000) return 'cache';
+  return '';
+}
+function netTick() { if (!S) return; const nb = netBad(); if (nb === (S.nb || '')) return; S.nb = nb; if (S.cv) cvStat(); bodyPaint(); }
+const NET_TXT = '📶 Phone ka net kamzor / band — PC ki taza khabar phone tak nahi aa rahi aur phone ka hukum PC tak nahi ja raha. PC shayad theek hai — Wi-Fi / data dekhein.';
+const opMsg = (op, tail) => (netBad() ? '📶 Phone ka net kamzor' : op === 0 ? '🔴 WhatsApp PC se juda nahi' : '⚪ PC chup') + tail;
 function cvOpen(k) {
   if (!S || !k) return;
   const d = data(), o = d.chats.find(x => x.k === k) || { k, p: /^\d/.test(k) ? k : '', nm: '' };
@@ -622,7 +648,7 @@ function cvOpen(k) {
   const c = S.cv = { k, nm: o.nm || '', p: o.p || '', n: 40, real: 0, tl: null, D: null, msgs: [], tx: [], md: {}, el: {}, mq: [], mw: null, draft: '', menu: false, first: true, at: Date.now(), hbAt: Date.now(), zoom: '', err: '', rf: 0 };
   preUse(c);   // ⚡ pehle se aayi ho to foran
   paint();
-  Promise.resolve(S.clr).catch(() => {}).then(() => S?.cv === c && A.cloud.setWaSaafCv({ k, n: 40, hb: Date.now(), old: 0, rf: 0, md: '', mi: '', mdAt: 0, lo: S.sess ? (S.lo = S.loAt = Date.now()) : 0 }, true))
+  Promise.resolve(S.clr).catch(() => {}).then(() => S?.cv === c && cvW({ k, n: 40, hb: Date.now(), old: 0, rf: 0, md: '', mi: '', mdAt: 0, lo: S.sess ? (S.lo = S.loAt = Date.now()) : 0 }, true))
     .catch(e => { if (S?.cv === c) { c.err = '✕ Hukum PC ko nahi gaya: ' + msg(e); cvPaint(); } });
   try { c.un = A.cloud.listenWaSaafCh((dd, er) => cvOnCh(c, dd, er)); } catch (e) { c.err = '✕ ' + msg(e); }
   try { c.unm = A.cloud.listenWaSaafMf(dd => cvOnMf(c, dd)); } catch {}
@@ -633,9 +659,10 @@ function cvOpen(k) {
 function cvTick(c) {
   if (S?.cv !== c) return;
   const now = Date.now();
+  netTick();   // v2.5: 📶
   cvSeen(c);
-  if (now - c.hbAt > 3 * 60000) { c.hbAt = now; A.cloud.setWaSaafCv({ hb: now }).catch(() => {}); }   // PC: 20 min chup = chat mita deta hai
-  if (!c.real && !c.rf && now - c.at > 12000) { c.rf = now; A.cloud.setWaSaafCv({ rf: now, hb: now }).catch(() => {}); }   // ek dafa dobara maango
+  if (now - c.hbAt > 3 * 60000) { c.hbAt = now; cvW({ hb: now }).catch(() => {}); }   // PC: 20 min chup = chat mita deta hai
+  if (!c.real && !c.rf && now - c.at > 12000) { c.rf = now; cvW({ rf: now, hb: now }).catch(() => {}); }   // ek dafa dobara maango
   let ch = false;
   for (const t of c.tx) {
     if ((t.st === 'up' || t.st === 'q') && now - t.at > TX_OLD) { t.st = 'err'; t.why = 'PC ne 5 min mein nahi liya — NAHI gaya (PC on hai?)'; A.cloud.waSaafUnsend([t.id]); ch = true; }
@@ -682,7 +709,7 @@ function mdKick(c) {
   const v = c.msgs.find(m => m.i === i); if (!v) { delete c.md[i]; mdKick(c); return; }
   const w = c.mw = { i, m: v.m, at: Date.now() };
   w.t = setTimeout(() => { if (c.mw === w) mdDone(c, null, 'PC se file 60 s mein nahi aayi — net dheema / PC on hai? dobara dabayein'); }, 60000);
-  A.cloud.setWaSaafCv({ md: v.m, mi: i, mdAt: w.at, hb: Date.now() }).catch(e => { if (c.mw === w) mdDone(c, null, 'hukum nahi gaya: ' + msg(e)); });
+  cvW({ md: v.m, mi: i, mdAt: w.at, hb: Date.now() }).catch(e => { if (c.mw === w) mdDone(c, null, 'hukum nahi gaya: ' + msg(e)); });
 }
 function mdDone(c, rec, er) {
   const w = c.mw; if (!w) return;
@@ -724,7 +751,7 @@ async function mfParts(c, w, d) {
 function mxEl(c, v) {
   let el = c.el[v.i]; if (el) return el;
   const md = mdOf(c, v.i); if (!md || !md.u) return null;
-  if (v.k === 'a') { el = document.createElement('audio'); el.controls = true; el.preload = 'metadata'; el.className = 'wcl-baud'; if (md.hd) el.addEventListener('play', () => { if (!c.pl) c.pl = new Set(); if (c.pl.has(v.i)) return; c.pl.add(v.i); A.cloud.setWaSaafCv({ pl: v.i, plAt: Date.now(), hb: Date.now() }).catch(() => {}); }); }
+  if (v.k === 'a') { el = document.createElement('audio'); el.controls = true; el.preload = 'metadata'; el.className = 'wcl-baud'; if (md.hd) el.addEventListener('play', () => { if (!c.pl) c.pl = new Set(); if (c.pl.has(v.i)) return; c.pl.add(v.i); cvW({ pl: v.i, plAt: Date.now(), hb: Date.now() }).catch(() => {}); }); }
   else if (v.k === 'v') { el = document.createElement('video'); el.controls = true; el.playsInline = true; el.preload = 'metadata'; el.className = 'wcl-bvid'; }
   else { el = document.createElement('img'); el.className = v.k === 's' ? 'wcl-bst' : 'wcl-bim'; el.alt = ''; el.dataset.wclZ = v.i; }
   el.src = md.u; c.el[v.i] = el; return el;
@@ -784,10 +811,11 @@ function cvBodyHTML(c) {
 }
 function cvStat() {
   const c = S?.cv; if (!c) return;
-  const op = cvOp(), D = c.D;
-  const sub = $('wclCvSub'); if (sub) sub.textContent = [c.nm && c.p ? pretty(c.p) : '', D ? `💬 ${Number(D.tot) || c.msgs.length}` : '', D && D.pre ? '⚡ pehle se — taza ho rahi' : '', op === 1 ? '🟢 PC juda' : op === 0 ? '🔴 WhatsApp PC se juda nahi' : '⚪ PC chup'].filter(Boolean).join(' · ');
+  const op = cvOp(), D = c.D, nb = netBad();
+  const sub = $('wclCvSub'); if (sub) sub.textContent = [c.nm && c.p ? pretty(c.p) : '', D ? `💬 ${Number(D.tot) || c.msgs.length}` : '', D && D.pre ? '⚡ pehle se — taza ho rahi' : '', nb ? '📶 Phone ka net' : op === 1 ? '🟢 PC juda' : op === 0 ? '🔴 WhatsApp PC se juda nahi' : '⚪ PC chup'].filter(Boolean).join(' · ');
   let h = '';
-  if (op === -1) h = '⚪ PC chup hai — jawab nahi jayega (PC on karein; raat 9 ke baad PC band hota hai).';
+  if (nb) h = NET_TXT;
+  else if (op === -1) h = '⚪ PC chup hai — jawab nahi jayega (PC on karein; raat 9 ke baad PC band hota hai).';
   else if (op === 0) h = '🔴 Aap ka WhatsApp PC se juda nahi — jawab nahi jayega (WhatsApp Parchi ⋮ se jorein).';
   else if (S.D?.hl && Number(S.D.hl.ok) === 0) h = '🟠 WhatsApp ki sehat kamzor — paigham der se ja / aa sakte hain.';
   const st = $('wclCvSt'); if (st) { st.textContent = h; st.style.display = h ? '' : 'none'; }
@@ -832,7 +860,7 @@ async function cvSend(retry) {
   const ta = $('wclTx'), x = String(retry != null ? retry : (ta?.value || '')).trim();
   if (!x) return;
   if (x.length > 2000) { A.notice?.('✕ 2000 harf tak'); return; }
-  const op = cvOp(); if (op !== 1) { A.notice?.(op === 0 ? '🔴 WhatsApp PC se juda nahi — nahi gaya' : '⚪ PC chup — nahi gaya'); return; }
+  const op = cvOp(); if (op !== 1) { A.notice?.(opMsg(op, ' — nahi gaya')); return; }
   const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const t = { id, x, at: Date.now(), st: 'up', why: '', mid: '' };
   c.tx.push(t);
@@ -850,7 +878,7 @@ function fiMount(d) {
   if (!FI) { FI = document.createElement('input'); FI.type = 'file'; FI.accept = 'image/*,video/mp4,video/3gpp'; FI.style.display = 'none'; FI.addEventListener('change', () => { const f = FI.files && FI.files[0]; FI.value = ''; if (f && S?.cv) attGot(S.cv, f); }); }
   if (FI.parentNode !== d) d.appendChild(FI);   // ek hi node — khirki dobara bane to bhi chuni file gum na ho
 }
-function attPick(c) { const op = cvOp(); if (op !== 1) { A.notice?.(op === 0 ? '🔴 WhatsApp PC se juda nahi' : '⚪ PC chup — abhi nahi ja sakta'); return; } if (FI) { FI.value = ''; FI.click(); } }
+function attPick(c) { const op = cvOp(); if (op !== 1) { A.notice?.(opMsg(op, ' — abhi nahi ja sakta')); return; } if (FI) { FI.value = ''; FI.click(); } }
 function imgJpeg(file) {
   return new Promise((res, rej) => {
     const u = URL.createObjectURL(file), im = new Image();
@@ -880,7 +908,7 @@ async function attGot(c, f) {
   mSend(c, isI ? 'i' : 'v', u8, cap, 0, isI ? '📷 Tasveer' : '🎬 Video ' + mb + ' MB');
 }
 async function mSend(c, t, u8, x, sec, lb) {
-  const op = cvOp(); if (op !== 1) { A.notice?.(op === 0 ? '🔴 WhatsApp PC se juda nahi — nahi gaya' : '⚪ PC chup — nahi gaya'); return; }
+  const op = cvOp(); if (op !== 1) { A.notice?.(opMsg(op, ' — nahi gaya')); return; }
   if (!u8 || !u8.length) { A.notice?.('✕ File khali'); return; }
   if (u8.length > UP_MAX) { A.notice?.('✕ 10 MB se bari — nahi ja sakti'); return; }
   const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), n = Math.ceil(u8.length / UP_CH);
@@ -898,7 +926,7 @@ async function mSend(c, t, u8, x, sec, lb) {
 }
 async function recStart(c) {
   if (c.rec) return;
-  const op = cvOp(); if (op !== 1) { A.notice?.(op === 0 ? '🔴 WhatsApp PC se juda nahi' : '⚪ PC chup — abhi nahi ja sakta'); return; }
+  const op = cvOp(); if (op !== 1) { A.notice?.(opMsg(op, ' — abhi nahi ja sakta')); return; }
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { A.notice?.('✕ Is phone / browser par awaz record nahi hoti'); return; }
   let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { A.notice?.('✕ Mic ki ijazat nahi mili'); return; }
   const off = () => { try { st.getTracks().forEach(t => t.stop()); } catch {} };
@@ -941,9 +969,9 @@ async function cvClick(k, t) {
   if (k.wcl === 'recx') { recStop(c, false); return true; }
   if (k.wcl === 'recok') { recStop(c, true); return true; }
   if (k.wcl === 'zx') { c.zoom = ''; cvPaint(); return true; }
-  if (k.wcl === 'more') { c.n = Math.min(400, c.n + 60); c.loading = 1; cvPaint(); A.cloud.setWaSaafCv({ n: c.n, hb: Date.now() }).catch(e => { c.loading = 0; A.notice?.('✕ ' + msg(e)); cvPaint(); }); return true; }
-  if (k.wcl === 'old') { c.menu = false; c.n = Math.min(400, c.n + 100); cvShell(); A.cloud.setWaSaafCv({ old: Date.now(), n: c.n, hb: Date.now() }).then(() => A.notice?.('📜 PC phone se purani chat maang raha hai — 1-2 min')).catch(e => A.notice?.('✕ ' + msg(e))); return true; }
-  if (k.wcl === 'cvre') { c.menu = false; cvShell(); A.cloud.setWaSaafCv({ rf: Date.now(), hb: Date.now() }).catch(e => A.notice?.('✕ ' + msg(e))); return true; }
+  if (k.wcl === 'more') { c.n = Math.min(400, c.n + 60); c.loading = 1; cvPaint(); cvW({ n: c.n, hb: Date.now() }).catch(e => { c.loading = 0; A.notice?.('✕ ' + msg(e)); cvPaint(); }); return true; }
+  if (k.wcl === 'old') { c.menu = false; c.n = Math.min(400, c.n + 100); cvShell(); cvW({ old: Date.now(), n: c.n, hb: Date.now() }).then(() => A.notice?.('📜 PC phone se purani chat maang raha hai — 1-2 min')).catch(e => A.notice?.('✕ ' + msg(e))); return true; }
+  if (k.wcl === 'cvre') { c.menu = false; cvShell(); cvW({ rf: Date.now(), hb: Date.now() }).catch(e => A.notice?.('✕ ' + msg(e))); return true; }
   if (k.wclMd) { mdAsk(c, k.wclMd); return true; }
   if (k.wclZ) { c.zoom = k.wclZ; cvPaint(); return true; }
   if (k.wclRt) { const tx = c.tx.find(x => x.id === k.wclRt); if (!tx) return true; if (/shayad chala gaya/.test(tx.why) && !confirm('Pichhla shayad chala gaya ho — WhatsApp mein dekh liya? Dobara bhejein?')) return true; c.tx = c.tx.filter(x => x !== tx); cvSend(tx.x); return true; }
