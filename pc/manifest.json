@@ -1,6 +1,6 @@
 {
- "version": "2026-12-20.1",
-  "note": "sync-stock v6: 📦 Wholesale rate list — webDukan/ws (sirf naam + wholesale rate) khule page dukan/wholesale/ ke liye",
+ "version": "2026-12-20.2",
+  "note": "raat-report v3.7 + mandi-wa.js v1.0: Claude ki mandi report (khata-sync\\mandi\\out) -> sirf malik ka WhatsApp",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "42fffa9ccae7e6ff99c524018dbc7565911f1d1904824715e4c9876636b87d19",
@@ -58,7 +58,8 @@
   "urdu-shape.js": "ebe13a89fa07b6cc827dcc8b30d527ffb4db214e8fd06bc7934e8535deaa7441",
   "nt-posui.js": "4f1a7356befb70f9aa55402e689b9fa4e7835081d9efb6784c6176421f328568",
   "purchase-parchi.js": "3d232618a6c5639ba2a69d2bfa824c89de4ce0c260a23b55d5efe7d248d65db6",
-  "raat-report.js": "b93092fdd5673ad5c354447a8a1bb00954eeba9ef6fcd79a28a9c04dba9bdcf0",
+  "raat-report.js": "193e34d783b816ddad6d875b1f609ec9488ff4e75d4ea685e7ae5dc8a7963944",
+  "mandi-wa.js": "a95cb7cc327550031cd7c343107539d8836e428d420ec2f23552fce8bb8fc729",
   "report-auto.bat": "867f58bc2fee20409d1682975ebaa305d5cf287a3dad6e1cd3e4f08708130af8",
   "kh-wa.js": "99e2306609242619da84a138fc4396ddabb7e635ecd89a1b747f5e4ba1a1abd0",
   "hz-wa.js": "538551cae1029a5257b270d7daf7cd03fc17a4453400885092e4903784e45db4",

@@ -23,7 +23,8 @@ const os = require('os');
 const net = require('net');
 const path = require('path');
 
-const VER = '3.6';   // 2026-12-19 (v3.6, malik: 'larka-wise mein wholesale ki sale add nahi honi chahiye' + 'Bana do'): 👦 Larka-wise — 'whole sale' party ke bill larkon ki Sale / Bill / KUL se bahar, KUL ke neeche alag line 'Wholesale (alag)' (`larkaWs`); godam ka minus pehle jaisa · sirf SELECT · AI nahi
+const VER = '3.7';   // 2026-12-20 (v3.7, malik: 'mandi ki khabar WhatsApp par · din mein do dafa'): 📈 mandi-wa.js — Claude ki scheduled report (C:\\khata-sync\\mandi\\out) SIRF malik ko waOut rp-mk-* · AI yahan nahi
+const VER_36 = '3.6';   // 2026-12-19 (v3.6, malik: 'larka-wise mein wholesale ki sale add nahi honi chahiye' + 'Bana do'): 👦 Larka-wise — 'whole sale' party ke bill larkon ki Sale / Bill / KUL se bahar, KUL ke neeche alag line 'Wholesale (alag)' (`larkaWs`); godam ka minus pehle jaisa · sirf SELECT · AI nahi
 const VER_35 = '3.5';   // 2026-12-16 (v3.5, malik: 'khata ma profit wala ma stock fraq ki total raqam bi Kam honi chahie'): 💰 Profit khata — har din POS ke 'stock fraq' khate ke bill (Sale = kami, Return = zyada; post-farq khareed rate par banata hai) profitBook.d.<din> {f (paisa, + = nuqsan), fk, fz, fn} · ek dafa sab 62 din dobara · sirf SELECT · AI nahi
 const VER_34 = '3.4';   // 2026-12-15 (v3.4): ↩ bill ke andar wapsi — counter bill mein wapas aaye maal (dbo.SaleReturn.SaleID = bill) ki khareed nafa mein wapas (pehle sirf bill kam hota tha = jhoota ghaata) · raat ki report + Profit khata dono · ek dafa sab 62 din dobara · sirf SELECT · AI nahi
 const VER_33 = '3.3';   // 2026-12-15 (v3.3): 💰 Profit khata — POS ka apna khareed (SaleDetail.Cost, bill ke waqt) se doosra nafa pp/np + ghaate ki WAJAH + muft (Bonus) ki khareed + sab din ke bills pehle se (ek dafa khud dobara) · sirf SELECT · AI nahi
@@ -855,6 +856,7 @@ if (require.main === module) {
   let pool = null; const getPool = async () => { if (pool && pool.connected) return pool; pool = await new sql.ConnectionPool({ requestTimeout: 120000, connectionTimeout: 15000, ...SQL_CONFIG }).connect(); return pool; };
   const PN = require('./pc-names.js'); PN.start(biz); const pcNames = () => PN.names(DIR);   // v2.3: naam NT-PRINT se
   const R = makeReporter({ getPool, sql, biz, log, pcNames, onBeat: beat });
+  try { require('./mandi-wa.js').start({ DIR, biz, log }); } catch (e) { log('✕ mandi-wa shuru nahi hua: ' + e.message); }   // v3.7: 📈 mandi report -> malik ka WhatsApp
   const arg = process.argv;
   if (arg.includes('--report') || arg.includes('--alert')) {
     (async () => { const cfg = await R.cfgGet(); if (arg.includes('--alert')) await R.runAlert(cfg, 'test'); if (arg.includes('--report')) { const d = arg[arg.indexOf('--report') + 1]; await R.runReport(/^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : dayOf(new Date()), cfg, 'test'); } process.exit(0); })()
