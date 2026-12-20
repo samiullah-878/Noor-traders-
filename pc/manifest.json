@@ -1,6 +1,6 @@
 {
- "version": "2026-12-20.4",
-  "note": "ws-qr.js v1.0 + nt-print v1.41 + nt-parchi v1.6 + pos-sales-dekho v2.27 + pos-khata-sync aj: wholesale bill ke saath usi counter par QR parchi (wholesale rate list)",
+ "version": "2026-12-20.5",
+  "note": "transfer-dekho v1.4: pehla chakkar bhi chowkidar ke andar (18 Dec se atka tha — transfer register khali) + haal blueAccess/ptSt",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "42fffa9ccae7e6ff99c524018dbc7565911f1d1904824715e4c9876636b87d19",
@@ -33,7 +33,7 @@
   "sync.js": "17e7360e3b030cf01e227dcec2f44682cd2464910f53d6cb5764e4d571e5a31a",
   "transfer-auto.bat": "bc22e9e1dee01b646f4153fb971535dcf5c3fe8d4b84bb0bd55c451971ddb4f7",
   "transfer-dekho-auto.bat": "a7ea0955221df6e712737467a9d39e110c867f1f2526f8572fc76955625156ee",
-  "transfer-dekho.js": "d30502e0190fa92f4ecd65000446718d84a3c52ed7daa90dc46279c28052a461",
+  "transfer-dekho.js": "028bc5d7b1af68a613298aac398973798ce4fbd3e7287ea38c4cce7f881e5dd8",
   "transfer-sync.js": "ed7ad4c7b50e4cb53041441c0a87f9bfacddb5e590d4d22309d2d04ce64624dc",
   "item-report.js": "0cfb5cde88bcd75878b0e64b7e9dadf2c305ffb91cdcf5aa933018634a134c8c",
   "sales-stats.js": "89bf2b4c0035c0f099e7ec8d10a87073be93ee859e822c4e631770d3cc518052",

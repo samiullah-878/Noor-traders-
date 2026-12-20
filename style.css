@@ -10274,3 +10274,8 @@ html body #wdDlg .mk-row{min-height:0;padding:8px 12px;border-radius:12px;border
 html body #wdDlg .mk-old{display:block;min-height:0;margin:12px auto 0;padding:6px 10px;border:0!important;background:transparent!important;color:#6b7891!important;font-size:12px;font-weight:700;text-decoration:underline;box-shadow:none!important}
 /* v2.533.0: 👤 khate ka POORA naam (malik 19 Dec: 'khata par poora naam nahi aa raha' — 'Umer sh…') — sirf phone, sirf khula khata (#title[data-kh], app.js renderSurface): 2 line + chhota font; 2 line se lamba = tap → notice */
 @media (max-width:1099.98px){html body main>header #title[data-kh]{font-size:16px!important;line-height:1.2!important;white-space:normal!important;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;cursor:pointer}}
+
+/* v2.542.0: 📋 Transfer register — 'PC se transfer note nahi aaye' ki peeli line (sirf jab PC ka haal 10 min se purana) */
+html body #dialogBody .reg-pt{margin:0 0 10px;padding:9px 12px;border-radius:12px;background:linear-gradient(180deg,#fff8dc,#fdeeb0)!important;border:1px solid #e9bf45!important;color:#5a3d00!important;font-size:14px;font-weight:700;line-height:1.35;box-shadow:0 2px 8px rgba(233,191,69,.25)}
+html body #dialogBody .reg-pt b{color:#8a2c00!important}
+html body #dialogBody .reg-pt small{display:block;margin-top:3px;font-size:13px;font-weight:600;color:#7a5a10!important}

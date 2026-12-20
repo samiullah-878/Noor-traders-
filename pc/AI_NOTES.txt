@@ -8066,3 +8066,24 @@ Malik: "Scan me and get a all shop rate list" -> "har wholesale bill banane ka s
 - Jaancha: QR raster cv2 se parha (sahi link); dono parchiyan (server text + counter Seg) th-drv C# (mono) se tasveer bani aur QR scan hua;
   ws-qr naqli Firestore test (pehli dafa chhor, naya bill, sirf chhape, cancel / doosri party nahi, setting band / wapas, dohra nahi).
   Asal counter / printer par azmaya NAHI — pehla wholesale bill malik ke saamne. Rules nahi badle (sirf PC admin wsQr parhta / likhta). AI nahi.
+
+=== v2.542.0 (20 Dec 2026) — 📋 Transfer register khali: PC transfer-dekho atka tha (v1.4) + register par PC ke haal ki peeli line (rules 2.139) ===
+Malik (screenshot, Transfer register 'Aaj' 0 note): "Yaha pr transfer register Ka data Nahi arha ha" -> plan -> "Ok" (dono).
+WAJAH (server PC ki transfer-dekho-log.txt): 18 Dec 10:39 AM se net toot raha tha (ECONNRESET / DEADLINE_EXCEEDED); 12:34:41 PM ka
+  restart ke baad log mein EK line bhi nahi — pehla chakkar (`await tick()`) chowkidar (ZINDA.guard) ke BAHAR tha aur atak gaya
+  (shayad 'known' ki Firestore get), setInterval kabhi laga hi nahi; zinda ki dhadkan (.alive) chalti rahi = doctor ko 'zinda' dikha.
+  Aakhri 'transfer app mein bheje' = 18 Dec 10:22 AM. Is se Transfer register, Aaya / gaya maal, Transfer check (POS wale note) 2 din khali.
+ILAAJ pc/transfer-dekho.js v1.4:
+  - pehla chakkar bhi guard ke andar (const g = ZINDA.guard(tick, 5 min); setInterval(g); await g()) + busy (ek waqt ek chakkar).
+  - zinda {sql, fsExit: true} (script POS mein sirf SELECT — dohra likhne ka khatra nahi) + tick ki ghalti ZINDA.fsBad / kamyabi fsOk.
+  - haal blueAccess/ptSt {ok: aakhri kamyab chakkar, n: 60 din ke note, e, eAt, v, at} — har 5 min ya ginti badle (din mein ~150 likhai).
+  - once() ab heads.length lautata hai. Naya PC chalte hi 60 din ke sab note dobara milata hai = 18-20 Dec ke note khud aa jayenge.
+App pos-stock.js: Transfer register ke upar `#regPt` (ptWarnHTML) — ptSt.ok 10 min se purana = peeli line '⚠️ PC se POS ke transfer note
+  N se nahi aaye — PC on hai?' + aakhri waqt + wajah. Listener sirf register khulne par (ptHalWatch, cloud.listenHzBA('ptSt')), sirf
+  #regPt ki outerHTML badalti hai (search ka focus na toote). ptSt na ho (purana PC) = koi line nahi. CSS .reg-pt (style.css aakhir).
+Rules 2.139: blueAccess/{id} staff get list mein 'ptSt'.
+QAIDA: PC script ka PEHLA chakkar bhi chowkidar ke andar — `await tick(); setInterval(guard(tick))` wala namoona KHATARNAK hai (pehla atka =
+  hamesha chup, dhadkan chalti rahe). Naya script / purana chhuo to yeh dekho. 'Screen khali / data nahi aa raha' = pehle us script ki log ka
+  AAKHRI waqt dekho (sirf .alive taza hona kaafi nahi).
+Test: naqli SQL + Firestore — aam chakkar = posTransfers + ptSt likha; pehla chakkar atka = chowkidar ne band kiya (exit 4). Asal PC par
+  push ke 3-5 min baad. AI nahi.
