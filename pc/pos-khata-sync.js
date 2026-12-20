@@ -1,3 +1,5 @@
+// 2026-12-20 (aj): 📋 WHOLESALE QR PARCHI (app v2.541.0, ws-qr.js) — server PC wala counter: wsQr where h == is PC ka naam -> claim (st new -> wk, 3 min purana = old)
+//   -> wsqrSlip (NOOR TRADERS · WHOLESALE RATE LIST · QR = nt-parchi qrRaster · scan karein + Urdu · Bill # + tareekh) -> printReceipt (aage) -> st ok / err. AI nahi.
 // 2026-12-19 (ai): 🕘 HISTORY mein PC ki tabdeeli (app v2.530.0, malik: 'pehle kya tha, baad mein kya kiya — sab aana chahiye') — app listener par jo record PC ki kisi script (updatedBy pc-* / pos-sync) ne BADLA, us ka pehle -> baad auditLog mein (histPc). POS sale auto (pc-sale) ki din mein EK line (subah ki raqam -> abhi ki, 5 min mein ek likhai). POS / khata mein kuch nahi likhta.
 // 2026-12-16 (ah): 🔒 UDHAAR LIMIT (app v2.520.0) — POS baqaya (posLedger wala m) party.ul se upar + pichhli dekhi raqam se BARHA = malik ko WhatsApp (waOut ul-*) · limit lagi / badli = chup bunyad (ul-alert.json). POS / app mein kuch nahi likhta.
 // 2026-12-15 (ag): 🧾 DAILY PARCHI = TABLE (malik ki Akhrajat parchi photo: 'Fonts' -> namoona Table 1 ka OK) — daySlip: har entry UR.row qatar (moti lakeerein, kaali sar-khi, raqam daayein bari), baqi likhai Font A moti, KUL kaale dabbe mein. Sale / Wasooli / Akhrajat / Sab print.
@@ -2243,6 +2245,44 @@ function listSlip(J) {
   out.push(GS + 'V\x42\x00');
   return out.join('\r\n');
 }
+// 2026-12-20 (aj): 📋 wholesale bill ke saath QR parchi — sirf is PC (server wala counter) ke bill. Counter PCs par NT-PRINT chhapta hai.
+function wsqrSlip(d) {
+  const ESC = '\x1b', GS = '\x1d', C = ESC + 'a\x01', NP = require('./nt-parchi.js'), no = ascii(d.no || '').replace(/[^\x20-\x7e]/g, '').slice(0, 20), dt = NP.dmy(d.d);
+  const out = [ESC + '@' + C + ESC + 'G\x01' + ESC + '!\x30NOOR TRADERS' + ESC + '!\x00',
+    GS + 'B\x01' + ESC + '!\x30 WHOLESALE RATE LIST ' + ESC + '!\x00' + GS + 'B\x00',
+    NP.qrRaster(512) + ESC + 'J\x0c' + ESC + 'E\x01' + NP.WSQR.t1 + ESC + 'E\x00',
+    NP.WSQR.t2];
+  if (UR.isOn() && UR.line) out.push(UR.line(NP.WSQR.ur, 34, 1));
+  out.push(C + '-'.repeat(42));
+  if (no || dt) out.push(ESC + '!\x01' + (no ? 'Bill #' + no : '') + (no && dt ? '  -  ' : '') + dt + ESC + '!\x00');
+  out.push(ESC + 'G\x00', '', GS + 'V\x42\x00');
+  return out.join('\r\n');
+}
+const wqJobs = new Map(), wqSeen = new Set();
+function listenWsQr() {
+  const HOSTU = os.hostname().toUpperCase();
+  biz.collection('wsQr').where('h', '==', HOSTU).onSnapshot(s => {
+    for (const c of s.docChanges()) if (c.type !== 'removed') { const d = c.doc.data() || {}; if (d.st === 'new' && !wqSeen.has(c.doc.id)) { wqSeen.add(c.doc.id); wqJobs.set(c.doc.id, d); } }
+    if (wqJobs.size && kick) kick();
+  }, e => sideBroke('Wholesale QR', e));
+  log('📋 Wholesale QR parchi sun raha hai: ' + HOSTU);
+}
+async function runWsQr() {
+  for (const [id, d] of [...wqJobs]) {
+    wqJobs.delete(id);
+    const ref = biz.collection('wsQr').doc(id);
+    try {
+      const r = await db.runTransaction(async tx => { const s = await tx.get(ref); if (!s.exists || (s.data() || {}).st !== 'new') return 0;
+        const age = s.readTime && s.createTime ? s.readTime.toMillis() - s.createTime.toMillis() : Date.now() - (Number(d.at) || 0);
+        if (age > 3 * 60000) { tx.update(ref, { st: 'old', why: 'purana (' + Math.round(age / 60000) + ' min) - chhapa nahi', pk: 'server', pt: Date.now() }); return -1; }
+        tx.update(ref, { st: 'wk', pk: 'server' }); return 1; });
+      if (r !== 1) { if (r === -1) log(`📋 Wholesale QR #${ascii(d.no)}: purana hukum — chhapa nahi`); continue; }
+      const ok = await printReceipt(wsqrSlip(d), true);
+      await ref.update(ok ? { st: 'ok', pt: Date.now(), pr: String(PRINTER_NAME || '').slice(0, 40) } : { st: 'err', pt: Date.now(), why: String(lastPrintErr || 'print nahi hua').slice(0, 120) });
+      log(ok ? `📋 Wholesale QR parchi #${ascii(d.no)} chhap gayi` : `📋 Wholesale QR #${ascii(d.no)} NAHI chhapi: ${lastPrintErr || ''}`);
+    } catch (e) { log('📋 Wholesale QR masla: ' + e.message); try { await ref.update({ st: 'err', pt: Date.now(), why: String(e.message || e).slice(0, 120) }); } catch {} }
+  }
+}
 const kpJobs = new Map();
 function listenKhataPrints() {
   biz.collection('khataPrints').where('status', '==', 'new').onSnapshot(s => {
@@ -2302,6 +2342,7 @@ async function pRun() {
       pAgain = false;
       try { await printExpenses(); await printPurchases(); } catch (e) { log('Print kaam masla: ' + e.message); }
       try { await runKhataPrints(); } catch (e) { log('Khata print masla: ' + e.message); }   // 2026-11-02 (m)
+      try { await runWsQr(); } catch (e) { log('📋 Wholesale QR masla: ' + e.message); }   // 2026-12-20 (aj)
     } while (pAgain);
   } finally { pBusy = false; }
 }
@@ -2452,6 +2493,7 @@ async function once() {
   await loadLinks();
   if (AUTO && !DRY) listenVoucherJobs();   // 2026-10-12: 🖨 dobara print
   if (AUTO && !DRY) listenKhataPrints();   // 2026-11-02 (m): 🖨 khata dukan printer
+  if (AUTO && !DRY) listenWsQr();   // 2026-12-20 (aj): 📋 wholesale QR parchi (server wala counter)
   if (AUTO && !DRY) listenGallaChecks();   // 2026-10-15: 💰 galla ki Urdu parchi
   if (AUTO && !DRY) listenLedgerReq();   // 2026-10-27: 🔄 POS milan 'Taza karo'
   log(`App records: ${app.size} · links: ${links.size}`);

@@ -1,4 +1,8 @@
 // ============================================================
+//  nt-print.js  v1.41 (2026-12-20, app v2.541.0: 📋 WHOLESALE QR PARCHI — malik: 'har wholesale bill banane par sab PC par ek QR print, scan = wholesale rate list, larka staple kar de'.
+//                    Server ka ws-qr.js (pos-sales-dekho) POS ke chhape 'whole sale' bill par wsQr/<SaleID> {h: 'at PC:' wala host} likhta hai; yahan wsQr where h == is PC ka naam ->
+//                    claim (TRANSACTION, st new -> wk) -> 3 min se purana = 'old' (chhapa nahi) -> nt-parchi wsQrJob -> counter printer -> st ok / err + why. Server PC (IS_SRV) par nahi
+//                    (wahan pos-khata-sync chhapta hai). Listener toota = 30 s mein dobara shuru. AI nahi.)
 //  nt-print.js  v1.39 (2026-11-26: 🔤 Live = POS screen ka OCR — malik: 'NT print par jo item aaye wo camera par naam ke saath'. Scanner ki keys POS ke andar NT-PRINT tak nahi pohanchti (Live 🩺 'pakre 0'), is liye nt-posui v1.16 ki POS screen wali tasveer par Windows ka APNA OCR (internet / AI nahi) -> posLive/<naam>__ocr {on, r: JSON qataren, n, ms, hb} — sirf jab Live dekha ja raha ho, sirf badle to; Live band / POS screen band / ghalti = {on: 0, why}. local-config posOcr: false = band) · v1.38 (2026-11-24: 🩺 Live scan doc mein scan system ka haal — rd (READY) · al (chal raha) · rw (kitni pakri) · sp (Chrome mein) · w (ghalat window) · er · fg — malik: 'Live NT print ka data nahi aa raha', sab counter par sahi scan 0) · v1.37 (2026-11-24: 🩺 Live scan doc mein scan ki kul ginti (ok / bad / sc = scan system chalu) + dekhte waqt har 60 s taza — malik ki photo: bill chips aaye, items nahi; ab app wajah dikhaye) · v1.36 (2026-11-24: 🧾 LIVE SCAN — malik: 'bill bante waqt items ke naam camera par'. POS item SQL mein sirf Print par likhta hai, is liye Live mein YEH counter dekha ja raha ho (posLive/_want) to har sahi scan ka barcode posLive/<naam>__scan {a: JSON [[waqt, code]] aakhri 40 (30 min), at, host, ver} — app barcode se item ka naam nikaalti hai. Koi na dekhe = ek bhi likhai nahi. local-config posScanLive: false = band) · v1.35 (2026-11-18: 🆔 har PC ka ALAG number — pehle naam ke pehle 8 harf = 'DESKTOP-Q1SLV77' / 'DESKTOP-RN6QU6D' dono 'desktop-' (ek hi printPCs doc, ek doosre ka haal mitate, server red; counter ka bill dono utha sakte) -> ab 'DESKTOP-' / 'LAPTOP-' hata kar naam ka asal hissa (10 harf tak: q1slv77, rn6qu6d) · purane number wale bill sirf counter (server nahi) aur sirf jab chuna printer usi PC mein ho · purana saanjha doc jis ne aakhri likha wohi mitata hai · 🛑 SERVER PC (doctor.js + KHATA-DOCTOR.bat) par NT-PRINT parchi KABHI nahi chhapta (malik 18 Nov: 'printer ko na chherna behtar') — scan awaz / POS screen / Live / pehli item wahi) · v1.34 (2026-11-18: 🧱 jis PC par SQL ki setting nahi (counter / purana server) wahan godam ke naam ke liye sql-config KABHI nahi (us ka process.exit poora NT-PRINT gira deta tha + purane server ki sync.js se local-config likh deti thi) · log mein apna folder (C:\nt-print bhi ho sakta hai) · nt-scan v1.5 dheema scanner) · v1.33 (2026-11-17: 🖥 app ki PC scripts khirki khuli (blueAccess/ntWatch.at 3 min ke andar) = zinda report har 20 s, warna pehle jaisa 60 s — malik: 'NT-PRINT zinda ka data kuch second baad update ho') · v1.28 (2026-11-10: 🖥 Live camera ke saath POS ki Sale list ki tasveer posLive/<naam>__shot — sirf jab koi dekh raha ho) · v1.27 (2026-11-09: 🚚 sale rasid ke upar delivery patti — 2 English + 2 bari Urdu lines, app Settings 🖨 Print setting se ON / charges) · v1.25 (2026-11-06: 🔤 gate pass par item ka Urdu naam na ho to bina AI Urdu (urdu-names v1.7 item) — line kabhi gayab nahi) · v1.24 (2026-11-04: 🚪 app ka gate pass switch ON (d.gate) = NOOR TRADERS / bill ki branch wali lines ki bhi alag gate pass parchi — 'Yehi device' jaisi) · v1.23 (2026-10-27: 🧻 nt-parchi v1.2 — har parchi chhoti (Urdu 20% chhoti, kaatne se pehle 1 khali line); yeh file badli taake doctor dobara shuru kare) · v1.22 (2026-10-22: 🚑 DOCTOR JAGAO — sirf doctor wale (server) PC par: KHATA-DOCTOR 15 min chup = taza doctor.js + atka doctor (port 47830, netstat) band + KHATA-DOCTOR.bat chupke; 30 min mein ek dafa · counter PCs par kuch nahi) · v1.21 (2026-10-20: 📅 rasid + gate pass par Urdu tareekh; urdu-names.js bhi khud-update) · v1.20 (2026-10-14: 🔤 GATE PASS par har item ke neeche URDU naam — urdu-names.js) · v1.19 (2026-10-14: 🚪 GATE PASS sirf item + quantity, bara gehra font) · v1.18 (2026-10-08: 🔎 SEARCH KHIRKI KI LIKHAI — nt-posui v1.9 'SBOX': khirki ke search khane mein BARCODE jaisi likhai
 //                   (6+ harf, beech mein space nahi, 5+ hindse) aur grid mein wohi code nahi = bzzz — scan pakra gaya ho ya NAHI (server par scan
 //                   pakra hi nahi ja raha tha: log mein koi 'GHALAT scan' / '🔎' nahi tha). Naam se talaash = awaz nahi. Log mein 'scan pakra / NAHI')
@@ -39,7 +43,7 @@ let FA = null, FF = null; try { FA = require('firebase-admin/app'); FF = require
 const { initializeApp, cert, getApps } = FA || {};
 const { getFirestore, FieldValue } = FF || {};
 
-const VER = '1.40';   // v1.40 (2026-11-30): 🔤 OCR hamesha (sirf naam + waqt) -> posAdds.o — bill video pehli item se, safha item dekh kar ·   // v1.39 (2026-11-26): 🔤 POS screen ka OCR -> posLive/<naam>__ocr ·   // v1.37 (2026-11-24): 🩺 scan doc mein ok / bad / sc + har 60 s · v1.36: 🧾 Live dekhte waqt har scan ka barcode posLive/<naam>__scan
+const VER = '1.41';   // v1.41 (2026-12-20): 📋 wholesale bill ke saath QR parchi (wsQr/<SaleID>, h = is PC) ·   // v1.40 (2026-11-30): 🔤 OCR hamesha (sirf naam + waqt) -> posAdds.o — bill video pehli item se, safha item dekh kar ·   // v1.39 (2026-11-26): 🔤 POS screen ka OCR -> posLive/<naam>__ocr ·   // v1.37 (2026-11-24): 🩺 scan doc mein ok / bad / sc + har 60 s · v1.36: 🧾 Live dekhte waqt har scan ka barcode posLive/<naam>__scan
 // pehle: const VER 1.35 · v1.28 (2026-11-10): 🖥 Live camera ke saath POS screen ki tasveer (nt-posui v1.13 shot) — sirf jab koi dekh raha ho
 // pehle: const VER 1.27   // v1.27 (2026-11-09): 🚚 sale rasid ke upar delivery patti — DELIVERY AVAILABLE HAR GAON + charges, Urdu bari (urdu-names v1.8 dlv)
 //   // v1.26 (2026-11-07): 🧾 rasid table 5 khane (Rate + Amt ek qatar, Font B)   // v1.23 (2026-10-26): 🧾 rasid ki items table dabbe (side lines) mein — boxTable
@@ -316,6 +320,34 @@ function beepFor(counter) {
   if (Array.isArray(list) && list.map(x => String(x).toLowerCase()).includes(String(counter).toLowerCase())) return true;
   return String(counter).startsWith(COUNTER) || (!IS_SRV && LEG !== PC_ID && String(counter).startsWith('pc:' + LEG));   // v1.35: purana number
 }
+// v1.41: 📋 WHOLESALE QR PARCHI — server (ws-qr.js) har POS ke chhape wholesale bill par wsQr/<SaleID> {h, no, d, st 'new'}; sirf apne host wale
+const wqSeen = new Set();
+function wsQrListen() {
+  if (IS_SRV || !base || typeof P.wsQrJob !== 'function') return;
+  const HOSTU = os.hostname().toUpperCase();
+  base.collection('wsQr').where('h', '==', HOSTU).onSnapshot(s => {
+    s.docChanges().forEach(c => { if (c.type === 'removed') return; const d = c.doc.data() || {}; if (d.st !== 'new' || wqSeen.has(c.doc.id)) return; wqSeen.add(c.doc.id); later(() => wsQrOne(c.doc.ref, d)); });
+  }, e => { log('📋 Wholesale QR listener toota: ' + e.message + ' — 30 sec mein dobara'); if (!/PERMISSION_DENIED|permission/i.test(String(e.message))) setTimeout(() => process.exit(1), 30000); });
+  log('📋 Wholesale QR parchi sun raha hai: ' + HOSTU);
+}
+async function wsQrOne(ref, d) {
+  const r = await db.runTransaction(async tx => { const s = await tx.get(ref); if (!s.exists || (s.data() || {}).st !== 'new') return 0;
+    const age = s.readTime && s.createTime ? s.readTime.toMillis() - s.createTime.toMillis() : Date.now() - (Number(d.at) || 0);
+    if (age > 3 * 60000) { tx.update(ref, { st: 'old', why: 'purana (' + Math.round(age / 60000) + ' min) - chhapa nahi', pk: PC_ID, pt: Date.now() }); return -1; }
+    tx.update(ref, { st: 'wk', pk: PC_ID }); return 1; });
+  if (r === -1) log(`📋 Wholesale QR #${d.no || ''}: purana hukum — chhapa nahi`);
+  if (r !== 1) return;
+  try {
+    const pr = printerName(); if (!pr) throw new Error('printer nahi mila');
+    const err = await sendJobs([P.wsQrJob({ no: d.no, d: d.d })], pr); if (err) throw err;
+    await ref.update({ st: 'ok', pt: Date.now(), pr: String(pr).slice(0, 40), why: FieldValue.delete() });
+    log(`📋 Wholesale QR parchi #${d.no || ''} -> ${pr}`);
+  } catch (e) {
+    log(`📋 Wholesale QR #${d.no || ''} NAHI chhapi: ${e.message}`);
+    await ref.update({ st: 'err', pt: Date.now(), why: String(e.message || e).slice(0, 120) }).catch(() => {});
+    if (unauth(e)) throw e;
+  }
+}
 function listenBeep() {
   base.collection('liveCarts').onSnapshot(s => {
     s.docChanges().forEach(ch => {
@@ -520,6 +552,7 @@ function listen() {
   saleCol.where('date', '==', day).onSnapshot(s => {   // v1.2: aaj ke sab, phir counter 'pc:<id>[:printer]' khud chhanta (range + date ko index chahiye hota)
     s.docChanges().forEach(c => { if (c.type !== 'removed') later(() => onDoc(c.doc)); });
   }, e => { log('Listener toota: ' + e.message + ' — 30 sec mein dobara'); process.exit(1); });
+  try { wsQrListen(); } catch (e) { log('📋 Wholesale QR: ' + e.message); }   // v1.41
   setInterval(() => { if (today() !== day) { log('Naya din — dobara shuru'); process.exit(0); } }, 60000);
 }
 

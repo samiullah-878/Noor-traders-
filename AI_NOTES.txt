@@ -12196,3 +12196,27 @@ Malik (website ki screenshot): "neeche item ka naam nahi chahiye, item par jo li
   Naap (headless Chrome, naqli data): phone 390x844 card 291x470 · 390x700 291x403 · PC 1280x720 317x407; neeche ka dabba 64px.
 - qtN / qtU ka JS waise hi bharta hai (sirf CSS se chhupe) — wapas chahiye to `.qt-tt{display:none}` hatao.
 - App / PC / rules nahi badle. AI nahi. Asal phone par nahi dekha.
+
+=== v2.541.0 (20 Dec 2026) — 📋 Wholesale bill ke saath QR parchi (har counter + server) ===
+Malik: "Scan me and get a all shop rate list" -> "har wholesale bill banane ka sab PC par aik print aaye QR ka, wo scan kare to wholesale ki
+ rate list nikle. Larka customer ko stapler kar ke de ga" -> namoona (thermal parchi) + plan par "Ok" (server wala counter bhi).
+- Kya: POS mein 'Whole Sale' party ka bill CHHAPTE hi (SystemNotes mein "at PC:<host>" aata hai) usi PC ke thermal se chhoti parchi:
+  NOOR TRADERS · kaali patti WHOLESALE RATE LIST · QR · "Mobile camera se scan karein" · "Har item ka taza wholesale rate" ·
+  Urdu "ہول سیل ریٹ لسٹ کے لیے اسکین کریں" · lakeer · Bill # + tareekh. QR = https://samiullah-878.github.io/Noor-traders-/dukan/wholesale/
+  (v2.536.0 wala khula page — sirf naam + W rate). Ek bill = EK parchi (dobara print / edit par nahi). Cancel, items 0, app ka BK-APP bill = nahi.
+- PC pc/ws-qr.js v1.0 (NAYA module, pos-sales-dekho v2.27 ke andar — ws-wa jaisa feed, sirf hawala, bill ka raasta nahi rukta):
+  plan() -> wsQr/<SaleID> {h host (bada), no, d din, at, pc naam, st 'new'} (create = dohra nahi). State ws-qr-state.json (m: SaleID -> waqt).
+  Pehli dafa / script 3 min+ band rahi = us waqt maujood bill CHHOR (der se parchi nahi). Setting blueAccess/printConfig.wsQr (false = band;
+  band mein aaye bill chhoot jate, dobara ON par purane nahi). Haal blueAccess/wsQrSt {d, on, n, ok, bad, wt, L:[JSON [no, pc, st, why, at]]}
+  (aaj ke wsQr docs ka listener, 3 s mein ek likhai, sirf badle to). 3 din purane wsQr docs har ghante khud mit-te. POS mein KUCH nahi.
+- Kaun chhapta hai: counter = NT-PRINT v1.41 (wsQr where h == os.hostname bada) -> TRANSACTION claim (new -> wk; 3 min purana = 'old',
+  chhapa nahi) -> nt-parchi wsQrJob -> counter printer (RAW) -> st ok / err + why. Server PC (IS_SRV) par NT-PRINT nahi chhapta — wahan
+  pos-khata-sync (aj) listenWsQr / runWsQr (pRun line mein) -> wsqrSlip (ESC/POS likhai + UR.line) -> printReceipt(aage) -> th-drv driver.
+- nt-parchi v1.6: WSQR {url, n 33, m hex qataren, t1, t2, ur} + qrRaster(dots) (GS v 0, poori chaurai, QR beech, 7 dot fi khana = 259 dots)
+  + dmy(d) + make().wsQrJob(o). QR pehle se bana (segno, version 4, ECC M) — link badle to segno se WSQR.m dobara banao.
+- App: Settings -> 🖨 Print (Purchase bill auto print khirki) mein '📋 Wholesale bill ke saath QR parchi' 🟢 ON / ⚪ Band (default ON,
+  cloud.setPrintConfig wsQr) + 'Aaj ki QR parchiyan' card (wqCard / wqWatch, listenHzBA('wsQrSt')): ✅ chhap gayi · ✕ wajah · ⌛ purana ·
+  ⚠️ 2 min se ruki = us PC ka NT-PRINT band?
+- Jaancha: QR raster cv2 se parha (sahi link); dono parchiyan (server text + counter Seg) th-drv C# (mono) se tasveer bani aur QR scan hua;
+  ws-qr naqli Firestore test (pehli dafa chhor, naya bill, sirf chhape, cancel / doosri party nahi, setting band / wapas, dohra nahi).
+  Asal counter / printer par azmaya NAHI — pehla wholesale bill malik ke saamne. Rules nahi badle (sirf PC admin wsQr parhta / likhta). AI nahi.

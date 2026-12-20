@@ -1,4 +1,7 @@
 // ============================================================
+//  nt-parchi.js  v1.6 (2026-12-20, app v2.541.0: 📋 WHOLESALE QR PARCHI — malik: 'har wholesale bill ke saath QR, scan kare to wholesale rate list'. Link pakka hai is liye QR
+//                     pehle se bana (segno, version 4, ECC M) — WSQR_M qataren; qrRaster(dots) = GS v 0 tasveer (poori chaurai, QR beech mein, 7 dot fi khana); wsQrJob(o) = counter (NT-PRINT)
+//                     ki Seg parchi. Server (pos-khata-sync) apni likhai mein wahi qrRaster + WSQR lafz. AI nahi.)
 //  nt-parchi.js  v1.5 (2026-12-02: 🛒 purchase table ki qatar {p, pn, pb, pa, ps, pz} (urdu-names v2.0 prow) — Epson driver (th-drv) tasveer banata hai; is purane RAW raaste par saadi likhai (urdu-names prowPlain), item kabhi gayab nahi).
 //  nt-parchi.js  v1.4 (2026-12-02: 🧾 table ki qatar {t,u,e,q,q2} (urdu-names v1.9 row — transfer note) — Epson driver (th-drv) tasveer banata hai; is purane RAW raaste par qatar = Urdu tasveer + saadi likhai + '-' lakeer (rowsPlain), C# nahi badla) · v1.3 (2026-11-30: 🖨 server ka thermal Epson driver (Generic nahi) wala ho = th-drv.js se tasveer ban kar driver se; counter par th-drv nahi = pehle jaisa) · v1.2 (2026-10-27: 🧻 kaghaz kam — Urdu tasveer 20% chhoti, kaatne se pehle 1 khali line) · v1.1.1 (2026-10-06: ⚠ v1.1 ka C# compile NAHI hota tha (px naam do dafa) -> print ruk gaya; theek + NtPrint3.dll) · v1.1 (2026-10-06: ⚡ TEZ — PowerShell EK dafa khula (worker), har print seedha; Urdu tasveer LockBits se; parchiyon
 //                     ke beech 150 ms; worker atke to purana tareeqa khud) · v1.0 (2026-10-04) — SAANJHI parchi: ESC/POS segments + Urdu/bara text ka raster + Windows RAW print (har job alag cut)
@@ -212,6 +215,35 @@ const warm = () => { try { if (process.platform === 'win32' && opts.worker !== f
   setInterval(() => { if (!wk && Date.now() >= wkBadUntil) warm(); }, 60000).unref?.();
 
 
-  return { Seg, tokenJobs, sendJobs, sendRaw, warm, ESC, GS, line, hr, when, dstr, tstr, FONT_UR, W, DOTS, num };
+  // v1.6: 📋 wholesale bill ke saath QR parchi (counter NT-PRINT) — o {no, d}. Asal printer ki chaurai = DOTS / 12 harf (Font A).
+  function wsQrJob(o = {}) {
+    const s = Seg(), C = ESC + 'a\x01', cols = Math.floor(DOTS / 12), no = String(o.no || '').replace(/[^\x20-\x7e]/g, '').slice(0, 20), dt = dmy(o.d);
+    s.raw(ESC + '@' + C + ESC + 'G\x01');
+    s.ln(ESC + '!\x30NOOR TRADERS' + ESC + '!\x00');
+    s.ln(GS + 'B\x01' + ESC + (cols >= 40 ? '!\x30' : '!\x18') + ' WHOLESALE RATE LIST ' + ESC + '!\x00' + GS + 'B\x00');
+    s.raw(qrRaster(DOTS) + ESC + 'J\x0c');
+    s.ln(ESC + 'E\x01' + (cols >= 30 ? WSQR.t1 : 'Camera se scan karein') + ESC + 'E\x00');
+    s.ln(cols >= 32 ? WSQR.t2 : 'Har item ka taza rate');
+    s.img(WSQR.ur, 34, true, 1);
+    s.raw(C); s.ln(hr());
+    if (no || dt) s.ln(ESC + '!\x01' + (no ? 'Bill #' + no : '') + (no && dt ? '  -  ' : '') + dt + ESC + '!\x00');
+    s.raw(ESC + 'G\x00');
+    return s.end();
+  }
+  return { Seg, tokenJobs, wsQrJob, sendJobs, sendRaw, warm, ESC, GS, line, hr, when, dstr, tstr, FONT_UR, W, DOTS, num };
 }
-module.exports = { make };
+// v1.6: 📋 WHOLESALE RATE LIST ka QR (link pakka — QR yahan pehle se bana; link badle to segno se dobara banao). 1 = kala khana.
+const WSQR = { url: 'https://samiullah-878.github.io/Noor-traders-/dukan/wholesale/', n: 33,
+  m: ['fe18b13f8','823346208','ba9a862e8','ba8458ae8','ba94f9ae8','82d14e208','feaaaabf8','00b3bd800','be765a3e0','b91471368','16d72a0b0','d4e23eae8','4f19434d8','1084b1258','ab37c6f50','85531de60','6a035ad88','08c6f5760','de99c61b0','2585845f8','d275534d8','ddc6ff248','8b43ac050','a596066e8','bbf7cafd8','00fed48a8','fe690faa0','82b32f8f8','bab4d2fd8','bab4b9cb8','bacd8cb00','8237b44a0','fea551910'],
+  t1: 'Mobile camera se scan karein', t2: 'Har item ka taza wholesale rate', ur: '\u06c1\u0648\u0644 \u0633\u06cc\u0644 \u0631\u06cc\u0679 \u0644\u0633\u0679 \u06a9\u06d2 \u0644\u06cc\u06d2 \u0627\u0633\u06a9\u06cc\u0646 \u06a9\u0631\u06cc\u06ba' };
+// GS v 0 tasveer: poori chaurai (dots), QR beech mein, 2 khane safed kinara, har khana sc dots (7 tak — kaghaz kam, phone phir bhi foran parhta hai)
+function qrRaster(dots = 512, maxSc = 7) {
+  const n = WSQR.n, q = 2, mods = n + q * 2, w = Math.max(64, Math.ceil(Number(dots) || 512) >> 3 << 3), bw = w >> 3;
+  const sc = Math.max(3, Math.min(maxSc, Math.floor((w - 16) / mods))), side = mods * sc, x0 = (w - side) >> 1, h = side, buf = Buffer.alloc(bw * h);
+  const dark = (r, c) => (parseInt(WSQR.m[r][c >> 2], 16) >> (3 - (c & 3))) & 1;
+  for (let y = 0; y < h; y++) { const r = Math.floor(y / sc) - q; if (r < 0 || r >= n) continue;
+    for (let x = 0; x < side; x++) { const c = Math.floor(x / sc) - q; if (c < 0 || c >= n || !dark(r, c)) continue; const X = x0 + x; buf[y * bw + (X >> 3)] |= 0x80 >> (X & 7); } }
+  return '\x1d' + 'v0\x00' + String.fromCharCode(bw & 255, bw >> 8, h & 255, h >> 8) + buf.toString('latin1');
+}
+const dmy = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) ? String(d).slice(8, 10) + '-' + String(d).slice(5, 7) + '-' + String(d).slice(0, 4) : '';
+module.exports = { make, qrRaster, WSQR, dmy };

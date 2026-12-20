@@ -1,4 +1,6 @@
 // =========================================================
+//  v2.27 (2026-12-20, malik: 'har wholesale bill par sab PC par QR print — scan = wholesale rate list, larka staple kare'): 📋 ws-qr.js — chhape 'whole sale' bill par
+//    wsQr/<SaleID> {h 'at PC:' host} -> us PC ka NT-PRINT (server par pos-khata-sync) QR parchi chhapta hai. Yahan sirf feed (sirf hawala, bill ka raasta nahi rukta). AI nahi.
 //  v2.26 (2026-12-19, malik: app ki screenshot + PC ki Sale report ki photo 'Total Sale 2,309,077.75' — 'yahan par PC wali sale aani chahiye' · 'us ko minus karna chahiye'):
 //    🖥 PC REPORT KA TOTAL SALE — pr-total.js (formula malik ki report wali raqam se MILA kar chuna, pr-formula.json; pichhle 10 din). Mila = sum.pr / prk / prF / prC / prR
 //    + auto sale (fl) = wohi raqam (wapsi minus, stock fraq shamil — jo formula mile). Na mila = sum.prn (chhoti line) aur sab pehle jaisa. Sirf SELECT. AI nahi.
@@ -72,6 +74,7 @@ const PC_DEFAULT = {};   // 2026-11-17 (pc-names v1.1): naam = PC ka apna (NT-PR
 const PN = require('./pc-names.js'); PN.start(db.collection('businesses').doc(BUSINESS_ID)); const pcNames = () => PN.names(DIR);   // v2.13: naam NT-PRINT se (pc-names.js)
 let OCN = null; try { OCN = require('./oc-naam.js'); } catch (e) { console.log('oc-naam.js nahi mila: ' + e.message); }   // v2.19: 🔤 OCR naam = POS ka asal naam
 let WSWA = null; try { WSWA = require('./ws-wa.js'); } catch (e) { console.log('ws-wa.js nahi mila: ' + e.message); }
+let WSQR = null; try { WSQR = require('./ws-qr.js'); } catch (e) { console.log('ws-qr.js nahi mila: ' + e.message); }   // v2.27
 let SMWA = null; try { SMWA = require('./sm-wa.js'); } catch (e) { console.log('sm-wa.js nahi mila: ' + e.message); }
 let POSTPC = null; try { POSTPC = require('./post-pc.js'); } catch (e) { console.log('post-pc.js nahi mila: ' + e.message); }   // v2.20: 🧾 doosre PC ki posting → malik ka WhatsApp   // v2.18: 📦 wholesale bill → malik ka WhatsApp
 const lineHash = new Map();
@@ -613,6 +616,7 @@ async function once() {
   const all = [...cache.values()].sort((a, b) => (Number(b.SaleID) || 0) - (Number(a.SaleID) || 0));
   const bills = all.slice(0, 600).map(r => billOf(r, names));
   if (WSWA) { try { WSWA.feed(day, all); } catch (e) { log('ws-wa feed: ' + e.message); } }   // v2.18: sirf hawala
+  if (WSQR) { try { WSQR.feed(day, all); } catch (e) { log('ws-qr feed: ' + e.message); } }   // v2.27: sirf hawala
   if (SMWA) { try { SMWA.feed(day, all); } catch (e) { log('sm-wa feed: ' + e.message); } }
   if (POSTPC) { try { POSTPC.feed(day, all); } catch (e) { log('post-pc feed: ' + e.message); } }   // v2.20: sirf hawala
   try { linesQueue(day, rows, full); } catch (e) { log('⚡ items line: ' + e.message); }   // v2.23: naye bill ki items foran (apni line — yahan intezar nahi)
@@ -681,8 +685,9 @@ lock.on('listening', async () => {
   try { await prScan(); } catch (e) { log('PC report formula: ' + e.message); }
   try { const p = await getPool(), y1 = new Date(); y1.setHours(0, 0, 0, 0); const y0 = new Date(y1); y0.setDate(y0.getDate() - 1);   // v1.5: kal ki aakhri sale bhi (PC raat ko band ho gaya ho)
     await writeSale(dayOf(y0), fullOf(dayOf(y0), await saleFor(p, y0, y1)), true); } catch (e) { log('Kal ki POS sale: ' + e.message); }
-  log('pos-sales-dekho v2.26 chal raha hai — har 0.15 second (sirf naye / badle bill parhta hai, bill pehle — Daily Sale / items peeche)…');
+  log('pos-sales-dekho v2.27 chal raha hai — har 0.15 second (sirf naye / badle bill parhta hai, bill pehle — Daily Sale / items peeche)…');
   if (WSWA) { try { WSWA.start({ db, BUSINESS_ID, getPool, sql, log, DIR, billOf: r => billOf(r, pcNames()), guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('ws-wa start: ' + e.message); } }   // v2.18
+  if (WSQR) { try { WSQR.start({ db, BUSINESS_ID, log, DIR, billOf: r => billOf(r, pcNames()), guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('ws-qr start: ' + e.message); } }   // v2.27
   if (SMWA) { try { SMWA.start({ db, BUSINESS_ID, log, DIR, getPool, guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('sm-wa start: ' + e.message); } }
   if (POSTPC) { try { POSTPC.start({ db, BUSINESS_ID, getPool, sql, log, DIR, onTime, pcName: h => { const n = pcNames(); return n[h] || n[String(h).toUpperCase()] || String(h).replace(/^DESKTOP-/i, ''); }, guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('post-pc start: ' + e.message); } }   // v2.20
   let running = false, again = false;
