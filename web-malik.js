@@ -11,7 +11,7 @@
 //   Data wahi purana (webDukan/racks — saveWebRacks, ek save) · sirf naya khana racks.ds. POS / stock / rate par KOI asar nahi. AI NAHI.
 //   Raftaar: sirf qareeb ke ~12 items DOM mein · paint() bar bar aata hai (Firestore / save) — screen dobara nahi banti, sirf badli cheez.
 //   data-* ke naam: sirf data-mk (web-dukan.js ke purane data-* se takrao nahi).
-import { roman2ur } from './dukan/urdu.js?v=2.537.0';
+import { roman2ur } from './dukan/urdu.js?v=2.538.0';
 
 const DS_MAX = 140;
 const BEHIND = 7;

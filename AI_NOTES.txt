@@ -12124,3 +12124,13 @@ KYA BANA:
  * App: cloud.js `listenPhoneLoc` · pc-drives.js `locOf` + 📱 Phone report ke dabbe mein '📍 Aakhri jagah · kab · 🔋 % · 🗺 Map' (sirf jab doc ho aur ll theek ho).
 JO NAHI BADLA: PC scripts (phone-rep.js sirf 'cur' parhta hai), baqi macros (pkg ka farq: sirf 1 naya + 4 naye variable), tareekh / raasta (sirf sab se taza jagah, history nahi).
 Azmaish: MacroDroid validator VALID (Java ka matn chhota kar ke — dhancha wahi), node --check, locOf ka chhota test. ASAL PHONE / ASAL FIRESTORE PAR NAHI DEKHA: rules ka publish hona, 5% par trigger, PATCH ka jawab, app ki line. Rules publish na ho to phone ko 403 milega (blC 403) aur app mein line nahi aayegi — app ke 🔐 Rules dabbe mein PC ki ghalti dekhein. AI: nahi.
+
+
+=== v2.538.0 (20 Dec 2026) — 🧾 Website: bill ki screen + Pao par rate + bari tasveer (sirf dukan/, PC nahi) ===
+Malik (website ki screenshot, 17 Dec 01:23): 'neeche basket hata do · Mutafarriq small · thora neeche ek screen jis par total bill bana ho · Pao / Aadha kilo par bhi rate · total par click = poori basket khule · picture thori aur bari' -> 20 Dec 'Ok'.
+Pehle se bana mila (doosri chat): v2.526.0 ungli upar / neeche band + tap = counter par; v2.528.0 malik ka panel (web-malik.js) — dobara nahi banaya.
+- dukan/index.html: counter patti (#counterBar) mein #cScr (KUL BILL + #cTot + ›). Sirf qatar nazare (body.qv) mein dikhta hai; neeli tokri (.crate) qv mein chhupi.
+- dukan/dukan.js: paintCrate #cTot = kul raqam, #cSum qv mein 'N cheez · dabayein = poori tokri' / 'Abhi kuch nahi liya'; patti ka naam qv mein '🧾 Aap ka bill'; udne wali tasveer / bump / +1 ka nishana flyTo() (qv = #cScr, purana nazara = #crate). Patti ka tap = WAHI openCounter (poori tokri + parchi).
+- dukan/qatar.js: tadad ke chip par rate (2 line: Pao / Rs 130 = x.p) · card bara (fit: av x 0.95, max 500, W = H x 0.76 / 70% chaurai / 340) · category badalna sirf halki fade (translateY nahi), aakhri category par bump nahi · unit sirf hindsa ('168') ho to 'fi …' nahi.
+- dukan/dukan.css: body.qv --cH 62px, gehri hari LCD #cScr, sar-khi (#where) 13.5px, category chips 28px, ‹ › 38px, pill 2 line.
+Purana nazara (?view=old / ⋮) bilkul pehle jaisa. Azmaish: Playwright 390x844 / 390x700 / 1280x720 — Pao chip par Rs, kul Rs 390 (3 x 130), patti tap = counter khula, koi JS ghalti nahi. Asal phone par azmaya nahi. AI: nahi.

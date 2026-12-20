@@ -24,11 +24,11 @@
 //   v2.166.0 (malik: "site chhoti screen jaisi — dukan jaise racks door se nazar aayein · daalein ek deewar, baqi racks doosri · jis rack ke paas jaye wo dikhe"):
 //     🏬 KAMRA (kamra.js) — 3D gali, ungli upar = aage · rack par tap = mud kar paas → yahi purana rack view ('near' khirki, phone back / 🏬 = wapas kamra).
 //     Abhi sirf ?kamra=1 link par (malik dekhe) — OK ke baad sab ke liye (ROOM_DEFAULT).
-import { firebaseConfig, BUSINESS_ID } from '../config.js?v=2.537.0';
-import { kindOf, drawBin, drawSack, thumbOf, pkLab, isKg, KHK, KH_NAME, KH_ON, grainRank, szW, rackCols, rackRows, rackRowsOf, rackLayout, trimUrl, dherN, effSz, itemBox, dherHTML, RK_RA, RK_ROWS, rackLayoutU, rkDeep, depthHTML, qLab, optQs, pkPick } from './khula.js?v=2.537.0';
-import { smartFind } from './dhoond.js?v=2.537.0';
-import { makeKamra } from './kamra.js?v=2.537.0';
-import { makeQatar } from './qatar.js?v=2.537.0';   // v2.524.0: 🛒 qatar — naya default nazara
+import { firebaseConfig, BUSINESS_ID } from '../config.js?v=2.538.0';
+import { kindOf, drawBin, drawSack, thumbOf, pkLab, isKg, KHK, KH_NAME, KH_ON, grainRank, szW, rackCols, rackRows, rackRowsOf, rackLayout, trimUrl, dherN, effSz, itemBox, dherHTML, RK_RA, RK_ROWS, rackLayoutU, rkDeep, depthHTML, qLab, optQs, pkPick } from './khula.js?v=2.538.0';
+import { smartFind } from './dhoond.js?v=2.538.0';
+import { makeKamra } from './kamra.js?v=2.538.0';
+import { makeQatar } from './qatar.js?v=2.538.0';   // v2.524.0: 🛒 qatar — naya default nazara
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -93,6 +93,7 @@ const ROOM_DEFAULT = '1';   // v2.278.0 (malik 13 Nov: 'ye theek hai'): website 
 { const v = new URLSearchParams(location.search).get('view'); if (v === 'q' || v === 'old') ss.set('nt-dk-view', v); }
 const QV = ss.get('nt-dk-view') !== 'old';
 document.body.classList.toggle('qv', QV);
+if (QV) { const b = document.querySelector('#counterBar .c-txt b'); if (b) b.textContent = '🧾 Aap ka bill'; }
 const ROOM = !QV && (ss.get('nt-dk-kamra') || (LITE ? '0' : ROOM_DEFAULT)) === '1';   // kamzor phone (LITE) = seedha rack (atke nahi) — ?kamra=1 se wahan bhi
 document.body.classList.toggle('room-on', ROOM); document.body.classList.toggle('in-room', ROOM);
 
@@ -526,7 +527,8 @@ const pkName = x => x.pq ? `${qLab(x.pq, x.it.u)}${x.pk ? ' packet' : ''}` : '';
 function paintCrate() {
   const L = lines(), n = L.length, tot = L.reduce((s, x) => s + x.q * x.price, 0);
   $('counterBar').classList.toggle('has', n > 0);
-  $('cSum').textContent = n ? `${n} cheez${n > 1 ? 'ein' : ''} · ${rs(tot)} — parchi dekhein` : 'Counter khali hai — rack se cheez uthayein';
+  $('cSum').textContent = QV ? (n ? `${n} cheez${n > 1 ? 'ein' : ''} · dabayein = poori tokri` : 'Abhi kuch nahi liya') : (n ? `${n} cheez${n > 1 ? 'ein' : ''} · ${rs(tot)} — parchi dekhein` : 'Counter khali hai — rack se cheez uthayein');
+  $('cTot').textContent = rs(tot);   // v2.538.0: qatar mein neeche tokri nahi — bill ki screen par kul raqam
   $('crateN').hidden = !n; $('crateN').textContent = String(n);
   $('cratePeek').innerHTML = L.slice(-4).map(x => `<span style="${thumbStyle(x.it)}"></span>`).join('');
   if (!$('cv').hidden) paintCounter();
@@ -544,8 +546,9 @@ function setQty(k, q) {
   if (q > 0) S.crate[k] = q; else delete S.crate[k];
   saveCrate(); paintCrate(); markItem(baseId(k));
 }
+const flyTo = () => (QV ? $('cScr') : $('crate'));   // v2.538.0: qatar = bill ki screen, purana nazara = neeli tokri
 function flyFrom(el, it, q = 1) {
-  const crate = $('crate'); if (!el || !crate) return;
+  const crate = flyTo(); if (!el || !crate) return;
   const r0 = el.getBoundingClientRect(), r1 = crate.getBoundingClientRect();
   if (!r0.width || RM) { landed(q); return; }
   const pu = picOf(it), f = pu ? Object.assign(document.createElement('img'), { src: pu, alt: '' }) : document.createElement('div');
@@ -561,12 +564,12 @@ function flyFrom(el, it, q = 1) {
     an.onfinish = done; an.oncancel = done; setTimeout(done, 900);
   } catch { done(); }
 }
-function bump() { replay($('crate'), 'bump'); }
+function bump() { replay(flyTo(), 'bump'); }
 // 🧺 tokri mein gira: tokri uchhle · tadad "pop" · "+1" upar · counter patti chamke · "thak"
 function landed(q) {
   bump(); replay($('crateN'), 'pop'); replay($('counterBar'), 'glow'); sfx('drop');
   if (RM) return;
-  const c = $('crate').getBoundingClientRect(), s1 = document.createElement('span');
+  const c = flyTo().getBoundingClientRect(), s1 = document.createElement('span');
   s1.className = 'plus1'; s1.textContent = '+' + num(q); s1.style.left = (c.left + c.width / 2) + 'px'; s1.style.top = (c.top - 6) + 'px';
   document.body.appendChild(s1); setTimeout(() => s1.remove(), 950);
 }

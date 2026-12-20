@@ -9,8 +9,8 @@
 //   Urdu naam row[6] (PC) · tasveer = wahi ph_ (na ho = bani hui shakal) · tadad = dukan.js optsOf (POS packet + malik ke ☑ racks.pk).
 //   Tokri / counter / WhatsApp order = dukan.js ka PURANA raasta (addToCrate + keyOf) — naya raasta nahi.
 //   Raftaar: sirf qareeb ke ~12 items DOM mein (hazar items par bhi halka) · sirf transform / opacity · kamzor phone (LITE) par kam items peeche. AI NAHI.
-import { qLab } from './khula.js?v=2.537.0';
-import { roman2ur } from './urdu.js?v=2.537.0';
+import { qLab } from './khula.js?v=2.538.0';
+import { roman2ur } from './urdu.js?v=2.538.0';
 
 const BOT = /(oil|sharbat|shampoo|syrup|vinegar|sirka|sauce|ketchup|ltr|litre|liter|\d\s?ml\b|bottle|squash|lotion|bleach|phenyl|cleaner|juice|drink|water|honey|shehad|cola|pepsi|sprite|7up)/i;
 const TIN = /(ghee|banaspati|\btin\b|dabba)/i;
@@ -57,7 +57,7 @@ export function makeQatar(api) {
   const pillsHTML = it => {
     const O = optsAll(it); if (O.length < 2) return '';
     const o = optOf(it);
-    return `<div class="qt-pills">${O.map(x => `<button type="button" class="qt-pill${o && x.q === o.q ? ' is-in' : ''}" data-qt-sz="${x.q}">${esc(qLab(x.q, it.u))}${x.q < 1 ? `<small>${fq(x.q)}</small>` : ''}</button>`).join('')}</div>`;
+    return `<div class="qt-pills">${O.map(x => `<button type="button" class="qt-pill${o && x.q === o.q ? ' is-in' : ''}" data-qt-sz="${x.q}"><b>${esc(qLab(x.q, it.u))}</b><small>${rs(x.p)}</small></button>`).join('')}</div>`;
   };
   function cardHTML(it) {
     const o = optOf(it), pic = api.phUrl(it.id), q = api.cnt(it.id), ur = urOf(it);
@@ -75,8 +75,8 @@ export function makeQatar(api) {
   function fit() {
     if (!on) return;
     const R = root.getBoundingClientRect(); if (!R.height) return;
-    const top = chipsEl.getBoundingClientRect().bottom - R.top + 6, it = $('qtInfo').getBoundingClientRect().top - R.top, nav = 56, bot = it - nav - 4, av = Math.max(220, bot - top);
-    H = Math.min(av * 0.84, 440); W = Math.min(H * 0.7, R.width * 0.62, 300); if (W < H * 0.6) H = W / 0.6;
+    const top = chipsEl.getBoundingClientRect().bottom - R.top + 4, it = $('qtInfo').getBoundingClientRect().top - R.top, nav = 46, bot = it - nav - 2, av = Math.max(220, bot - top);
+    H = Math.min(av * 0.95, 500); W = Math.min(H * 0.76, R.width * 0.7, 340); if (W < H * 0.62) H = W / 0.62;   // v2.538.0: tasveer bari
     const st = root.style;
     st.setProperty('--cw', W.toFixed(0) + 'px'); st.setProperty('--ch', H.toFixed(0) + 'px');
     st.setProperty('--cy', (bot - H / 2).toFixed(0) + 'px'); st.setProperty('--cx', Math.max(W / 2 + 8, R.width * 0.5 - W * 0.45).toFixed(0) + 'px');
@@ -122,11 +122,11 @@ export function makeQatar(api) {
     if (i < 0 || i >= C.length) { bump(dir); return; }
     const done = () => { ci = i; pos = tgt = Math.max(0, Math.min(N() - 1, at || 0)); QTY = 1; clearEl(); chips(); where(); place(); info(); save(); };
     if (api.RM || !dir) { done(); return; }
-    wrap.style.transform = `translateY(${-dir * 60}%)`; wrap.style.opacity = '0';
-    setTimeout(() => { done(); wrap.style.transition = 'none'; wrap.style.transform = `translateY(${dir * 60}%)`; void wrap.offsetWidth; wrap.style.transition = ''; wrap.style.transform = ''; wrap.style.opacity = '1'; }, 200);
+    wrap.style.opacity = '0';   // v2.538.0: category badle to tasveer upar / neeche nahi hilti — sirf halki fade
+    setTimeout(() => { done(); wrap.style.opacity = '1'; }, 180);
     api.buzz(8);
   }
-  function bump(dir) { if (api.RM) return; wrap.style.transform = `translateY(${-dir * 5}%)`; setTimeout(() => { wrap.style.transform = ''; }, 160); }
+  function bump() {}   // v2.538.0: aakhri category par bhi tasveer nahi hilti
   const save = () => { const it = itAt(cur()); ss.set('nt-dk-qt', { k: cat().key, id: it ? it.id : '' }); };
 
   // ---------- 🧾 neeche ka dabba: naam · Urdu · rate · tadad · counter par rakho ----------
@@ -136,7 +136,7 @@ export function makeQatar(api) {
     const o = optOf(it), k = api.keyOf(it, o ? o.q : 0), have = Number(S.crate[k]) || 0;
     $('qtN').textContent = it.n; $('qtU').textContent = urOf(it);
     $('qtP').textContent = rs(priceOf(it, o));
-    $('qtS').textContent = o ? `${qLab(o.q, it.u)}${o.q < 1 ? ` (${fq(o.q)})` : ''}${o.pk ? ' · packet' : ''}${o.q !== 1 ? ` · ${rs(it.r)}/${it.u || 'kg'}` : ''}` : (it.u ? 'fi ' + it.u : '');
+    $('qtS').textContent = o ? `${qLab(o.q, it.u)}${o.q < 1 ? ` (${fq(o.q)})` : ''}${o.pk ? ' · packet' : ''}${o.q !== 1 ? ` · ${rs(it.r)}/${it.u || 'kg'}` : ''}` : (it.u && /[a-z]/i.test(it.u) ? 'fi ' + it.u : '');   // v2.538.0: '168' jaisa hindsa unit nahi
     $('qtQ').textContent = String(QTY);
     const dEl = $('qtD'); if (dEl) { const t = String((S.ds || {})[it.id] || '').replace(/\s+/g, ' ').trim().slice(0, 140); dEl.textContent = t; dEl.hidden = !t; const hh = box.offsetHeight; if (hh !== infoH) { infoH = hh; fit(); } }   // v2.528.0: malik ki likhi tafseel (dabba bara / chhota hua to qatar dobara naapo)
     const a = $('qtAdd'); a.classList.toggle('ok', have > 0); a.textContent = have ? `🧺 Aur rakho (${num(have)})` : '🧺 Counter par rakho';

@@ -759,3 +759,27 @@ html.lite .qt-floor{display:none}
 .vmenu{position:absolute;right:max(12px,var(--sar));top:calc(100% + 10px);z-index:31;min-width:230px;padding:6px;border-radius:14px;background:var(--paper);box-shadow:0 18px 40px -14px rgba(10,20,40,.55),0 0 0 1px rgba(27,47,92,.08)}
 .vmenu button{display:block;width:100%;height:42px;border:0;border-radius:10px;background:none;color:var(--ink);font:700 14px/1 Manrope,sans-serif;text-align:left;padding:0 12px}
 .vmenu button:active{background:#eef2fb}
+
+/* ---------- 🧾 v2.538.0 (malik ki screenshot): qatar mein neeche tokri NAHI — patli bill ki screen (kul raqam bari, tap = poori tokri) · chips / sar-khi chhote · Pao / Aadha kg par rate · bari tasveer ---------- */
+.c-scr{display:none}
+body.qv{--cH:62px}
+body.qv .crate{display:none}
+body.qv .counter{gap:10px;padding-top:5px}
+body.qv .c-txt b{font-size:14px}
+body.qv .c-txt small{font-size:12px}
+body.qv .c-scr{display:flex;align-items:center;gap:8px;flex:none;height:44px;padding:0 10px 0 12px;border-radius:12px;background:linear-gradient(180deg,#0d1a2e,#17284a);box-shadow:inset 0 2px 6px rgba(0,0,0,.6),0 0 0 2px #c9d1dc}
+body.qv .c-scr small{width:30px;font:800 9px/1.1 Manrope,sans-serif;letter-spacing:.8px;color:#9cc7ad;white-space:normal}
+body.qv .c-scr b{font:800 22px/1 "Baloo 2",Manrope,sans-serif;letter-spacing:.4px;color:#7dffa8;text-shadow:0 0 8px rgba(125,255,168,.45);white-space:nowrap}
+body.qv .c-scr i{font:800 22px/1 Manrope,sans-serif;font-style:normal;color:#c8d6ea}
+body.qv .c-scr.bump{animation:bump .45s ease}
+html body.qv .bt small{font:800 13.5px/1.15 Manrope,sans-serif}
+html body.qv .bt small .wk{font-size:10.5px;padding:3px 6px}
+body.qv .qt-chips{gap:6px;padding-top:7px;padding-bottom:5px}
+body.qv .qt-chip{height:28px;padding:0 10px;font-size:12px;gap:5px}
+body.qv .qt-chip span[lang=ur]{font-size:12.5px}
+body.qv .qt-chip i{font-size:10px}
+body.qv .qt-nb{width:38px;height:38px;font-size:22px}
+.qt-pill{flex-direction:column;justify-content:center;gap:2px;height:38px;padding:0 9px}
+.qt-pill b{font:800 12px/1 Manrope,sans-serif}
+.qt-pill small{font:800 11px/1 Manrope,sans-serif;color:#1f7a3d}
+.qt-pill.is-in small{color:#d9ffe6}

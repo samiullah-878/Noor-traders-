@@ -7980,3 +7980,6 @@ Sirf stock wali + W rate lagi + band na ki hui items. Khareed / nafa / ginti is 
 
 === 20 Dec 2026 — (app v2.537.0 + rules 2.137 + phone md pkg v142) 🔋 Battery se pehle jagah ===
 PC ki koi script nahi badli. rules-publish naye rules v2.137 khud lagayega (phoneRep/loc — phone battery 5% se neeche apni jagah likhta hai; app ke 📱 Phone report mein 📍 Aakhri jagah). Tafseel root AI_NOTES.txt ke aakhir mein.
+
+
+=== v2.538.0 (20 Dec 2026) — sirf website (dukan/) badli: qatar mein neeche tokri ki jagah bill ki screen, Pao par rate, bari tasveer. PC ki koi file NAHI badli (manifest wahi). Tafseel root AI_NOTES. AI nahi.
