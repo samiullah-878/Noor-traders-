@@ -12284,3 +12284,14 @@ Malik ki screenshot (WhatsApp saaf list, upar 5 ⚡ Foran chats 'sirf yahan hai 
 - menuHTML: '🗄 Archive · ⚡ (N)' + 'N naye'. Filter list ka '⚡ Foran ghayab' = Archive khole. stepBack: 'a' -> 'c'. ＋ panel sirf tab 'c'.
 - foranToggle notice: '… chat ⋮ → 🗄 Archive mein'. 👻 chats saamne hi.
 - Test: jsdom (14 PASS). Asal phone par nahi dekha. PC / rules nahi badle. AI nahi.
+
+=== md pkg v146 (20 Dec 2026) — 🗑 Screenshot mitao ===
+Malik: 'Galley ma save hi na hooo' -> (bataya: Android har screenshot ki file banata hai, clipboard sirf file ka pata rakhta hai) -> 'Phone ki storage se screen shot delete hona chahie, kiya aiyasa mumkin ha to bana do · clipboard ma to a hi raha ha'.
+- md/tools/screendel.py: naya macro '🗑 Screenshot mitao' (GUID h64 claude|scrdel). Triggers: FileChangedTrigger (created) DCIM/Screenshots + Pictures/Screenshots, + har 5 min. Action: 125 s ruko -> Java.
+- Java: sirf tasveer (jpg / jpeg / png / webp) in DCIM/Screenshots, Pictures/Screenshots, Pictures/Screenshot, DCIM/Screenshot. NT PIN, screen recording (mp4), '.' wali file KABHI nahi.
+- Global sdT = pehli dafa ka waqt; us se PURANI screenshot nahi chhooti (malik ne purani mitane ka nahi kaha).
+- Delete: umr >= 2 min AUR (📸 Screenshot diary ne bhej di / chhor di = path scD mein) — diary na dekhe to 20 min baad phir bhi. java File.delete + MediaScannerConnection.scanFile. Gallery ke 'Recently deleted' mein nahi — wapas nahi aati.
+- 2 min = Gboard clipboard se paste ka waqt (us ke baad paste nahi chalega) + diary ki chhoti copy Blue Khata mein (bank / Blue Khata / Chrome wali diary nahi bhejti — wo seedhi mit jati hain).
+- Hindse: sdN kul mitayi · sdW abhi intezar · sdE delete na hui · sdR Java chala · sdS ghalti ka qadam.
+- Jaanch: BeanShell (bsh 2.0b6) + stubs — 9 file ki haalat PASS (2 mitin, baqi sahi bachin); validator VALID. Phone par azmaya nahi.
+- Malik phone par yeh macro khud band kare = agla pkg wapas ON kar dega — tab pkg mein m_enabled False karna (v102 qaida).
