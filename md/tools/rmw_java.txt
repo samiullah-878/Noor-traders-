@@ -1,0 +1,37 @@
+long target(String line, long seen) {
+  String s = " " + line.toLowerCase() + " ";
+  java.util.regex.Matcher m = java.util.regex.Pattern.compile("(sawa|sarhe|saarhe|sadhe|pone|paune)?\\s*\\b([0-9][0-9]?)(?:[:.]([0-9][0-9]))?\\s*(?:baje|bajay|bajy|bje|bjy)\\b").matcher(s);
+  int h = -1, mi = 0; String pre = null;
+  if (m.find()) { pre = m.group(1); h = Integer.parseInt(m.group(2)); if (m.group(3) != null) mi = Integer.parseInt(m.group(3)); }
+  else { m = java.util.regex.Pattern.compile("\\b([0-9][0-9]?):([0-9][0-9])\\b").matcher(s); if (m.find()) { h = Integer.parseInt(m.group(1)); mi = Integer.parseInt(m.group(2)); } }
+  if (h < 0 || h > 23 || mi > 59) return 0L;
+  boolean am = s.matches(".*\\b(subah|suba|savere|sawere)\\b.*") || s.matches(".*[0-9]\\s*am\\b.*");
+  boolean pm = s.matches(".*\\b(dopahar|dopehar|dopeher|shaam|sham)\\b.*") || s.matches(".*[0-9]\\s*pm\\b.*");
+  boolean rt = s.matches(".*\\b(raat|rat)\\b.*");
+  if (h == 12) { if (rt || am) h = 0; }
+  else if (h < 12) { if (rt) { if (h >= 5) h += 12; } else if (pm) h += 12; else if (!am && h <= 6) h += 12; }
+  int tot = h * 60 + mi;
+  if (pre != null) { if (pre.equals("sawa")) tot += 15; else if (pre.startsWith("po") || pre.startsWith("pa")) tot -= 15; else tot += 30; }
+  tot = ((tot % 1440) + 1440) % 1440;
+  java.util.Calendar c = java.util.Calendar.getInstance(); c.setTimeInMillis(seen);
+  c.set(11, tot / 60); c.set(12, tot % 60); c.set(13, 0); c.set(14, 0);
+  long g = c.getTimeInMillis();
+  if (s.matches(".*\\bkal\\b.*") || g <= seen) g += 86400000L;
+  return g;
+}
+String scan(String t, String st, long now) {
+  String[] a = t.split("\n"); String[] o = st.split("\n");
+  StringBuilder ns = new StringBuilder(); StringBuilder out = new StringBuilder();
+  for (int i = 0; i < a.length; i++) {
+    String line = a[i].trim(); if (line.length() == 0) continue;
+    long g = -1L; int f = 0;
+    for (int j = 0; j < o.length; j++) {
+      String[] p = o[j].split("[|]", 3);
+      if (p.length == 3 && p[2].equals(line)) { try { g = Long.parseLong(p[0]); f = Integer.parseInt(p[1]); } catch (Throwable e1) { g = -1L; f = 0; } break; }
+    }
+    if (g < 0) g = target(line, now);
+    if (g > 0 && f == 0 && now >= g) { f = 1; if (now - g < 43200000L) { if (out.length() > 0) out.append(" · "); out.append(line); } }
+    if (g > 0) { if (ns.length() > 0) ns.append("\n"); ns.append(g).append("|").append(f).append("|").append(line); }
+  }
+  return out.toString() + String.valueOf((char) 1) + ns.toString();
+}
