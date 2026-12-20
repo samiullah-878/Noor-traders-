@@ -1,4 +1,5 @@
-// wa-clean.js v1.6 · v1.0 (app v2.478.0, 11 Dec 2026) — 🧹 WHATSAPP SAAF (sirf malik, ☰)
+// wa-clean.js v2.4 · v2.4 (app v2.546.0, 20 Dec 2026, malik: 'awaz chalane mein bohat time — PC ne 30 s jawab nahi diya' + OK): 🎤 PC aakhri 10 awazein pehle se bhejta hai (wsi au 1) — ▶ foran · ▶ = waSaafCv.pl (👻 suni) · bheji awaz ke hisse bina intezar · file ka intezar 60 s
+// v1.0 (app v2.478.0, 11 Dec 2026) — 🧹 WHATSAPP SAAF (sirf malik, ☰)
 // v1.1 (app v2.479.0, 11 Dec 2026 12:00): 🩺 PC ki sehat (waSaaf.hl) — link jura magar paigham nahi = laal line + Pin se jorne ka raasta; khali list par bhi.
 // v1.2 (app v2.480.0, 11 Dec 2026 13:00, malik: '✅ hat gayi' magar chat phone par wahin + 'Snapchat jaisa — parhte hi hat jaye, calls bhi'):
 //   🔑 PC ki chabiyan ka haal (waSaaf.ak) + 🔁 pehle na hati chats (rd) · ✅ sirf jab WhatsApp ne hukum mana (PC wa-saaf v2.2 + wa-keysafe) ·
@@ -597,6 +598,7 @@ function imgGot(L) {
     neu.push(i);
   }
   const c = S.cv, box = $('wclCv'); if (!c || !box || !neu.length) return;
+  if (c.msgs.some(v => v.k === 'a' && neu.includes(v.i))) { cvPaint(); return; }   // v2.4: 🎤 pehle se aayi awaz — '— suno' ki jagah ▶
   const byI = new Map(c.msgs.map(v => [v.i, v])), near = box.scrollHeight - box.scrollTop - box.clientHeight < 160;
   for (const i of neu) {
     const v = byI.get(i), p = box.querySelector(`[data-wcl-th="${i}"]`); if (!v || !p) continue;
@@ -679,7 +681,7 @@ function mdKick(c) {
   const i = c.mq.shift(); if (!i) return;
   const v = c.msgs.find(m => m.i === i); if (!v) { delete c.md[i]; mdKick(c); return; }
   const w = c.mw = { i, m: v.m, at: Date.now() };
-  w.t = setTimeout(() => { if (c.mw === w) mdDone(c, null, 'PC ne file nahi bheji (30 s) — PC on hai?'); }, 30000);
+  w.t = setTimeout(() => { if (c.mw === w) mdDone(c, null, 'PC se file 60 s mein nahi aayi — net dheema / PC on hai? dobara dabayein'); }, 60000);
   A.cloud.setWaSaafCv({ md: v.m, mi: i, mdAt: w.at, hb: Date.now() }).catch(e => { if (c.mw === w) mdDone(c, null, 'hukum nahi gaya: ' + msg(e)); });
 }
 function mdDone(c, rec, er) {
@@ -722,7 +724,7 @@ async function mfParts(c, w, d) {
 function mxEl(c, v) {
   let el = c.el[v.i]; if (el) return el;
   const md = mdOf(c, v.i); if (!md || !md.u) return null;
-  if (v.k === 'a') { el = document.createElement('audio'); el.controls = true; el.preload = 'metadata'; el.className = 'wcl-baud'; }
+  if (v.k === 'a') { el = document.createElement('audio'); el.controls = true; el.preload = 'metadata'; el.className = 'wcl-baud'; if (md.hd) el.addEventListener('play', () => { if (!c.pl) c.pl = new Set(); if (c.pl.has(v.i)) return; c.pl.add(v.i); A.cloud.setWaSaafCv({ pl: v.i, plAt: Date.now(), hb: Date.now() }).catch(() => {}); }); }
   else if (v.k === 'v') { el = document.createElement('video'); el.controls = true; el.playsInline = true; el.preload = 'metadata'; el.className = 'wcl-bvid'; }
   else { el = document.createElement('img'); el.className = v.k === 's' ? 'wcl-bst' : 'wcl-bim'; el.alt = ''; el.dataset.wclZ = v.i; }
   el.src = md.u; c.el[v.i] = el; return el;
@@ -885,9 +887,11 @@ async function mSend(c, t, u8, x, sec, lb) {
   const tx = { id, x: x || '', at: Date.now(), st: 'up', why: '', mid: '', m: t, lb, up: 0, n };
   c.tx.push(tx); if (S?.cv === c) cvPaint(true);
   try {
-    for (let i = 0; i < n; i++) { await A.cloud.waSaafUp(id, i, u8.subarray(i * UP_CH, (i + 1) * UP_CH)); tx.up = i + 1; if (S?.cv === c) cvPaint(); }
+    const ps = [];   // v2.4: hisse + hukum EK SAATH (Firestore tarteeb se likhta hai) — har hisse ke jawab ka intezar nahi
+    for (let i = 0; i < n; i++) ps.push(A.cloud.waSaafUp(id, i, u8.subarray(i * UP_CH, (i + 1) * UP_CH)).then(() => { tx.up++; if (S?.cv === c && tx.st === 'up') cvPaint(); }));
     tx.at = Date.now();
-    await A.cloud.waSaafSendM(id, c.k, x, { t, n, sz: u8.length, sec });
+    ps.push(A.cloud.waSaafSendM(id, c.k, x, { t, n, sz: u8.length, sec }));
+    await Promise.all(ps);
     if (tx.st === 'up') tx.st = 'q';
   } catch (e) { tx.st = 'err'; tx.why = 'phone se nahi gaya: ' + msg(e); A.cloud.waSaafUpDel(id, n); }
   if (S?.cv === c) cvPaint();
