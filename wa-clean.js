@@ -1,4 +1,7 @@
-// wa-clean.js v2.5 · v2.5 (app v2.547.0, 20 Dec 2026, malik ki screenshot: '⚪ PC chup hai' — 'Pc on ha' + OK): PC chal raha tha, phone ka net (4G 16 KB/s,
+// wa-clean.js v2.6 · v2.6 (app v2.548.0, 20 Dec 2026, malik ki screenshot: 'Jaise WhatsApp ka archive hai, aik side three dot ke andar daal do jo aisi chats hon' + OK):
+//   ⚡ Foran wali chats saamne ki list se bahar — ⋮ → 🗄 Archive (S.tab 'a'); search likho to wahan se bhi milti hain; naya paigham = ⋮ par neeli ginti
+//   (arSeen: 'sam-wcl-arsn' = archive mein dekhi aakhri chat ka t). ⚡ hatao = khud wapas saamne. Filter ka '⚡ Foran ghayab' = Archive khole.
+// v2.5 · v2.5 (app v2.547.0, 20 Dec 2026, malik ki screenshot: '⚪ PC chup hai' — 'Pc on ha' + OK): PC chal raha tha, phone ka net (4G 16 KB/s,
 //   battery 5%) atka tha — app ne purani yaad dekh kar PC ko ilzam diya. Ab cvW (setDoc ka promise server ke OK par poora — 15 s atka = net) +
 //   listenWaSaaf fromCache (8 s se zyada sirf yaad) + navigator.onLine -> '📶 Phone ka net' (NET_TXT), '⚪ PC chup' sirf jab phone ka net theek ho.
 // v2.4 (app v2.546.0, 20 Dec 2026, malik: 'awaz chalane mein bohat time — PC ne 30 s jawab nahi diya' + OK): 🎤 PC aakhri 10 awazein pehle se bhejta hai (wsi au 1) — ▶ foran · ▶ = waSaafCv.pl (👻 suni) · bheji awaz ke hisse bina intezar · file ka intezar 60 s
@@ -85,6 +88,9 @@ dialog.wcl-dlg::backdrop{background:rgba(8,16,40,.5)}
 .wcl-hd>div{flex:1 1 auto;min-width:0}.wcl-hd b{font-size:17px}.wcl-hd small{display:block;font-size:12.5px;opacity:.88;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html body dialog.wcl-dlg button{font-family:inherit}
 html body dialog.wcl-dlg .wcl-x{flex:none;width:36px;min-height:36px!important;padding:0!important;border-radius:999px!important;border:1px solid #ffffff55!important;background:#ffffff1f!important;color:#fff!important;font-size:16px}
+html body dialog.wcl-dlg .wcl-x.mn{position:relative}
+.wcl-bdg{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#1976d2;color:#fff;font:800 11px/18px system-ui,sans-serif;font-style:normal;box-shadow:0 0 0 2px #075e54}
+.wcl-bn{background:#1976d2;color:#fff;border-radius:999px;padding:0 7px;font-size:11.5px}
 html body dialog.wcl-dlg .wcl-x.bk{font-size:24px;line-height:1;padding-bottom:3px!important}
 .wcl-scroll{flex:1 1 auto;overflow-y:auto;padding:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-content:start}
 html body dialog.wcl-dlg .wcl-add{flex:none;width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;padding:0!important;border-radius:999px!important;border:1px solid #0b5c4f!important;background:linear-gradient(180deg,#12806e,#0b5c4f)!important;color:#fff!important;font-size:18px!important;font-weight:800;line-height:1}
@@ -309,6 +315,11 @@ function warnTxt() {
   return L.length ? L[0] + (L.length > 1 ? ' +' + (L.length - 1) : '') : '';
 }
 const isOn = k => !!S && ((!!S.F && S.F.has(k)) || (!!S.G && S.G.has(k)));
+// 🗄 v2.6: ⚡ Foran = Archive (⋮ ke andar), saamne nahi
+const isAr = o => !!S && !!S.F && S.F.has(o.k);
+const arSeen = () => { try { return Number(localStorage.getItem('sam-wcl-arsn')) || 0; } catch { return 0; } };
+const arNew = L => { const s0 = arSeen(); return L.filter(o => Number(o.t) > s0).length; };
+function arMark(L) { const mx = Math.max(0, ...L.map(o => Number(o.t) || 0)); if (mx > arSeen()) { try { localStorage.setItem('sam-wcl-arsn', String(mx)); } catch {} } }
 // v1.9 (app v2.500.0): patli 2 line — naam dabao = chat, ▾ = chips. Nishan: ⚡ neela · 👻 jamni · 🗑 grey (hatai = ⋮ ke andar alag list)
 function rowHTML(o) {
   const fg = !!S.F && S.F.has(o.k), j = jbOf(o.k), gh = fg || (!!S.G && S.G.has(o.k)), gp = S.gp.has(o.k), a = o.ar || null, op = S.open === o.k;
@@ -355,7 +366,7 @@ function adHTML() {
 }
 function adPaint() {
   const e = $('wclAd'); if (!e || !S) return;
-  if (!S.ad || S.tab === 'h') { e.innerHTML = ''; return; }
+  if (!S.ad || S.tab !== 'c') { e.innerHTML = ''; return; }
   const n = $('wclAn'), m = $('wclAm'), nv = n ? n.value : '', mv = m ? m.value : '', fo = document.activeElement && document.activeElement.id;
   e.innerHTML = adHTML();
   if ($('wclAn')) $('wclAn').value = S.ad.keep ? nv : ''; if ($('wclAm')) $('wclAm').value = S.ad.keep ? mv : ''; S.ad.keep = true;
@@ -419,7 +430,7 @@ function archHTML(a) {
 function menuHTML(d) {
   const t = (k, l) => `<button type="button" class="wcl-chip${S.tab === k ? ' is-in' : ''}" data-wcl-t="${k}">${l}</button>`;
   return `<div class="wcl-menu"><div class="wcl-mt">🩺 Haal · 💬 ${d.live} chats · 🗂 ${d.arch.length} hatai${S.pre && S.pre.size ? ' · ⚡ ' + S.pre.size + ' tayyar' : ''}</div>${stHTML() || '<div class="wcl-st ok">✅ Sab theek</div>'}
-    <div class="wcl-mt">🧰 Kaam</div><div class="wcl-mv"><button type="button" class="wcl-chip${S.tab === 'h' ? ' is-in' : ''}" data-wcl-t="${S.tab === 'h' ? 'c' : 'h'}">🗑 Hatai hui chats (${d.chats.filter(o => o.ar && !isOn(o.k)).length})</button><button type="button" class="wcl-chip" data-wcl="pub">🔄 PC se taza list</button><button type="button" class="wcl-chip" data-wcl="hide">${HID() ? '🙈 Screen chhupi hai · dikhao' : '🙈 Screen chhupao'}</button><button type="button" class="wcl-chip" data-wcl="code">🔒 Code badlo</button>${S.sel.size ? '<button type="button" class="wcl-chip red" data-wcl="clr">✕ Chunao saaf</button>' : ''}</div>
+    <div class="wcl-mt">🧰 Kaam</div><div class="wcl-mv"><button type="button" class="wcl-chip${S.tab === 'h' ? ' is-in' : ''}" data-wcl-t="${S.tab === 'h' ? 'c' : 'h'}">🗑 Hatai hui chats (${d.chats.filter(o => o.ar && !isOn(o.k)).length})</button><button type="button" class="wcl-chip${S.tab === 'a' ? ' is-in' : ''}" data-wcl-t="${S.tab === 'a' ? 'c' : 'a'}">🗄 Archive · ⚡ (${d.chats.filter(isAr).length})${(() => { const n = arNew(d.chats.filter(isAr)); return n && S.tab !== 'a' ? ` <b class="wcl-bn">${n} naye</b>` : ''; })()}</button><button type="button" class="wcl-chip" data-wcl="pub">🔄 PC se taza list</button><button type="button" class="wcl-chip" data-wcl="hide">${HID() ? '🙈 Screen chhupi hai · dikhao' : '🙈 Screen chhupao'}</button><button type="button" class="wcl-chip" data-wcl="code">🔒 Code badlo</button>${S.sel.size ? '<button type="button" class="wcl-chip red" data-wcl="clr">✕ Chunao saaf</button>' : ''}</div>
     <div class="wcl-note">💾 PC aap ke WhatsApp ki har chat (aaye + gaye paigham, tasveer, awaz) ki copy rakhta hai — PC aur aap ki Drive mein. 💬 Naam dabayein = poori chat yahan + neeche se jawab (aap ke number se); chat sirf khuli rehne tak app mein, band karte hi mit jati hai.<br>🗑 Mukammal delete = poori chat abhi hati (naya paigham aaye to chat wapas aa kar rehti hai). Hatane se pehle: purani chat phone se mangwata hai (azmaish), phir PDF (upar naam + number, neeche chat, reply, tasveerein) Drive mein, phir WhatsApp ki apni 'Delete chat' — aap ke phone se bhi poori line gayab.<br>👻 Snapchat jaisa: chat ke 👻 chip ko dabayein — us ka paigham aap phone par parhte hi PC pehle PDF Drive mein, phir poori chat (aap ke jawab bhi) hata deta hai. Na parha paigham nahi hatta.<br>📞 WhatsApp calls: ${S.D && S.D.cl ? (S.D.cl.why ? '✕ ' + esc(S.D.cl.why) : '✅ PC ne tareeqa seekh liya — hatai chat wale ki calls bhi khud hatengi (azmaish)') : 'PC abhi seekh raha hai — phone par kisi bhi contact ki EK WhatsApp call haath se delete karein (Calls → call par lamba dabayein → Delete), PC wahi tareeqa seekh lega. Tab tak calls nahi hatti.'} Phone ki SIM calls = phone ka 🧹 tile.<br>🔁 Hataya hua paigham WhatsApp mein wapas nahi aata — sirf Drive ki PDF.</div></div>`;
 }
 function codeHTML() {
@@ -431,17 +442,20 @@ function codeHTML() {
 }
 function bodyPaint() {
   const e = $('wclBody'); if (!e || !S || S.lk) return;
-  const d = data(), q = norm(S.q), hT = S.tab === 'h';
-  const hat = d.chats.filter(o => o.ar && !isOn(o.k)), base = d.chats.filter(o => !o.ar || isOn(o.k));   // v1.9: hatai hui = ⋮ ke andar alag
-  const f = hT ? 'all' : (S.flt || 'all');
-  const L = (hT ? hat : base).filter(o => fltOk(o, f) && match(o, q));
+  const d = data(), q = norm(S.q), hT = S.tab === 'h', aT = S.tab === 'a';
+  const hat = d.chats.filter(o => o.ar && !isOn(o.k)), all0 = d.chats.filter(o => !o.ar || isOn(o.k));   // v1.9: hatai hui = ⋮ ke andar alag
+  const arc = all0.filter(isAr), base = all0.filter(o => !isAr(o));   // v2.6: ⚡ = 🗄 Archive (⋮ ke andar)
+  const f = (hT || aT || S.flt === 'f') ? 'all' : (S.flt || 'all');
+  const L = (hT ? hat : aT ? arc : (q ? all0 : base)).filter(o => fltOk(o, f) && match(o, q));   // search likho = archive wali bhi
+  if (aT) arMark(arc);
+  const bd = $('wclBdg'); if (bd) { const n = aT ? 0 : arNew(arc); bd.textContent = n ? String(n) : ''; bd.style.display = n ? '' : 'none'; }
   let h = !S.D ? '<div class="wcl-st">⏳ PC ki list aa rahi hai…</div>' : (S.sent && !(S.D.jb && S.D.jb.st === 'wk') ? '<div class="wcl-st">⏳ Hukum PC ko gaya — jawab ka intezar…</div>' : '');
-  h += L.length ? L.slice(0, 400).map(o => rowHTML(o)).join('') : `<div class="wcl-empty">${hT ? (q ? 'Koi nahi mila.' : 'Koi hatai hui chat nahi.') : S.D && S.D.at ? (q || f !== 'all' ? 'Koi nahi mila.' : S.D.hl && Number(S.D.hl.ok) === 0 ? 'List khali — upar laal chip dabayein.' : 'PC ne abhi koi chat nahi dekhi. Naya paigham aate hi yahan aayegi — ya 📲 WhatsApp Parchi Sale → ⋮ → ⚙️ WhatsApp setting → ① 🔢 Pin se dobara jorein: phir haal ki saari chats khud aa jayengi.') : (S.D ? '⏳ …' : '')}</div>`;
+  h += L.length ? L.slice(0, 400).map(o => rowHTML(o)).join('') : `<div class="wcl-empty">${hT ? (q ? 'Koi nahi mila.' : 'Koi hatai hui chat nahi.') : aT ? (q ? 'Koi nahi mila.' : '🗄 Archive khali — kisi chat ke ▾ mein ⚡ Foran ghayab lagayein to wo yahan aa jayegi.') : S.D && S.D.at ? (q || f !== 'all' ? 'Koi nahi mila.' : S.D.hl && Number(S.D.hl.ok) === 0 ? 'List khali — upar laal chip dabayein.' : 'PC ne abhi koi chat nahi dekhi. Naya paigham aate hi yahan aayegi — ya 📲 WhatsApp Parchi Sale → ⋮ → ⚙️ WhatsApp setting → ① 🔢 Pin se dobara jorein: phir haal ki saari chats khud aa jayengi.') : (S.D ? '⏳ …' : '')}</div>`;
   e.innerHTML = h;
   const w = $('wclWarn'), wt = warnTxt(), cur = (FLT.find(x => x[0] === f) || FLT[0])[1];
-  if (w) { w.innerHTML = (wt ? `<button type="button" class="wcl-warn" data-wcl="menu" title="Poori baat">${esc(wt)}</button>` : '') + (hT ? '' : `<button type="button" class="wcl-add${S.ad ? ' is-in' : ''}" data-wcl="add" aria-label="Naya contact pehle se lagao">＋</button>`) + (hT ? `<button type="button" class="wcl-flt is-in" data-wcl-t="c">🗑 Hatai · ${hat.length} ✕</button>` : `<button type="button" class="wcl-flt${f !== 'all' ? ' is-in' : ''}" data-wcl="flt">${esc(f === 'all' ? 'Filter' : cur.split(' ').slice(0, 2).join(' '))} ▾</button>`); $('wclSr')?.classList.toggle('w', !!wt); }
-  const fd = $('wclFd'); if (fd) { fd.style.display = (S.fo && !hT) ? '' : 'none'; fd.innerHTML = (S.fo && !hT) ? FLT.map(x => `<button type="button" class="wcl-fi${x[0] === f ? ' is-in' : ''}" data-wcl-fl="${x[0]}"><span>${x[0] === f ? '✓ ' : ''}${esc(x[1])}</span><i>${base.filter(o => fltOk(o, x[0])).length}</i></button>`).join('') + `<button type="button" class="wcl-fi" data-wcl-t="h"><span>🗑 Hatai hui chats</span><i>${hat.length}</i></button>` : ''; }
-  const sub = $('wclSub'); if (sub) sub.textContent = hT ? `🗑 Hatai hui chats · ${hat.length}` : `${d.live} chats · ⚡ ${S.F ? S.F.size : 0} · 👻 ${S.G ? S.G.size : 0}${S.D && S.D.at ? ' · 🖥 ' + ago(S.D.at) : ''}`;
+  if (w) { w.innerHTML = (wt ? `<button type="button" class="wcl-warn" data-wcl="menu" title="Poori baat">${esc(wt)}</button>` : '') + (hT || aT ? '' : `<button type="button" class="wcl-add${S.ad ? ' is-in' : ''}" data-wcl="add" aria-label="Naya contact pehle se lagao">＋</button>`) + (hT ? `<button type="button" class="wcl-flt is-in" data-wcl-t="c">🗑 Hatai · ${hat.length} ✕</button>` : aT ? `<button type="button" class="wcl-flt is-in" data-wcl-t="c">🗄 Archive · ${arc.length} ✕</button>` : `<button type="button" class="wcl-flt${f !== 'all' ? ' is-in' : ''}" data-wcl="flt">${esc(f === 'all' ? 'Filter' : cur.split(' ').slice(0, 2).join(' '))} ▾</button>`); $('wclSr')?.classList.toggle('w', !!wt); }
+  const fd = $('wclFd'); if (fd) { fd.style.display = (S.fo && !hT && !aT) ? '' : 'none'; fd.innerHTML = (S.fo && !hT && !aT) ? FLT.map(x => x[0] === 'f' ? `<button type="button" class="wcl-fi" data-wcl-t="a"><span>🗄 Archive · ⚡ Foran ghayab</span><i>${arc.length}</i></button>` : `<button type="button" class="wcl-fi${x[0] === f ? ' is-in' : ''}" data-wcl-fl="${x[0]}"><span>${x[0] === f ? '✓ ' : ''}${esc(x[1])}</span><i>${base.filter(o => fltOk(o, x[0])).length}</i></button>`).join('') + `<button type="button" class="wcl-fi" data-wcl-t="h"><span>🗑 Hatai hui chats</span><i>${hat.length}</i></button>` : ''; }
+  const sub = $('wclSub'); if (sub) sub.textContent = hT ? `🗑 Hatai hui chats · ${hat.length}` : aT ? `🗄 Archive · ⚡ ${arc.length} · sirf yahan, phone par nahi` : `${d.live} chats · ⚡ ${S.F ? S.F.size : 0} · 👻 ${S.G ? S.G.size : 0}${S.D && S.D.at ? ' · 🖥 ' + ago(S.D.at) : ''}`;
   adPaint();
   ftPaint();
 }
@@ -461,7 +475,7 @@ function paint() {
     return;
   }
   if (S.cv) { cvShell(); return; }   // v1.3: 💬 chat
-  d.innerHTML = `<div class="wcl-hd"><button type="button" class="wcl-x bk" data-wcl="back" aria-label="Wapas">‹</button><div><b>🧹 WhatsApp saaf</b><small id="wclSub"></small></div><button type="button" class="wcl-x" data-wcl="menu" aria-label="Mazeed">⋮</button></div>
+  d.innerHTML = `<div class="wcl-hd"><button type="button" class="wcl-x bk" data-wcl="back" aria-label="Wapas">‹</button><div><b>🧹 WhatsApp saaf</b><small id="wclSub"></small></div><button type="button" class="wcl-x mn" data-wcl="menu" aria-label="Mazeed">⋮<i class="wcl-bdg" id="wclBdg" style="display:none"></i></button></div>
     <div class="wcl-scroll">${S.menu ? menuHTML(data()) : ''}${S.code ? codeHTML() : ''}<div class="wcl-sr" id="wclSr"><input class="wcl-in" id="wclQ" type="search" placeholder="🔍 Naam / number" value="${esc(S.q || '')}"><span id="wclWarn" class="wcl-rt"></span></div><div id="wclFd" class="wcl-fd" style="display:none"></div><div id="wclAd"></div><div id="wclBody" style="display:grid;gap:6px"></div></div>
     <div class="wcl-ft" id="wclFt" style="display:none"></div>`;
   bodyPaint();
@@ -499,7 +513,7 @@ async function foranToggle(key) {
   if (!on && !confirm(`⚡ ${nm}\n\nIs ka har paigham AATE hi (2-3 second) PC phone ke WhatsApp se hata dega — parhne ka intezar nahi. Chat sirf yahan (Blue Khata) rahegi — yahan parhein, yahan se jawab / tasveer / awaz bhejein. Yahan se hatana ho to chat ka ▾ → 🧹 Yahan se bhi hatao (PDF Drive mein).\n\nPC band ho to paigham WhatsApp mein para rahega jab tak PC na chale. WhatsApp calls nahi hat-tin.\n\nTheek hai?`)) return;
   if (on) F.delete(key); else F.add(key);
   S.gp.add(key); bodyPaint();
-  try { await A.cloud.setWaSaafGh([...(S.G || [])], [...F]); A.notice?.(on ? '⚡ Band — ' + nm : '⚡ Chalu — ' + nm + ': aate hi phone se hategi'); }
+  try { await A.cloud.setWaSaafGh([...(S.G || [])], [...F]); A.notice?.(on ? '⚡ Band — ' + nm : '⚡ Chalu — ' + nm + ': aate hi phone se hategi · chat ⋮ → 🗄 Archive mein'); }
   catch (e) { if (S) { S.gp.delete(key); bodyPaint(); } A.notice?.('✕ ' + msg(e)); }
 }
 // 🙈 v1.8: yeh screen ☰ / Dhoondo / Haal hi mein se chhupao — kholna = 🔍 Dhoondo mein khufia lafz (sirf is phone par, sirf hash)
@@ -985,7 +999,7 @@ function stepBack() {
   if (S.menu) { S.menu = false; paint(); return true; }
   if (S.fo) { S.fo = false; bodyPaint(); return true; }
   if (S.open) { S.open = ''; bodyPaint(); return true; }
-  if (S.tab === 'h') { S.tab = 'c'; paint(); return true; }
+  if (S.tab === 'h' || S.tab === 'a') { S.tab = 'c'; paint(); return true; }
   return false;
 }
 function close() { const d = dlg(); if (S?.cv) cvStop(); sessOff(); try { S?.un?.(); } catch {} try { S?.ung?.(); } catch {} S = null; if (d) { try { d.close(); } catch {} d.remove(); } }
