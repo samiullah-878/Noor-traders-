@@ -23,6 +23,10 @@
 #     (a) wpU mein 5 tak boards (har line ek RSS; naya jorna = 👆 patti '🖼 Wallpaper board jorein', 6th = sab se purana hat-ta) — DL sab parhta hai, wpB = kitne.
 #     (b) SET: wpSh = lag chuki (",naam,"), pehle KABHI NAHI lagi wali (sab se nayi file) — wpH = kitni baqi. Sab lag chukin = phir purani tarteeb se shuru.
 #   Hadd: Pinterest ka RSS pakka nahi (kabhi khali) — tab folder ki purani tasveerein badalti rahengi. Phone par azmaya nahi.
+#   v147 (malik 20 Dec: 'jo wallpaper gallery se delete kar diya jaye wo wallpaper na lage' + OK): gallery ka delete Android 11+ par file ko usi folder
+#     mein chhupi '.trashed-<waqt>-<naam>' bana deta hai (30 din, Recently deleted) — isImg ab '.' se shuru / 'trash' wali ko tasveer nahi ginta (SET + DL
+#     ki ginti / 100 ki hadd). Abhi lagi (wpI) ki file na rahe = agli screen band par foran nayi (wpK ka intezar nahi), ginti wpG. Malik restore kare =
+#     naam wapas, phir lag sakti hai. Pinterest wali dobara download nahi (wpSeen). Wajah andaza — phone par azmaya nahi.
 import json, os, re
 from cb import iff, END, ELSE, expr, lvar, var, NOW, strne, trig
 from remind import java
@@ -38,7 +42,8 @@ COMMON = [
  'int num(String n) { try { return Integer.parseInt(ev("v=" + n)); } catch (Throwable e) { return 0; } }',
  'void si(String k, int v) { try { variableSetter.setInt(k, v); } catch (Throwable e) { } }',
  'void ss(String k, String v) { try { variableSetter.setString(k, v, 2); } catch (Throwable e) { } }',
- 'boolean isImg(String n) { n = n.toLowerCase(); return n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png") || n.endsWith(".webp"); }',
+ # v147: gallery se delete = Android usi folder mein chhupi '.trashed-<waqt>-<naam>' (30 din) — chhupi / trash wali kabhi tasveer nahi
+ 'boolean isImg(String n) { n = n.toLowerCase(); if (n.startsWith(".") || n.indexOf("trash") >= 0) return false; return n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png") || n.endsWith(".webp"); }',
  'byte[] get(String u, int max, int[] gc) {',
  '  try {',
  '    java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();',
@@ -171,9 +176,12 @@ SET = '\n'.join(COMMON + [
  '  long lt = 0; try { lt = Long.parseLong(ev("v=wpLt")); } catch (Throwable e1) { lt = 0; }',
  '  if (now - lt < 3000 && now >= lt) return "w";',
  '  ss("wpLt", "" + now);',
+ # v147 (malik: 'jo wallpaper gallery se delete kar diya jaye wo na lage'): abhi wali (wpI) ki file na rahi = foran agli, 2 ki ginti ka intezar nahi
+ '  String cw0 = ev("v=wpI");',
+ '  boolean gone = cw0.length() > 0 && !new java.io.File(DIR, cw0).isFile();',
  '  int kk = num("wpK") + 1;',
- '  if (kk < ' + str(EVERY) + ') { si("wpK", kk); return "k"; }',
- '  si("wpK", kk);',
+ '  if (kk < ' + str(EVERY) + ' && !gone) { si("wpK", kk); return "k"; }',
+ '  si("wpK", kk); if (gone) si("wpG", num("wpG") + 1);',
  '  st = 2;',
  '  java.io.File[] fs = new java.io.File(DIR).listFiles();',
  '  java.util.ArrayList nm = new java.util.ArrayList();',
@@ -290,12 +298,12 @@ WP1 = {"macroExportVersion": 1, "macro": {
 
 WP2 = {"macroExportVersion": 1, "macro": {
     "m_name": "🖼 Wallpaper · har dafa nayi",
-    "m_description": "Har 2 dafa phone kholne ke baad (2nd dafa screen band hone par) Pictures/NT Wallpapers folder ki agli tasveer lock screen + home screen par — pehle wo jo kabhi nahi lagi (nayi download sab se pehle), sab lag jayein to phir se. Folder khali = kuch nahi. AI nahi.",
+    "m_description": "Har 2 dafa phone kholne ke baad (2nd dafa screen band hone par) Pictures/NT Wallpapers folder ki agli tasveer lock screen + home screen par — pehle wo jo kabhi nahi lagi (nayi download sab se pehle), sab lag jayein to phir se. Gallery se delete ki hui tasveer kabhi nahi lagti; abhi wali delete ho to agli dafa foran nayi. Folder khali = kuch nahi. AI nahi.",
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
     "localVariables": [lvar("sr", 2)],
     "m_triggerList": [{"m_classType": "ScreenOnOffTrigger", "m_SIGUID": T3, "m_screenOn": False}],
     "m_actionList": [java(SET, "sr", True)], "m_constraintList": []},
-    "globalVariables": [var("wpI", 2), var("wpLt", 2), var("wpC"), var("wpS"), var("wpX"), var("wpK"), var("wpY"), var("wpZ"), var("wpSh", 2), var("wpH")],
+    "globalVariables": [var("wpI", 2), var("wpLt", 2), var("wpC"), var("wpS"), var("wpX"), var("wpK"), var("wpY"), var("wpZ"), var("wpSh", 2), var("wpH"), var("wpG")],
     "userIcons": None}
 
 if __name__ == '__main__':

@@ -12295,3 +12295,11 @@ Malik: 'Galley ma save hi na hooo' -> (bataya: Android har screenshot ki file ba
 - Hindse: sdN kul mitayi · sdW abhi intezar · sdE delete na hui · sdR Java chala · sdS ghalti ka qadam.
 - Jaanch: BeanShell (bsh 2.0b6) + stubs — 9 file ki haalat PASS (2 mitin, baqi sahi bachin); validator VALID. Phone par azmaya nahi.
 - Malik phone par yeh macro khud band kare = agla pkg wapas ON kar dega — tab pkg mein m_enabled False karna (v102 qaida).
+
+=== md pkg v147 (20 Dec 2026) — 🖼 Wallpaper: delete ki hui tasveer kabhi nahi ===
+Malik: 'jo wallpaper gallery se delete kar diya jaye wo wallpaper na lage' + OK.
+- md/tools/wallpaper.py COMMON isImg: naam '.' se shuru ya 'trash' ho = tasveer nahi (Android 11+ gallery delete = usi folder mein .trashed-<waqt>-<naam>, 30 din).
+  SET (screen band) + DL (folder ki ginti / apni 100 ki hadd) dono isi se.
+- SET: abhi lagi tasveer (wpI) ki file na rahe = 2 ki ginti (wpK) ka intezar nahi, foran agli; global wpG = kitni dafa aisa hua.
+- Restore = naam wapas = phir chal sakti hai. Pinterest wali delete = dobara download nahi (wpSeen pehle se).
+- Jaanch: BeanShell (bsh 2.0b6) mein SET ka chunao — trash file nahi chuni, abhi wali gayab = foran agli; MCP validator VALID. Phone par azmaya nahi. AI nahi.
