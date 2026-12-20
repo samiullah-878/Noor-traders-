@@ -23,7 +23,7 @@ const os = require('os');
 const net = require('net');
 const path = require('path');
 
-const VER = '3.7';   // 2026-12-20 (v3.7, malik: 'mandi ki khabar WhatsApp par · din mein do dafa'): 📈 mandi-wa.js — Claude ki scheduled report (C:\\khata-sync\\mandi\\out) SIRF malik ko waOut rp-mk-* · AI yahan nahi
+const VER = '3.7';   // 2026-12-20 (v3.7, malik: 'mandi ki khabar WhatsApp par · din mein do dafa'): 📈 mandi-wa.js — Claude ki scheduled report (C:\\khata-sync\\mandi\\out) SIRF malik ko waOut rp-mk-* (mandi-wa v1.1: .txt bhi) · AI yahan nahi
 const VER_36 = '3.6';   // 2026-12-19 (v3.6, malik: 'larka-wise mein wholesale ki sale add nahi honi chahiye' + 'Bana do'): 👦 Larka-wise — 'whole sale' party ke bill larkon ki Sale / Bill / KUL se bahar, KUL ke neeche alag line 'Wholesale (alag)' (`larkaWs`); godam ka minus pehle jaisa · sirf SELECT · AI nahi
 const VER_35 = '3.5';   // 2026-12-16 (v3.5, malik: 'khata ma profit wala ma stock fraq ki total raqam bi Kam honi chahie'): 💰 Profit khata — har din POS ke 'stock fraq' khate ke bill (Sale = kami, Return = zyada; post-farq khareed rate par banata hai) profitBook.d.<din> {f (paisa, + = nuqsan), fk, fz, fn} · ek dafa sab 62 din dobara · sirf SELECT · AI nahi
 const VER_34 = '3.4';   // 2026-12-15 (v3.4): ↩ bill ke andar wapsi — counter bill mein wapas aaye maal (dbo.SaleReturn.SaleID = bill) ki khareed nafa mein wapas (pehle sirf bill kam hota tha = jhoota ghaata) · raat ki report + Profit khata dono · ek dafa sab 62 din dobara · sirf SELECT · AI nahi
