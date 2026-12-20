@@ -1,6 +1,6 @@
 {
- "version": "2026-12-20.5",
-  "note": "transfer-dekho v1.4: pehla chakkar bhi chowkidar ke andar (18 Dec se atka tha — transfer register khali) + haal blueAccess/ptSt",
+ "version": "2026-12-20.6",
+  "note": "rate-change v1.12: pos-close-jaanch v1 — POS Daily Cash Closing ki jaanch (SIRF parhna) -> pos-close-jaanch.txt",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "42fffa9ccae7e6ff99c524018dbc7565911f1d1904824715e4c9876636b87d19",
@@ -109,7 +109,8 @@
   "wa-pdf.ps1": "d525d18cac0b59539f41240ff4b3eefce6c116a8f1afeacb2c361656f714bf92",
   "dhoond.mjs": "967ba20504d1f0cfd9fb7c126800cd7767213989693d3516741983375fd4a4b3",
   "pos-jaanch.js": "fb67fcb4b1650b83ccdb2ab04a0ddb2d6e66842aa14618264647f5d3804f27e4",
-  "rate-change.js": "3815215fc03918b61b60ec61a08b98fab59e268593ca0b477a61dac9a701fe75",
+  "pos-close-jaanch.js": "3e27a613a81b05c36cb54fcc91bf0e0c609d19b2baf330361beb72180969af7b",
+  "rate-change.js": "a15a043d716fc4d910f350ec59ed10f4f3beace2ffa94cc1842107f232cb6dec",
   "rate-change-auto.bat": "d7200a332dba717aaceb9126e0d03b70efddc262832bd4e6f1ae57070c0b40f9",
   "wa-out.js": "3ba1da8bfe6e64a59d82e4974a20fe1f0a3054cf4659ca8f0d13c55849303c0b",
   "wa-out-auto.bat": "0e360898f98b844136dbe917ab27295ac020c0e79d59a2ec40e39c5e5aefde66",
