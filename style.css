@@ -10279,3 +10279,5 @@ html body #wdDlg .mk-old{display:block;min-height:0;margin:12px auto 0;padding:6
 html body #dialogBody .reg-pt{margin:0 0 10px;padding:9px 12px;border-radius:12px;background:linear-gradient(180deg,#fff8dc,#fdeeb0)!important;border:1px solid #e9bf45!important;color:#5a3d00!important;font-size:14px;font-weight:700;line-height:1.35;box-shadow:0 2px 8px rgba(233,191,69,.25)}
 html body #dialogBody .reg-pt b{color:#8a2c00!important}
 html body #dialogBody .reg-pt small{display:block;margin-top:3px;font-size:13px;font-weight:600;color:#7a5a10!important}
+/* v2.543.0: 🏪 Online Dukan — phone ki copy dikh rahi hai (taza data aa raha hai) = title ke saath chhota ⏳ */
+#wdDlg.wd-stale #wdT::after{content:" ⏳";font-size:.8em;opacity:.85}

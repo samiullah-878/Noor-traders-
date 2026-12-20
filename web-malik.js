@@ -11,7 +11,7 @@
 //   Data wahi purana (webDukan/racks — saveWebRacks, ek save) · sirf naya khana racks.ds. POS / stock / rate par KOI asar nahi. AI NAHI.
 //   Raftaar: sirf qareeb ke ~12 items DOM mein · paint() bar bar aata hai (Firestore / save) — screen dobara nahi banti, sirf badli cheez.
 //   data-* ke naam: sirf data-mk (web-dukan.js ke purane data-* se takrao nahi).
-import { roman2ur } from './dukan/urdu.js?v=2.542.0';
+import { roman2ur } from './dukan/urdu.js?v=2.543.0';
 
 const DS_MAX = 140;
 const BEHIND = 7;
@@ -31,6 +31,9 @@ export function makeMalik(api) {
   const byId = id => all.find(x => x.id === id) || null;
   const dsOf = id => dsClean((W().racks.ds || {})[id]);
   const urOf = c => String((W().racks.ur || {})[c.k] || '').trim() || roman2ur(c.name);
+  // v2.543.0: 📦 phone ki copy dikh rahi ho (taza data abhi nahi) = sirf dekhna / aage-peeche — badalna taza data ke baad
+  const ED = new Set(['newcat', 'mv', 'pic', 'ds', 'dsdel', 'hide', 'pk', 'pkq', 'catmv', 'cathide']);
+  const edOk = () => { if (!api.live || api.live()) return true; toast('⏳ Taza data aa raha hai — chand second baad dobara dabayein'); return false; };
 
   // ---------- 🧴 bina tasveer: bani hui shakal (website jaisi — asal cheez nahi) ----------
   function art(it) {
@@ -64,7 +67,7 @@ export function makeMalik(api) {
       if (dirty) { dirty = false; paint(); }
     };
     scene.addEventListener('pointerup', e => up(e, false));
-    scene.addEventListener('click', e => { const ok = tap && performance.now() - tap < 700; tap = 0; if (ok && !e.target.closest('.mk-nav, .mk-toast')) picSheet(); });
+    scene.addEventListener('click', e => { const ok = tap && performance.now() - tap < 700; tap = 0; if (ok && !e.target.closest('.mk-nav, .mk-toast') && edOk()) picSheet(); });
     scene.addEventListener('pointercancel', e => up(e, true));
     scene.addEventListener('wheel', e => { e.preventDefault(); const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (d) go(cur() + (d > 0 ? 1 : -1)); }, { passive: false });
   }
@@ -258,6 +261,7 @@ ${api.oldOn() ? '<button type="button" class="mk-old" data-wd="oldlist">🗒 Pur
   function click(e) {
     const a = e.target.closest('[data-mk]'); if (!a) return false;
     const m = a.dataset.mk, it = front(), w = W();
+    if ((ED.has(m) || (m === 'cat' && a.dataset.k === ck)) && !edOk()) return true;
     if (m === 'prev') go(cur() - 1);
     else if (m === 'next') go(cur() + 1);
     else if (m === 'find') findSheet();

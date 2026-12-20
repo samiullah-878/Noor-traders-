@@ -12241,3 +12241,31 @@ QAIDA: PC script ka PEHLA chakkar bhi chowkidar ke andar — `await tick(); setI
   AAKHRI waqt dekho (sirf .alive taza hona kaafi nahi).
 Test: naqli SQL + Firestore — aam chakkar = posTransfers + ptSt likha; pehla chakkar atka = chowkidar ne band kiya (exit 4). Asal PC par
   push ke 3-5 min baad. AI nahi.
+
+=== v2.543.0 (20 Dec 2026) — 🏪 Online Dukan tez kholna (phone ki copy + tasveer yaad + file pehle se) ===
+Malik: 'Online dukan khulta hua bohat load leti hai — ek dafa dekhna'. Plan diya, malik ne 'Ok' kaha.
+NAAP (malik ke PC wale Chrome mein, malik login):
+ - App kholte hi Online Dukan: dabba 0.1 s, items 5.2 s, pehli tasveer 9.8 s. App khulte hi khata 7,817 entries
+   Firestore ki yaad se (7.8 s) — posStock (29 doc, 1.2 MB, 4 branch x 1,058 item) aur webDukan racks usi line ke PEECHE.
+ - Tasveer: har dafa getDoc = server (1-1.8 s fi tasveer, 30-80 KB) — TH sirf memory mein tha.
+ - webDukan docs chhote hain (cat 61 KB / 825 items, racks 2 KB, phIdx 13 tasveerein) — masla un ka nahi.
+ - web-dukan.js / web-malik.js sw ASSETS mein nahi the = har update ke baad pehli dafa download.
+BANA (sirf app — PC / rules nahi badle, AI nahi):
+ 1. 📦 web-dukan.js SNAP 'sam-wd-snap' (localStorage): {v, at, b: [[id, n, c, r, u, pk?]], racks, ph} — live() hone par
+    paint() se snapSoon (pehli 0.4 s, phir 20 s mein ek, kuch na badla = likhna nahi), band karte waqt bhi. base(): stock
+    abhi nahi = copy ke rows; webOpen: copy ke racks + ph pehle.
+ 2. 🔒 live() = stock loaded + W.got.racks === 1. Copy dikh rahi ho (#wdDlg.wd-stale, title ke saath ⏳): Malik screen
+    ke badalne wale chips (ED: newcat mv pic ds dsdel hide pk pkq catmv cathide + chuni category ka ✏️ + saamne wale
+    card par tap) = toast '⏳ Taza data aa raha hai'; onClick (WD_SAFE: back menu sclose site share copy mkhome ke
+    ilawa), onChange, onSubmit, saveRacks, publish — sab rukte hain. Purani copy server par kabhi nahi jati.
+ 3. 📷 Cache Storage 'nt-wd-ph' (key ./__wdph/<id>?v=<phIdx v>, sam-blue-khata- prefix NAHI = SW safai nahi mitati):
+    thPump pehle phGet (foran), na ho to server + phPut; putPhoto bhi phPut; usi item ka purana version mita.
+ 4. ⚡ sw ASSETS mein web-dukan.js + web-malik.js; waitStock har 0.2 s (pehle 1 s).
+ 5. index.html footer 'Blue Khata v2.527.0' atka tha (version sed sirf purane number ko badalta hai) — ab 2.543.0.
+TEST: headless Chrome (Playwright, naqli cloud / stock): copy se 0.18 s mein items + categories + tafseel, ⏳ class;
+ copy par hide / ⋮ info = ruka (save 0); taza aate hi ⏳ hata, tafseel taza, hide save hua; copy mein naya item +
+ taza rate; tasveer cache key bani; band = sam-wd-open saaf. Asal phone par NAHI azmaya — deploy ke baad malik ke
+ PC Chrome mein dobara naapna.
+QAIDA: koi bhi screen jo bara Firestore data (stock / racks) par tiki ho aur app khulte hi kholi jati ho = phone ki
+ chhoti copy se pehle dikhao (sirf dekhna), badalna sirf taza data ke baad. Tasveer / bari binary = Cache Storage
+ (Firestore ki line se alag), key mein version.

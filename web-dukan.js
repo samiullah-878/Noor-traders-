@@ -14,10 +14,10 @@
 //     photo → ph_rp_<pid> (≤1600px) · racks.rp[pid] = {k: rack, o, w, h, s: JSON [[x,y,w,h,itemId] | [x,y,w,h,'',aiLabel]]} (0–1000) ·
 //     🤖 AI (Gemini, box_2d) har cheez ka dabba + label → malik tap / ☑ kai dabbe → item (POS list, AI label se mashwara) — same label wale khud.
 //     racks.nmOn = customer ko photo par naam. Website: photo bay + tap wali jagah + rate ki parchi (rate POS se).
-import { kindOf, KHK, KH_NAME, KH_ON, netQuery, szW, rackCols, rackRowsOf, trimUrl, dherN, dherHTML, RK_RA, RK_ROWS, RK_K, rkImgU, sizeOf, itemU, rackLayoutU, imgAr, wxOf, qLab, optQs, pkPick } from './dukan/khula.js?v=2.542.0';
-import { roman2ur } from './dukan/urdu.js?v=2.542.0';   // v2.524.0: rack ka Urdu naam khud (PC urdu-names ki HUBAHU copy, bina AI)
-import { smartFind } from './dukan/dhoond.js?v=2.542.0';   // v2.160.0: 🔍 smart dhoondo (website ke saath EK qaida)
-import { makeMalik } from './web-malik.js?v=2.542.0';
+import { kindOf, KHK, KH_NAME, KH_ON, netQuery, szW, rackCols, rackRowsOf, trimUrl, dherN, dherHTML, RK_RA, RK_ROWS, RK_K, rkImgU, sizeOf, itemU, rackLayoutU, imgAr, wxOf, qLab, optQs, pkPick } from './dukan/khula.js?v=2.543.0';
+import { roman2ur } from './dukan/urdu.js?v=2.543.0';   // v2.524.0: rack ka Urdu naam khud (PC urdu-names ki HUBAHU copy, bina AI)
+import { smartFind } from './dukan/dhoond.js?v=2.543.0';   // v2.160.0: 🔍 smart dhoondo (website ke saath EK qaida)
+import { makeMalik } from './web-malik.js?v=2.543.0';
 // v2.528.0 (malik 17 Dec: "Malik ki bhi aisi screen banao same [website jaisi] · yahan par hi sara kaam · pehle wali setting nahi samajh aati, us ki ab zaroorat bhi nahi"):
 //   🧑‍💼 MALIK KI ITEM SCREEN (web-malik.js, view 'mk') = Online Dukan ka GHAR. Purani list + us ka ⋮ menu MITAYE NAHI — nazar se hataye (W.home):
 //   MK_ON false = purani list hi ghar · MK_OLD false = ⋮ ki aakhri line "🗒 Purani list wali screen" bhi gayab. Naya data: sirf racks.ds[id] = item ki tafseel (website par).
@@ -58,13 +58,46 @@ function bizWaWatch() {
 }
 const TH = new Map();   // id -> {v, url} chhoti tasveer (phone ki memory)
 
+// v2.543.0 (malik 20 Dec: 'Online dukan khulte hue bohat load leti hai'): 📦 phone mein chhoti copy + 📷 tasveer phone mein yaad.
+//   Wajah (PC par naapa): app khulte hi khata (7,800 entries) Firestore ki line mein pehle — stock / racks us ke peeche 5-10 s; tasveer har dafa server se (1-1.8 s fi tasveer).
+//   Copy (localStorage SNAP) sirf DIKHANE ke liye — badalna (category / tasveer / chhupana / publish / purani list) sirf live() ke baad.
+const SNAP = 'sam-wd-snap', PHC = 'nt-wd-ph';
+let snapC, snapT = 0, snapAt = 0, snapJ = '';
+const WD_SAFE = new Set(['back', 'menu', 'sclose', 'site', 'share', 'copy', 'mkhome']);   // copy (stale) par bhi chalne wale
+function snapGet() {
+  if (snapC === undefined) { try { const s = JSON.parse(localStorage.getItem(SNAP) || 'null'); snapC = s && Array.isArray(s.b) && s.b.length ? s : null; } catch { snapC = null; } }
+  return snapC;
+}
+function stockLive() { const st = A && A.stock(); return !!(st && st.loaded && !st.failed); }
+function live() { return !!W && stockLive() && W.got.racks === 1; }
+function waitNote() { A.notice('⏳ Taza data aa raha hai — chand second baad dobara dabayein'); }
+function snapSoon() { if (!snapT) snapT = setTimeout(snapPut, snapAt ? 20000 : 400); }
+function snapPut() {
+  snapT = 0; if (!live()) return; const B = base(); if (!B || !B.length) return; snapAt = Date.now();
+  const s = { v: 1, at: snapAt, b: B.map(m => { const r = [m.id, m.n, m.c || '', Math.round(m.r * 100) / 100, m.u || '']; if (m.pk && m.pk.length) r.push(m.pk); return r; }), racks: W.racks, ph: W.ph };
+  const j = JSON.stringify({ b: s.b, racks: s.racks, ph: s.ph }); if (j === snapJ) return; snapJ = j;   // kuch nahi badla = likhna nahi
+  try { localStorage.setItem(SNAP, JSON.stringify(s)); snapC = s; } catch { try { localStorage.removeItem(SNAP); } catch {} snapC = null; }
+}
+// 📷 tasveer Cache Storage mein (Firestore ki line se alag — khata load ho raha ho tab bhi foran) · key = id + version (tasveer badli = nayi)
+const phKey = (id, v) => new URL('./__wdph/' + encodeURIComponent(id) + '?v=' + encodeURIComponent(v), location.href).href;
+let phCP = null;
+const phCache = () => phCP || (phCP = ('caches' in window ? caches.open(PHC) : Promise.resolve(null)).catch(() => null));
+async function phGet(id, v) { if (v == null) return null; try { const c = await phCache(), r = c && await c.match(phKey(id, v)); return r ? await r.blob() : null; } catch { return null; } }
+async function phPut(id, v, bytes) {
+  if (v == null || !bytes) return;
+  try { const c = await phCache(); if (!c) return; const k = phKey(id, v), pre = new URL('./__wdph/' + encodeURIComponent(id) + '?', location.href).href;
+    for (const q of await c.keys()) if (q.url.startsWith(pre) && q.url !== k) c.delete(q).catch(() => {});
+    await c.put(k, new Response(new Blob([bytes], { type: 'image/jpeg' }))); } catch {}
+}
+
 function fresh() {
   return { cat: {}, info: {}, racks: { order: [], cn: {}, hc: {}, hide: {}, ic: {}, rp: {}, nmOn: false, lp: {}, draw: false, cr: {}, sn: {}, sz: {}, rn: {}, sh: {}, dh: {}, ar: {}, dq: {}, wx: {}, ur: {}, pk: {}, ds: {} }, ph: {}, got: {}, q: '', ck: pref.ck || '', f: pref.f || 'all', lim: 120, view: HOME, home: HOME, busy: new Set(), ok: new Set(), err: new Map(), crop: null, pq: '', pck: '', arm: '', act: '', rkSt: '', infoSt: '', sel: null, ai: null, aiOpen: '', rpe: null, rpq: '', rpNew: null, rpDelArm: 0, lastF: [], rkIds: new Set(), rkWait: new Set() };
 }
 
 // ---------- 📦 items (POS stock → website wali list) ----------
 function base() {
-  const st = A.stock(); if (!st || !st.loaded) return null;
+  const st = A.stock();
+  if (!st || !st.loaded || (st.failed && !(st.branches || []).length)) { const S = snapGet(); return S ? S.b.map(x => ({ id: x[0], n: String(x[1] || ''), c: x[2] || '', r: Number(x[3]) || 0, u: x[4] || 'Pcs', s: 1, shop: true, pk: Array.isArray(x[5]) ? x[5] : [] })) : null; }   // v2.543.0: 📦 stock abhi nahi = phone ki copy (sirf dikhana)
   const names = st.names || {}, bs = st.branches || [];
   const shopB = bs.find(b => /noor/i.test(String(names[b] || ''))) ?? (bs.includes(1) ? 1 : bs[0]);
   const band = st.hidden || {}, M = new Map();
@@ -102,7 +135,8 @@ export function webOpen(ctx, back) {
   if (MK_ON && !MK) MK = makeMalik({ $, esc, num, title, W: () => W, own: () => A.owner(), items, racksOf, rackName, save: saveRacks, sheet, sheetClose, moveRack, pkQs: pkQsOf, pkPick, qLab, oldOn: () => MK_OLD,
     phUrl: id => { const c = TH.get(id); return c && W && (c.v === -1 || c.v === W.ph[id]) ? c.url : ''; },
     phWant: ids => { for (const id of ids) if (W && W.ph[id] && TH.get(id)?.v !== W.ph[id] && !thQ.includes(id)) thQ.push(id); thPump(); },
-    onPh: id => onPhotoSet().has(id), find: (F, q) => smartFind(F, q, it => it.n + ' ' + rackName(it.c), it => it.id) });
+    onPh: id => onPhotoSet().has(id), find: (F, q) => smartFind(F, q, it => it.n + ' ' + rackName(it.c), it => it.id), live: () => live() });
+  { const S = snapGet(); if (S) { if (S.racks && typeof S.racks === 'object') W.racks = { ...W.racks, ...S.racks }; if (S.ph && typeof S.ph === 'object') W.ph = { ...S.ph }; } }   // v2.543.0: 📦 copy se foran (taza data aate hi khud badal jata hai)
   if (back && back.v === 'racks') W.view = 'racks'; else if (back && back.v === 'rsz' && back.k) { W.view = 'rsz'; W.rz = { k: String(back.k) }; }   // v2.269.0: app dobara khuli = wahin wapas
   let d = $('wdDlg');
   if (!d) {
@@ -135,7 +169,7 @@ export function webOpen(ctx, back) {
   bizWaWatch();
 }
 let wsT = 0;
-function waitStock() { clearTimeout(wsT); let n = 0; const t = () => { if (!W) return; const st = A.stock(); if (st && st.loaded) { paint(); return; } if (++n < 90) wsT = setTimeout(t, 1000); }; wsT = setTimeout(t, 600); }
+function waitStock() { clearTimeout(wsT); let n = 0; const t = () => { if (!W) return; const st = A.stock(); if (st && st.loaded) { paint(); return; } if (++n < 450) wsT = setTimeout(t, 200); }; wsT = setTimeout(t, 150); }   // v2.543.0: har 0.2 s (pehle 1 s — stock aa kar bhi screen 1 s ruki rehti)
 // phone ka back / Esc: pehle andar ka qadam, phir band (app.js popstate → window.ntWebClose)
 export function webClose() {
   const d = $('wdDlg'); if (!d || !d.open || !W) return false;
@@ -152,6 +186,7 @@ export function webClose() {
   if (un) { try { un(); } catch {} un = null; }
   if (bizUn) { try { bizUn(); } catch {} bizUn = null; }
   if (rkT) { clearTimeout(rkT); rkFlush(W); }   // v2.177.0: baqi rack save foran
+  if (snapT) { clearTimeout(snapT); snapPut(); }   // v2.543.0: 📦 copy band karte waqt bhi taza
   clearTimeout(wsT); W = null;
   try { localStorage.removeItem(WD_ON); } catch {}
   return true;
@@ -166,6 +201,7 @@ function paint() {
   const v = W.view;
   try { localStorage.setItem(WD_ON, JSON.stringify({ t: Date.now(), v, k: W.rz?.k || '' })); } catch {}
   $('wdDlg').classList.toggle('mkv', v === 'mk' && !!MK);
+  { const lv = live(); $('wdDlg').classList.toggle('wd-stale', !lv); if (lv) snapSoon(); }   // v2.543.0: ⏳ copy dikh rahi hai (taza aa raha hai)
   $('wdT').textContent = v === 'crop' ? '✂️ Photo se items' : v === 'pick' ? '🔎 Ye kaun sa item?' : v === 'racks' ? '🗂 Racks ki tarteeb' : v === 'info' ? '🏪 Dukan ki maloomat' : v === 'ai' ? '🤖 Racks khud banao' : '🏪 Online Dukan';
   if (v === 'ai') return paintAi();
   if (v === 'net') { $('wdT').textContent = '🌐 Khula maal ki tasveerein'; return paintNet(); }
@@ -239,7 +275,8 @@ function thPump() {
   while (thRun < 4 && thQ.length) {
     const id = thQ.shift(); thRun++;
     const v = W?.ph[id];
-    A.cloud.getWebPhoto(id).then(b => { if (b) { const url = URL.createObjectURL(new Blob([b], { type: 'image/jpeg' })); TH.set(id, { v, url }); document.querySelectorAll(`#wdDlg [data-th="${CSS.escape(id)}"]`).forEach(el => setTh(el, url)); } }).catch(() => {}).finally(() => { thRun--; thPump(); });
+    phGet(id, v).then(hit => hit || A.cloud.getWebPhoto(id).then(b => { if (b) phPut(id, v, b); return b; }))   // v2.543.0: 📷 pehle phone ki yaad (foran), na ho to server + yaad mein rakho
+      .then(b => { if (b) { const url = URL.createObjectURL(b instanceof Blob ? b : new Blob([b], { type: 'image/jpeg' })); TH.set(id, { v, url }); document.querySelectorAll(`#wdDlg [data-th="${CSS.escape(id)}"]`).forEach(el => setTh(el, url)); } }).catch(() => {}).finally(() => { thRun--; thPump(); });
   }
 }
 
@@ -579,6 +616,7 @@ async function bgSave(id, src, label) {
 // ---------- 🗂 racks save (foran UI, server baad mein) ----------
 let rkT = 0;
 function saveRacks() {
+  if (!live()) { waitNote(); return; }   // v2.543.0: aakhri hifazat — purani copy server par kabhi nahi
   W.rkDirty = true; W.rkSt = '⏳'; paint();
   clearTimeout(rkT);
   const w0 = W; rkT = setTimeout(() => rkFlush(w0), 500);
@@ -917,7 +955,7 @@ async function putPhoto(id, bytes, label, credit, quiet) {   // credit = 🌐 in
   const w = W;
   try {
     const v = await A.cloud.putWebPhoto(id, bytes);
-    TH.set(id, { v, url }); w.ok.add(id);
+    TH.set(id, { v, url }); w.ok.add(id); phPut(id, v, bytes);   // v2.543.0: nayi tasveer phone ki yaad mein bhi
     const cr = w.racks.cr || (w.racks.cr = {}); if (credit) { cr[id] = String(credit).slice(0, 160); saveRacks(); } else if (cr[id]) { delete cr[id]; saveRacks(); }
     if (!quiet) A.notice('✅ Website par tasveer lag gayi — ' + nm); if (W === w) w.ph = { ...w.ph, [id]: v };   // v2.160.0: foran (phIdx ka jawab der se aaye tab bhi dohra nahi)
   } catch (e) { w.err.set(id, e.message || String(e)); A.notice('❌ Tasveer save nahi hui: ' + (e.message || e)); }
@@ -965,6 +1003,7 @@ function onInput(e) {
   else if (e.target.id === 'wdPQ') { W.pq = e.target.value; W.arm = ''; W.qFocus = 1; clearTimeout(onInput.t); onInput.t = setTimeout(() => { paint(); W && (W.qFocus = 0); }, 140); }
 }
 function onChange(e) {
+  if (W && !live()) { waitNote(); return; }   // v2.543.0
   const rn = e.target.closest && e.target.closest('[data-rn]');
   if (rn && W) { const k = rn.dataset.rn, v = rn.value.trim(); if (v && v !== title(k)) W.racks.cn[k] = v; else delete W.racks.cn[k]; saveRacks(); }
   const ru = e.target.closest && e.target.closest('[data-ru]');   // v2.524.0: Urdu naam (khali = website khud bana leti hai)
@@ -972,6 +1011,7 @@ function onChange(e) {
 }
 async function onSubmit(e) {
   const f = e.target; if (!W) return;
+  if (!live()) { e.preventDefault(); waitNote(); return; }   // v2.543.0: copy par save nahi
   if (MK && String(f.dataset.form || '').startsWith('mk')) { e.preventDefault(); MK.submit(f); return; }   // v2.528.0
   if (f.dataset.form === 'info') {
     e.preventDefault();
@@ -1016,6 +1056,7 @@ function urLoad() {
     try { off = A.cloud.listenUrdu(m => fin(m)) || (() => {}); } catch { fin({}); } setTimeout(() => fin(urMap || {}), 4000); });
 }
 async function publish() {
+  if (!live()) { waitNote(); return; }   // v2.543.0: copy mein packet (sb) nahi — publish sirf taza stock se
   const B = base(); if (!B) { A.notice('⏳ Stock abhi load nahi hua'); return; }
   const U = await urLoad();
   const rows = B.sort((a, b) => Number(a.id) - Number(b.id)).map(m => { const row = [m.id, m.n, m.c, Math.round(m.r * 100) / 100, m.u], pk = webPacks(m), ur = String(U[m.id] || U[String(m.id)] || '').trim(); if (pk.length || ur) row.push(pk); if (ur) row.push(ur); return row; });
@@ -1031,6 +1072,7 @@ function onClick(e) {
   if (!W) return;
   const t = e.target, a = t.closest('[data-wd]'), k = a && a.dataset.wd;
   if (MK && t.closest('[data-mk]')) { MK.click(e); return; }   // v2.528.0: 🧑‍💼 Malik ki screen ke chips (data-mk — purane data-* se alag)
+  if (!live() && !WD_SAFE.has(k)) { if (t.closest('button, [data-wd], [data-row], [data-cam], [data-th], [data-rz]')) waitNote(); return; }   // v2.543.0: 📦 copy par badalna nahi (purani copy naya kaam na mitaye)
   if (t.closest('#wdT') && W.view === 'rsz' && W.rz) { rzRackSheet(); return; }
   if (k === 'back') { webClose(); return; }
   if (k === 'menu') { sheet(W.view === 'mk' && MK ? MK.menu() : menuHTML()); return; }
