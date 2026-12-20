@@ -12134,3 +12134,17 @@ Pehle se bana mila (doosri chat): v2.526.0 ungli upar / neeche band + tap = coun
 - dukan/qatar.js: tadad ke chip par rate (2 line: Pao / Rs 130 = x.p) · card bara (fit: av x 0.95, max 500, W = H x 0.76 / 70% chaurai / 340) · category badalna sirf halki fade (translateY nahi), aakhri category par bump nahi · unit sirf hindsa ('168') ho to 'fi …' nahi.
 - dukan/dukan.css: body.qv --cH 62px, gehri hari LCD #cScr, sar-khi (#where) 13.5px, category chips 28px, ‹ › 38px, pill 2 line.
 Purana nazara (?view=old / ⋮) bilkul pehle jaisa. Azmaish: Playwright 390x844 / 390x700 / 1280x720 — Pao chip par Rs, kul Rs 390 (3 x 130), patti tap = counter khula, koi JS ghalti nahi. Asal phone par azmaya nahi. AI: nahi.
+
+=== 20 Dec 2026 — 🎙 Cube ACR ka connector khud ON (phone md pkg v143) ===
+Malik ki screenshot: WhatsApp call ke dauran Android ka popup "Can't complete action during call — This setting is blocked to protect your device and data … accessibility". Malik: "Cube ACR ka hai, pehle is ka hal" + "Ok kar do".
+Wajah (andaza, pakki nahi): Cube ACR (call recorder) WhatsApp call record karne ke liye apna 'App Connector' (accessibility service) chahta hai. Band ho to call shuru hote hi khud ON karne ki koshish karta hai; Android 16 / OxygenOS call ke dauran accessibility ON karna rokta hai = yeh popup.
+Kaam: md/tools/acc.py ('🛠 Accessibility khud ON', har 1 min ALARM + unlock + screen ON) mein naya Java CB (bankOn false wale hisse ke aakhir mein):
+- Cube ki service phone ki accessibility list (getInstalledAccessibilityServiceList) se: package mein 'catalinagroup' YA naam mein 'cube acr' (kai hon to 'connector' wali). Package / id andaze se pakka nahi likha.
+- Band (setting mein nahi) = enabled_accessibility_services mein seedha jor (baqi services wahi) + accessibility_enabled 1 — WRITE_SECURE_SETTINGS se, koi popup nahi.
+- Setting mein ON magar chal nahi rahi 45 s = hata kar 0.9 s baad dobara, 10 min mein ek dafa (cbS / cbQ).
+- Call / ghanti ke dauran (AudioManager mode 1-6) KUCH nahi chhuta (Android isi waqt mana karta hai).
+- Hindse (phone report): cbH haal (c0 Cube nahi mila · c1 chal raha · c2 ON magar chal nahi raha · c3 band · w0/w1 ijazat · k call chal rahi · F ON kiya · S pehli dafa ruka dekha · R dobara jora · c8 list nahi mili · c9 java ruka) · cbN · cbR · cbT.
+Bank mode (bank.py) wahi: bank app khule = sab accessibility band (Cube bhi), band hone par purani list wapas. Bank app saamne ho to yeh droid chalta hi nahi.
+Jaanch: asal BeanShell (bsh 2.0b6) + Android stubs — 23 haalat (band, chal raha, call, ijazat nahi, Not working, waqfa, '.' wali chhoti shakal, khali setting, do Cube service, naam se, magic text na bhara, manager null) sab sahi; MacroDroid validator VALID. Phone par azmaya NAHI. Malik se: agli WhatsApp call par popup aaya ya nahi; na ruke to report ka cbH dekho (c0 = Cube ki service mili hi nahi; k par atka = call ke dauran hi band hoti hai).
+Malik ko haath se bhi bataya: Cube ACR -> Battery No restrictions + Auto-launch + recents lock.
+AI nahi.

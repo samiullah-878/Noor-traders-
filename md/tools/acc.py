@@ -12,6 +12,14 @@
 #       dobara (bachon ke phone wala tareeqa), 10 min mein ek dafa (accQ). Hindse: accH haal (a1 chal rahi · a2 Not working · a0 band ·
 #       w1 ijazat) · accF kitni dafa theek ki · accU aakhri waqt. Java ke shuru mein accH = 'a9 java ruka' (BeanShell ki EvalError catch
 #       se nahi pakri jati — report mein nazar aaye kahan ruka).
+# v143 (20 Dec, malik: WhatsApp call ke dauran popup 'Can't complete action during call … accessibility' — 'Cube ACR ka hai, hal nikalo' + OK):
+#   Cube ACR (call recorder) WhatsApp call record karne ke liye apna 'App Connector' (accessibility) chahta hai; band ho to call shuru hote hi
+#   khud ON karne ki koshish karta hai aur Android call ke dauran mana kar ke yeh popup dikhata hai. Ab yeh droid har minute Cube ka connector
+#   bhi dekhta hai (Java CB): band = chupke se ON (setting seedhi — koi popup nahi), ON magar chal nahi raha 45 s = hata kar dobara (10 min
+#   mein ek dafa). Call / ghanti ke dauran (AudioManager mode 1-6) KUCH nahi karta. Connector ka naam / package andaze se nahi — phone ki
+#   accessibility list mein 'catalinagroup' package ya 'Cube ACR' naam se dhoondta hai. Hindse: cbH haal (c0 Cube nahi mila · c1 chal raha ·
+#   c2 ON magar chal nahi raha · c3 band · w ijazat · k call chal rahi · F ON kiya · S pehli dafa ruka dekha · R dobara jora · c8 list nahi
+#   mili · c9 java ruka) · cbN kitni dafa ON kiya · cbR kitni dafa dobara jora · cbT aakhri waqt.
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bank import RESTORE, PK, NM
@@ -95,6 +103,88 @@ NW = "\n".join([
     '  Settings.Secure.putString(cr, "accessibility_enabled", "1");',
     '  return r + "F";',
     '} catch (Throwable e) { return "a9"; }'])
+# v143: Cube ACR ka App Connector (accessibility) — call se PEHLE ON rahe, taake call ke dauran Cube popup na laye
+CB = "\n".join([
+    'import android.provider.Settings;',
+    'import android.content.ContentResolver;',
+    'import android.content.pm.ServiceInfo;',
+    'import android.view.accessibility.AccessibilityManager;',
+    'import android.accessibilityservice.AccessibilityServiceInfo;',
+    'import android.media.AudioManager;',
+    'import java.util.List;',
+    'String sa = "{v=cbS}";',   # magic text alag line par
+    'String sq = "{v=cbQ}";',
+    'try {',
+    '  ContentResolver cr = appContext.getContentResolver();',
+    '  AccessibilityManager am = (AccessibilityManager) appContext.getSystemService("accessibility");',
+    '  List all = am.getInstalledAccessibilityServiceList();',
+    '  String cp = ""; String cc = ""; boolean pc = false;',
+    '  for (int i = 0; all != null && i < all.size(); i++) {',
+    '    ServiceInfo si = null;',
+    '    try { si = ((AccessibilityServiceInfo) all.get(i)).getResolveInfo().serviceInfo; } catch (Throwable x0) { si = null; }',
+    '    if (si == null || si.packageName == null || si.name == null) continue;',
+    '    String lb = "";',
+    '    try { lb = String.valueOf(si.loadLabel(appContext.getPackageManager())).toLowerCase(); } catch (Throwable x1) { lb = ""; }',
+    '    boolean cu = si.packageName.indexOf("catalinagroup") >= 0 || lb.indexOf("cube acr") >= 0;',
+    '    if (!cu) continue;',
+    '    boolean cn = lb.indexOf("connector") >= 0 || si.name.toLowerCase().indexOf("connector") >= 0;',
+    '    if (cp.length() == 0 || (cn && !pc)) { cp = si.packageName; cc = si.name; pc = cn; }',
+    '  }',
+    '  if (cp.length() == 0) return "c0";',
+    '  String en = Settings.Secure.getString(cr, "enabled_accessibility_services");',
+    '  if (en == null) en = "";',
+    '  String[] ps = en.split(":");',
+    '  boolean ise = false;',
+    '  StringBuilder kb = new StringBuilder();',
+    '  for (int i = 0; i < ps.length; i++) {',
+    '    String t = ps[i].trim();',
+    '    if (t.length() == 0) continue;',
+    '    int sl = t.indexOf("/");',
+    '    boolean me = false;',
+    '    if (sl > 0) {',
+    '      String pp = t.substring(0, sl);',
+    '      String c2 = t.substring(sl + 1);',
+    '      if (c2.startsWith(".")) c2 = pp + c2;',
+    '      me = pp.equals(cp) && c2.equals(cc);',
+    '    }',
+    '    if (me) { ise = true; continue; }',
+    '    if (kb.length() > 0) kb.append(":");',
+    '    kb.append(t);',
+    '  }',
+    '  boolean run = false;',
+    '  try {',
+    '    List onl = am.getEnabledAccessibilityServiceList(-1);',
+    '    for (int i = 0; onl != null && i < onl.size(); i++) {',
+    '      ServiceInfo s2 = ((AccessibilityServiceInfo) onl.get(i)).getResolveInfo().serviceInfo;',
+    '      if (s2 != null && cp.equals(s2.packageName) && cc.equals(s2.name)) run = true;',
+    '    }',
+    '  } catch (Throwable x2) { return "c8"; }',
+    '  boolean ws = appContext.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") == 0;',
+    '  int st = run ? 1 : (ise ? 2 : 3);',
+    '  String c = "c" + st + "w" + (ws ? 1 : 0);',
+    '  if (st == 1) return c;',
+    '  int md = 0;',
+    '  try { md = ((AudioManager) appContext.getSystemService("audio")).getMode(); } catch (Throwable x3) { md = 0; }',
+    '  if (md >= 1 && md <= 6) return c + "k";',   # ghanti / call / WhatsApp call — Android isi waqt mana karta hai, chhero mat
+    '  if (!ws) return c;',
+    '  String keep = kb.toString();',
+    '  String add = cp + "/" + cc;',
+    '  if (st == 3) {',
+    '    Settings.Secure.putString(cr, "enabled_accessibility_services", keep.length() > 0 ? keep + ":" + add : add);',
+    '    Settings.Secure.putString(cr, "accessibility_enabled", "1");',
+    '    return c + "F";',
+    '  }',
+    '  long now = System.currentTimeMillis() / 1000L;',
+    '  long s0 = 0L; try { s0 = Long.parseLong(sa.trim()); } catch (Throwable x4) { s0 = 0L; }',
+    '  long nx = 0L; try { nx = Long.parseLong(sq.trim()); } catch (Throwable x5) { nx = 0L; }',
+    '  if (s0 <= 0L) return c + "S";',
+    '  if (now - s0 < 45L || now < nx) return c;',
+    '  Settings.Secure.putString(cr, "enabled_accessibility_services", keep);',
+    '  Thread.sleep(900L);',
+    '  Settings.Secure.putString(cr, "enabled_accessibility_services", keep.length() > 0 ? keep + ":" + add : add);',
+    '  Settings.Secure.putString(cr, "accessibility_enabled", "1");',
+    '  return c + "R";',
+    '} catch (Throwable e) { return "c9"; }'])
 def var(n, t, **kw):
     v = {"m_name": n, "m_type": t, "isLocalVar": False, "m_booleanValue": False, "m_intValue": 0, "m_stringValue": ""}; v.update(kw); return v
 
@@ -129,11 +219,30 @@ acts = [
           java(WHEN, "accU"),
         END,
       END,
+      # v143: 🎙 Cube ACR ka connector — call se pehle ON (call ke dauran Java khud kuch nahi karta)
+      sets("cbH", "c9 java ruka"),
+      jbg(CB, "cbH"),
+      iff([has("cbH", "F")]),
+        expr("cbN", "{v=cbN}+1"),
+        java(WHEN, "cbT"),
+      END,
+      iff([has("cbH", "S")]),
+        expr("cbS", "{system_time}"),
+      END,
+      iff([has("cbH", "c2", False)]),
+        expr("cbS", "0"),
+      END,
+      iff([has("cbH", "R")]),
+        expr("cbQ", "{system_time}+600"),
+        expr("cbS", "0"),
+        expr("cbR", "{v=cbR}+1"),
+        java(WHEN, "cbT"),
+      END,
     END,
 ]
 out = {"macroExportVersion": 1, "macro": {
     "m_name": "🛠 Accessibility khud ON",
-    "m_description": "Unlock / screen ON / Falcon / service band hote hi / har 1 min ALARM se / phone restart / MacroDroid shuru (v139: Not working bhi pakarta hai — dono service hata kar dobara, 10 min mein ek dafa; v74; v110: phansa Bank mode bhi khud khatam): MacroDroid ki dono accessibility services band hon to khud ON. Bank app saamne ho to nahi. Ginti accN / accT (kab), accB / accW (phansa Bank mode).",
+    "m_description": "Unlock / screen ON / Falcon / service band hote hi / har 1 min ALARM se / phone restart / MacroDroid shuru (v139: Not working bhi pakarta hai — dono service hata kar dobara, 10 min mein ek dafa; v74; v110: phansa Bank mode bhi khud khatam): MacroDroid ki dono accessibility services band hon to khud ON. Bank app saamne ho to nahi. Ginti accN / accT (kab), accB / accW (phansa Bank mode). v143: 🎙 Cube ACR ka App Connector bhi band mile to call se pehle chupke se ON (call ke dauran kuch nahi) — cbH / cbN / cbR / cbT.",
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
     "m_triggerList": [
         {"m_classType": "DeviceUnlockedTrigger", "m_SIGUID": 112233445566771},
@@ -148,7 +257,8 @@ out = {"macroExportVersion": 1, "macro": {
     "m_constraintList": [notBank]},
     "globalVariables": [var("bankOn", 0), var("bkBeat", 1), var("bkSave", 2), var("bkRes", 2),
                         var("acAge", 1), var("accN", 1), var("accB", 1), var("accT", 2), var("accW", 2),
-                        var("accH", 2), var("acc2", 1), var("accQ", 1), var("accF", 1), var("accU", 2)],
+                        var("accH", 2), var("acc2", 1), var("accQ", 1), var("accF", 1), var("accU", 2),
+                        var("cbH", 2), var("cbN", 1), var("cbT", 2), var("cbS", 1), var("cbQ", 1), var("cbR", 1)],
     "userIcons": None, "aiFeedback": "WRITE_SECURE_SETTINGS zaroori."}
 json.dump(out, open(os.path.join(D, "acc.json"), "w"), ensure_ascii=False, separators=(",", ":"))
 print("ok")
