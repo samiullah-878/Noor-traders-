@@ -12115,3 +12115,12 @@ KYA BANA:
 JO NAHI BADLA: rules (webDukan/{doc} pehle se sab ke liye read, likhna malik / PC) · retail website (dukan/) · app ki koi screen (link ka button app mein nahi banaya — malik ne nahi maanga) · naya CAP nahi.
 HIFAZAT: webDukan/ws mein khareed rate / nafa / stock ginti / retail / khate KABHI nahi — ye doc har koi parh sakta hai. Is page par app ka koi aur data ya link mat jodo.
 Azmaish: node test wsRows (dukan ka rate pehle, carton ka hisaab, band / zero stock / bina W rate bahar, khareed rate row mein nahi) PASS · jsdom par page (list, search 'chini', category chip, 404 / ghalti ka paigham, naam mein HTML nahi chalta) PASS · node --check. ASAL DATA PAR: neeche report mein likha (PC ne list likhi ya nahi). AI: nahi.
+
+=== 20 Dec 2026 — 🔋 Battery se pehle jagah (v2.537.0, rules 2.137, md pkg v142) ===
+Malik (blue-khata-app channel, 20 Dec): teesri dafa 3 tajweez (Phone kahan hai · SIM badle to khabar · Battery se pehle jagah) -> '3 wala ma battery har 1 percent Kam Hona fresh location ajiya ...apps ma' -> 'Nahi 5 percent Ka baaad' -> do matlab dikhaye, chuna '5% se neeche har 1%'. (Phone kahan hai + SIM badle to khabar NAHI maange — mat banao.)
+KYA BANA:
+ * Phone md/tools/bat.py '🔋 Battery se pehle jagah': BatteryLevelTrigger girte hue 5 / 4 / 3 / 2 / 1 % -> ForceLocationUpdate (30 s) -> Java body -> PATCH Firestore phoneRep/loc {k, ll 'lat,long', bt, at} (wahi ntU / ntK; na chale = Java POST override, phrep.py ka FALLJ). Globals blU / blB / blC (aakhri code; -1 = link ya jagah nahi) / blN (kitni dafa gayi) — 📡 Phone report mein nazar aate hain.
+ * firestore.rules v2.137: phoneRep/{id} par doosri allow — id 'loc', sirf k / ll / bt / at, wahi awazKey chaabi. Parhna sirf malik (pehle jaisa). PC rules-publish khud lagata hai (version.json rules 2.137, rulesChanged true).
+ * App: cloud.js `listenPhoneLoc` · pc-drives.js `locOf` + 📱 Phone report ke dabbe mein '📍 Aakhri jagah · kab · 🔋 % · 🗺 Map' (sirf jab doc ho aur ll theek ho).
+JO NAHI BADLA: PC scripts (phone-rep.js sirf 'cur' parhta hai), baqi macros (pkg ka farq: sirf 1 naya + 4 naye variable), tareekh / raasta (sirf sab se taza jagah, history nahi).
+Azmaish: MacroDroid validator VALID (Java ka matn chhota kar ke — dhancha wahi), node --check, locOf ka chhota test. ASAL PHONE / ASAL FIRESTORE PAR NAHI DEKHA: rules ka publish hona, 5% par trigger, PATCH ka jawab, app ki line. Rules publish na ho to phone ko 403 milega (blC 403) aur app mein line nahi aayegi — app ke 🔐 Rules dabbe mein PC ki ghalti dekhein. AI: nahi.

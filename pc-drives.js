@@ -442,9 +442,19 @@ async function nmSet(k) {
 //   Falcon wala device link webhook nt_rep?prW=app (no-cors, jawab nahi parh sakte) → phone 1-2 min mein naya doc. AI nahi.
 let ph = null, phStop = null, phAsk = 0, phAsk0 = 0, phMore = false, phErr = '';
 const phBox = () => document.getElementById('pcPhr');
+// 🔋 v2.537.0: phoneRep/loc {ll 'lat,long', bt, at} — phone ka macro '🔋 Battery se pehle jagah' (md/tools/bat.py) battery 5..1 % par bhejta hai. AI nahi.
+let phLoc = null, phLocStop = null;
+export function locOf(d) {
+  const m = /^(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)$/.exec(String(d?.ll || '')), at = Number(d?.at) || 0, bt = Number(d?.bt);
+  return m && at > 0 ? { q: m[1] + ',' + m[2], bt: Number.isFinite(bt) && bt >= 0 && bt <= 100 ? bt : -1, at } : null;
+}
 function phOpen() {
   if (!phBox()) { const n = nmBox(), b = box(); if (!b) return; const d = document.createElement('div'); d.id = 'pcPhr'; (n ? n.after(d) : b.before(d)); }
   phPaint();
+  if (!phLocStop && A.cloud?.listenPhoneLoc) phLocStop = A.cloud.listenPhoneLoc(d => {
+    if (!phBox()) { try { phLocStop && phLocStop(); } catch {} phLocStop = null; return; }
+    phLoc = d; phPaint();
+  });
   if (phStop || !A.cloud?.listenPhoneRep) return;
   phStop = A.cloud.listenPhoneRep((d, err) => {
     if (!phBox()) { try { phStop && phStop(); } catch {} phStop = null; return; }
@@ -474,9 +484,11 @@ function phPaint() {
       + (phMore ? `<p class="pai-note">${lines.map(x => esc(x)).join('<br>')}</p>` : '');
   } else if (phErr) body = `<p class="pai-note pps-warn">✕ ${esc(phErr)}</p>`;
   else body = '<p class="pai-note">Phone par MacroDroid chalu ho to har 30 min khud aati hai. Pehli dafa 📡 Abhi maango dabayein.</p>';
+  const lc = locOf(phLoc);
+  const loc = lc ? `<p class="pai-note">📍 Aakhri jagah · ${esc(ago(lc.at))}${lc.bt >= 0 ? ' · 🔋 ' + lc.bt + '%' : ''} · <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lc.q)}" target="_blank" rel="noopener">🗺 Map</a></p>` : '';
   const ask = phAsk && Date.now() - phAsk > 120000 ? '<p class="pai-note pps-warn">Phone ne 2 min mein jawab nahi diya — MacroDroid band hai ya phone ka net nahi.</p>' : '';
   b.innerHTML = `<div class="pai-box"><div class="pai-r"><span class="pai-ic">📱</span><span class="pai-nm"><b>Phone report (MacroDroid)</b><small>malik ka phone · har 30 min + update ke baad · PC file</small></span>${phChip()}</div>
-    ${body}${ask}<p class="pai-note"><button type="button" class="pps-more" data-phr="ask"${phAsk && Date.now() - phAsk < 120000 ? ' disabled' : ''}>📡 Abhi maango</button> <button type="button" class="pps-more" data-phr="find">🔔 Phone dhoondo</button>${ph && lines.length ? ` <button type="button" class="pps-more" data-phr="more">${phMore ? '▴ Macros chhupao' : '▾ Macros'}</button>` : ''}</p></div>`;
+    ${body}${loc}${ask}<p class="pai-note"><button type="button" class="pps-more" data-phr="ask"${phAsk && Date.now() - phAsk < 120000 ? ' disabled' : ''}>📡 Abhi maango</button> <button type="button" class="pps-more" data-phr="find">🔔 Phone dhoondo</button>${ph && lines.length ? ` <button type="button" class="pps-more" data-phr="more">${phMore ? '▴ Macros chhupao' : '▾ Macros'}</button>` : ''}</p></div>`;
 }
 async function phBase() {
   let base = '';
