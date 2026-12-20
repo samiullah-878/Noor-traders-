@@ -10,7 +10,8 @@
 <meta property="og:title" content="Noor Traders · Wholesale Rate List">
 <meta property="og:description" content="Wholesale ke rates — item dhoondein aur rate dekhein.">
 <link rel="icon" href="../../favicon-64.png">
-<!-- 📦 WHOLESALE RATE LIST (v2.536.0, 20 Dec 2026) — khula page, bina login. Data SIRF webDukan/ws (PC sync-stock v6): naam + wholesale rate.
+<!-- 🧾 v2.544.0 ORDER PORTAL: har item par CTN / PCS · upar LCD 🧾 Bill tab (live kul) · Bill tab -> 📲 WhatsApp (dukan ka Business number = webDukan/info.wa). Bill sirf gahak ke phone mein.
+     📦 WHOLESALE RATE LIST (v2.536.0, 20 Dec 2026) — khula page, bina login. Data SIRF webDukan/ws (PC sync-stock v6): naam + wholesale rate (+ info ke wa / name).
      Yahan app ka koi aur data / link mat jodo (malik: 'login ya meri apps ki baqi malomat ke baghair khule'). -->
 <style>
 :root{--bg:#eef2f9;--card:#fff;--ink:#14213d;--mut:#62708a;--line:#dbe2ee;--blue:#1b2f5c;--blue2:#2f55a4;--red:#b3261e;--gold:#ffd84d}
@@ -42,6 +43,39 @@ main{max-width:860px;margin:0 auto;padding:8px 10px 60px}
 .sec{color:var(--mut);font-size:12.5px;font-weight:700;margin:12px 4px 6px}
 #more{display:block;margin:10px auto;height:38px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
 .msg{text-align:center;color:var(--mut);padding:40px 16px}
+/* 🧾 v2.544.0 ORDER PORTAL — har item par CTN / PCS · upar LCD bill tab · Bill tab · WhatsApp par bhejo */
+.tabs{max-width:860px;margin:8px auto 0;display:flex;gap:6px}
+.tb{height:38px;border-radius:11px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:13.5px;padding:0 12px;white-space:nowrap}
+.tb.is-in{background:var(--gold);color:#1b2f5c;border-color:var(--gold);font-weight:700}
+.tb.lcd{flex:1;min-width:0;display:flex;align-items:center;gap:8px;justify-content:space-between;background:#0b2418;border:1px solid #2f6b4a;color:#8dffb0;font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;box-shadow:inset 0 0 10px rgba(0,0,0,.55)}
+.tb.lcd.is-in{outline:2px solid var(--gold);outline-offset:1px;background:#0b2418;color:#8dffb0;border-color:#2f6b4a}
+.tb.lcd span{color:#ffd84d;font-family:system-ui,sans-serif;font-weight:700}
+.tb.lcd b{font-variant-numeric:tabular-nums;text-shadow:0 0 6px rgba(141,255,176,.55);overflow:hidden;text-overflow:ellipsis}
+.tb.lcd.pop b{animation:lcdp .35s ease}
+@keyframes lcdp{0%{color:#fff}100%{color:#8dffb0}}
+.row{flex-wrap:wrap}
+.od{flex-basis:100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:7px;border-top:1px dashed var(--line);margin-top:2px}
+.og{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--bg);height:32px}
+.og i{font-style:normal;font-size:11px;font-weight:800;color:var(--blue2);padding:0 6px 0 9px;letter-spacing:.3px}
+.og button{width:30px;height:32px;border:0;background:transparent;color:var(--ink);font-size:17px;line-height:1;padding:0}
+.og input{width:44px;height:26px;border:1px solid var(--line);border-radius:8px;text-align:center;font:inherit;font-size:15px;font-weight:700;background:var(--card);color:var(--ink);padding:0}
+.og input:focus{outline:2px solid var(--blue2);border-color:transparent}
+.la{margin-left:auto;font-size:13.5px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.row.has{border-color:#3d9b66;box-shadow:inset 3px 0 0 #3d9b66}
+.row.has .la{color:#1f7a47;font-weight:750}
+@media (prefers-color-scheme:dark){.row.has .la{color:#8dffb0}}
+.bx{border:0;background:transparent;color:var(--red);font-size:16px;width:32px;height:32px;border-radius:999px}
+#billv{max-width:860px;margin:0 auto;padding:10px 10px 90px}
+.bkul{display:flex;justify-content:space-between;align-items:center;background:#0b2418;color:#8dffb0;border-radius:12px;padding:12px 14px;font-family:ui-monospace,Consolas,monospace;margin:8px 0 12px;box-shadow:inset 0 0 12px rgba(0,0,0,.6)}
+.bkul b{font-size:22px;font-variant-numeric:tabular-nums;text-shadow:0 0 8px rgba(141,255,176,.55)}
+.bkul span{color:#ffd84d;font-family:system-ui,sans-serif;font-weight:700}
+.who{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
+.who input{height:40px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;font-size:15px;background:var(--card);color:var(--ink);min-width:0}
+.send{display:block;width:100%;height:46px;border:0;border-radius:12px;background:#1fa855;color:#fff;font:inherit;font-size:16px;font-weight:750}
+.bact{display:flex;justify-content:center;margin-top:10px}
+.clr{height:32px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mut);font:inherit;font-size:13px}
+#bnote{text-align:center;font-size:13px;color:var(--mut);margin-top:8px;min-height:18px}
+#bnote.bad{color:var(--red);font-weight:650}
 </style>
 </head>
 <body>
@@ -49,15 +83,24 @@ main{max-width:860px;margin:0 auto;padding:8px 10px 60px}
   <div class="hd"><span class="logo" aria-hidden="true">NT</span><span><b>Noor Traders</b><small>Wholesale Rate List</small></span></div>
   <div class="sr"><input id="q" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="🔍 Item dhoondein (cheeni, ghee, daal…)" aria-label="Item dhoondein"><button id="qx" type="button" aria-label="Saaf karo" hidden>✕</button></div>
   <div id="cats"></div>
+  <div class="tabs"><button id="tL" type="button" class="tb is-in">📋 Rate list</button><button id="tB" type="button" class="tb lcd" aria-label="Bill dekhein"><span>🧾 Bill</span><b id="bN">0 item</b><b id="bT">Rs 0</b></button></div>
 </header>
 <main>
   <div id="info"></div>
   <div id="list"><div class="msg">⏳ Rate list khul rahi hai…</div></div>
   <button id="more" type="button" hidden>Aur dikhao</button>
 </main>
+<section id="billv" hidden>
+  <div id="blist"></div>
+  <div class="bkul"><span>KUL BILL</span><b id="bK">Rs 0</b></div>
+  <div class="who"><input id="wN" type="text" autocomplete="name" placeholder="Aap ka naam *" aria-label="Naam"><input id="wP" type="tel" inputmode="tel" autocomplete="tel" placeholder="Mobile (03…)" aria-label="Mobile"></div>
+  <button id="send" type="button" class="send">📲 WhatsApp par bhejo</button>
+  <div id="bnote"></div>
+  <div class="bact"><button id="bclr" type="button" class="clr">🧹 Bill saaf karo</button></div>
+</section>
 <script type="module">
-import { firebaseConfig, BUSINESS_ID } from '../../config.js?v=2.543.0';
-import { smartFind } from '../dhoond.js?v=2.543.0';
+import { firebaseConfig, BUSINESS_ID } from '../../config.js?v=2.544.0';
+import { smartFind } from '../dhoond.js?v=2.544.0';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -78,8 +121,53 @@ async function load() {
 // row = [id, naam, category, W fi piece, unit, pack, W fi carton, carton ka naam, Urdu]
 const toItem = r => ({   /* unit ka naam POS mein kabhi ghalat likha hota hai ('168', '9', 'P') = Pcs */ id: r[0], n: String(r[1] || ''), c: String(r[2] || ''), w: Number(r[3]) || 0, u: /^[A-Za-z]{2,}/.test(String(r[4] || '')) ? String(r[4]) : 'Pcs', pk: Number(r[5]) || 0, wc: Number(r[6]) || 0, cn: String(r[7] || 'Ctn'), ur: String(r[8] || '') });
 
-const rowHTML = it => `<div class="row"><div class="nm"><b>${esc(it.n)}</b>${it.ur ? `<small class="ur">${esc(it.ur)}</small>` : ''}${it.c ? `<small>${esc(it.c)}</small>` : ''}</div>
-<div class="rt"><b>Rs ${num(it.w)}</b><small>fi ${esc(it.u)}</small>${it.wc > 0 && it.pk > 1 ? `<small class="ct">${esc(it.cn)} (${num(it.pk)}) Rs ${num(it.wc)}</small>` : ''}</div></div>`;
+// 🧾 v2.544.0 ORDER PORTAL — bill SIRF gahak ke phone mein (localStorage 'nt-ws-bill'), server par kuch nahi likhta. Bhejna = wa.me (gahak khud Send dabata hai).
+const LS = 'nt-ws-bill';
+const BILL = (() => { try { const o = JSON.parse(localStorage.getItem(LS) || '{}'); return { m: o.m && typeof o.m === 'object' ? o.m : {}, who: o.who || {} }; } catch { return { m: {}, who: {} }; } })();
+const saveBill = () => { try { localStorage.setItem(LS, JSON.stringify({ m: BILL.m, who: BILL.who, at: Date.now() })); } catch {} };
+const BYID = new Map();
+const hasCtn = it => it.pk > 1;
+const ctnRate = it => it.wc > 0 ? it.wc : it.w * it.pk;
+const cur = id => { const b = BILL.m[id]; if (!b) return null; const it = BYID.get(String(id)); return it ? { ...b, ...it, id: b.id || it.id } : b; };   // taza rate list ka rate pehle, warna bill mein yaad wala
+const lineAmt = x => (hasCtn(x) ? (x.C || 0) * ctnRate(x) : 0) + (x.P || 0) * x.w;   // C = carton, P = piece (bara harf — item ka c = category)
+const lines = () => Object.keys(BILL.m).map(cur).filter(x => x && ((x.C || 0) + (x.P || 0)) > 0);
+const qv = n => n > 0 ? String(n) : '';
+function odHTML(it, bx) {
+  const b = BILL.m[it.id] || {}, g = (k, lab) => `<span class="og"><i>${lab}</i><button type="button" data-st="${k}" data-sv="-1" aria-label="${lab} kam">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" data-k="${k}" value="${qv(b[k])}" placeholder="0" aria-label="${lab}"><button type="button" data-st="${k}" data-sv="1" aria-label="${lab} zyada">+</button></span>`;
+  const x = { ...it, C: b.C || 0, P: b.P || 0 }, a = lineAmt(x);
+  return `<div class="od" data-id="${esc(it.id)}">${hasCtn(it) ? g('C', esc(it.cn).toUpperCase().slice(0, 6)) : ''}${g('P', esc(it.u || 'Pcs').toUpperCase().slice(0, 5))}<b class="la">${a > 0 ? '= Rs ' + num(a) : ''}</b>${bx ? '<button type="button" class="bx" data-bx aria-label="Hatao">✕</button>' : ''}</div>`;
+}
+const rowHTML = it => `<div class="row${lineAmt({ ...it, ...(BILL.m[it.id] || {}) }) > 0 ? ' has' : ''}" data-row="${esc(it.id)}"><div class="nm"><b>${esc(it.n)}</b>${it.ur ? `<small class="ur">${esc(it.ur)}</small>` : ''}${it.c ? `<small>${esc(it.c)}</small>` : ''}</div>
+<div class="rt"><b>Rs ${num(it.w)}</b><small>fi ${esc(it.u)}</small>${it.wc > 0 && it.pk > 1 ? `<small class="ct">${esc(it.cn)} (${num(it.pk)}) Rs ${num(it.wc)}</small>` : ''}</div>${odHTML(it)}</div>`;
+function barPaint(pop) {
+  const L = lines(), t = L.reduce((s, x) => s + lineAmt(x), 0);
+  $('bN').textContent = `${L.length} item`; $('bT').textContent = 'Rs ' + num(Math.round(t)); $('bK').textContent = 'Rs ' + num(Math.round(t));
+  if (pop) { const b = $('tB'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+  return { L, t };
+}
+function setQty(id, k, v) {
+  const it = BYID.get(String(id)) || BILL.m[id]; if (!it) return;
+  v = Math.max(0, Math.min(9999, Math.floor(Number(v) || 0)));
+  const b = BILL.m[id] || { id: it.id };
+  Object.assign(b, { id: it.id, n: it.n, w: it.w, wc: it.wc, pk: it.pk, u: it.u, cn: it.cn });   // aakhri rate yaad (list na khule tab bhi bill bane)
+  b[k] = v; if (!(b.C || 0) && !(b.P || 0)) delete BILL.m[id]; else BILL.m[id] = b;
+  saveBill();
+  // sirf wohi qatar + bill ki patti — poori list dobara nahi (likhte waqt focus na toote)
+  document.querySelectorAll(`.od[data-id="${CSS.escape(String(id))}"]`).forEach(od => {
+    const x = cur(id) || { ...it, C: 0, P: 0 }, a = BILL.m[id] ? lineAmt(x) : 0;
+    od.querySelector('.la').textContent = a > 0 ? '= Rs ' + num(a) : '';
+    od.querySelectorAll('input[data-k]').forEach(i => { if (i.dataset.k !== k || document.activeElement !== i) i.value = qv((BILL.m[id] || {})[i.dataset.k]); });
+    od.closest('.row')?.classList.toggle('has', a > 0);
+  });
+  barPaint(true);
+}
+function onOd(e) {
+  const od = e.target.closest('.od'); if (!od) return;
+  if (e.type === 'input') { const i = e.target.closest('input[data-k]'); if (i) { i.value = i.value.replace(/\D/g, ''); setQty(od.dataset.id, i.dataset.k, i.value); } return; }
+  const st = e.target.closest('[data-st]');
+  if (st) { const k = st.dataset.st, b = BILL.m[od.dataset.id] || {}; setQty(od.dataset.id, k, (b[k] || 0) + Number(st.dataset.sv)); return; }
+  if (e.target.closest('[data-bx]')) { delete BILL.m[od.dataset.id]; saveBill(); billPaint(); barPaint(); }
+}
 
 function paint() {
   const q = $('q').value.trim(); $('qx').hidden = !q;
@@ -108,10 +196,70 @@ async function start(quiet) {
     const d = await load();
     if (!d.rows) { if (!quiet) $('list').innerHTML = '<div class="msg">Rate list abhi tayyar ho rahi hai — thori der baad dobara kholein.</div>'; return; }
     ITEMS = d.rows.map(toItem).filter(it => it.n && it.w > 0).sort((a, b) => a.n.localeCompare(b.n)); at = d.at;
+    BYID.clear(); for (const it of ITEMS) BYID.set(String(it.id), it);
+    barPaint(); if (!$('billv').hidden) billPaint();
     if (cat && !ITEMS.some(it => it.c === cat)) cat = '';
     paintCats(); paint();
   } catch (e) { if (!quiet) $('list').innerHTML = '<div class="msg">Rate list nahi khuli (internet dekhein) — <a href="">dobara koshish</a></div>'; }
 }
+// ---------- 🧾 Bill tab ----------
+let INFO = {};
+const URL_INFO = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/businesses/${BUSINESS_ID}/webDukan/info?mask.fieldPaths=wa&mask.fieldPaths=name&key=${encodeURIComponent(firebaseConfig.apiKey)}`;
+async function loadInfo() { try { const r = await fetch(URL_INFO, { cache: 'no-store' }); if (!r.ok) return; const f = (await r.json()).fields || {}; INFO = { wa: (f.wa && f.wa.stringValue) || '', name: (f.name && f.name.stringValue) || '' }; } catch {} }
+function waNum(s) {   // dukan/dukan.js waNum HUBAHU
+  let d = String(s || '').replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.startsWith('0')) d = '92' + d.slice(1);
+  if (d.length === 10 && d.startsWith('3')) d = '92' + d;
+  return d.length >= 11 && d.length <= 15 ? d : '';
+}
+const qtyTxt = x => [hasCtn(x) && x.C ? `${num(x.C)} ${x.cn || 'Ctn'}` : '', x.P ? `${num(x.P)} ${x.u || 'Pcs'}` : ''].filter(Boolean).join(' + ');
+function billPaint() {
+  const { L } = barPaint();
+  $('blist').innerHTML = L.length ? L.map(x => `<div class="row has"><div class="nm"><b>${esc(x.n)}</b><small>${esc(qtyTxt(x))}${hasCtn(x) && x.C ? ` · ${esc(x.cn || 'Ctn')} Rs ${num(ctnRate(x))}` : ''}${x.P ? ` · fi ${esc(x.u || 'Pcs')} Rs ${num(x.w)}` : ''}</small></div>${odHTML(x, true)}</div>`).join('')
+    : '<div class="msg">🧾 Bill khali hai — Rate list mein item ke CTN / PCS likhein.</div>';
+  $('send').disabled = !L.length; $('send').style.opacity = L.length ? '' : '.5';
+}
+function tab(b, fromPop) {
+  const on = !!b; $('billv').hidden = !on; document.querySelector('main').hidden = on;
+  $('cats').hidden = on; document.querySelector('.sr').hidden = on;
+  $('tL').classList.toggle('is-in', !on); $('tB').classList.toggle('is-in', on);
+  if (on) { billPaint(); $('wN').value = BILL.who.n || ''; $('wP').value = BILL.who.ph || ''; if (!fromPop) history.pushState({ wsb: 1 }, ''); }
+  else paint();
+  scrollTo(0, 0);
+}
+$('tB').addEventListener('click', () => { if ($('billv').hidden) tab(1); });
+$('tL').addEventListener('click', () => { if (!$('billv').hidden) { if (history.state && history.state.wsb) history.back(); else tab(0, 1); } });
+addEventListener('popstate', () => { if (!$('billv').hidden) tab(0, 1); });
+for (const id of ['list', 'blist']) { $(id).addEventListener('input', onOd); $(id).addEventListener('click', onOd); }
+$('blist').addEventListener('focusout', e => { if (e.target.matches('input[data-k]')) setTimeout(() => { if (!$('blist').contains(document.activeElement)) billPaint(); }, 150); });   // 0 likh kar bahar = qatar hat jaye
+for (const id of ['wN', 'wP']) $(id).addEventListener('input', () => { $('bnote').textContent = ''; $('bnote').classList.remove('bad'); BILL.who = { n: $('wN').value.trim(), ph: $('wP').value.trim() }; saveBill(); });
+$('bclr').addEventListener('click', () => { if (!lines().length || !confirm('Poora bill saaf kar dein?')) return; BILL.m = {}; saveBill(); billPaint(); paint(); });
+$('send').addEventListener('click', async () => {
+  const note = $('bnote'), bad = t => { note.textContent = t; note.classList.add('bad'); };
+  const L = lines(); if (!L.length) return bad('Bill khali hai.');
+  if (!INFO.wa) await loadInfo();
+  const wa = waNum(INFO.wa); if (!wa) return bad('Dukan ka WhatsApp number abhi nahi laga — dukan par call karein.');
+  const n = $('wN').value.trim(), ph = $('wP').value.trim();
+  if (!n) { $('wN').focus(); return bad('Apna naam likhein.'); }
+  const tot = L.reduce((s, x) => s + lineAmt(x), 0);
+  const when = new Date().toLocaleString('en-PK', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const t = [`*${INFO.name || 'Noor Traders'} — Wholesale order* 🧾`, when, ''];
+  L.forEach((x, i) => {
+    t.push(`${i + 1}. ${x.n}`);
+    const parts = [];
+    if (hasCtn(x) && x.C) parts.push(`${num(x.C)} ${x.cn || 'Ctn'} × ${num(ctnRate(x))}`);
+    if (x.P) parts.push(`${num(x.P)} ${x.u || 'Pcs'} × ${num(x.w)}`);
+    t.push(`    ${parts.join(' + ')} = Rs ${num(Math.round(lineAmt(x)))}`);
+  });
+  t.push('──────────', `*Kul: Rs ${num(Math.round(tot))}* (${L.length} item)`, '', `Naam: ${n}`);
+  if (ph) t.push(`Mobile: ${ph}`);
+  t.push('', '(Wholesale rate list ke mutabiq — dukan tasdeeq karegi)');
+  note.classList.remove('bad'); note.textContent = '✅ WhatsApp khul raha hai — wahan Send dabayein.';
+  location.href = `https://wa.me/${wa}?text=${encodeURIComponent(t.join('\n'))}`;
+});
+barPaint(); loadInfo();
+
 start();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastLoad > 5 * 60e3) { lastLoad = Date.now(); start(true); } });   // wapas aane par taza rate (5 min mein ek dafa)
 let lastLoad = Date.now();
