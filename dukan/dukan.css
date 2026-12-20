@@ -754,6 +754,19 @@ html.lite .qt-floor{display:none}
 .qt-add{flex:1;min-width:0;height:44px;border-radius:999px;border:0;padding:0 12px;background:linear-gradient(180deg,#2f63ff,#1740c8);color:#fff;font:800 15px/1 Manrope,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 8px 18px -10px rgba(23,64,200,.9)}
 .qt-add.ok{background:linear-gradient(180deg,#1faa59,#138a45)}
 .qt-add:active,.qt-nb:active,.qt-chip:active,.qt-pill:active{transform:scale(.95)}
+/* v2.540.0 (malik 20 Dec: "neeche jo alehda naam likha hai wo nahi chahiye · picture bari kar do"): neeche ke dabbe mein naam / Urdu NAHI
+   (card par likha hai) — rate + tadad + Counter par ek hi qatar = dabba chhota, card / tasveer bari. Tafseel (malik ki likhi) neeche alag qatar. */
+.qt-tt{display:none}
+.qt-info{grid-template-columns:auto minmax(0,1fr);gap:6px 10px;padding:9px 12px 10px}
+.qt-pr{grid-row:1;grid-column:1;text-align:left;max-width:118px}
+.qt-pr b{font-size:17px}
+.qt-pr small{overflow:hidden;text-overflow:ellipsis}
+.qt-row{grid-row:1;grid-column:2;margin-top:0;gap:6px}
+.qt-ds{grid-row:2;grid-column:1/-1;margin:0}
+.qt-qty button{width:36px;height:42px}
+.qt-qty span{min-width:22px}
+.qt-add{height:42px;padding:0 10px;font-size:14px;line-height:1.12;white-space:normal}
+.qt-card{padding:8px 7px 8px}
 .qt-hint{position:absolute;left:50%;top:60px;transform:translateX(-50%);z-index:28;margin:0;width:min(88%,360px);padding:10px 14px;border-radius:14px;background:rgba(10,20,60,.9);color:#fff;font:700 13px/1.4 Manrope,sans-serif;text-align:center;box-shadow:0 12px 30px -12px rgba(0,0,0,.6)}
 .qt-empty{position:absolute;left:10%;right:10%;top:40%;margin:0;text-align:center;font:700 15px/1.4 Manrope,sans-serif;color:#fff}
 .vmenu{position:absolute;right:max(12px,var(--sar));top:calc(100% + 10px);z-index:31;min-width:230px;padding:6px;border-radius:14px;background:var(--paper);box-shadow:0 18px 40px -14px rgba(10,20,40,.55),0 0 0 1px rgba(27,47,92,.08)}

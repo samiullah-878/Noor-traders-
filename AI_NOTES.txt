@@ -12184,3 +12184,15 @@ Jaancha: BeanShell (bsh 2.0b6) + stubs — NW 10 haal + CALL 7 haal PASS; MacroD
 QAIDA: accessibility ya koi 'hifazati' setting likhne wala har phone kaam pehle CALL dekhe (call ke dauran kabhi nahi) aur sirf tab
 likhe jab asal mein badalna ho — har minute andha likhna kabhi nahi. Phone report ki ginti (accN jaisi) bohat bari ho to wohi pehla saboot.
 AI nahi.
+
+=== v2.540.0 (20 Dec 2026) — 🛒 Website qatar: neeche ke dabbe mein naam NAHI + tasveer bari ===
+Malik (website ki screenshot): "neeche item ka naam nahi chahiye, item par jo likha hai bas · picture bari kar do"
+ -> phir saaf kiya: "neeche jo alehda naam likha hai wo nahi chahiye".
+- dukan/dukan.css: `.qt-tt{display:none}` — neeche ke safed dabbe (#qtInfo) ka naam (#qtN) + Urdu (#qtU) chhupa
+  (card par naam / Urdu pehle se likha hai, wahi rehta hai). Dabba ab EK qatar: Rs rate + tadad (baayein, .qt-pr)
+  · − 1 + · '🧺 Counter par rakho' (do line tak); malik ki likhi tafseel (.qt-ds) neeche alag qatar.
+  Card ki andar ki padding thori kam.
+- dukan/qatar.js fit(): dabba chhota = card khud bara; hadd bhi barhi — H 500 -> 560, W = min(H*0.78, chaurai*0.75, 380).
+  Naap (headless Chrome, naqli data): phone 390x844 card 291x470 · 390x700 291x403 · PC 1280x720 317x407; neeche ka dabba 64px.
+- qtN / qtU ka JS waise hi bharta hai (sirf CSS se chhupe) — wapas chahiye to `.qt-tt{display:none}` hatao.
+- App / PC / rules nahi badle. AI nahi. Asal phone par nahi dekha.

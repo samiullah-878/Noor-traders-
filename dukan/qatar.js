@@ -9,8 +9,8 @@
 //   Urdu naam row[6] (PC) · tasveer = wahi ph_ (na ho = bani hui shakal) · tadad = dukan.js optsOf (POS packet + malik ke ☑ racks.pk).
 //   Tokri / counter / WhatsApp order = dukan.js ka PURANA raasta (addToCrate + keyOf) — naya raasta nahi.
 //   Raftaar: sirf qareeb ke ~12 items DOM mein (hazar items par bhi halka) · sirf transform / opacity · kamzor phone (LITE) par kam items peeche. AI NAHI.
-import { qLab } from './khula.js?v=2.539.0';
-import { roman2ur } from './urdu.js?v=2.539.0';
+import { qLab } from './khula.js?v=2.540.0';
+import { roman2ur } from './urdu.js?v=2.540.0';
 
 const BOT = /(oil|sharbat|shampoo|syrup|vinegar|sirka|sauce|ketchup|ltr|litre|liter|\d\s?ml\b|bottle|squash|lotion|bleach|phenyl|cleaner|juice|drink|water|honey|shehad|cola|pepsi|sprite|7up)/i;
 const TIN = /(ghee|banaspati|\btin\b|dabba)/i;
@@ -76,7 +76,7 @@ export function makeQatar(api) {
     if (!on) return;
     const R = root.getBoundingClientRect(); if (!R.height) return;
     const top = chipsEl.getBoundingClientRect().bottom - R.top + 4, it = $('qtInfo').getBoundingClientRect().top - R.top, nav = 46, bot = it - nav - 2, av = Math.max(220, bot - top);
-    H = Math.min(av * 0.95, 500); W = Math.min(H * 0.76, R.width * 0.7, 340); if (W < H * 0.62) H = W / 0.62;   // v2.538.0: tasveer bari
+    H = Math.min(av * 0.96, 560); W = Math.min(H * 0.78, R.width * 0.75, 380); if (W < H * 0.62) H = W / 0.62;   // v2.538.0: tasveer bari · v2.540.0 (malik: 'picture bari'): neeche ka dabba chhota + card chaura
     const st = root.style;
     st.setProperty('--cw', W.toFixed(0) + 'px'); st.setProperty('--ch', H.toFixed(0) + 'px');
     st.setProperty('--cy', (bot - H / 2).toFixed(0) + 'px'); st.setProperty('--cx', Math.max(W / 2 + 8, R.width * 0.5 - W * 0.45).toFixed(0) + 'px');
@@ -129,7 +129,7 @@ export function makeQatar(api) {
   function bump() {}   // v2.538.0: aakhri category par bhi tasveer nahi hilti
   const save = () => { const it = itAt(cur()); ss.set('nt-dk-qt', { k: cat().key, id: it ? it.id : '' }); };
 
-  // ---------- 🧾 neeche ka dabba: naam · Urdu · rate · tadad · counter par rakho ----------
+  // ---------- 🧾 neeche ka dabba: rate · tadad · counter par rakho (v2.540.0: naam / Urdu CSS se chhupe — card par likha hai) ----------
   function info() {
     const it = itAt(cur()), box = $('qtInfo');
     if (!it) { box.hidden = true; return; } box.hidden = false;
