@@ -1,18 +1,20 @@
 // =========================================================
-//  wa-agent.js  v1.0 (2026-12-21) — 🤖 MALIK KA WHATSAPP MADADGAR (":" wala agent). wa-parchi.js (malik ka apna WhatsApp) isay chalata hai.
+//  wa-agent.js  v1.1 (2026-12-21) — 🤖 MALIK KA WHATSAPP MADADGAR (":" wala agent). wa-parchi.js (malik ka apna WhatsApp) isay chalata hai.
 //  Malik (21 Dec 2026): "kisi bhi chat mein ':' likhun to agent usi chat mein kaam samjhe · ':' na ho to agent bilkul chup ·
 //    'Hamza ka account ki picture bhejo' · 'Hafiz karahi ka baqaya kitna hai'" + plan par "Bana do".
 //  Qaida:
 //    * SIRF malik ka APNA bheja (fromMe) 1:1 paigham jo ":" se shuru ho (":)" / ":D" jaise nishan nahi) — baqi har paigham: na parho, na log, na jawab.
 //    * Pehla qadam SIRF PARHNA: baqaya · khate ki tasveer (aakhri 30 din, har entry ka baqaya) / PDF · din ki sale · stock · bill. Koi entry / paigham khud nahi.
-//    * Jawab kahan: apni chat (Message yourself) = sab wahin. Kisi aur ki chat = SIRF usi chat wale khate ki tasveer / baqaya usi chat mein
-//      (khata chat ke NUMBER se pehchana jata hai); doosre ka khata, sale, stock, bill, ghalti, list — sab malik ki APNI chat mein (gahak ko kabhi nahi).
+//    * Jawab kahan (v1.1, malik 21 Dec: "usi chat ma · jaldi"): HAR jawab USI chat mein jahan malik ne ":" likha (kisi aur ka khata ho tab bhi —
+//      malik ka apna faisla). Gahak wali zubaan ("aap ke zimme") sirf jab khata usi chat ke NUMBER ka ho. ":" shuru mein ya aakhir mein
+//      (aakhir wala SIRF jab seedha qaida samjhe — AI / madad nahi, warna aam paigham "rates ye hain:" par bhi chal jata).
+//    * Tez (v1.1): paigham WhatsApp ki qatar ke BAHAR pakra jata hai (wa-parchi intake) · khate shuru mein hi yaad (prewarm) · waqfa 0.25-0.6 s.
 //    * Raqam app ke asal data se (kh-wa ka WAHI hisaab = app runningOf); AI (Gemini) SIRF sawal samajhta hai jab seedha qaida na samjhe — raqam AI nahi deta.
 //    * Jawab kabhi ":" se shuru nahi (apna jawab dobara na pakre) · 3 min se purana paigham nahi · ghante mein 40 jawab · dohra nahi (wa-agent.json).
 //    * Switch: blueAccess/waAgent.on (na likha = ON).
 // =========================================================
 const fs = require('fs'), path = require('path');
-const VER = '1.0';
+const VER = '1.1';
 const MAX_AGE = 3 * 60000, HOUR_MAX = 40, DAYS = 30, PEND_MS = 10 * 60000;
 
 function make({ biz, log = () => {}, KHW, H }) {
@@ -43,10 +45,10 @@ function make({ biz, log = () => {}, KHW, H }) {
   const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
   // ---------- sawal samjho (pehle seedha qaida, phir AI) ----------
-  const W_KH = /\b(khata|khaata|khate|khatay|account|acount|akount|accnt|hisaab|hisab|hesab|picture|pic|pics|tasveer|tasvir|tasweer|photo|foto|ledger|statement|parchi)\b/;
+  const W_KH = /\b(khata|khaata|khate|khatay|kahta|kahata|khta|khatta|account|acount|akount|accnt|hisaab|hisab|hesab|picture|pic|pics|tasveer|tasvir|tasweer|photo|foto|ledger|statement|parchi)\b/;
   const W_PDF = /\bpdf\b/, W_BQ = /\b(baqaya|baqia|baqiya|bakaya|bakia|bakiya|baqi|baki|balance|bal|udhaar|udhar|udhr)\b/;
   const W_SALE = /\b(sale|sell|sail|sel|bikri|bikree|sales)\b/, W_STOCK = /\b(stock|stok|stak|stoke)\b/, W_BILL = /\bbill\b\s*#?\s*(\d{3,10})\b/;
-  const FILL = new Set('ka ki ke ko se mein me ma main mai par pr pe hai ha hain hn hy he kitna kitni kitne kitna kya kia kiya batao btao bata bta batayein bhejo bhjo bhej bejo bej send kar karo kardo krdo do dena dein de mujhe muje mjhe mje ab abhi zara jara please plz pls wala wali wale ka ko aaj aj kal parson aur or bhi bi show dikhao dikha dekho dekh nikalo nikal sab poora pura hisaab hisab total kul mera meri mere iska is us uska wo woh ye yeh yahan isi chat k'.split(' '));
+  const FILL = new Set('ka ki ke ko se mein me ma main mai par pr pe hai ha hain hn hy he kitna kitni kitne kitna kya kia kiya batao btao bata bta batayein bhejo bhjo bhej bejo bej bjho bjo bhijo bhijwa bhjwa bhjwao bhijwao bhejdo bhjdo bjdo bhijdo cus cust custmr customer supp supplier party send kar karo kardo krdo do dena dein de mujhe muje mjhe mje ab abhi zara jara please plz pls wala wali wale ka ko aaj aj kal parson aur or bhi bi show dikhao dikha dekho dekh nikalo nikal sab poora pura hisaab hisab total kul mera meri mere iska is us uska wo woh ye yeh yahan isi chat k'.split(' '));
   function rules(t) {
     const L = t.toLowerCase().replace(/[?!.,،]+/g, ' ').replace(/\s+/g, ' ').trim();
     const bm = W_BILL.exec(L); if (bm) return { t: 'bill', n: bm[1] };
@@ -113,17 +115,23 @@ Raqam / hisaab KHUD mat banao.`;
       return { t: T, q: asc(j.q).slice(0, 60), d: /^\d{4}-\d{2}-\d{2}$/.test(String(j.d || '')) && String(j.d) <= dayOf() ? String(j.d) : dayOf(), n: String(j.n || '').replace(/\D/g, '').slice(0, 10), ai: 1 };
     } catch (e) { log('🤖 agent AI: ' + e.message); return { t: 'madad', why: e.message }; }
   }
-  const MADAD = '🤖 *Madadgar* — samajh nahi aaya. Aise likhein (shuru mein ":" zaroor):\n: Hafiz karahi ka baqaya\n: Hamza ka khata bhejo   (tasveer)\n: Hamza khata pdf\n: aaj ki sale  ·  : kal ki sale\n: ghee ka stock\n: bill 151626\n\nGahak ki chat mein sirf ": khata bhejo" — usi gahak ka khata usi ko jayega.';
+  const MADAD = '🤖 *Madadgar* — samajh nahi aaya. Aise likhein:\n: Hafiz karahi ka baqaya\n: Hamza ka khata bhejo   (tasveer)\n: Hamza khata pdf\n: aaj ki sale  ·  : kal ki sale\n: ghee ka stock\n: bill 151626\n\nJawab ISI chat mein aata hai. ":" shuru mein ya aakhir mein.\nGahak ki chat mein naam ke baghair ": khata bhejo" = usi gahak ka khata.';
 
   // ---------- khata ----------
   async function partiesOk() { const ag = AG(); const PT = await ag.parties(); return [...PT.values()].filter(p => ag.okParty(p)); }
   async function byPhone(ph) { if (!ph) return []; return (await partiesOk()).filter(p => phOf(p.phone) === ph); }
-  async function byName(q) {
-    const L = await partiesOk(); if (!q) return [];
-    const r = (await dh()).smartFind(L, q, p => String(p.name || ''), p => p.id, 40); const out = [];
+  async function byName(q0) {
+    const L = await partiesOk(); if (!q0) return [];
+    const D = await dh(), W = String(q0).split(' ').filter(Boolean);
+    let q = q0, r = D.smartFind(L, q, p => String(p.name || ''), p => p.id, 40);
+    // v1.1: kuch na mile = ek ek faltu lafz hata kar (aakhir se, phir shuru se) — "haseeb cus bjho" → "haseeb"
+    for (let k = W.length - 1; k >= 1 && !r.hits.length && !r.near.length; k--) for (const ws of [W.slice(0, k), W.slice(W.length - k)]) {
+      const q2 = ws.join(' '); if (q2.length < 3) continue; const r2 = D.smartFind(L, q2, p => String(p.name || ''), p => p.id, 40);
+      if (r2.hits.length || r2.near.length) { q = q2; r = r2; break; } }
+    const out = [];
     for (const p of [...r.hits, ...r.near]) { if (!out.includes(p)) out.push(p); if (out.length >= 6) break; }
     // naam bilkul wahi ho (chhote / bare harf) = sirf wohi
-    const ex = out.filter(p => asc(p.name).toLowerCase() === asc(q).toLowerCase()); return ex.length === 1 ? ex : (r.hits.length === 1 ? [r.hits[0]] : out);
+    const ex = out.filter(p => [q, q0].some(x => asc(p.name).toLowerCase() === asc(x).toLowerCase())); return ex.length === 1 ? ex : (r.hits.length === 1 ? [r.hits[0]] : out);
   }
   const side = (b, gh) => b > 0 ? (gh ? 'aap ke zimme' : 'lene hain') : b < 0 ? (gh ? 'Noor Traders ne aap ko dene hain' : 'dene hain') : 'hisaab barabar';
   async function khataOf(p) {
@@ -205,7 +213,7 @@ Raqam / hisaab KHUD mat banao.`;
   async function send(jid, content, q) {
     if (content.text && /^\s*:/.test(content.text)) content.text = '🤖 ' + content.text;   // apna jawab dobara na pakre
     if (content.caption && /^\s*:/.test(content.caption)) content.caption = '🤖 ' + content.caption;
-    HOUR.push(Date.now()); await new Promise(r => setTimeout(r, 700 + Math.floor(Math.random() * 900)));
+    HOUR.push(Date.now()); await new Promise(r => setTimeout(r, 250 + Math.floor(Math.random() * 350)));   // v1.1: tez (pehle 0.7-1.6 s)
     const r = await H.send(jid, content, q); try { if (r && r.key && r.key.id) { SENT.add(r.key.id); if (SENT.size > 300) SENT.delete(SENT.values().next().value); } } catch {}
     return r;
   }
@@ -223,7 +231,12 @@ Raqam / hisaab KHUD mat banao.`;
   function cmdOf(m) {
     const c = (H.norm && H.norm(m.message)) || m.message || {};
     const t = String(c.conversation || (c.extendedTextMessage && c.extendedTextMessage.text) || '').trim();
-    const mm = /^[:：]\s*(.*)$/s.exec(t); if (!mm) return null;
+    const mm = /^[:：]\s*(.*)$/s.exec(t);
+    if (!mm) {   // v1.1: aakhir mein ":" — "Haseeb ka khata bhejo :" (sirf jab seedha qaida samjhe)
+      const ee = /^(.*?[A-Za-z0-9\u0600-\u06ff])\s*[:：]$/s.exec(t); if (!ee) return null;
+      const r0 = ee[1].trim(); if (r0.length < 3 || r0.length > 300 || /[:：]\s*$/.test(r0) || !rules(r0)) return null;
+      return r0;
+    }
     const rest = mm[1].trim(); if (!rest || (rest.length < 2 && !/^\d$/.test(rest)) || !/^[A-Za-z0-9\u0600-\u06ff]/.test(rest)) return null;   // ":)" / ":D" / ":-)" nahi · ": 1" (list ka jawab) haan
     return rest.slice(0, 300);
   }
@@ -243,10 +256,10 @@ Raqam / hisaab KHUD mat banao.`;
     } catch (e) { log('🤖 agent: ' + String(e.message || e).slice(0, 120)); return false; }
   }
   async function run(m, s, jid, t) {
-    const me = H.me(), ch = await H.chatPh(m, s), mine = !!me && ch === me, own = mine ? jid : (me ? H.jidOf(me) : ''), q = m;
-    const priv = async (txt, extra) => { if (!own) return; await send(own, { text: (mine ? '' : '↪ (dusri chat se poocha tha)\n') + txt, ...(extra || {}) }, mine ? q : null); };
+    const t0 = Date.now(), me = H.me(), ch = await H.chatPh(m, s), mine = !!me && ch === me, q = m;
+    const priv = async (txt, extra) => { await send(jid, { text: txt, ...(extra || {}) }, q); };   // v1.1: usi chat mein (malik ke ":" paigham ka jawab)
     // pending list ka jawab: ": 2"
-    const pkey = mine ? 'own' : (ch || jid), pd = PEND.get(pkey), pn = /^\s*(\d{1,2})\s*$/.exec(t);
+    const pkey = jid, pd = PEND.get(pkey), pn = /^\s*(\d{1,2})\s*$/.exec(t);
     let I;
     if (pn && pd && Date.now() - pd.at < PEND_MS) { const p = pd.L[Number(pn[1]) - 1]; if (!p) { await priv('Is number ka khata list mein nahi. 1 se ' + pd.L.length + ' tak.'); return; } PEND.delete(pkey); I = { t: pd.t, pid: p.id }; }
     else I = await understand(t);
@@ -269,19 +282,20 @@ Raqam / hisaab KHUD mat banao.`;
       PEND.set(pkey, { t: I.t, L, at: Date.now() });
       await priv(`📒 Kaun sa khata?\n${L.map((p, i) => `${i + 1}. ${p.name}`).join('\n')}\n\nNumber bhejein (shuru mein ":"), jaise:  : 1`); return;
     }
-    // kahan bhejna: dusri chat mein SIRF usi chat wale khate ka
-    const toChat = !mine && phOf(P.phone) && phOf(P.phone) === ch;
-    const dest = mine || !toChat ? own : jid, gh = !mine && toChat;
-    if (!mine && !toChat) await priv(`📒 ${P.name} is chat wale ka khata nahi — is liye gahak ki chat mein nahi bheja, yahan bhej raha hoon.`);
+    // v1.1: jawab usi chat mein · gahak wali zubaan sirf jab khata usi chat ke number ka ho
+    const gh = !mine && !!phOf(P.phone) && phOf(P.phone) === ch, dest = jid;
     const K = await khataOf(P);
     if (I.t === 'baqaya') {
       const le = K.last ? `\nAakhri entry: ${dm(K.last.date)} · ${rsP(K.last.amount)} (${asc(lbl(K.last)) || asc(K.last.note) || '-'})` : '';
-      await send(dest, { text: `📒 *${P.name}*\nBaqaya: *${rsP(Math.abs(K.bal))}* ${side(K.bal, gh)}` + (gh ? '' : `${le}\n\nKhate ki tasveer chahiye to:  : ${asc(P.name) || 'is'} ka khata bhejo`) }, dest === own && mine ? q : null);
+      await send(dest, { text: `📒 *${P.name}*\nBaqaya: *${rsP(Math.abs(K.bal))}* ${side(K.bal, gh)}` + (gh ? '' : le) + (mine ? `\n\nKhate ki tasveer chahiye to:  : ${asc(P.name) || 'is'} ka khata bhejo` : '') }, q);
+      log(`🤖 agent: jawab ${((Date.now() - t0) / 1000).toFixed(1)} s`);
       return;
     }
-    await sendKhata(dest, K, gh, dest === own && mine ? q : null, I.t === 'pdf');
+    await sendKhata(dest, K, gh, q, I.t === 'pdf');
+    log(`🤖 agent: khata gaya ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   }
-  log(`🤖 Madadgar (":" wala agent) v${VER} tayyar — sirf malik ka ":" se shuru paigham`);
+  setTimeout(() => { if (AG()) partiesOk().then(() => dh()).then(() => log('🤖 agent: khate yaad (tez jawab)')).catch(e => log('🤖 agent prewarm: ' + String(e.message || e).slice(0, 80))); }, 15000);   // v1.1: pehle jawab ka intezar nahi
+  log(`🤖 Madadgar (":" wala agent) v${VER} tayyar — malik ka ":" (shuru / aakhir) wala paigham · jawab usi chat mein`);
   return { take, ver: VER };
 }
 module.exports = make;

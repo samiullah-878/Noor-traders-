@@ -1,6 +1,6 @@
 {
- "version": "2026-12-21.1",
-  "note": "wa-parchi v2.79 + wa-agent v1.0 + kh-wa v1.19: 🤖 malik ka \":\" wala madadgar — sirf malik ka apna \":\" se shuru paigham = baqaya / khate ki tasveer (aakhri 30 din) / PDF / sale / stock / bill (sirf parhna); gahak ki chat mein sirf usi ka khata, baqi sab malik ki apni chat mein",
+ "version": "2026-12-21.2",
+  "note": "wa-parchi v2.80 + wa-agent v1.1: 🤖 madadgar ka jawab USI chat mein (kisi aur ka khata bhi) · \":\" shuru ya aakhir mein · naam mein faltu lafz (bjho / cus) khud hat-te · tez (WhatsApp qatar ke bahar, khate pehle se yaad, waqfa 0.25-0.6 s)",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "42fffa9ccae7e6ff99c524018dbc7565911f1d1904824715e4c9876636b87d19",
@@ -103,7 +103,7 @@
   "gate-pass-auto.bat": "346f3aaa8be4f1923775d6d9ca364dbc12f7089ba50e90a68c750f98a0f4d751",
   "a4-print.js": "0545c10bb829e82917e906da8fd336fb9198d926ed1127fde6b2d167a143d6c3",
   "a4-print-auto.bat": "c306dc288a3ab7390fb51fac96175893a7fae3ac93b5e2e26c296621c78ec269",
-  "wa-parchi.js": "8fbde6a33a5780348f75eaf63d5f1f3e8803801f1e4d943bb1bb69c287024d6a",
+  "wa-parchi.js": "1aae5c33938557ea930b978d379d3a2639b0aa9506da668ba559e6ab4299a2a1",
   "wa-parchi-auto.bat": "0d07e04e51af91a216b5f48e5b22d7e6bcdb0657e493a89ca4a6408dc8439c93",
   "wa-a4.ps1": "5c65da4361da39ff0cd2840575f52a7ae2d107b12cb18a64adaa43291bdf7871",
   "wa-pdf.ps1": "d525d18cac0b59539f41240ff4b3eefce6c116a8f1afeacb2c361656f714bf92",
@@ -141,7 +141,7 @@
   "vpost.js": "c609676860f4727f109f6a9c36a7bc156d68df1f947ba4106d6b2b17c6240ba9",
   "phone-rep.js": "f054744f396518234762161f6d5ec3c15b8af093aae6cc241ed5cd0e01a0fa26",
   "wa-ai.js": "b5d8d2e1aa54837b56fa1b6a37f1c45d650f202bee04aa414dbbb0b289935fdc",
-  "wa-agent.js": "426ca45a2b00fe41c399ff2571fe7d229b2ab5ebb069a7055172bcca282bc0d3",
+  "wa-agent.js": "064a6983885d055110b107a00b96e7d384269f22b801a181f15f6a1d017252fc",
   "wa-saaf.js": "bf52b6064730810a68008c11aae144b5e2a153859c162ecc020c4196fcb3586e",
   "wa-keysafe.js": "a12f5570a8f3443f52f760f748d54253c307f1967815cea1bb9e6b0bcb7da5ae",
   "sig-quiet.js": "312db3aaad976fb4221e137cd067bff65d5ed305685084be723c8e191bf2be86",
