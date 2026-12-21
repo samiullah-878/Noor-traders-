@@ -17,7 +17,7 @@
 //    'reports' (sirf malik) -> menu (stg r) -> reportConfig {reportNow, waOnly} -> raat-report v1.6. PDF / print = aakhri 30 din. Baqaya ka formula = app runningOf (skipsBal + cashPays).
 //  Number: blueAccess/khNum {m: {partyId: n}} — malik ki app deti hai. AI NAHI. SQL nahi (POS ko yeh file kabhi nahi chhooti).
 // =========================================================
-const VER = '1.19';   // v1.19 (21 Dec): 🤖 ag = khate / baqaye ka hisaab wa-agent.js (":" madadgar) ko — kh-wa ka apna kaam wahi ·   // v1.18 (1 Dec raat, malik: 'ginti ki PDF ko WhatsApp ke reports mein add karo — Stock report'): 'reports' menu 9 = 📋 Stock report (aaj ki ginti PDF) — SIRF malik + blueAccess/rozWa.to wale (larke system stock na dekhein) -> rozWa.wr {at, p} -> ginti-wa v1.1 (auto-backup) sirf usi ko.   // v1.17 (1 Dec raat): 📶 PC hotspot par = 'video' / waqt ki video ke ⏳ jawab mein saaf likha 'WiFi aate hi aayegi' (wa-out videos rokta hai).   // v1.16 (23 Nov): billClip.rkd 1 se kam = ghante (0.125 = 3 ghante) — waqt ki video sirf utni purani. // v1.15 (20 Nov): recording ke din billClip.rkd (default 10) — setting ab Settings → 🖥️ PC scripts → 💽 Recording kahan.
+const VER = '1.20';   // v1.20 (21 Dec): ⇄ ag.mkTransfer + ag.undoTr — wa-agent (madadgar) ka transfer, malik ke ": ok" ke baad ·   // v1.19 (21 Dec): 🤖 ag = khate / baqaye ka hisaab wa-agent.js (":" madadgar) ko — kh-wa ka apna kaam wahi ·   // v1.18 (1 Dec raat, malik: 'ginti ki PDF ko WhatsApp ke reports mein add karo — Stock report'): 'reports' menu 9 = 📋 Stock report (aaj ki ginti PDF) — SIRF malik + blueAccess/rozWa.to wale (larke system stock na dekhein) -> rozWa.wr {at, p} -> ginti-wa v1.1 (auto-backup) sirf usi ko.   // v1.17 (1 Dec raat): 📶 PC hotspot par = 'video' / waqt ki video ke ⏳ jawab mein saaf likha 'WiFi aate hi aayegi' (wa-out videos rokta hai).   // v1.16 (23 Nov): billClip.rkd 1 se kam = ghante (0.125 = 3 ghante) — waqt ki video sirf utni purani. // v1.15 (20 Nov): recording ke din billClip.rkd (default 10) — setting ab Settings → 🖥️ PC scripts → 💽 Recording kahan.
 const NM = (() => { try { return require('./net-mode.js'); } catch (e) { return { hs: () => false }; } })();
 const hsNote = () => { try { return NM.hs() ? '\n📱 PC abhi hotspot par hai — video dukan ka WiFi aate hi aayegi.' : ''; } catch { return ''; } };   // v1.17
 // v1.14 (pehle):   // v1.14 (20 Nov, malik ne '11:06 SE 7 minute ki' likha — jawab hi nahi aaya): waqt ab tParse — '11:06 se 7 minute (ki / tak)' · 'kal 3:45' · 'X se Y'; camera chunne ke baad waqt jaisa kuch bhi likha samajh na aaye = madad ka jawab (khamosh nahi); recording 2 din (billClip.rkh).
@@ -510,7 +510,17 @@ function make({ biz, log = () => {} }) {
     return await mkKh(p.code, pid, party, p.amt, p.note, w, w, ph, name);
   }
   // v1.19 (21 Dec): 🤖 wa-agent (":" wala madadgar) ko WAHI khate / baqaye ka hisaab — sirf parhna
-  const ag = { parties: async () => { await parties(); return PT || new Map(); }, okParty, entriesOf, balOf, sgn };
+  // v1.20 (21 Dec): ⇄ madadgar ka TRANSFER (malik ke ": ok" ke BAAD hi) — WAHI mkTransfer (Business number wala raasta) + 10 min wapas (wahi cancel qaida)
+  async function undoTr(tid) {
+    const out = KH.doc('transfer-' + tid + '-out'), sn = await out.get(); if (!sn.exists) return '↩ Yeh transfer nahi mila.';
+    const e = sn.data() || {}; if (!e.wa) return '↩ Yeh WhatsApp wala transfer nahi — app se hatayein.';
+    if (e.deleted) return '↩ Yeh transfer pehle hi wapas ho chuka hai.';
+    const t = Date.now(), del = { deleted: true, updatedAt: t, updatedBy: 'pc-wa', rev: (Number(e.rev) || 1) + 1 }, b = KH.firestore.batch();
+    ['out', 'in'].forEach(r => b.set(KH.doc('transfer-' + tid + '-' + r), del, { merge: true })); await b.commit();
+    log(`↩ WhatsApp transfer wapas (madadgar): ${e.fromName} -> ${e.toName} ${rsT(e.amount / 100)}`);
+    return `↩ Wapas ho gaya: ${rsT(e.amount / 100)} · ${e.fromName} → ${e.toName}${await balLine(e.fromPartyId)}${await balLine(e.toPartyId)}`;
+  }
+  const ag = { parties: async () => { await parties(); return PT || new Map(); }, okParty, entriesOf, balOf, sgn, mkTransfer, undoTr };
   return { apply, looks, looksName, waits, startRem, remTick, who: ph => who(normPh(ph)), ver: VER, ag };
 }
 module.exports = make; module.exports.parse = parse; module.exports.parse2 = parse2; module.exports.looksName = looksName; module.exports.pdfMake = pdfMake; module.exports.looks = looks; module.exports.normPh = normPh;
