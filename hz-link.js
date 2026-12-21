@@ -1,4 +1,6 @@
-// hz-link.js v1.1 (v2.527.0, 17 Dec 2026) — 👥 khate ki screen se mulazim (hazri code) jodo / badlo / hatao.
+// hz-link.js v1.2 (v2.549.0, 21 Dec 2026) — 👥 khate ki screen se mulazim (hazri code) jodo / badlo / hatao.
+// v1.2 (malik: 'is khate ko mulazim se hatane ka option bhi do' + plan + 'Laga do'): search ke saath '✕ Mulazim se hatao' chip (jab khata juda ho; WAHI unlink) —
+//   neeche wala chhota 'Jor hatao' button hata (wohi kaam ab upar). ⋮ menu mein jure khate par bhi 'Mulazim badlo / hatao' (app.js hzkMenuHTML).
 // v1.1 (malik: 'is ko hi mulazim bana do — jorne wali search bar jahan larkon ke naam aate hain wahan ye chip bhi'): search ke saath chip
 //   '➕ Isi ko mulazim banao' (sirf jab khata kisi larke se juda na ho) -> khate ka naam + mobile (na ho / ghalat = poochta hai) ->
 //   hzCmd 'staff' {op: 'add', n, p} -> PC hz-card v1.12 -> hazri app bluein staff add (naya larka, sab wali duty) -> naya code -> WAHI hzKhataLink.
@@ -80,7 +82,7 @@ export async function open(pid, ctx) {
   S.open = pid; S.q = ''; S.busy = ''; S.msg = '';
   const b = box(); const p = S.ctx.party(pid);
   b.innerHTML = `<div class="hzk-h"><b>👥 Kis mulazim se jorein?</b><small>${e(p ? p.name : '')}</small><button type="button" class="hzk-x" data-hzk-x="1" aria-label="Band">✕</button></div>
-    <div class="hzk-sr"><label class="hzk-s"><input type="search" data-hzk-q="1" placeholder="🔍 naam ya code" autocomplete="off"></label><button type="button" class="hzk-mk" data-hzk-mk="1" hidden>➕ Isi ko mulazim banao</button></div>
+    <div class="hzk-sr"><label class="hzk-s"><input type="search" data-hzk-q="1" placeholder="🔍 naam ya code" autocomplete="off"></label><button type="button" class="hzk-mk" data-hzk-mk="1" hidden>➕ Isi ko mulazim banao</button><button type="button" class="hzk-mk hzk-rm" data-hzk-un="1" hidden>✕ Mulazim se hatao</button></div>
     <div class="hzk-l" data-hzk-l="1"><div class="hzk-e">⏳ larkon ki list aa rahi hai…</div></div><div class="hzk-st" data-hzk-st="1"></div>`;
   b.hidden = false;
   document.addEventListener('pointerdown', outside, true);
@@ -117,6 +119,8 @@ function paintList() {
   const l = b.querySelector('[data-hzk-l]'), st = b.querySelector('[data-hzk-st]'); if (!l) return;
   const mk = b.querySelector('[data-hzk-mk]');
   if (mk) { const me0 = (S.ctx.parties() || []).find(p => p.id === S.open); mk.hidden = !S.L || !S.ctx?.cloud?.hzCmdAdd || !me0 || !!Number(me0.hzc); mk.disabled = !!S.busy; }
+  const rm = b.querySelector('.hzk-rm');
+  if (rm) { const me1 = (S.ctx.parties() || []).find(p => p.id === S.open); rm.hidden = !me1 || !Number(me1.hzc); rm.disabled = !!S.busy; }
   if (S.err && !S.L) { l.innerHTML = `<div class="hzk-e">⚠️ Larkon ki list nahi aayi (${e(S.err)}) <button type="button" class="hzk-mini" data-hzk-re="1">🔄 Dobara</button></div>`; return; }
   if (!S.L) { l.innerHTML = '<div class="hzk-e">⏳ larkon ki list aa rahi hai…</div>'; return; }
   const { L, byC, cur } = rows();
@@ -125,7 +129,7 @@ function paintList() {
     const sub = mine ? '✓ yehi khata' : k ? '📒 ' + k.name : x.gone ? 'hazri se hata' : 'koi khata nahi';
     return `<button type="button" class="hzk-r${mine ? ' is-in' : ''}${x.gone ? ' gone' : ''}" data-hzk-pick="${x.c}" ${S.busy ? 'disabled' : ''}><span class="hzk-c">${x.c}</span><b>${e(x.n || 'Code ' + x.c)}</b><small>${e(sub)}</small></button>`;
   }).join('') || `<div class="hzk-e">${S.q ? 'Is naam ka koi larka nahi mila.' : 'Hazri mein abhi koi larka nahi (hazri app juri ho).'}</div>`;
-  if (st) st.innerHTML = (S.busy ? `<span class="hzk-b">${e(S.busy)}</span>` : S.msg ? `<span class="hzk-b${/^[✕⚠⌛]/.test(S.msg) ? ' bad' : ''}">${e(S.msg)}</span>` : '') + (cur && !S.busy ? `<button type="button" class="hzk-mini hzk-un" data-hzk-un="1">✕ Jor hatao (khata aam ho jayega)</button>` : '');
+  if (st) st.innerHTML = (S.busy ? `<span class="hzk-b">${e(S.busy)}</span>` : S.msg ? `<span class="hzk-b${/^[✕⚠⌛]/.test(S.msg) ? ' bad' : ''}">${e(S.msg)}</span>` : '');
 }
 function onInput(ev) { if (ev.target?.dataset?.hzkQ) { S.q = String(ev.target.value || '').slice(0, 40); paintList(); } }
 async function onClick(ev) {
@@ -207,4 +211,4 @@ async function go(pid, c, ok) {
   catch (er) { S.busy = ''; paintList(); const st = document.querySelector('#hzkDrop [data-hzk-st]'); if (st) st.insertAdjacentHTML('afterbegin', `<span class="hzk-b bad">✕ ${e(er?.message || er)}</span>`); }
 }
 
-export const _t = { codesOf, chipText, S, rows, pkPhone, make };
+export const _t = { codesOf, chipText, S, rows, pkPhone, make, unlink };
