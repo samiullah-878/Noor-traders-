@@ -1,5 +1,6 @@
 # =========================================================
 #  wa-a4.ps1  v1.3 (2026-11-09) - wa-parchi.js ka A4 PACKING page (System.Drawing) + chhoti tasveer (thumb)
+#    v1.11 (22 Dec 2026): -Mode gate mein TRANSFER NOTE bhi (th tn = neela, bina gahak / bina 1-2), b = chhoti goli (godam mein baqi / pehle diya), p = packet size line, wr = laal warning - gate-pic v1.1
 #    v1.10 (22 Dec 2026): -Mode gate -Spec <json> -Out <prefix> -> GATE PASS Urdu mein (bara Urdu naam, English neeche, tadad ka laal dabba, 1 / 2) <prefix>-N.jpg - gate-pic v1.0
 #    v1.9 (22 Dec 2026): -Mode ws ki qatar mein h = sar-khi patti (BILL #..), red 1 = laal qatar (wapsi wali item) - rt-wa v1.0
 #    v1.8 (22 Dec 2026): -Mode ws -Spec <json> -Out <prefix> -> WHOLESALE bill (bari likhai, sab kuch tasveer ke andar) <prefix>-N.jpg - ws-wa v1.1
@@ -557,7 +558,10 @@ try {
     }
     $bGrn = GBrush 20 83 45; $bGrS = GBrush 207 232 214; $bBlu = GBrush 230 238 252; $bNvy = GBrush 34 59 109; $bYel = GBrush 250 204 21
     $bInk = GBrush 20 24 31; $bDim = GBrush 64 70 79; $bRed = GBrush 185 28 28; $bPnk = GBrush 254 242 242; $bOk = GBrush 21 128 61
-    $bWht = [System.Drawing.Brushes]::White
+    $bWht = [System.Drawing.Brushes]::White; $bPil = GBrush 236 239 244
+    # rang: gate pass hara (default) / transfer note neela (th = tn)
+    $bHd = $bGrn; $bHs = $bGrS; if ([string]$o.th -eq 'tn') { $bHd = GBrush 30 58 138; $bHs = GBrush 207 220 246 }
+    $hasW = [bool]([string]$o.whoU); $wrn = [string]$o.wr; $warH = 84; $hasA = [bool]([string]$o.haan)
     $pRed = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(185, 28, 28), [float]4)
     $pLin = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(20, 24, 31), [float]3)
     $lft = 24; $inW = $W - 2 * $lft; $headH = 150; $whoH = 84; $godH = 108; $rowH = 170; $qtyW = 236
@@ -565,31 +569,39 @@ try {
     if ($np -eq 0) { Write-Output 'ERR:khali'; exit 1 }
     for ($pg = 0; $pg -lt $np; $pg++) {
       $rows = @($pages[$pg].rows); $last = ($pg -eq ($np - 1))
-      $imgH = $headH + 14 + $whoH
-      foreach ($itm in $rows) { if ([string]$itm.h) { $imgH += 14 + $godH } else { $imgH += $rowH } }
-      if ($last) { $imgH += 86 + 122 + 24 } else { $imgH += 104 }
+      $imgH = $headH; if ($hasW) { $imgH += 14 + $whoH }; if ($wrn) { $imgH += 14 + $warH }
+      foreach ($itm in $rows) { if ([string]$itm.h) { $imgH += 14 + $godH } else {
+        # lamba English naam + goli = naam apni poori line par (bohat chhota na ho)
+        $lng = $false; if ([string]$itm.b -and [string]$itm.u) { $te = GText ([string]$itm.e) 28 $false; $lng = ($te.w -gt 380); $te.p.Dispose() }
+        $itm | Add-Member -NotePropertyName lng -NotePropertyValue $lng -Force
+        $imgH += $rowH; if ($lng) { $imgH += 38 }; if ([string]$itm.p) { $imgH += 50 } } }
+      if ($last) { if ($hasA) { $imgH += 86 + 122 + 24 } else { $imgH += 26 } } else { $imgH += 104 }
       $bmp = New-Object System.Drawing.Bitmap($W, $imgH, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
       $g = [System.Drawing.Graphics]::FromImage($bmp)
       $g.Clear([System.Drawing.Color]::White)
       $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
       # sar-khi
-      $g.FillRectangle($bGrn, 0, 0, $W, $headH)
+      $g.FillRectangle($bHd, 0, 0, $W, $headH)
       GPut (GText ([string]$o.no) 66 $true) 30 24 440 58 0 $bWht
       $sub = [string]$o.tm; if ($np -gt 1) { $sub = ($sub + '   ' + ($pg + 1) + ' / ' + $np).Trim() }
-      GPut (GText $sub 30 $false) 32 96 420 32 0 $bGrS
+      GPut (GText $sub 30 $false) 32 96 420 32 0 $bHs
       GPut (GText ([string]$o.ttl) 84 $true) ($W - 30 - 380) 16 380 ($headH - 32) 2 $bWht
-      $y = $headH + 14
-      # gahak
+      $y = $headH
+      # gahak (transfer note par nahi)
+      if ($hasW) {
+      $y += 14
       $g.FillPath($bBlu, (GRound $lft $y $inW $whoH 14))
       GPut (GText ([string]$o.who) 30 $true) ($lft + 22) ($y + 12) ($inW / 2 - 56) ($whoH - 24) 0 $bNvy
       GPut (GText ([string]$o.whoU) 48 $true) ($lft + $inW / 2 + 6) ($y + 8) ($inW / 2 - 28) ($whoH - 16) 2 $bNvy
       $y += $whoH
+      }
+      if ($wrn) { $y += 14; $g.FillPath($bRed, (GRound $lft $y $inW $warH 14)); GPut (GText $wrn 50 $true) ($lft + 20) ($y + 8) ($inW - 40) ($warH - 16) 1 $bWht; $y += $warH }
       foreach ($itm in $rows) {
         if ([string]$itm.h) {
           $y += 14
           $g.FillPath($bYel, (GRound $lft $y $inW $godH 14))
-          GPut (GText ([string]$itm.c) 32 $true) ($lft + 22) ($y + 14) 250 ($godH - 28) 0 $bInk
-          GPut (GText ([string]$itm.h) 68 $true) ($lft + 290) ($y + 7) ($inW - 312) ($godH - 14) 2 $bInk
+          GPut (GText ([string]$itm.c) 32 $true) ($lft + 22) ($y + 14) 140 ($godH - 28) 0 $bInk
+          GPut (GText ([string]$itm.h) 68 $true) ($lft + 180) ($y + 7) ($inW - 202) ($godH - 14) 2 $bInk
           $y += $godH; continue
         }
         # tadad ka dabba
@@ -601,25 +613,36 @@ try {
         } else { GPair ([string]$itm.q) 72 ([string]$itm.qu) 48 ($lft + 14) ($y + 32) ($qtyW - 24) ($rowH - 66) $bRed }
         # naam: Urdu bara, English neeche chhota
         $nx = $lft + $qtyW + 22; $nw = $inW - $qtyW - 32
+        # b = chhoti goli (godam mein baqi / pehle diya): naam us ke upar tak hi
+        $hasB = [bool]([string]$itm.b); $nh = 108; if ($hasB) { $nh = 92 }
         if ([string]$itm.u) {
           $ut = GText ([string]$itm.u) 72 $true; $wd = @(([string]$itm.u) -split ' ' | Where-Object { $_ -ne '' })
-          $sh = 1.0; if ($ut.h -gt 108) { $sh = 108 / $ut.h }
+          $sh = 1.0; if ($ut.h -gt $nh) { $sh = $nh / $ut.h }
           if ($ut.w * $sh * 0.62 -gt $nw -and $wd.Count -gt 2) {
             # lamba naam = 2 line (bohat chhota na ho)
             $u1 = ''; $k2 = 0; $hf = ([string]$itm.u).Length / 2
             while ($k2 -lt ($wd.Count - 1) -and ($u1.Length + $wd[$k2].Length / 2) -lt $hf) { $u1 = ($u1 + ' ' + $wd[$k2]).Trim(); $k2++ }
             $ut.p.Dispose()
-            GPut (GText $u1 66 $true) $nx ($y + 10) $nw 54 2 $bInk
-            GPut (GText (($wd[$k2..($wd.Count - 1)]) -join ' ') 66 $true) $nx ($y + 66) $nw 54 2 $bInk
-          } else { GPut $ut $nx ($y + 9) $nw 108 2 $bInk }
-          GPut (GText ([string]$itm.e) 28 $false) $nx ($y + 124) $nw 30 2 $bDim
+            $lh = $nh / 2; GPut (GText $u1 66 $true) $nx ($y + 9) $nw ($lh - 1) 2 $bInk
+            GPut (GText (($wd[$k2..($wd.Count - 1)]) -join ' ') 66 $true) $nx ($y + 10 + $lh) $nw ($lh - 1) 2 $bInk
+          } else { GPut $ut $nx ($y + 9) $nw $nh 2 $bInk }
+          $ex = $nx; $ew = $nw
+          if ($hasB) {
+            $bb = $bDim; if ([string]$itm.bn) { $bb = $bRed }
+            $g.FillPath($bPil, (GRound $nx ($y + 104) 250 50 12))
+            GPair ([string]$itm.b) 32 ([string]$o.bq) 42 ($nx + 8) ($y + 107) 234 44 $bb
+            $ex = $nx + 262; $ew = $nw - 262
+          }
+          if ($itm.lng) { GPut (GText ([string]$itm.e) 28 $false) ($lft + 8) ($y + 162) ($inW - 18) 30 2 $bDim; $y += 38 } else { GPut (GText ([string]$itm.e) 28 $false) $ex ($y + 124) $ew 30 2 $bDim }
         } else { GPut (GText ([string]$itm.e) 44 $true) $nx ($y + 30) $nw ($rowH - 60) 2 $bInk }
+        # p = kai packet size (250 gm x 20 + 500 gm x 6)
+        if ([string]$itm.p) { GPut (GText ([string]$itm.p) 34 $true) ($lft + 8) ($y + 162) ($inW - 18) 40 2 $bRed; $y += 50 }
         $y += $rowH
         $g.DrawLine($pLin, [float]$lft, [float]($y - 2), [float]($lft + $inW), [float]($y - 2))
       }
       # 1 / 2 sirf AAKHRI tasveer par (pehli par '1' likh kar poora gate pass 'de diya' na ho jaye)
       if (-not $last) { GPut (GText ([string]$o.more) 56 $true) $lft ($y + 12) $inW 76 1 $bRed }
-      else {
+      elseif ($hasA) {
       GPut (GText ([string]$o.ask) 48 $true) $lft ($y + 10) $inW 66 1 $bDim
       $y += 86; $bw2 = ($inW - 16) / 2
       $g.FillPath($bRed, (GRound $lft $y $bw2 122 16)); GPair '2' 76 ([string]$o.nah) 58 ($lft + 20) ($y + 14) ($bw2 - 40) 94 $bWht

@@ -14,9 +14,9 @@
 //  🔠 Apni marzi: likhai size (main zoom) · headings size · likhai rang · headings rang — har phone (localStorage sam-marzi);
 //     malik "👑 Sab mulazimon par" = blueAccess/look {marzi, mAt} (cloud.setMarzi). AI nahi.
 // =====================================================================================================
-import { recentList } from './recent.js?v=2.553.0';
-import { agentRegister } from './agent.js?v=2.553.0';
-import { smartHit, hlName } from './smart-search.js?v=2.553.0';
+import { recentList } from './recent.js?v=2.554.0';
+import { agentRegister } from './agent.js?v=2.554.0';
+import { smartHit, hlName } from './smart-search.js?v=2.554.0';
 
 const $ = id => document.getElementById(id);
 // v2.499.0: 🙈 WhatsApp saaf chhupi (sam-wcl-hide) — ☰ / Dhoondo se gayab; 🔍 mein khufia lafz (hash sam-wcl-hk) = khule
@@ -411,7 +411,7 @@ const dhWr = (k, o) => { try { localStorage.setItem(k, JSON.stringify(o)); } cat
 const dhCan = () => { try { return !!H.owner?.() || H.can?.('app.dhoondo') !== false; } catch { return true; } };
 const dhKey = x => String(x.k).startsWith('ft.') ? 'ft:' + x.t : x.k;   // neeche ki patti ke kaam: naam se pehchan (index badal sakta)
 let DHS = null;
-async function dhStatic() { if (DHS) return DHS; try { DHS = (await import('./dh-cat.js?v=2.553.0')).DH_CAT || {}; } catch { DHS = {}; } return DHS; }
+async function dhStatic() { if (DHS) return DHS; try { DHS = (await import('./dh-cat.js?v=2.554.0')).DH_CAT || {}; } catch { DHS = {}; } return DHS; }
 // is screen ke chips yaad — jo kabhi dikhe sab (haalat ke hisaab se aate jate hain), 21 din na dikhe to bhool jao
 const dhSig = new Map();   // view → pichhli dafa ke chips (wahi hon to localStorage chhoo bhi nahi — tez)
 function dhLearn() {
@@ -452,6 +452,7 @@ async function dhData() {
     if (st && (own || !live)) for (const x of st.items || []) if (own || !x.o) by.set(x.k, x);   // pehli dafa: naqsha (malik ke sab; mulazim ke aam)
     if (live) for (const x of live.items || []) by.set(x.k, x);
     const p = (navs.find(b => b.id === nav) ? clean(navs.find(b => b.id === nav).textContent) : '') || live?.t || st?.t || v;   // ☰ jaisa naam (⇄ Transfer, 🏦 HBL)
+    by.delete('th.tc');   // v2.554.0: 🧾 Transfer check khatam (phone ki purani yaad)
     for (const x of by.values()) out.push({ kind: 'chip', v, nav, k: x.k, y: x.y, i: x.i || '•', t: x.t, s: x.s || '', g: x.g || '', p });
   }
   const LS = dhRd(DH_SET), rows = LS && Array.isArray(LS.rows) && (!!LS.own === own) ? LS.rows : (S.settings || []).filter(x => own || !x.o);

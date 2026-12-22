@@ -1,3 +1,4 @@
+// v4.24 (2026-12-22, malik: 'Transfer notes ki bhi picture bana do same aisi' · 'Dono tick khatam'): tn-wa v1.2 + gate-pic v1.1 — note bante hi WhatsApp par URDU TASVEER (sirf khabar), reply 1 / 2 aur dono tick khatam (yeh file dobara shuru ke liye chhui).
 // v4.23 (2026-12-16, malik: 'carton rate chhota kar do, piece rate bara'): th-drv v1.8 — purchase parchi mein carton item par upar bara '1 pc', neeche chhota 'ctn' (yeh file dobara shuru ke liye chhui).
 // v4.22 (2026-12-16): vpost.js v2.2 — 🔒 udhaar limit se zyada bill Voucher posting par hold (yeh file dobara shuru ke liye chhui).
 // 2026-12-14: pur-wa v1.5 — malik ki purchase tasveer RANGEEN (wa-a4.ps1 -Mode pur: khareed + bechna + nafa %) (yeh file dobara shuru ke liye chhui).
@@ -595,7 +596,7 @@ const lock = net.createServer();
 lock.once('error', () => { console.log('transfer-sync pehle se chal raha hai.'); process.exit(3); });
 lock.listen(LOCK_PORT, '127.0.0.1', async () => {
   try { await getPool(); } catch (e) { log('SQL se nahi jura: ' + e.message); process.exit(1); }
-  log('transfer-sync v4.20 chal raha hai — transfer note, print, POSTING aur 🖨 purchase auto-print. Band: Ctrl+C');
+  log('transfer-sync v4.24 chal raha hai — transfer note, print, POSTING aur 🖨 purchase auto-print. Band: Ctrl+C');
   const fail = name => e => { log(`${name} listener toot gaya: ${e.message} — band, bat 30 sec mein dobara chalayega`); process.exit(1); };
   trCol.where('status', '==', 'new').onSnapshot(s => { s.docChanges().forEach(c => { if (c.type !== 'removed') later(() => handleTransfer(c.doc)); }); }, fail('transfer'));
   prCol.where('status', '==', 'new').onSnapshot(s => { s.docChanges().forEach(c => { if (c.type !== 'removed') later(() => handlePrint(c.doc)); }); }, fail('print'));

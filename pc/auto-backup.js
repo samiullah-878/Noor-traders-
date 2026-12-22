@@ -23,7 +23,7 @@ const zlib = require('zlib');
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 
-const VER = '2.10';   // v2.10 (22 Dec): ginti-wa v1.5 — har ginti ka WhatsApp paigham band   // v2.9 (22 Dec): ginti-wa v1.4 — shaam ki PDF khud BAND (reportConfig.rz)   // v2.8 (15 Dec): 💰 pbBills-<din> (Profit khata ke bill-wise nafa, PC raat-report khud dobara banata hai) backup mein NAHI
+const VER = '2.11';   // v2.11 (22 Dec, malik: 'Dono tick khatam'): 🚚 'transfer note abhi tak check nahi hua' wali notification BAND (TR_ON false)   // v2.10 (22 Dec): ginti-wa v1.5 — har ginti ka WhatsApp paigham band   // v2.9 (22 Dec): ginti-wa v1.4 — shaam ki PDF khud BAND (reportConfig.rz)   // v2.8 (15 Dec): 💰 pbBills-<din> (Profit khata ke bill-wise nafa, PC raat-report khud dobara banata hai) backup mein NAHI
 const VER_27 = '2.7';   // v2.7 (11 Dec raat): 🧹 WhatsApp saaf ki chat wali docs (waSaafCh / ChN / Mf / Tx / Cv, wsp-*, wsi-*) backup mein NAHI — chat ki likhai / tasveerein backup file mein na jayein   // v2.6 (2 Dec): ginti-wa v1.2 — shaam / 'reports' 9 ki ginti PDF ab LINES wali table (pdf-lines.js).   // v2.5 (1 Dec raat): ginti-wa v1.1 — WhatsApp 'reports' 9 = Stock report PDF (sirf maangne wale ko) + farq wali item par 🏪 Dukan ka stock.   // v2.4 (1 Dec raat, malik: 'Zeeshan jaise jaise ginti tick kare, mere WhatsApp par · shaam ko PDF — kya gina kya nahi · kisi aur number par bhi'): 📲 ginti-wa.js (rozTick se) — har nayi ginti 40 s ki qatar mein EK paigham + shaam (blueAccess/rozWa.t) PDF, POS / SQL nahi
 // v2.3 (1 Dec raat, malik: 'hotspot par data khane wale band'): 📱 PC hotspot par = roz ka backup WiFi aane tak ruka (6 ghante ke andar), 'Abhi backup lo' chale magar Google Drive copy WiFi par · zinda v1.2.   // v2.2 (2026-10-25): ⚖️ "sirf hisaab" transfer note (stock theek / ginti farq) ki "check nahi hua" push NAHI.
 // v2.1 (2026-10-24): 📲 MALIK KI IJAZAT (app v2.115.0) — approvals status 'new' = malik ko push, faisla (done / no / fail) = mulazim ko push. POS / SQL nahi.
@@ -226,6 +226,7 @@ async function nagNotify() {
 // Malik: "10 minute se oper koi bi transfer check agr na ho to usi time notification … click karian to apps open ho jaya direct".
 // Note: posTransfers (POS ke) + transferJobs done (app ke, abhi POS list mein nahi). Check: transferChecks/<key> (key = posTransfers id ya 'T'+transferId).
 // Kis ko: malik + mulazim jin ka scope stock / full. Tap = app '#tc=<key>' (Transfer check khulta hai, wahi note khula).
+const TR_ON = false;   // v2.11: transfer ke tick (de diya / mil gaya) khatam — wapas sirf malik ke kehne par
 const TR_FILE = path.join(DIR, 'tr-check-state.json'), TR_FIRST = 10 * 60000, TR_EVERY = 30 * 60000, TR_MAX = 3 * 3600000;
 let trNames = {}, trNamesAt = 0, trPos = new Map(), trJobs = new Map(), trChecks = new Set(), trSent = {}, trStops = null;
 try { trSent = JSON.parse(fs.readFileSync(TR_FILE, 'utf8')) || {}; } catch {}
@@ -407,7 +408,7 @@ async function tick() {
   try { await rozTick(); } catch (e) { log('📋 roz masla: ' + e.message); }
   try { await gaariNotify(); } catch (e) { log('gaari notification masla: ' + e.message); }
   try { await nagNotify(); } catch (e) { log('🔁 nag masla: ' + e.message); }
-  try { await trNotify(); } catch (e) { log('🚚 transfer check masla: ' + e.message); }
+  if (TR_ON) try { await trNotify(); } catch (e) { log('🚚 transfer check masla: ' + e.message); }
   try { await ijNotify(); } catch (e) { log('📲 ijazat masla: ' + e.message); }
   try { await drivePend(); } catch (e) { log('Drive copy masla: ' + e.message); }   // v2.3
   try {

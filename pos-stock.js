@@ -1,8 +1,8 @@
 // pos-stock.js — POS ka stock (posStock collection) app mein dikhata hai
 // Data sirf padha jata hai. Likhne ka kaam PC par chalne wala sync-stock.js karta hai.
 
-import { smartSearch, setAliases, aliasOf, noteHit, voiceSearch, hlName, smartHit, fold, topItems } from './smart-search.js?v=2.553.0';
-import { liveLabelsHTML } from './barcode.js?v=2.553.0';   // v2.97: 🖨 label live + ✕ cancel (wahi module jo app.js — ek hi nusqha)
+import { smartSearch, setAliases, aliasOf, noteHit, voiceSearch, hlName, smartHit, fold, topItems } from './smart-search.js?v=2.554.0';
+import { liveLabelsHTML } from './barcode.js?v=2.554.0';   // v2.97: 🖨 label live + ✕ cancel (wahi module jo app.js — ek hi nusqha)
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -699,13 +699,13 @@ export function stockRozChip() {
 export async function stockRozOpen(k) {
   if (!cloud) return; start();
   if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  if (isOwner() && !k) { try { (await import('./roz.js?v=2.553.0')).rozDash(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } return; }
+  if (isOwner() && !k) { try { (await import('./roz.js?v=2.554.0')).rozDash(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } return; }
   const L = rozLocs().filter(rozCan);
   if (!rozCfg().on) { notice('📋 Roz ki ginti malik ne band rakhi hai'); return; }
   if (!L.length) { notice('🔒 Roz ki ginti ki ijazat nahi (malik: Settings → Mulazim → 📋 Roz ki ginti)'); return; }
   const go = x => { try { window.ntRecentOpen?.({ open: { kind: 'stock', screen: 'roz', k: x } }); } catch { rozEnter(x); } };
   if (k || L.length === 1) { go(k || L[0].k); return; }
-  try { (await import('./roz.js?v=2.553.0')).rozPick(stockRozApi(), go); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); }
+  try { (await import('./roz.js?v=2.554.0')).rozPick(stockRozApi(), go); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); }
 }
 // roz.js ke liye andar ka saman (sirf parhna + wahi kaam jo buttons karte hain)
 export function stockRozApi() {
@@ -729,7 +729,7 @@ export function stockRozApi() {
 let farqMod = null;
 const farqCan = () => seeStock() && (isOwner() || can('stock.farq'));
 async function farqOpenNow() { if (!farqCan()) { notice('⚖️ Stock farq — ijazat nahi (malik se kahein)'); return; } start(true); if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  try { farqMod = farqMod || await import('./farq.js?v=2.553.0'); recentPush({ key: 'farq', icon: '⚖️', label: 'Stock farq', open: { kind: 'stock', screen: 'farq' } }); farqMod.farqOpen(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
+  try { farqMod = farqMod || await import('./farq.js?v=2.554.0'); recentPush({ key: 'farq', icon: '⚖️', label: 'Stock farq', open: { kind: 'stock', screen: 'farq' } }); farqMod.farqOpen(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
 // sab jagah (jo gini) ka asal farq — is round ki ginti
 function oxNet(id) { let net = 0, k = false, z = false, n = 0, pr = 0; for (const b of brInfo().branches) { const it = itemAt(b, id); if (!it) continue; const c = countOf(b, it); if (!c) continue; const f = r3(countedPcs(c) - Number(sysOf(c, it))); net += f; n++; if (f < -0.001) k = true; if (f > 0.001) z = true; pr = Number(it.prate) || pr; } return n ? { net: r3(net), rs: net * pr, both: k && z, n } : null; }
 function oxHTML(r, c, diff) {
@@ -781,7 +781,7 @@ function qtrGinti(b, id) {
     return Math.abs(f) > 0.0005 ? { f: r3(f), round } : null; } catch { return null; }
 }
 async function qtrGo(o) { if (!qtrCan()) { notice('⇄ Transfer — ijazat nahi (malik se kahein)'); return; } start(true); if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  try { qtrMod = qtrMod || await import('./qtr.js?v=2.553.0'); qtrMod.qtrOpen(qtrApi(), o); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
+  try { qtrMod = qtrMod || await import('./qtr.js?v=2.554.0'); qtrMod.qtrOpen(qtrApi(), o); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
 // jagah badli: sab se bara KAM (yahan maal kam = POS zyada) → sab se bari ZYADTI, tadad = dono mein chhoti
 function oxPair(id) {
   let k = null, z = null; for (const b of brInfo().branches) { const it = itemAt(b, id); if (!it) continue; const c = countOf(b, it); if (!c) continue; const f = r3(countedPcs(c) - Number(sysOf(c, it)));
@@ -1219,7 +1219,7 @@ function summaryHTML(branches, pick, items, meta, names, canJama = false) {
     canNewItem() ? tile('data-stock-newitem', '➕', 'Naya item') : '',
     can('stock.in') ? tile('data-stock-in', '📥', 'Aaya / gaya') : '',
     can('stock.reg') ? tile('data-stock-reg', '📋', 'Register') : '',
-    can('stock.tc') ? tile('data-stock-tc', '🧾', 'Note check') : '',
+    TC_ON && can('stock.tc') ? tile('data-stock-tc', '🧾', 'Note check') : '',
     can('app.gate') ? tile('data-stock-gate', '🚪', 'Gate pass') : '',   // v2.164.0: godam wala (Zeeshan / Sonu) — posted bill ka maal ✓ de diya
     can('stock.demand') ? tile('data-demand', '📢', 'Demand') : '',
     can('stock.tolai') ? tile('data-stock-tolai', '⚖️', 'Tolai') : '',
@@ -2036,6 +2036,9 @@ let tcGv = new Map(), tcGvStop = null, tcGvErr = '', tcGvWarned = false; const t
 let tcSel = new Set(), tcView = 'nikle', tcDays = 1, tcDir = (() => { try { const v = localStorage.getItem('sam-tc-loc'); return v && v !== 'all' && Number(v) ? Number(v) : 'all'; } catch { return 'all'; } })(), tcChecks = new Map(), tcStop = null, tcErr = '', tcRes = null, tcBusy = false, tcFarq = false, tcOpen = new Set(), tcCode = '', tcBack = false, tcFromTh = false;   // v2.105.6: tcBack = list se 📄 / chip se note khula (← Wapas list)
 let auditOf = null, nameOf = () => '', deviceOf = () => '';
 const TC_LATE = 120 * 60000;
+// v2.554.0 (malik 22 Dec: 'jo tick wala system banaya tha ab us ki zaroorat nahi' · 'Dono tick khatam'): 📦 'maal de diya' + 'maal mil gaya' (🧾 Transfer check, Aane / Jane wala maal, late, farq,
+//   ⏳ / 🟡 nishan) BAND — sirf yeh flag; data (transferChecks / transferGive) mehfooz, listener bhi nahi. Note par tap = sirf dekhna (items · edit · 🖨 dobara). Wapas sirf malik ke kehne par.
+const TC_ON = false;
 const tcBase = t => String(t?.id || ('T' + t?.transferId));
 // v2.99.58: POS mein note EDIT hua (transfer-dekho v1.3: editCount) -> nayi check chahiye: key 'T123E2' (purani check edit se pehle ki)
 const tcKey = t => tcBase(t) + (Number(t?.editCount) > 0 ? 'E' + Number(t.editCount) : '');
@@ -2044,6 +2047,7 @@ const tcClock = ms => ms ? regClock(ms) : '';
 const tcAgo = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? m + ' min' : m < 1440 ? Math.floor(m / 60) + ' ghante' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : Math.floor(m / 1440) + ' din'; };
 const tcZ = s => String(s || '').replace(/\D/g, '').replace(/^0+/, '');
 function tcStart() {
+  if (!TC_ON) return;   // v2.554.0
   if (!tcGvStop && cloud?.listenTransferGive) tcGvStop = cloud.listenTransferGive(Date.now() - 62 * 864e5, (list, e) => {   // v2.118.0: 📦 item-war "de diya" (rules 2.72)
     if (!list) { tcGvErr = /permission|insufficient/i.test(String(e?.code || '') + String(e?.message || '')) ? 'rules' : 'net'; try { tcGvStop?.(); } catch {} tcGvStop = null; }
     else { tcGvErr = ''; tcGv = new Map(list.map(d => [d.id, d])); }
@@ -2088,6 +2092,7 @@ const tcHisaab = t => /sirf\s*hisaa?b/i.test(String(t?.note || ''));
 function tcState(t) {
   if (t && t.cancelled) return { k: 'cancel' };
   if (tcHisaab(t)) return { k: 'hisaab' };
+  if (!TC_ON) return { k: 'done' };   // v2.554.0: tick khatam — na baqi, na late, na pohancha
   const c = tcChecks.get(tcKey(t)), g = tcChecks.get(tcGKey(t)) || null;
   if (c) return { k: c.status === 'farq' ? 'farq' : 'ok', c, g };
   const age = Date.now() - tcIssued(t);
@@ -2109,7 +2114,7 @@ function tcAutoWaitGo() {   // larke ne sab ✓ kar diye the jab dene wale ka G 
     if (!tcState(t).ng) { tcAutoWait.delete(k); if (tcTkAll(t) && !tcFarqItems(t).length) tcAutoSave(t); } }
 }
 function tcStepsHTML(t, s) {
-  if (s.k === 'cancel' || s.k === 'hisaab' || !tcNeedG(t)) return '';
+  if (!TC_ON || s.k === 'cancel' || s.k === 'hisaab' || !tcNeedG(t)) return '';
   const g = s.g, rc = s.c, k = esc(tcKey(t));
   const one = g ? `<span class="tc-sd">✓ ${esc(g.byName || '')} · ${tcClock(g.ts)}${g.pend ? ' · ⏳' : ''}</span>` : tcCanStep(t, 1) ? `<button type="button" class="tc-give${tcArmed('g:' + k) ? ' arm' : ''}" data-tc-give="${k}">${tcArmed('g:' + k) ? '✓ Pakka? dobara dabao' : '☐ Tick — maal de diya'}</button>` : `<span class="tc-sw">⏳ ${tcSide(t, 1)} ka tick baqi${tcGvTxt(t)}</span>`;
   const two = rc ? `<span class="tc-sd">${rc.status === 'farq' ? '⚠️' : '✓'} ${esc(rc.byName || '')} · ${tcClock(rc.ts)}</span>` : !g ? '<span class="tc-sw lock">🔒 pehle 1 number tick</span>' : tcCanStep(t, 2) ? '<span class="tc-sw">☐ upar tick ya 📷 scan</span>' : `<span class="tc-sw">⏳ ${tcSide(t, 2)} ka tick baqi</span>`;
@@ -2123,7 +2128,7 @@ function tcEditHTML(t) {
   for (const [k, l] of now) { const p = prev.get(k); if (!p) ch.push(`➕ ${esc(l.name)}: ${fmt(l)}`); else if (Math.abs((Number(p.qty) || 0) - (Number(l.qty) || 0)) > 0.0005) ch.push(`✏️ ${esc(l.name)}: ${fmt(p)} → <b>${fmt(l)}</b>`); }
   for (const [k, p] of prev) if (!now.has(k)) ch.push(`➖ ${esc(p.name)}: ${fmt(p)} hata diya`);
   const old = tcChecks.get(tcBase(t));
-  return `<div class="tc-edit"><b>✏️ Note EDIT hua${t.editedAt ? ' ' + tcClock(t.editedAt) : ''} — maal dobara mila kar lo</b>${ch.length ? `<div class="tc-ch">${ch.slice(0, 8).join('<br>')}</div>` : ''}${old ? `<small>Edit se pehle wali check: ${old.status === 'farq' ? '⚠️ farq' : '✓'} ${esc(old.byName || '')} ${tcClock(old.ts)} — ab nayi check chahiye</small>` : ''}</div>`;
+  return `<div class="tc-edit"><b>✏️ Note EDIT hua${t.editedAt ? ' ' + tcClock(t.editedAt) : ''}${TC_ON ? ' — maal dobara mila kar lo' : ''}</b>${ch.length ? `<div class="tc-ch">${ch.slice(0, 8).join('<br>')}</div>` : ''}${TC_ON && old ? `<small>Edit se pehle wali check: ${old.status === 'farq' ? '⚠️ farq' : '✓'} ${esc(old.byName || '')} ${tcClock(old.ts)} — ab nayi check chahiye</small>` : ''}</div>`;
 }
 function tcStatusText(t, s) {
   if (s.k === 'cancel') return `❌ Cancel ho gaya${t.cancelledAt ? ' ' + tcClock(t.cancelledAt) : ''} — check ki zaroorat nahi`;
@@ -2215,6 +2220,7 @@ function tcAll() {   // v2.99.25: POS ke note + app ke bane note (transferJobs d
   return L;
 }
 // v2.111.0: 💰 MAZDOORI — godam → dukan transfer note ke packet (malik: "larke ne note banaya, dukan par maal aa gaya (✓ mil gaya) = usi waqt mazdoori").
+//   v2.554.0: tick khatam — note BANTE hi mazdoori (st hamesha 'ok'; 'sirf hisaab' note nahi).
 //   Har note: {key (tcKey — pay ka nishan), no, from, at, st (ok / farq / wait / late), by (note banane wala), lines [{itemId, name, z (packet size), n}]}.
 //   Packet: line.pk (📦 250 gm ×10) — 14 din se purane app note ka pk = oldJobs (barcode.js ek dafa server se). pk na ho = poore pcs (z 1, sirf poore hindse).
 export const stockShop = () => { const { branches, names } = brInfo(); return branches.find(b => /noor/i.test(String(names[b] || ''))) ?? (branches.includes(1) ? 1 : branches[0]); };
@@ -2243,13 +2249,13 @@ export function stockArrivals(lo, hi, oldJobs = []) {
     if (j.status === 'done') for (const l of j.lines || []) if (Array.isArray(l.pk) && l.pk.length) pkOld.set(String(j.transferId) + '|' + String(l.itemId), l.pk); }
   const out = [];
   for (const t of tcAll()) {
-    const at = tcIssued(t); if (!(at >= lo && at < hi) || t.cancelled || Number(t.to) !== Number(shop) || Number(t.from) === Number(shop)) continue;
+    const at = tcIssued(t); if (!(at >= lo && at < hi) || t.cancelled || Number(t.to) !== Number(shop) || Number(t.from) === Number(shop) || (!TC_ON && tcHisaab(t))) continue;
     const lines = [];
     for (const l of t.lines || []) { const pk = Array.isArray(l.pk) && l.pk.length ? l.pk : pkOld.get(String(t.transferId) + '|' + String(l.itemId));
       if (pk) { for (const p of pk) { const z = Number(p.z) || 0, n = Number(p.n) || 0; if (z > 0 && n > 0) lines.push({ itemId: String(l.itemId), name: String(l.name || ''), z, n, pk: true }); } }
       else { const q = Number(l.qty) || 0; if (q > 0 && Math.abs(q - Math.round(q)) < 1e-9) lines.push({ itemId: String(l.itemId), name: String(l.name || ''), z: 1, n: Math.round(q), pk: false }); } }
     const job = byJob.get(String(t.transferId));
-    out.push({ key: tcKey(t), no: String(t.transferNo || '').replace(/^0+/, ''), from: Number(t.from), at, st: tcState(t).k, by: String(job?.byName || '').trim() || (t.app ? 'Mulazim' : 'POS'), lines });
+    out.push({ key: tcKey(t), no: String(t.transferNo || '').replace(/^0+/, ''), from: Number(t.from), at, st: TC_ON ? tcState(t).k : 'ok', by: String(job?.byName || '').trim() || (t.app ? 'Mulazim' : 'POS'), lines });
   }
   return out.sort((a, b) => b.at - a.at);
 }
@@ -2291,8 +2297,9 @@ function tcScanHTML() {
   const names = collect().names || {}, r = tcRes, me = (() => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const d = deviceOf(); return [...tcChecks.values()].filter(c => (c.ts || 0) >= t0.getTime() && c.device === d).length; })();
   let res = '';
   if (r?.type === 'none') res = `<div class="tc-res bad"><b>❌ "${esc(r.code)}" — yeh transfer note nahi mila</b><small>POS mein note bane ke 1-2 minute baad app mein aata hai. Thori der baad dobara scan karein. Number ghalat ho to parchi par likha number dekhein.</small><button type="button" data-tc-retry="1">🔄 Dobara dhoondo</button></div>`;
-  else if (r?.type === 'cancel') res = `<div class="tc-res bad"><b>❌ TN ${esc(r.t.transferNo || r.t.transferId)} cancel ho chuka hai</b><small>POS mein yeh note mita diya gaya${r.t.cancelledAt ? ' (' + tcClock(r.t.cancelledAt) + ')' : ''} — check ki zaroorat nahi. Maal aaya ho to malik ko batayein.</small></div>`;
-  else if (r?.type === 'hisaab') res = `<div class="tc-res good"><b>⚖️ TN ${esc(r.t.transferNo || r.t.transferId)} — sirf hisaab ka note</b><small>Stock theek / ginti farq — maal pehle se wahan tha, hila nahi. Check (tick) ki zaroorat nahi.</small></div>`;
+  else if (r?.type === 'cancel') res = `<div class="tc-res bad"><b>❌ TN ${esc(r.t.transferNo || r.t.transferId)} cancel ho chuka hai</b><small>POS mein yeh note mita diya gaya${r.t.cancelledAt ? ' (' + tcClock(r.t.cancelledAt) + ')' : ''}. Maal aaya ho to malik ko batayein.</small></div>`;
+  else if (r?.type === 'hisaab') res = `<div class="tc-res good"><b>⚖️ TN ${esc(r.t.transferNo || r.t.transferId)} — sirf hisaab ka note</b><small>Stock theek / ginti farq — maal pehle se wahan tha, hila nahi.</small></div>`;
+  else if (r?.type === 'view') res = `<div class="tc-res open"><div class="tc-rh"><b>TN ${esc(r.t.transferNo || r.t.transferId)}</b></div></div>`;   // v2.554.0: sirf dekhna
   else if (r?.type === 'nogive') res = `<div class="tc-res lock"><b>🔒 TN ${esc(r.t.transferNo || r.t.transferId)} — pehle ${esc(tcSide(r.t, 1))} "maal de diya" tick kare</b><small>Dene wale ke tick ke baghair "mil gaya" save nahi hota. ${tcCanStep(r.t, 1) ? 'Aap hi dene wale hain — neeche tick karein.' : 'Us se kahein apne login se tick kare.'}</small>${tcCanStep(r.t, 1) ? `<button type="button" class="tc-give" data-tc-give="${esc(tcKey(r.t))}">☐ Tick — maal de diya</button>` : ''}</div>`;
   else if (r?.type === 'noside') res = `<div class="tc-res lock"><b>🔒 TN ${esc(r.t.transferNo || r.t.transferId)} — yeh check sirf ${esc(tcSide(r.t, 2))} kar sakta hai</b><small>Maal godam mein aaya hai — godam wala apne login se "mil gaya" kare.</small></div>`;
   else if (r?.type === 'done') res = `<div class="tc-res lock"><b>🔒 TN ${esc(r.t.transferNo || r.t.transferId)} pehle hi check ho chuka</b><small>${r.c.status === 'farq' ? '⚠️ Farq: ' + esc(r.c.note || '') + ' · ' : '✓ Poora mila · '}ab badla nahi ja sakta</small>${tcWho(r.c)}</div>`;
@@ -2313,6 +2320,7 @@ function tcScanHTML() {
     <p class="tc-foot">Is device se aaj ${me} note check hue · 📱 Device: <b>${esc(deviceOf() || '—')}</b></p>`;
 }
 function tcHTML() {
+  if (!TC_ON) return `<div class="tc-root">${tcRes?.t ? tcScanHTML() : '<p class="muted">Is note ka data abhi nahi aaya — thori der baad dobara kholein.</p>'}<div class="account-tools iv-acts"><button type="button" data-in-close="1">✕ Band</button></div></div>`;   // v2.554.0
   const pending = tcRows().filter(t => !t.cancelled && !tcChecks.get(tcKey(t))).length;
   return `<div class="tc-root">
     <div class="tc-tabs"><button type="button" class="${tcView === 'nikle' ? 'on' : ''}" data-tc-view="nikle">📤 Nikle${pending ? ` <i>${pending}</i>` : ''}</button><button type="button" class="${tcView === 'scan' ? 'on' : ''}" data-tc-view="scan">📷 Scan / Check</button></div>
@@ -2341,15 +2349,17 @@ function tcHashGo(tries = 0) {
   if (!cloud?.listenTransferChecks) { if (tries < 20) setTimeout(() => tcHashGo(tries + 1), 1000); return; }
   const key = decodeURIComponent(m[1]);
   try { history.replaceState(null, '', location.pathname + location.search); } catch {}
-  tcDays = 1; tcDir = 'all'; openTransferCheck('nikle'); tcShow(key);   // v2.105.6: bare card nahi — seedha poora note
+  tcDays = 1; tcDir = 'all'; openTransferCheck('note'); tcFromTh = !TC_ON; tcShow(key);   // v2.105.6: bare card nahi — seedha poora note
 }
 window.addEventListener?.('hashchange', () => tcHashGo());
 setTimeout(() => tcHashGo(), 2500);
 export function openTransferCheck(view) {
+  if (!TC_ON && view !== 'note') { openRegister(); return; }   // v2.554.0: tick screen khatam — purana chip / haal hi mein = Transfer register
+  if (view === 'note') { view = 'nikle'; tcRes = null; }
   const d = $('dialog'); if (!d) return;
-  tcStart(); tcFromTh = false; if (view) tcView = view; recentPush({ key: 'tc', icon: '🧾', label: 'Transfer check', open: { kind: 'stock', screen: 'check', view: tcView } });
+  tcStart(); tcFromTh = false; if (view) tcView = view; if (TC_ON) recentPush({ key: 'tc', icon: '🧾', label: 'Transfer check', open: { kind: 'stock', screen: 'check', view: tcView } });
   d.classList.remove('search-dialog'); d.classList.add('full-dialog');
-  $('dialogTitle').textContent = '🧾 Transfer check';
+  $('dialogTitle').textContent = TC_ON ? '🧾 Transfer check' : '⇄ Transfer note';
   $('dialogBody').innerHTML = tcHTML();
   if (!d.open) d.showModal();
   if (tcView === 'scan' && !matchMedia?.('(pointer:coarse)')?.matches) document.querySelector('[data-tc-code]')?.focus();
@@ -2358,7 +2368,7 @@ export function openTransferCheck(view) {
 function tcShow(key) {
   const t = tcAll().find(x => tcKey(x) === key); if (!t) { notice('Note nahi mila'); return; }
   const s = tcState(t), c = tcChecks.get(key); tcCode = String(t.transferNo || t.transferId); tcFarq = false;
-  tcRes = s.k === 'cancel' ? { type: 'cancel', t } : s.k === 'hisaab' ? { type: 'hisaab', t } : c ? { type: 'done', t, c } : s.ng ? { type: 'nogive', t } : !tcCanStep(t, 2) ? { type: 'noside', t } : { type: 'open', t };
+  tcRes = s.k === 'cancel' ? { type: 'cancel', t } : s.k === 'hisaab' ? { type: 'hisaab', t } : !TC_ON ? { type: 'view', t } : c ? { type: 'done', t, c } : s.ng ? { type: 'nogive', t } : !tcCanStep(t, 2) ? { type: 'noside', t } : { type: 'open', t };
   tcView = 'scan'; tcBack = true; tcPaint(); try { $('dialogBody').scrollTop = 0; } catch {}
 }
 function tcLookup(code) {
@@ -2486,7 +2496,7 @@ document.addEventListener('change', e => { if (e.target.matches?.('[data-tc-gn]'
 document.addEventListener('submit', e => { if (!e.target.matches?.('[data-tc-form]')) return; e.preventDefault(); tcLookup(e.target.querySelector('[data-tc-code]')?.value || ''); });
 document.addEventListener('input', e => { if (e.target.matches?.('[data-tc-code]')) tcCode = e.target.value; });
 export function tcBadge(t) {   // 📋 Transfer register ke card par chhota nishan
-  if (!tcChecks.size && !tcStop) return '';
+  if (!TC_ON || (!tcChecks.size && !tcStop)) return '';
   const s = tcState(t);
   return `<i class="tc-mini ${s.k}" title="${s.k === 'ok' ? 'Pahunch gaya' : s.k === 'farq' ? 'Farq' : s.ng ? 'De diya tick nahi' : 'Abhi nahi pahuncha'}">${s.k === 'ok' ? '✓' : s.k === 'farq' ? '⚠️' : s.ng ? '📦' : '⏳'}</i>`;
 }
@@ -4702,7 +4712,7 @@ const rkIsRackJob = j => j && j.status === 'done' && j.op === 'create' && /^(�
 function rkDoneIds(j) { const S = new Set((rackDone?.jobs?.[j.id]?.ids || []).map(String)); if (!S.size || S.size < (j.lines || []).length) { const c = tcChecks.get('T' + String(j.transferId)); if (c?.status === 'ok') for (const l of j.lines || []) S.add(String(l.itemId)); } return S; }
 function rkPend() { const g = rk?.g || 0; return (trList || []).filter(rkIsRackJob).map(j => { const done = rkDoneIds(j), lines = (j.lines || []).filter(l => !done.has(String(l.itemId))); return { j, lines, done, n: (j.lines || []).length }; }).filter(x => x.lines.length && (!g || Number(x.j.from) === g)).sort((a, b) => b.j.at - a.j.at); }
 // v2.103.87: 🚚 RASTE MEIN — rack note nikla (48 ghante andar), Transfer check / larke ka ✓ abhi nahi → item par chip, default ☐, neeche; ➕ Naya / 🖨 Reprint
-function rkTransit() { const M = new Map(), lim = Date.now() - 48 * 3600e3; for (const j of trList || []) { if (!rkIsRackJob(j) || (Number(j.doneAt) || Number(j.at) || 0) < lim) continue; const done = rkDoneIds(j); for (const l of j.lines) { const id = String(l.itemId); if (done.has(id)) continue; const o = M.get(id); if (!o || (o.j.at || 0) < (j.at || 0)) M.set(id, { j, tn: String(j.transferNo || '').replace(/^0+/, ''), at: Number(j.doneAt) || Number(j.at) || 0 }); } } return M; }
+function rkTransit() { const M = new Map(), lim = Date.now() - (TC_ON ? 48 : 3) * 3600e3; for (const j of trList || []) { if (!rkIsRackJob(j) || (Number(j.doneAt) || Number(j.at) || 0) < lim) continue; const done = rkDoneIds(j); for (const l of j.lines) { const id = String(l.itemId); if (done.has(id)) continue; const o = M.get(id); if (!o || (o.j.at || 0) < (j.at || 0)) M.set(id, { j, tn: String(j.transferNo || '').replace(/^0+/, ''), at: Number(j.doneAt) || Number(j.at) || 0 }); } } return M; }
 const rkAgo = at => { const m = Math.max(0, Math.round((Date.now() - at) / 60000)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' ghante' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); };
 function rkTransitHTML(id) { const T = rkTransit().get(String(id)); if (!T) return ''; return `<div class="rk-trn"><span>🚚 <b>TN ${esc(T.tn)}</b> · ${rkAgo(T.at)} pehle nikla — <b>raste mein</b></span><button type="button" data-rk-tnew="${esc(String(id))}">➕ Naya note</button><button type="button" data-rk-trp="${esc(T.j.id)}">🖨 Reprint</button></div>`; }
 function rkPendIds() { const S = new Set(); for (const j of trList || []) { if (!rkIsRackJob(j)) continue; const done = rkDoneIds(j); for (const l of j.lines) if (!done.has(String(l.itemId))) S.add(String(l.itemId)); } return S; }
@@ -5279,15 +5289,15 @@ function thGodamStats(all, td) {
   });
 }
 function thgCard(x) {
-  const cls = x.farq || x.late ? 'bad' : x.pend ? 'w' : 'ok', q = v => `${num(v.c)} <small>ctn</small>${v.p ? ` + ${num(v.p)} <small>pcs</small>` : ''}`;
-  return `<button type="button" class="thg ${cls}${thG === x.g ? ' is-in' : ''}" data-th-g="${x.g}" aria-pressed="${thG === x.g}"><span class="thg-h"><b>🏬 ${esc(x.name)}</b><i>${x.farq ? '⚠️ ' + x.farq : x.late ? '⏰ ' + x.late : x.pend ? '⏳ ' + x.pend : '✓'}</i></span>`
+  const cls = !TC_ON ? 'ok' : x.farq || x.late ? 'bad' : x.pend ? 'w' : 'ok', q = v => `${num(v.c)} <small>ctn</small>${v.p ? ` + ${num(v.p)} <small>pcs</small>` : ''}`;
+  return `<button type="button" class="thg ${cls}${thG === x.g ? ' is-in' : ''}" data-th-g="${x.g}" aria-pressed="${thG === x.g}"><span class="thg-h"><b>🏬 ${esc(x.name)}</b>${TC_ON ? `<i>${x.farq ? '⚠️ ' + x.farq : x.late ? '⏰ ' + x.late : x.pend ? '⏳ ' + x.pend : '✓'}</i>` : ''}</span>`
     + `<span class="thg-n">${x.n ? `<b>${x.n}</b> note aaj` : 'aaj koi note nahi'}</span>`
     + (x.nOut ? `<span class="thg-l">📤 Gaya <b>${q(x.out)}</b></span>` : '') + (x.nIn ? `<span class="thg-l">📥 Aaya <b>${q(x.inn)}</b></span>` : '')
-    + `<span class="thg-s"><em class="${x.pend ? 'w' : ''}">⏳ ${x.pend}</em><em class="${x.late ? 'bad' : ''}">⏰ ${x.late}</em><em class="${x.farq ? 'bad' : ''}">⚠️ ${x.farq}</em></span></button>`;
+    + (!TC_ON ? '' : `<span class="thg-s"><em class="${x.pend ? 'w' : ''}">⏳ ${x.pend}</em><em class="${x.late ? 'bad' : ''}">⏰ ${x.late}</em><em class="${x.farq ? 'bad' : ''}">⚠️ ${x.farq}</em></span>`) + '</button>';
 }
 export function thGodamNow() {   // agent / test ke liye — wahi hisaab jo dabbon par
   thWatch(); const today = regDay(Date.now()), all = tcAll().filter(t => t && !t.cancelled && !tcHisaab(t) && t.at >= Date.now() - 3 * 864e5), td = all.filter(t => regDay(t.at) === today);
-  return thGodamStats(all, td).map(x => ({ godam: x.name, aaj_note: x.n, gaya: `${num(x.out.c)} ctn${x.out.p ? ' + ' + num(x.out.p) + ' pcs' : ''} (${x.nOut} note)`, aaya: `${num(x.inn.c)} ctn${x.inn.p ? ' + ' + num(x.inn.p) + ' pcs' : ''} (${x.nIn} note)`, check_baqi: x.pend, late: x.late, farq: x.farq }));
+  return thGodamStats(all, td).map(x => ({ godam: x.name, aaj_note: x.n, gaya: `${num(x.out.c)} ctn${x.out.p ? ' + ' + num(x.out.p) + ' pcs' : ''} (${x.nOut} note)`, aaya: `${num(x.inn.c)} ctn${x.inn.p ? ' + ' + num(x.inn.p) + ' pcs' : ''} (${x.nIn} note)`, ...(TC_ON ? { check_baqi: x.pend, late: x.late, farq: x.farq } : {}) }));
 }
 let thHeroHTML = '';
 function thHeroOpen() { const d = $('dialog'); if (!d || !thHeroHTML) return; d.classList.remove('search-dialog'); $('dialogTitle').textContent = '📊 Godamon ka hisaab'; $('dialogBody').innerHTML = `<div class="summary thh-dlg">${thHeroHTML}</div>`; if (!d.open) d.showModal(); }
@@ -5306,30 +5316,30 @@ export function renderTransferHub(canDo = () => true) {
   const job = (trList || []).find(j => j.status !== 'done' && j.status !== 'failed' && Date.now() - j.at < 10 * 60000);
   const thHero = `<div class="thh"><div class="thh-head"><span class="thh-ic">⇄</span><div><small>GODAM SE GODAM</small><b>Transfer notes</b></div>${job ? '<span class="thh-pill wait">⏳ PC bana raha hai</span>' : `<span class="thh-pill">${td.length} aaj</span>`}</div>
     <div class="thh-bal"><strong>${num(T.c)} <small>Ctn</small>${T.p ? ` + ${num(T.p)} <small>Pcs</small>` : ''}</strong><span>aaj ${td.length} note · ${td.reduce((n, t) => n + (t.lines || []).length, 0)} items${T.c !== T.ca ? ` · <em class="thh-asal">asal ${num(T.ca)} ctn</em>` : ''}</span></div>
-    <div class="thh-stats"><div class="${pend ? 'w' : 'ok'}"><span>${pend ? '⏳' : '✓'}</span><div><small>Check baqi</small><b>${pend}</b></div></div><div class="${late ? 'bad' : 'ok'}"><span>⏰</span><div><small>Late (2 ghante+)</small><b>${late}</b></div></div><div class="${farq ? 'bad' : 'ok'}"><span>⚠️</span><div><small>Farq</small><b>${farq}</b></div></div></div>${gCards}</div>`;
+    ${!TC_ON ? '' : `<div class="thh-stats"><div class="${pend ? 'w' : 'ok'}"><span>${pend ? '⏳' : '✓'}</span><div><small>Check baqi</small><b>${pend}</b></div></div><div class="${late ? 'bad' : 'ok'}"><span>⏰</span><div><small>Late (2 ghante+)</small><b>${late}</b></div></div><div class="${farq ? 'bad' : 'ok'}"><span>⚠️</span><div><small>Farq</small><b>${farq}</b></div></div></div>`}${gCards}</div>`;
   // v2.200.0 (malik 7 Nov: "Transfer wali screen mein is ko ⋮ ke andar daal do — sab godamon ka hisaab · main screen bari lagni chahiye"): phone par bara card NAHI — patli patti + ⋮ "📊 Godamon ka hisaab" (wahi card khirki mein)
   thHeroHTML = thHero;
-  $('summary').innerHTML = (innerWidth < 1100 || window.ntPcm) ? `<div class="thh-mini"><span>⇄ <b>${td.length}</b> aaj</span><span>${pend ? '⏳ ' + pend + ' baqi' : '✓ sab check'}</span>${late ? `<span class="bad">⏰ ${late}</span>` : ''}${farq ? `<span class="bad">⚠️ ${farq}</span>` : ''}<i>hisaab ⋮ se</i><button type="button" hidden data-th-hero="1" data-mn="th.hero" data-mn-i="📊" data-mn-t="Godamon ka hisaab" data-mn-s="aaj ke note · check baqi · late · farq · har godam" data-mn-g="⇄ Transfer">📊 Godamon ka hisaab</button></div>` : thHero;
-  const stChip = t => { const s = tcState(t); return s.k === 'hisaab' ? '<span class="th-chip hs">⚖️ Sirf hisaab</span>' : s.k === 'ok' ? '<span class="th-chip ok">✓ Pohancha</span>' : s.k === 'farq' ? '<span class="th-chip bad">⚠️ Farq</span>' : s.ng ? '<span class="th-chip bad">📦 De diya tick nahi</span>' : s.k === 'late' ? `<span class="th-chip bad">⏰ ${tcAgo(s.age)}</span>` : `<span class="th-chip w">⏳ ${tcAgo(s.age)}</span>`; };
+  $('summary').innerHTML = (innerWidth < 1100 || window.ntPcm) ? `<div class="thh-mini"><span>⇄ <b>${td.length}</b> aaj</span>${TC_ON ? `<span>${pend ? '⏳ ' + pend + ' baqi' : '✓ sab check'}</span>` : ''}${late ? `<span class="bad">⏰ ${late}</span>` : ''}${farq ? `<span class="bad">⚠️ ${farq}</span>` : ''}<i>hisaab ⋮ se</i><button type="button" hidden data-th-hero="1" data-mn="th.hero" data-mn-i="📊" data-mn-t="Godamon ka hisaab" data-mn-s="${TC_ON ? 'aaj ke note · check baqi · late · farq · har godam' : 'aaj ke note · har godam ka gaya / aaya'}" data-mn-g="⇄ Transfer">📊 Godamon ka hisaab</button></div>` : thHero;
+  const stChip = t => { const s = tcState(t); return s.k === 'done' ? '' : s.k === 'hisaab' ? '<span class="th-chip hs">⚖️ Sirf hisaab</span>' : s.k === 'ok' ? '<span class="th-chip ok">✓ Pohancha</span>' : s.k === 'farq' ? '<span class="th-chip bad">⚠️ Farq</span>' : s.ng ? '<span class="th-chip bad">📦 De diya tick nahi</span>' : s.k === 'late' ? `<span class="th-chip bad">⏰ ${tcAgo(s.age)}</span>` : `<span class="th-chip w">⏳ ${tcAgo(s.age)}</span>`; };
   const own = isOwner();
   const row = (t, dd) => { const x = tot([t]); const k = esc(tcKey(t)); return `<div class="th-rw${tcState(t).k === 'ok' ? ' th-got' : ''}"><button type="button" class="th-row" data-th-tc="${k}" data-th-d="${dd}"><span class="th-tn">TN<b>${esc(String(t.transferNo || '').replace(/^0+/, '') || '—')}</b></span><span class="th-mid"><b>${esc(branchName(t.from, names))} ➜ ${esc(branchName(t.to, names))}</b><small>${(t.lines || []).length} items · ${num(x.c)} ctn${x.p ? ' + ' + num(x.p) + ' pcs' : ''}${x.c !== x.ca ? ' (asal ' + num(x.ca) + ')' : ''} · ${esc(regClock(t.at))}${t.app ? ' · 📱' : ''}${Number(t.editCount) > 0 ? ' · ✏️' : ''}</small>${stChip(t)}</span></button>${own || canDo('stock.trprint') ? `<button type="button" class="th-rp" data-th-rp="${esc(String(t.transferId))}" title="Dobara print">🖨</button>` : ''}${own ? `<details class="th-more"><summary aria-label="Aur">⋯</summary><div><button type="button" data-th-edit="${esc(String(t.transferId))}">✏️ Edit</button><button type="button" class="danger" data-th-cancel="${esc(String(t.transferId))}">❌ Cancel</button></div></details>` : ''}</div>`; };
   const allF = thG ? all.filter(t => Number(t.from) === thG || Number(t.to) === thG) : all;   // v2.105.8: 🏬 chuna hua godam
   const grp = [[today, 'Aaj'], [yest, 'Kal']].map(([d, l]) => { const g = allF.filter(t => regDay(t.at) === d); return g.length ? `<section class="th-day"><div class="th-dh"><b>${l}</b><span>${g.length} note</span></div>${g.slice(0, 40).map(t => row(t, d === today ? 1 : 2)).join('')}</section>` : ''; }).join('');
   const tile = (k, ic, t, sub, cls, n) => `<button type="button" class="th-tile ${cls}" data-th="${k}" data-mn="th.${k}" data-mn-i="${ic}" data-mn-t="${esc(t)}" data-mn-s="${esc(String(sub).replace(/<[^>]*>/g, ''))}" data-mn-g="⇄ Transfer"${n ? ` data-mn-n="${n}"` : ''}><span>${ic}</span><b>${t}</b><small>${sub}</small></button>`;   // v2.105.0: chhote + ⋮ · v2.384.0 (malik: "upar ki chips ki zaroorat nahi"): phone par saamne NAHI — sab ⋮ mein (data-mn-keep hata), ginti data-mn-n
-  $('list').innerHTML = `<div class="th-root"><div class="th-tiles">${canDo('stock.transfer') ? tile('new', '➕', 'Naya transfer note', 'Sirf majood maal · Ctn mein · ⤓ Sara', 'a') : ''}${canDo('stock.g2milao') && collect().branches.some(b => b !== 1) ? tile('g2m', '🧮', 'Stock milao', 'Dukan + godam ginti · 📊 % bacha · live', 'b') : ''}${canDo('stock.rack') ? (() => { const n = rackDue().length + pkDue().length; return tile('rack', '🧺', 'Rack bharo', (n ? `${n} items godam se lane` : rackAt || irData ? 'Sab rack bhare ✓' : 'Data aa raha hai') + (rackZero.length && isOwner() ? ` · ⚠️ ${rackZero.length} pcs 0` : ''), 'c' + (n ? ' rk-hot' : ''), n).replace('</button>', n ? `<i class="rk-badge">${n}</i></button>` : '</button>'); })() : ''}${canDo('stock.tc') ? tile('tc', '🧾', 'Transfer check', pend ? pend + ' baqi · scan karein' : 'Maal pohancha? Scan', 'b', pend) : ''}${canDo('stock.reg') ? tile('reg', '📋', 'Transfer register', 'Din-war · PDF', 'c') : ''}${canDo('tr.barcode') && canDo('v:barcode') ? tile('bc', '🏷', 'Barcode', 'Label ginti · godam-war' + (isOwner() || canDo('tr.bcpaisa') ? ' · 💰 mazdoori' : ''), 'a') : ''}${canDo('app.gate') ? tile('gate', '🚪', 'Gate pass', 'Posted bill · godam ka maal · ✓ de diya', 'c') : ''}${isOwner() ? tile('tnwa', '📲', 'TN WhatsApp', 'Godam ke number · reply 1 = de diya / mil gaya', 'b') : ''}${canDo('stock.pkrep') ? tile('pk', '📦', 'Packet report', 'Godam 2 · barcode-war · 3 mahine', 'a') : ''}${isOwner() || canDo('stock.packrep') ? tile('pack', '📦', 'Packing report', 'Transfer note ke packet · godam-war · din-war', 'b') : ''}${canDo('v:irep') ? tile('irep', '📊', 'Item report', 'Item-war bikri', 'b') : ''}${canDo('v:larka') ? tile('larka', '👦', 'Larka report', 'Har larke ki sale', 'c') : ''}</div>
+  $('list').innerHTML = `<div class="th-root"><div class="th-tiles">${canDo('stock.transfer') ? tile('new', '➕', 'Naya transfer note', 'Sirf majood maal · Ctn mein · ⤓ Sara', 'a') : ''}${canDo('stock.g2milao') && collect().branches.some(b => b !== 1) ? tile('g2m', '🧮', 'Stock milao', 'Dukan + godam ginti · 📊 % bacha · live', 'b') : ''}${canDo('stock.rack') ? (() => { const n = rackDue().length + pkDue().length; return tile('rack', '🧺', 'Rack bharo', (n ? `${n} items godam se lane` : rackAt || irData ? 'Sab rack bhare ✓' : 'Data aa raha hai') + (rackZero.length && isOwner() ? ` · ⚠️ ${rackZero.length} pcs 0` : ''), 'c' + (n ? ' rk-hot' : ''), n).replace('</button>', n ? `<i class="rk-badge">${n}</i></button>` : '</button>'); })() : ''}${TC_ON && canDo('stock.tc') ? tile('tc', '🧾', 'Transfer check', pend ? pend + ' baqi · scan karein' : 'Maal pohancha? Scan', 'b', pend) : ''}${canDo('stock.reg') ? tile('reg', '📋', 'Transfer register', 'Din-war · PDF', 'c') : ''}${canDo('tr.barcode') && canDo('v:barcode') ? tile('bc', '🏷', 'Barcode', 'Label ginti · godam-war' + (isOwner() || canDo('tr.bcpaisa') ? ' · 💰 mazdoori' : ''), 'a') : ''}${canDo('app.gate') ? tile('gate', '🚪', 'Gate pass', 'Posted bill · godam ka maal · ✓ de diya', 'c') : ''}${isOwner() ? tile('tnwa', '📲', 'TN WhatsApp', 'Note bante hi Urdu tasveer · group / number', 'b') : ''}${canDo('stock.pkrep') ? tile('pk', '📦', 'Packet report', 'Godam 2 · barcode-war · 3 mahine', 'a') : ''}${isOwner() || canDo('stock.packrep') ? tile('pack', '📦', 'Packing report', 'Transfer note ke packet · godam-war · din-war', 'b') : ''}${canDo('v:irep') ? tile('irep', '📊', 'Item report', 'Item-war bikri', 'b') : ''}${canDo('v:larka') ? tile('larka', '👦', 'Larka report', 'Har larke ki sale', 'c') : ''}</div>
     ${thG ? `<div class="thg-pill"><span>🏬 Sirf <b>${esc(branchName(thG, names))}</b> ke notes</span><button type="button" data-th-g="0">✕ Sab</button></div>` : ''}${grp || (thG ? `<div class="th-empty">🏬<b>${esc(branchName(thG, names))} — aaj / kal koi note nahi</b><small>"✕ Sab" se poori list</small></div>` : '<div class="th-empty">⇄<b>Aaj / kal koi transfer note nahi</b><small>"Naya transfer note" se banayein</small></div>')}</div>`;
 }
 document.addEventListener('click', e => { if (e.target.closest?.('#wdDlg') || (e.composedPath && e.composedPath().some(n => n && n.id === 'wdDlg'))) return; const b = e.target.closest?.('[data-th-rp],[data-th],[data-th-reg],[data-th-tc],[data-th-prn],[data-th-edit],[data-th-cancel],[data-th-g]'); if (!b) return; const d = b.dataset;
   if (d.thRp) { thRpOpen(d.thRp); return; }   // v2.133.6: 🖨 dobara print chip
   if (d.thG != null) { const g = Number(d.thG) || 0; thG = thG === g ? 0 : g; rerender(); if (thG) setTimeout(() => document.querySelector('.thg-pill')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }), 80); return; }   // v2.105.8: 🏬
-  if (d.thTc) { openTransferCheck('nikle'); tcFromTh = true; tcShow(d.thTc); return; }   // v2.173.1: note par tap = SIRF usi note ki khirki (pehle bara card dhoondta tha jo v2.105.6 se nahi — sab notes ki ikathi list khul jati thi)
+  if (d.thTc) { openTransferCheck('note'); tcFromTh = true; tcShow(d.thTc); return; }   // v2.173.1: note par tap = SIRF usi note ki khirki (pehle bara card dhoondta tha jo v2.105.6 se nahi — sab notes ki ikathi list khul jati thi)
   if (d.thPrn || d.thEdit || d.thCancel) { thAct(d, b); return; }
   const k = d.th || 'reg';
   if (k === 'bc' || k === 'irep' || k === 'larka') { try { window.ntFromTransfer?.(k === 'bc' ? 'barcode' : k); } catch {} return; }   // v2.111.0: ‹ wapas = Transfer
   if (k === 'pk') { try { window.ntPkOpen?.(); } catch {} return; }   // v2.132.0: 📦 Godam 2 packet report
   if (k === 'gate') { try { window.ntGateOpen?.(); } catch {} return; }   // v2.164.0: 🚪 gate pass ka record
-  if (k === 'pack') { import('./pack-report.js?v=2.553.0').then(m => m.pkrOpen({ cloud, notice, owner: isOwner, can, name: nameOf, godams: stockGodams, notes: stockPackNotes, pdf: regPdfOf })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.487.0: 📦 Packing report
-  if (k === 'tnwa') { import('./tnwa.js?v=2.553.0').then(m => m.tnwOpen({ cloud, notice, owner: isOwner, brInfo })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.429.0: 📦📲 transfer note WhatsApp ki setting (sirf malik)
+  if (k === 'pack') { import('./pack-report.js?v=2.554.0').then(m => m.pkrOpen({ cloud, notice, owner: isOwner, can, name: nameOf, godams: stockGodams, notes: stockPackNotes, pdf: regPdfOf })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.487.0: 📦 Packing report
+  if (k === 'tnwa') { import('./tnwa.js?v=2.554.0').then(m => m.tnwOpen({ cloud, notice, owner: isOwner, brInfo })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.429.0: 📦📲 transfer note WhatsApp ki setting (sirf malik)
   if (k === 'rack') { rackOpen(); return; }   // v2.103.14
   if (k === 'g2m') { gmOpen(); return; }   // v2.103.26
   if (k === 'new') { if (trEdit) { trEdit = null; trLines = []; } openTransfer(); } else if (k === 'tc') openTransferCheck(); else openRegister(); });
@@ -5467,8 +5477,8 @@ export const stockCanItem = () => ({ edit: canEditItem(), add: canNewItem() });
 // v2.103.47: 🧩 AGENT ACTIONS — malik: "agent ko poori app ka access: har chip, har qaida; likh kar kaam". Har action WAHI function jo button
 //   chalata hai (sab purane check khud). read = foran; baqi = card → ✓ (agent.js). Naya feature = yahan uska action bhi (CLAUDE.md qaida).
 // ============================================================================================================
-import { agentRegister } from './agent.js?v=2.553.0';
-import { recentPush } from './recent.js?v=2.553.0';   // v2.103.61: 🕘 haal hi ki khirkiyan
+import { agentRegister } from './agent.js?v=2.554.0';
+import { recentPush } from './recent.js?v=2.554.0';   // v2.103.61: 🕘 haal hi ki khirkiyan
 const RK_TABN = { lane: 'Lane wale', pend: 'Rack bhara?', pct: 'Packet %', ro: 'Mangwao' };
 function rkRecent() { if (!rk) return; recentPush({ key: 'rack', icon: '🧺', label: 'Rack · ' + (RK_TABN[rk.tab] || rk.tab) + (rk.g ? ' · ' + branchName(rk.g, collect().names) : ''), open: { kind: 'stock', screen: 'rack', g: rk.g || 0, tab: rk.tab } }); }
 // v2.103.61: 🕘 recent chip se khirki wapas (app.js window.ntRecentOpen → yahan)
@@ -5516,7 +5526,7 @@ const AG = (() => {
     { name: 'demand_list', read: true, desc: 'Larkon ki demand (khatam / kam) jo abhi open hai.', params: O_({}), run() { needRk(); return { list: roDm.map(d => ({ item_id: String(d.i), name: d.n, kya: d.lvl === 'out' ? 'khatam' : 'kam', kis_ne: d.byName || '', kab: d.at ? new Date(d.at).toLocaleString('en-PK') : '' })) }; } },
     { name: 'transfer_list', read: true, desc: 'Aakhri 14 din ke transfer notes (app se bane).', params: O_({ limit: N_ }),
       run({ limit }) { return { list: (trList || []).filter(j => j.status === 'done' && j.op === 'create').slice(0, Math.min(40, Number(limit) || 15)).map(j => ({ tn: String(j.transferNo || '').replace(/^0+/, ''), job: j.id, se: branchName(Number(j.from), names()), ko: branchName(Number(j.to), names()), kab: new Date(j.at).toLocaleString('en-PK'), note: j.note || '', items: (j.lines || []).map(l => l.name + ' ' + rkLineQ(l)) })) }; } },
-    { name: 'screen_kholo', read: true, icon: '📱', desc: 'App ki screen kholo: rack (rack bharo), milao (stock milao), ratelist (rate list PDF), transfer (naya transfer note), check (transfer check).', params: O_({ screen: { type: 'STRING', enum: ['rack', 'milao', 'ratelist', 'transfer', 'check'] }, godam: S_, tab: { type: 'STRING', enum: ['lane', 'pend', 'pct', 'ro'] } }, ['screen']),
+    { name: 'screen_kholo', read: true, icon: '📱', desc: 'App ki screen kholo: rack (rack bharo), milao (stock milao), ratelist (rate list PDF), transfer (naya transfer note), check (transfer register).', params: O_({ screen: { type: 'STRING', enum: ['rack', 'milao', 'ratelist', 'transfer', 'check'] }, godam: S_, tab: { type: 'STRING', enum: ['lane', 'pend', 'pct', 'ro'] } }, ['screen']),
       run({ screen, godam: g, tab }) { try { $('dialog')?.close(); } catch {} if (screen === 'rack') { rackOpen(); if (g) { rk.g = godam(g, false); } if (tab) rk.tab = tab; rkPaint(); } else if (screen === 'milao') gmOpen(); else if (screen === 'ratelist') rpOpen(); else if (screen === 'transfer') openTransfer(); else if (screen === 'check') openTransferCheck('scan'); return { khul_gayi: screen }; } },
     // ---------- KAAM (card → ✓) ----------
     { name: 'rack_patti', icon: '🧺', label: 'Rack patti (godam → dukan)', desc: 'Rack bharo ki patti: godam se dukan ka transfer note + print. items na do to us godam ki poori LANE WALI list (jo app ne nikali). items: [{item, ctn|pcs}]. label=true to barcode label bhi.', params: O_({ godam: S_, items: A_(O_({ item: S_, ctn: N_, pcs: N_ })), label: B_ }, ['godam']),
@@ -5608,4 +5618,4 @@ const AG = (() => {
         return { pakki_PC: P.ok, intezar: P.wait, ruki_PC_jawab_nahi: P.down, save_nahi_hui: P.nosave, PC_ne_item_nahi_pehchana: P.item, larkon_ki_khabar: P.warns, haal: P.down ? '⚠️ PC jawab nahi de raha — PC / KHATA-DOCTOR dekhein' : P.nosave ? '❌ kuch ginti server tak nahi pohanchi (internet)' : '✓ PC jawab de raha hai' }; } },
   ];
 })();
-agentRegister(AG);
+agentRegister(TC_ON ? AG : AG.filter(a => !['transfer_items_pending', 'transfer_check_list', 'transfer_check_ok'].includes(a.name)));   // v2.554.0

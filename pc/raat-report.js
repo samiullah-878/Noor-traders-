@@ -26,7 +26,7 @@ const path = require('path');
 // v3.8 (22 Dec 2026, malik: 'jo daily ka SMS aata hai wo band karo — larkon ki hazri wala, reports wala'): reportConfig.rz — 1 = roz khud bhejo, na ho = BAND (default).
 //   Band = roz ki Daily / Larka / Profit / Hazri / Udhaar / har-ghante ki tasveer / phone notification KHUD nahi; 'reports', 'hazri', 'Abhi bhejo' pehle jaise. App ke andar wali report waise hi banti hai (chup).
 const rzOn = c => !!c && (c.rz === 1 || c.rz === true);
-const VER = '3.9';   // v3.9 (22 Dec): mandi-wa v1.2 — 📈 mandi ki khabar khud NAHI (rz 1 = phir), 'reports' -> 10 par
+const VER = '4.0';   // v4.0 (22 Dec; '3.10' NAHI — app likhai se milati hai: '3.10' < '3.3'): 📦 transfer note 'check nahi hue' / farq HATA — tick system khatam   // v3.9 (22 Dec): mandi-wa v1.2 — 📈 mandi ki khabar khud NAHI (rz 1 = phir), 'reports' -> 10 par
 const VER_37 = '3.7';   // 2026-12-20 (v3.7, malik: 'mandi ki khabar WhatsApp par · din mein do dafa'): 📈 mandi-wa.js — Claude ki scheduled report (C:\\khata-sync\\mandi\\out) SIRF malik ko waOut rp-mk-* (mandi-wa v1.1: .txt bhi) · AI yahan nahi
 const VER_36 = '3.6';   // 2026-12-19 (v3.6, malik: 'larka-wise mein wholesale ki sale add nahi honi chahiye' + 'Bana do'): 👦 Larka-wise — 'whole sale' party ke bill larkon ki Sale / Bill / KUL se bahar, KUL ke neeche alag line 'Wholesale (alag)' (`larkaWs`); godam ka minus pehle jaisa · sirf SELECT · AI nahi
 const VER_35 = '3.5';   // 2026-12-16 (v3.5, malik: 'khata ma profit wala ma stock fraq ki total raqam bi Kam honi chahie'): 💰 Profit khata — har din POS ke 'stock fraq' khate ke bill (Sale = kami, Return = zyada; post-farq khareed rate par banata hai) profitBook.d.<din> {f (paisa, + = nuqsan), fk, fz, fn} · ek dafa sab 62 din dobara · sirf SELECT · AI nahi
@@ -266,12 +266,10 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
     // --- transfer notes ---
     let transfer = null;
     try {
-      const ts = await biz.collection('posTransfers').where('at', '>=', d0.getTime() - 864e5).get(), ck = await biz.collection('transferChecks').where('issuedAt', '>=', d0.getTime() - 2 * 864e5).get();
-      const done = new Set(ck.docs.map(x => x.id)), farq = ck.docs.map(x => x.data()).filter(x => x.status === 'farq' && (x.issuedAt || 0) >= d0.getTime() && (x.issuedAt || 0) < d1.getTime());
-      const today = ts.docs.map(x => ({ ...x.data(), id: x.id })).filter(t => { const at = Number(t.createdOn) || Number(t.at) || 0; return at >= d0.getTime() && at < d1.getTime(); });
-      const pend = today.filter(t => !done.has(t.id) && !t.cancelled && !/sirf\s*hisaa?b/i.test(String(t.note || '')));   // v1.4: "sirf hisaab" (stock theek / ginti farq — maal hila nahi) + cancel = check baqi NAHI
-      transfer = { n: today.length, pendingN: pend.length, pending: pend.slice(0, 10).map(t => ({ no: String(t.transferNo || t.transferId), at: Number(t.createdOn) || Number(t.at) || 0, from: names[t.from] || String(t.from), to: names[t.to] || String(t.to) })),
-        farqN: farq.length, farq: farq.slice(0, 5).map(x => ({ no: String(x.transferNo || ''), note: String(x.note || '').slice(0, 80), by: String(x.byName || '') })) };
+      // v4.0: tick system khatam (malik 22 Dec) — sirf ginti; 'check nahi hue' / farq nahi (tk 0 = app 'sab check' bhi na likhe)
+      const ts = await biz.collection('posTransfers').where('at', '>=', d0.getTime() - 864e5).get();
+      const today = ts.docs.map(x => ({ ...x.data(), id: x.id })).filter(t => { const at = Number(t.createdOn) || Number(t.at) || 0; return at >= d0.getTime() && at < d1.getTime() && !t.cancelled; });
+      transfer = { n: today.length, tk: 0, pendingN: 0, pending: [], farqN: 0, farq: [] };
     } catch (e) { log('transfer nahi parhe: ' + e.message); }
     // --- stock ginti ---
     let ginti = null;

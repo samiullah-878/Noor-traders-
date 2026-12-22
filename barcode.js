@@ -6,7 +6,7 @@
 //          'printing' jis ki dhadkan (beatAt, label-print v4.1) 3 min se nahi = "⚠ atka hua" (Cancel = PC foran saaf karta hai).
 // Screen: din ke hisaab se -> item -> har barcode (packet size) ki ginti. Chips: Aaj · Kal · 7 din · 30 din · status · search.
 // PDF: app ka openReportPreview (poori screen + WhatsApp / share).
-import { smartHit } from './smart-search.js?v=2.553.0';   // v2.98: 🔎 spelling-maafi list search
+import { smartHit } from './smart-search.js?v=2.554.0';   // v2.98: 🔎 spelling-maafi list search
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => new Intl.NumberFormat('en-PK').format(Math.round((Number(n) || 0) * 100) / 100);
@@ -119,7 +119,7 @@ function payOf(items, q) {
   const P = [...per.values()].map(o => ({ ...o, rs: o.b * rb + o.s * rs })).sort((a, b) => (b.b + b.s) - (a.b + a.s));
   return { B, S, rb, rs, rsB: B * rb, rsS: S * rs, total: B * rb + S * rs, per: P };
 }
-// 💰 MAZDOORI = godam → dukan transfer note ✓ (mil gaya) ke packet × rate. Sirf packet (📦) wali line ya jis barcode ke label chhape (aam maal nahi)
+// 💰 MAZDOORI = godam → dukan transfer note ke packet × rate (v2.554.0: note bante hi — '✓ mil gaya' tick khatam, malik 22 Dec). Sirf packet (📦) wali line ya jis barcode ke label chhape (aam maal nahi)
 const zk = z => String(Math.round((Number(z) || 0) * 10000) / 10000);
 function trPay() {
   const rb = Math.max(0, Number(lbl.rb) || 0), rs = Math.max(0, Number(lbl.rs) || 0), shop = shopOf(), out = { rows: [], per: [], B: 0, S: 0, rb, rs, due: 0, paid: 0, waitN: 0, waitRs: 0, none: false };
@@ -194,10 +194,10 @@ function paint() {
   const tnRow = t => `<div class="bc-tn${t.recv ? (t.pd ? ' paid' : ' due') : ' wait'}${t.st === 'farq' ? ' farq' : ''}"><span class="bc-tnn"><b>TN ${esc(t.no || '—')}</b><small>${esc(gName(t.from))} → dukan · ${esc(t.by)} · ${esc(dd(t.at))} ${esc(tm(t.at))}</small></span>
       <span class="bc-tnc">${t.b ? '🏷 ' + num(t.b) : ''}${t.b && t.s ? ' · ' : ''}${t.s ? '🔖 ' + num(t.s) : ''}</span>${T.rb || T.rs ? `<b class="bc-tnr">${rs(t.pd ? Number(t.pd.rs) || 0 : t.amt)}</b>` : ''}
       ${!t.recv ? '<em class="bc-tnw">⏳ check baqi</em>' : t.pd ? `<button type="button" class="bc-pd" data-bc-unpaid="${esc(t.key)}"${own ? '' : ' disabled'}>✓ Pay · ${esc(dd(Number(t.pd.at) || 0))} ${esc(tm(Number(t.pd.at) || 0))}</button>` : own && (T.rb || T.rs) ? `<button type="button" class="bc-py" data-bc-paid="${esc(t.key)}">💵 Pay kar diya</button>` : ''}${t.st === 'farq' ? '<small class="bc-fq">⚠️ check mein farq — dekh kar pay karein</small>' : ''}</div>`;
-  const milan = P.B + P.S && T && (T.B + T.S) ? `<small class="bc-mil">🏷 Label chhape ${num(P.B + P.S)} · 📦 Dukan pohanche ✓ ${num(T.B + T.S)}${P.B + P.S - (T.B + T.S) > 0 ? ` · farq ${num(P.B + P.S - (T.B + T.S))} (abhi nahi pohanche)` : ''}</small>` : '';
-  const pay = !T ? '' : T.none ? `<div class="bc-pay"><b class="bc-ph">💰 Mazdoori</b><small class="bc-wait">Mazdoori godam → dukan transfer note (✓ mil gaya) se banti hai — ${esc(gl)} ke liye nahi. "Sab godam" ya godam chunein.</small></div>`
-    : `<div class="bc-pay"><b class="bc-ph">💰 Mazdoori — transfer note ✓ (godam → dukan)</b>
-      <div class="bc-pk"><div><b>${num(T.B)}</b><small>🏷 Barcode packet</small></div><div><b>${num(T.S)}</b><small>🔖 Sub-barcode packet</small></div><div><b>${num(T.B + T.S)}</b><small>Kul ✓ pohanche</small></div></div>
+  const milan = P.B + P.S && T && (T.B + T.S) ? `<small class="bc-mil">🏷 Label chhape ${num(P.B + P.S)} · 📦 Transfer note par ${num(T.B + T.S)}${P.B + P.S - (T.B + T.S) > 0 ? ` · farq ${num(P.B + P.S - (T.B + T.S))} (abhi note nahi bana)` : ''}</small>` : '';
+  const pay = !T ? '' : T.none ? `<div class="bc-pay"><b class="bc-ph">💰 Mazdoori</b><small class="bc-wait">Mazdoori godam → dukan transfer note se banti hai — ${esc(gl)} ke liye nahi. "Sab godam" ya godam chunein.</small></div>`
+    : `<div class="bc-pay"><b class="bc-ph">💰 Mazdoori — transfer note (godam → dukan)</b>
+      <div class="bc-pk"><div><b>${num(T.B)}</b><small>🏷 Barcode packet</small></div><div><b>${num(T.S)}</b><small>🔖 Sub-barcode packet</small></div><div><b>${num(T.B + T.S)}</b><small>Kul packet</small></div></div>
       ${T.rb || T.rs ? `<div class="bc-rs"><span>Baqi</span><b>${rs(T.due)}</b><small>${num(T.B)} × Rs ${num(T.rb)} + ${num(T.S)} × Rs ${num(T.rs)}${own ? ' · pay ho chuki ' + rs(T.paid) : ''}${T.waitN ? ` · ⏳ ${num(T.waitN)} note check baqi (${rs(T.waitRs)})` : ''}</small></div>
         ${own && T.due > 0 ? `<button type="button" class="bc-payall" data-bc-payall="1">💵 Sab baqi pay kar diya — ${rs(T.due)}</button>` : ''}`
       : own ? '<button type="button" class="bc-rsno" data-bc-set="1">⚙️ Mazdoori ka rate likhein — phir paisa yahan</button>' : ''}
@@ -226,9 +226,9 @@ function paint() {
 function pdfHTML() {
   const r = build(), P = r.pay, when = fP === 'cus' ? `${cus.a} se ${cus.b}` : { today: 'Aaj', kal: 'Kal', '7': 'Pichhle 7 din', '30': 'Pichhle 30 din', mon: 'Is mahina', pmon: 'Pichhla mahina' }[fP];
   const T = paisaOn() ? trPay() : null, d2 = ms => new Date(ms).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
-  const payT = T && !T.none && T.rows.length ? `<h3>💰 Mazdoori — transfer note ✓ (godam → dukan)${fG === '' ? '' : ' · ' + esc(gName(fG))}</h3><table class="iv-tbl"><thead><tr><th>Note</th><th>Larka</th><th>Barcode</th><th>Sub</th>${T.rb || T.rs ? '<th>Rs</th>' : ''}<th>Haal</th></tr></thead><tbody>
+  const payT = T && !T.none && T.rows.length ? `<h3>💰 Mazdoori — transfer note (godam → dukan)${fG === '' ? '' : ' · ' + esc(gName(fG))}</h3><table class="iv-tbl"><thead><tr><th>Note</th><th>Larka</th><th>Barcode</th><th>Sub</th>${T.rb || T.rs ? '<th>Rs</th>' : ''}<th>Haal</th></tr></thead><tbody>
       ${T.rows.map(t => `<tr><td class="iv-item"><b>TN ${esc(t.no || '—')}</b><br><small>${esc(gName(t.from))} · ${esc(d2(t.at))}</small></td><td>${esc(t.by)}</td><td class="iv-n">${num(t.b)}</td><td class="iv-n">${num(t.s)}</td>${T.rb || T.rs ? `<td class="iv-n"><b>${num(t.pd ? Number(t.pd.rs) || 0 : t.amt)}</b></td>` : ''}<td>${!t.recv ? '⏳ check baqi' : t.pd ? '✓ Pay' : 'Baqi'}${t.st === 'farq' ? ' ⚠️' : ''}</td></tr>`).join('')}
-      <tr><td class="iv-item"><b>Kul ✓</b></td><td></td><td class="iv-n"><b>${num(T.B)}</b></td><td class="iv-n"><b>${num(T.S)}</b></td>${T.rb || T.rs ? `<td class="iv-n"><b>${num(T.paid + T.due)}</b></td>` : ''}<td></td></tr></tbody></table>
+      <tr><td class="iv-item"><b>Kul</b></td><td></td><td class="iv-n"><b>${num(T.B)}</b></td><td class="iv-n"><b>${num(T.S)}</b></td>${T.rb || T.rs ? `<td class="iv-n"><b>${num(T.paid + T.due)}</b></td>` : ''}<td></td></tr></tbody></table>
       ${T.rb || T.rs ? `<p><b>${num(T.B)} × Rs ${num(T.rb)} + ${num(T.S)} × Rs ${num(T.rs)} · Baqi Rs ${num(T.due)}${isOwn() ? ' · Pay ho chuki Rs ' + num(T.paid) : ''}${T.waitN ? ' · ⏳ ' + num(T.waitN) + ' note check baqi' : ''}</b></p>` : ''}
       ${T.per.length ? `<p>${T.per.map(o => `${esc(o.n)}: ${num(o.notes)} note · 🏷 ${num(o.b)} · 🔖 ${num(o.s)}${T.rb || T.rs ? ' · Rs ' + num(o.rs) : ''}`).join(' &nbsp;|&nbsp; ')}</p>` : ''}` : '';
   return `<h1>NOOR TRADERS</h1><h2>🏷 Barcode report — ${esc(when)}${fG === '' ? '' : ' · ' + esc(gName(fG).replace(/^❓ /, ''))} (${esc({ done: 'chhap gaye', wait: 'line mein', bad: 'fail', all: 'sab' }[fS])})</h2>
