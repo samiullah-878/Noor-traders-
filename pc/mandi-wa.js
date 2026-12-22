@@ -8,13 +8,13 @@
 //   Sirf likhai, sirf malik, sirf is folder ki .json — kisi aur number / file ko kabhi nahi. AI yahan nahi (research Claude karta hai).
 'use strict';
 const fs = require('fs'), path = require('path');
-const VER = '1.2';
+const VER = '1.3';   // v1.3 (22 Dec, malik ki screenshot: 'Urdu mein hona chahiye'): khabar Urdu harf mein (Claude ka task 21 Dec dopahar se) — 'purani hai' wali line bhi Urdu; Roman wali purani khabar par ek line ke nayi Urdu mein aayegi
 const MAX_BYTES = 20000, MAX_TXT = 6000, KEEP_DAYS = 30;
-const DIN = ['Itwar', 'Peer', 'Mangal', 'Budh', 'Jumeraat', 'Juma', 'Hafta'], MAH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const bodyOf = f => { const raw = fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n'); return String(f.endsWith('.txt') ? raw : ((JSON.parse(raw) || {}).txt || '')).trim().slice(0, MAX_TXT); };
 // naam YYYYMMDD-HHMM (Pakistan waqt) -> { f, at, h }; '-r' (purana record) aur baqi naam yahan nahi
 const nameOf = n => { const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})\.(?:json|txt)$/.exec(n); return m ? { at: Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) - 5 * 3600000, h: +m[4] } : null; };
-const whenTxt = at => { const d = new Date(at + 5 * 3600000), h = d.getUTCHours(); return `${DIN[d.getUTCDay()]} ${d.getUTCDate()} ${MAH[d.getUTCMonth()]}, ${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
+const URX = /[\u0600-\u06FF]/, UDIN = ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'], UMAH = ['جنوری', 'فروری', 'مارچ', 'اپریل', 'مئی', 'جون', 'جولائی', 'اگست', 'ستمبر', 'اکتوبر', 'نومبر', 'دسمبر'];
+const whenUr = at => { const d = new Date(at + 5 * 3600000), h = d.getUTCHours(); return `${UDIN[d.getUTCDay()]} ${d.getUTCDate()} ${UMAH[d.getUTCMonth()]}، ${h < 12 ? 'صبح' : h < 17 ? 'دوپہر' : h < 20 ? 'شام' : 'رات'} ${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
 
 // v1.2: sab se nayi khabar -> { txt, at, old } ya null. POORI = subah wali ya 1500+ harf; shaam wali chhoti (sirf tabdeeli) us ke neeche jurti hai.
 function latest(DIR, now) {
@@ -26,7 +26,8 @@ function latest(DIR, now) {
   const noPrint = t => t.replace(/\n+[^\n]*(?:\*print\*|print = thermal)[^\n]*\s*$/i, '').trim();
   let txt = top.t; if (full && full !== top && top.at - full.at <= 48 * 3600000) txt = noPrint(full.t) + '\n\n━━━━━━━━━━\n' + top.t;
   const old = now - top.at > 18 * 3600000;
-  if (old) txt = `⚠️ Yeh khabar ${whenTxt(top.at)} ki hai — us ke baad nayi nahi bani. (Nayi tab banti hai jab dukan ke PC par Claude app khuli ho.)\n\n` + txt;
+  const roman = !URX.test(top.t);
+  if (old) txt = `⚠️ یہ خبر *${whenUr(top.at)}* کی ہے، اس کے بعد نئی نہیں بنی۔ نئی تب بنتی ہے جب دکان کے PC پر Claude ایپ کھلی ہو۔${roman ? '\nیہ پرانی خبر رومن میں ہے، نئی خبر اردو میں آئے گی۔' : ''}\n\n` + txt;
   return { txt: txt.slice(0, MAX_TXT), at: top.at, old };
 }
 

@@ -1,4 +1,6 @@
 // =========================================================
+//  v2.28 (2026-12-22, malik: 'wholesale ke bill ke lafz kam karo, picture bhejta jao, picture par sab kuch, narration na ho'): 🖼 ws-wa.js v1.1 — wholesale bill malik ko
+//    SIRF TASVEER (bina likhai). Yahan sirf chhua (module badla — doctor main file par hi dobara chalata hai). AI nahi.
 //  v2.27 (2026-12-20, malik: 'har wholesale bill par sab PC par QR print — scan = wholesale rate list, larka staple kare'): 📋 ws-qr.js — chhape 'whole sale' bill par
 //    wsQr/<SaleID> {h 'at PC:' host} -> us PC ka NT-PRINT (server par pos-khata-sync) QR parchi chhapta hai. Yahan sirf feed (sirf hawala, bill ka raasta nahi rukta). AI nahi.
 //  v2.26 (2026-12-19, malik: app ki screenshot + PC ki Sale report ki photo 'Total Sale 2,309,077.75' — 'yahan par PC wali sale aani chahiye' · 'us ko minus karna chahiye'):
@@ -685,7 +687,7 @@ lock.on('listening', async () => {
   try { await prScan(); } catch (e) { log('PC report formula: ' + e.message); }
   try { const p = await getPool(), y1 = new Date(); y1.setHours(0, 0, 0, 0); const y0 = new Date(y1); y0.setDate(y0.getDate() - 1);   // v1.5: kal ki aakhri sale bhi (PC raat ko band ho gaya ho)
     await writeSale(dayOf(y0), fullOf(dayOf(y0), await saleFor(p, y0, y1)), true); } catch (e) { log('Kal ki POS sale: ' + e.message); }
-  log('pos-sales-dekho v2.27 chal raha hai — har 0.15 second (sirf naye / badle bill parhta hai, bill pehle — Daily Sale / items peeche)…');
+  log('pos-sales-dekho v2.28 chal raha hai — har 0.15 second (sirf naye / badle bill parhta hai, bill pehle — Daily Sale / items peeche)…');
   if (WSWA) { try { WSWA.start({ db, BUSINESS_ID, getPool, sql, log, DIR, billOf: r => billOf(r, pcNames()), guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('ws-wa start: ' + e.message); } }   // v2.18
   if (WSQR) { try { WSQR.start({ db, BUSINESS_ID, log, DIR, billOf: r => billOf(r, pcNames()), guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('ws-qr start: ' + e.message); } }   // v2.27
   if (SMWA) { try { SMWA.start({ db, BUSINESS_ID, log, DIR, getPool, guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('sm-wa start: ' + e.message); } }

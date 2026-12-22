@@ -1,5 +1,7 @@
 # =========================================================
 #  wa-a4.ps1  v1.3 (2026-11-09) - wa-parchi.js ka A4 PACKING page (System.Drawing) + chhoti tasveer (thumb)
+#    v1.8 (22 Dec 2026): -Mode ws -Spec <json> -Out <prefix> -> WHOLESALE bill (bari likhai, sab kuch tasveer ke andar) <prefix>-N.jpg - ws-wa v1.1
+#          + -Mode bill: $fH (font) aur $FH (oonchai) PowerShell mein EK naam the (bare / chhote harf ka farq nahi) - $FH ab $footH
 #    v1.6: -Mode pur -Spec <json> -Out <prefix> -> rangeen PURCHASE bill (Khareed + Bechna + Nafa % chip, TABDEELI, DHYAN) <prefix>-N.jpg - pur-wa v1.5
 #    v1.7 (16 Dec 2026, malik: 'carton rate chhota, piece rate bara'): carton wale item par upar BARA '1 pc' rate, neeche chhota grey 'ctn' rate
 #    v1.5: -Mode gahak -Spec <json> -Out <prefix> -> gahak ki khata parchi <prefix>-1.jpg (naam, raqam, sabqa / ab baqaya) - pos-khata-sync aa
@@ -123,8 +125,8 @@ try {
     $farq = [string]$o.farq
     for ($pg = 0; $pg -lt $np; $pg++) {
       $rows = @($pages[$pg].rows); $last = ($pg -eq ($np - 1))
-      $FH = $NB; if ($last) { $FH = $KB + $NB; if ($farq) { $FH += 34 } }
-      $H = $HB + 18 + $TH + $rows.Count * $RH + 12 + $FH
+      $footH = $NB; if ($last) { $footH = $KB + $NB; if ($farq) { $footH += 34 } }
+      $H = $HB + 18 + $TH + $rows.Count * $RH + 12 + $footH
       $bmp = New-Object System.Drawing.Bitmap($W, $H, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
       $g = [System.Drawing.Graphics]::FromImage($bmp)
       $g.Clear([System.Drawing.Color]::White)
@@ -338,6 +340,157 @@ try {
       Write-Output ('OK ' + $f)
     }
     $gm.Dispose(); $mb.Dispose()
+    exit 0
+  }
+
+  # ---------------- Wholesale bill - malik ke WhatsApp par (ws-wa v1.1) : sab kuch tasveer ke andar, koi alag likhai nahi ----------------
+  # Spec: {W,q,fonts.la,title,kind,red,sub,who,cht,ch:[..],cnt,farq,tot,cash,udh,pages:[{rows:[{no,n,q,r,a}]}]}
+  # Har item: naam (2 line tak) | Tadad | Rate | Raqam (bari likhai). BADLA = upar peela dabba, CANCEL = laal sar-khi.
+  if ($Mode -eq 'ws') {
+    $o = Get-Content -Raw -Encoding UTF8 -LiteralPath $Spec | ConvertFrom-Json
+    $W = [int]$o.W; if ($W -lt 600) { $W = 900 }
+    $quality = [int]$o.q; if ($quality -lt 30 -or $quality -gt 95) { $quality = 84 }
+    $la = Pick-Font ([string]$o.fonts.la) 'Arial'
+    $PX = [System.Drawing.GraphicsUnit]::Pixel; $BO = [System.Drawing.FontStyle]::Bold; $RG = [System.Drawing.FontStyle]::Regular
+    function WFont([double]$sz, [bool]$bold) { $st = $RG; if ($bold) { $st = $BO }; return (New-Object System.Drawing.Font($la, [float]$sz, $st, $PX)) }
+    function WBrush([int]$r, [int]$g2, [int]$b2) { return (New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb($r, $g2, $b2))) }
+    function WRect([double]$x, [double]$y, [double]$w, [double]$h) { return (New-Object System.Drawing.RectangleF([float]$x, [float]$y, [float]$w, [float]$h)) }
+    function WRound([double]$x, [double]$y, [double]$w, [double]$h, [double]$r) {
+      $p = New-Object System.Drawing.Drawing2D.GraphicsPath
+      $d = 2.0 * $r; if ($d -gt $h) { $d = $h }; if ($d -gt $w) { $d = $w }
+      $p.AddArc([float]$x, [float]$y, [float]$d, [float]$d, [float]180, [float]90)
+      $p.AddArc([float]($x + $w - $d), [float]$y, [float]$d, [float]$d, [float]270, [float]90)
+      $p.AddArc([float]($x + $w - $d), [float]($y + $h - $d), [float]$d, [float]$d, [float]0, [float]90)
+      $p.AddArc([float]$x, [float]($y + $h - $d), [float]$d, [float]$d, [float]90, [float]90)
+      $p.CloseFigure()
+      return $p
+    }
+    $fTtl = WFont 44 $true; $fSub = WFont 26 $false; $fKnd = WFont 24 $true; $fWho = WFont 30 $true
+    $fChT = WFont 28 $true; $fChR = WFont 25 $false; $fHed = WFont 24 $true; $fNum = WFont 23 $false
+    $fNam = WFont 27 $true; $fQty = WFont 30 $true; $fRat = WFont 26 $false; $fRaq = WFont 28 $true
+    $fCnt = WFont 26 $false; $fTot = WFont 44 $true; $fFrq = WFont 24 $false; $fPay = WFont 30 $true
+    $bNavy = WBrush 34 59 109; $bRed = WBrush 185 28 28; $bSub = WBrush 220 229 245; $bDim = WBrush 64 70 82; $bZeb = WBrush 243 246 251
+    $bHed = WBrush 222 231 247; $bInk = WBrush 20 24 32; $bYel = WBrush 250 204 21; $bWht = [System.Drawing.Brushes]::White
+    $bWhoBg = WBrush 230 238 252; $bChBg = WBrush 255 247 214; $bChTx = WBrush 146 64 14
+    $pCh = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(245, 200, 66), [float]2)
+    $bCashBg = WBrush 222 247 230; $bCashTx = WBrush 21 128 61; $bUdhBg = WBrush 254 226 226
+    $sfL = New-Object System.Drawing.StringFormat; $sfL.LineAlignment = [System.Drawing.StringAlignment]::Center
+    $sfL.Trimming = [System.Drawing.StringTrimming]::EllipsisCharacter; $sfL.FormatFlags = [System.Drawing.StringFormatFlags]::NoWrap
+    $sfR = New-Object System.Drawing.StringFormat; $sfR.Alignment = [System.Drawing.StringAlignment]::Far; $sfR.LineAlignment = [System.Drawing.StringAlignment]::Center
+    $sfR.FormatFlags = [System.Drawing.StringFormatFlags]::NoWrap
+    $sfC = New-Object System.Drawing.StringFormat; $sfC.Alignment = [System.Drawing.StringAlignment]::Center; $sfC.LineAlignment = [System.Drawing.StringAlignment]::Center
+    $sfC.Trimming = [System.Drawing.StringTrimming]::EllipsisCharacter; $sfC.FormatFlags = [System.Drawing.StringFormatFlags]::NoWrap
+    $mBmp = New-Object System.Drawing.Bitmap(16, 16); $mGr = [System.Drawing.Graphics]::FromImage($mBmp)
+    $mGr.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+    $lft = 24; $headH = 126; $thH = 46; $rowH = 56; $extH = 34; $totH = 86; $payH = 62
+    $cwNo = 42; $cwQty = 112; $cwRat = 128; $cwRaq = 164
+    $cxRaq = $W - $lft - $cwRaq; $cxRat = $cxRaq - $cwRat; $cxQty = $cxRat - $cwQty; $cxNam = $lft + $cwNo + 4; $cwNam = $cxQty - $cxNam - 6
+    $inW = $W - 2 * $lft
+    $pages = @($o.pages); $np = $pages.Count
+    if ($np -eq 0) { Write-Output 'ERR:khali'; exit 1 }
+    $kind = [string]$o.kind; $who = [string]$o.who; $cht = [string]$o.cht; $farq = [string]$o.farq; $cash = [string]$o.cash; $udh = [string]$o.udh
+    $bTop = $bNavy; if ([string]$o.red -eq '1') { $bTop = $bRed }
+    $chg = @(); if ($o.ch) { $chg = @($o.ch) }
+    $chgH = 0; if ($cht) { $chgH = 56 + 36 * $chg.Count }
+    for ($pg = 0; $pg -lt $np; $pg++) {
+      $rows = @($pages[$pg].rows); $first = ($pg -eq 0); $last = ($pg -eq ($np - 1))
+      # naam 2 line tak - pehle naap lo (qatar ki oonchai)
+      $nmA = @(); $nmB = @()
+      foreach ($itm in $rows) {
+        $words = @(([string]$itm.n) -split ' ' | Where-Object { $_ -ne '' }); $a1 = ''; $i = 0
+        while ($i -lt $words.Count) {
+          $try1 = ($a1 + ' ' + $words[$i]).Trim()
+          if ($a1 -and $mGr.MeasureString($try1, $fNam).Width -gt $cwNam) { break }
+          $a1 = $try1; $i++
+        }
+        $a2 = ''; if ($i -lt $words.Count) { $a2 = ($words[$i..($words.Count - 1)] -join ' ') }
+        $nmA += $a1; $nmB += $a2
+      }
+      $imgH = $headH + 14
+      if ($first -and $who) { $imgH += 62 }
+      if ($first -and $chgH -gt 0) { $imgH += $chgH + 14 }
+      $imgH += $thH
+      for ($i = 0; $i -lt $rows.Count; $i++) { $imgH += $rowH; if ($nmB[$i]) { $imgH += $extH } }
+      $imgH += 14
+      if ($last) { if ($farq) { $imgH += 38 }; $imgH += $totH + 12; if ($cash -or $udh) { $imgH += $payH + 12 }; $imgH += 10 } else { $imgH += 50 }
+      $bmp = New-Object System.Drawing.Bitmap($W, $imgH, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+      $g = [System.Drawing.Graphics]::FromImage($bmp)
+      $g.Clear([System.Drawing.Color]::White)
+      $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+      $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+      # sar-khi + BADLA / CANCEL chip
+      $g.FillRectangle($bTop, (WRect 0 0 $W $headH))
+      $kndW = 0; if ($kind) { $kndW = $mGr.MeasureString($kind, $fKnd).Width + 28 }
+      $g.DrawString([string]$o.title, $fTtl, $bWht, (WRect $lft 10 ($inW - $kndW - 10) 64), $sfL)
+      if ($kind) {
+        $g.FillPath($bYel, (WRound ($W - $lft - $kndW) 22 $kndW 40 20))
+        $g.DrawString($kind, $fKnd, $bInk, (WRect ($W - $lft - $kndW) 22 $kndW 40), $sfC)
+      }
+      $sub = [string]$o.sub; if ($np -gt 1) { $sub = $sub + '   |   Safha ' + ($pg + 1) + '/' + $np }
+      $g.DrawString($sub, $fSub, $bSub, (WRect ($lft + 2) 74 $inW 40), $sfL)
+      $y = $headH + 14
+      if ($first -and $who) {
+        $g.FillPath($bWhoBg, (WRound $lft $y $inW 50 14))
+        $g.DrawString($who, $fWho, $bNavy, (WRect ($lft + 16) $y ($inW - 32) 50), $sfL)
+        $y += 62
+      }
+      if ($first -and $chgH -gt 0) {
+        $box = WRound $lft $y $inW $chgH 12
+        $g.FillPath($bChBg, $box); $g.DrawPath($pCh, $box)
+        $g.DrawString($cht, $fChT, $bChTx, (WRect ($lft + 14) ($y + 8) ($inW - 28) 40), $sfL)
+        for ($i = 0; $i -lt $chg.Count; $i++) { $g.DrawString([string]$chg[$i], $fChR, $bInk, (WRect ($lft + 18) ($y + 48 + 36 * $i) ($inW - 32) 36), $sfL) }
+        $y += $chgH + 14
+      }
+      # table ki sar-khi
+      $g.FillPath($bHed, (WRound $lft $y $inW $thH 8))
+      $g.DrawString('#', $fHed, $bNavy, (WRect $lft $y $cwNo $thH), $sfC)
+      $g.DrawString('Item', $fHed, $bNavy, (WRect $cxNam $y $cwNam $thH), $sfL)
+      $g.DrawString('Tadad', $fHed, $bNavy, (WRect $cxQty $y ($cwQty - 6) $thH), $sfR)
+      $g.DrawString('Rate', $fHed, $bNavy, (WRect $cxRat $y ($cwRat - 6) $thH), $sfR)
+      $g.DrawString('Raqam', $fHed, $bNavy, (WRect $cxRaq $y ($cwRaq - 8) $thH), $sfR)
+      $y += $thH
+      for ($i = 0; $i -lt $rows.Count; $i++) {
+        $itm = $rows[$i]; $rowT = $rowH; if ($nmB[$i]) { $rowT += $extH }
+        if ($i % 2 -eq 1) { $g.FillRectangle($bZeb, (WRect $lft $y $inW $rowT)) }
+        $g.DrawString([string]$itm.no, $fNum, $bDim, (WRect $lft $y $cwNo $rowT), $sfC)
+        if ($nmB[$i]) {
+          $g.DrawString([string]$nmA[$i], $fNam, $bInk, (WRect $cxNam ($y + 8) $cwNam 38), $sfL)
+          $g.DrawString([string]$nmB[$i], $fNam, $bInk, (WRect $cxNam ($y + 44) $cwNam 38), $sfL)
+        } else { $g.DrawString([string]$nmA[$i], $fNam, $bInk, (WRect $cxNam $y $cwNam $rowT), $sfL) }
+        $g.DrawString([string]$itm.q, $fQty, $bInk, (WRect $cxQty $y ($cwQty - 6) $rowT), $sfR)
+        $g.DrawString([string]$itm.r, $fRat, $bInk, (WRect $cxRat $y ($cwRat - 6) $rowT), $sfR)
+        $g.DrawString([string]$itm.a, $fRaq, $bInk, (WRect $cxRaq $y ($cwRaq - 8) $rowT), $sfR)
+        $y += $rowT
+      }
+      $y += 14
+      if ($last) {
+        if ($farq) { $g.DrawString($farq, $fFrq, $bDim, (WRect $lft $y ($inW - 8) 38), $sfR); $y += 38 }
+        $g.FillPath($bTop, (WRound $lft $y $inW $totH 12))
+        $g.DrawString([string]$o.cnt, $fCnt, $bSub, (WRect ($lft + 18) $y 220 $totH), $sfL)
+        $g.DrawString([string]$o.tot, $fTot, $bWht, (WRect ($lft + 240) $y ($inW - 256) $totH), $sfR)
+        $y += $totH + 12
+        if ($cash -or $udh) {
+          $payW = $inW; if ($cash -and $udh) { $payW = ($inW - 12) / 2 }
+          $payX = $lft
+          if ($cash) {
+            $g.FillPath($bCashBg, (WRound $payX $y $payW $payH 12))
+            $g.DrawString($cash, $fPay, $bCashTx, (WRect $payX $y $payW $payH), $sfC)
+            $payX += $payW + 12
+          }
+          if ($udh) {
+            $g.FillPath($bUdhBg, (WRound $payX $y $payW $payH 12))
+            $g.DrawString($udh, $fPay, $bRed, (WRect $payX $y $payW $payH), $sfC)
+          }
+        }
+      } else {
+        $g.DrawString('Baqi items agli tasveer mein  >>', $fFrq, $bDim, (WRect $lft $y $inW 46), $sfC)
+      }
+      $g.Dispose()
+      $f = $Out + '-' + ($pg + 1) + '.jpg'
+      Save-Jpeg $bmp $f $quality; $bmp.Dispose()
+      Write-Output ('OK ' + $f)
+    }
+    $mGr.Dispose(); $mBmp.Dispose()
     exit 0
   }
 

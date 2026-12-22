@@ -1,5 +1,9 @@
 // =========================================================
-//  ws-wa.js v1.0 (2026-11-26, app v2.388.0) — 📦 WHOLESALE BILL → MALIK KA WHATSAPP (foran)
+//  ws-wa.js v1.1 (2026-12-22) — 🖼 malik: 'wholesale ke bill ke lafz kam karo, picture bhejta jao, picture par sab kuch, narration na ho':
+//    ab har bill = SIRF TASVEER (wa-a4.ps1 -Mode ws), alag likhai koi nahi (txt ''). Tasveer par: bill no · waqt · counter · kis ne · gahak · har item (tadad · rate · raqam)
+//    · Kul · chhoot · Cash mila / Udhaar. BADLA = usi tasveer mein peela dabba (pehle -> ab, kya badla) · CANCEL / hata diya / wholesale nahi = laal sar-khi wali wohi tasveer.
+//    22 items fi tasveer. Poori likhai `pt` mein (reply 'print' = thermal pehle jaisa). Tasveer na bane = -Mode bill, phir purani likhai — kabhi chup nahi. wa-out v1.66+.
+//  v1.0 (2026-11-26, app v2.388.0) — 📦 WHOLESALE BILL → MALIK KA WHATSAPP (foran)
 //  malik: "wholesale ke all bills mujhe mere number par WhatsApp mein bhi chahiye — jaise hi bill bane / scan ho, tadad · rate waghera · total aa jaye".
 //  pos-sales-dekho.js (server) har badlaav par feed(day, rows) deta hai — sirf cache ki qataron ka hawala (bill ka raasta kabhi nahi rukta). Yahan apni line (har 1 s):
 //    naya 'whole sale' party ka bill (cancel nahi) 4 s tak wahi (total + line ginti) = POS se us ki lines (SELECT, sirf parhna) → waOut rp-ws-<SaleID>
@@ -12,7 +16,12 @@
 const fs = require('fs');
 const path = require('path');
 
-const VER = '1.0';
+const { execFile } = require('child_process');
+
+const VER = '1.1';
+const PS1 = path.join(__dirname, 'wa-a4.ps1'), TMP = path.join(__dirname, 'wa-tmp');
+const PER = 22;                 // ek tasveer mein itne items tak
+const IM_MAX = 850000;          // Firestore ek doc 1 MB
 const WAIT = 4000;              // naya / badla bill itni der wahi rahe (POS likh raha ho)
 const MAX_AGE = 2 * 3600000;    // is se purana na-bheja bill = chhor do (number der se laga ho to sailaab nahi)
 const EDIT_MAX = 5;             // ek bill ke "badla" paigham
@@ -73,6 +82,33 @@ function txtCancel(b, e) { return [`⛔ *WHOLESALE BILL #${b.no || e.no || b.id}
 function txtParty(b, e) { return [`↪ *BILL #${b.no || e.no} ab wholesale nahi*`, `Party: ${String(b.p || '?').trim()} · ${RS(b.t)}${b.pc ? ' · 🖥 ' + b.pc : ''} · bheja tha ${tm12(e.at)}`].join('\n'); }
 function txtGone(e) { return [`🗑 *WHOLESALE BILL #${e.no || '?'} POS mein nahi raha*`, `(hata diya ya tareekh badli) · ${RS(e.t)} · bheja tha ${tm12(e.at)}`].join('\n'); }
 
+// ---------- 🖼 tasveer ka naqsha (pure — test hota hai) ----------
+const asc = x => String(x == null ? '' : x).replace(/−/g, '-').replace(/×/g, 'x').replace(/→/g, '->').replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu, '').replace(/\s+/g, ' ').trim();
+const nf = x => asc(fmt(x)), nq = x => asc(qty(x));
+function chgRows(oldL, newL) {   // tadad pehle, naam baad mein (lamba naam kate to raqam na kate)
+  const ag = L => { const m = new Map(); for (const [n, q, r] of L || []) { const k = String(n || '?'), x = m.get(k) || { q: 0, r: 0 }; x.q = Math.round((x.q + (Number(q) || 0)) * 1000) / 1000; x.r = num(r); m.set(k, x); } return m; };
+  const A = ag(oldL), B = ag(newL), out = [];
+  for (const [k, b] of B) { const a = A.get(k); if (!a) out.push(`+ ${nq(b.q)} x ${nf(b.r)}   ${asc(k)}`); else if (Math.abs(a.q - b.q) > 0.0005 || Math.abs(a.r - b.r) > 0.004) out.push(`${nq(a.q)} x ${nf(a.r)}  ->  ${nq(b.q)} x ${nf(b.r)}   ${asc(k)}`); }
+  for (const [k, a] of A) if (!B.has(k)) out.push(`HATA: ${nq(a.q)} x ${nf(a.r)}   ${asc(k)}`);
+  return out.length > 10 ? [...out.slice(0, 9), `aur ${out.length - 9} badlaav`] : out;
+}
+function wsSpec(kind, b, L, e, now) {   // kind: new | edit | cx | party | gone
+  const t = num(b.t != null ? b.t : e.t), n = Math.max(1, Math.ceil(L.length / PER)), per = Math.max(1, Math.ceil(L.length / n)), pages = [];
+  for (let i = 0; i < L.length; i += per) pages.push({ rows: L.slice(i, i + per).map((l, k) => ({ no: String(i + k + 1), n: asc(l[0]) || '?', q: nq(l[1]), r: nf(l[2]), a: nf(num((Number(l[1]) || 0) * (Number(l[2]) || 0))) })) });
+  const p = asc(b.p), d = asc(b.desc), who = [];
+  if (kind === 'party') who.push('Ab party: ' + (p || '?'));
+  else { if (p && !/^whole\s*sale$/i.test(p)) who.push(p); if (d && !/BK-APP/i.test(d)) who.push(d); }
+  const w = kind === 'edit' ? now : kind === 'new' ? b.ct || b.tm : e.at, sub = [w ? (kind === 'new' || kind === 'edit' ? '' : 'Bheja tha ') + tm12(w) : '', b.pc, b.by].map(asc).filter(Boolean).join('   |   ');
+  const sum = num(L.reduce((s, l) => s + (Number(l[1]) || 0) * (Number(l[2]) || 0), 0)), df = num(t - sum), dead = kind === 'cx' || kind === 'party' || kind === 'gone';
+  const s = { W: 900, fonts: { la: 'Segoe UI,Arial,Tahoma' }, title: `WHOLESALE #${asc(b.no || e.no || b.id).replace(/^0+(?=.)/, '')}`, sub, who: who.join('  -  ').slice(0, 90), red: dead ? 1 : 0,
+    kind: { new: '', edit: `BADLA (${(Number(e.e) || 0) + 1})`, cx: 'CANCEL', party: 'AB WHOLESALE NAHI', gone: 'POS SE HATA DIYA' }[kind] || '', cht: '', ch: [],
+    cnt: `${L.length} item${L.length === 1 ? '' : 's'}`, tot: `Rs ${nf(t)}`, cash: '', udh: '', farq: L.length && Math.abs(df) >= 1 ? (df < 0 ? `Items Rs ${nf(sum)}   -   Chhoot Rs ${nf(-df)}` : `Items Rs ${nf(sum)}   +   Rs ${nf(df)}`) : '', pages };
+  if (kind === 'edit') { const t0 = num(e.t); s.cht = Math.abs(t - t0) >= 0.5 ? `Pehle Rs ${nf(t0)}   ->   Ab Rs ${nf(t)}` : 'Kya badla:'; s.ch = chgRows(e.L, L); }
+  if (!dead) { const c = num(b.c), u = Math.max(0, num(t - c)), ud = b.cr || c < t - 0.5; if (!ud) s.cash = 'CASH'; else { if (c >= 0.5) s.cash = `Cash Rs ${nf(c)}`; s.udh = `Udhaar Rs ${nf(u)}`; } }
+  return s;
+}
+const billSpec = s => ({ W: 900, fonts: s.fonts, title: s.title + (s.kind ? ' - ' + s.kind : ''), sub: [s.sub, s.who].filter(Boolean).join('   |   ').slice(0, 80), cnt: s.cnt, tot: s.tot, farq: s.cht || s.farq, thanks: [s.cash, s.udh].filter(Boolean).join('   |   '), pages: s.pages });
+
 // ---------- faisla (pure — test hota hai): state m + din ki qataren → kaam ----------
 // e = {d din, seen, st (thehrav ka waqt), t, n, h (bheje hue ka nishan), L, at, no, p, e (badla ginti), x, pw, g, off, ct, cst, gone}
 function plan(m, day, rows, now, on) {
@@ -128,8 +164,38 @@ async function linesOf(ids) {
   for (const r of rs) { const k = String(r.SaleID); if (!by.has(k)) by.set(k, []); by.get(k).push([String(r.ItemName || '').trim().slice(0, 60), Math.round((Number(r.Qty) || 0) * 1000) / 1000, num(r.Rate)]); }
   return by;
 }
-async function put(id, txt) {
-  try { await O.db.collection('businesses').doc(O.BUSINESS_ID).collection('waOut').doc(id).create({ st: 'new', at: Date.now(), to, nm: 'Malik', kind: 'rem', eid: id, txt }); return true; }
+let picBad = 0, picN = 0, picErr = '';   // picBad = -Mode ws lagatar kitni dafa na bana (3 = 30 min seedha -Mode bill)
+const ps = a => new Promise(res => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', PS1, ...a], { timeout: 45000, windowsHide: true, maxBuffer: 1 << 20 }, (e, so, se) => res({ out: String(so || ''), err: String(se || (e && e.message) || '') })));
+async function draw(mode, spec) {   // JPEG Buffer[] — har safha ek; ghalti = throw
+  try { fs.mkdirSync(TMP, { recursive: true }); } catch {}
+  const base = path.join(TMP, 'ws-' + Date.now() + '-' + (++picN)), specF = base + '.json', files = [specF];
+  try {
+    for (const jq of [86, 70, 55]) {
+      busyAt = Date.now();
+      fs.writeFileSync(specF, JSON.stringify({ ...spec, q: jq }), 'utf8');
+      const r = await ps(['-Mode', mode, '-Spec', specF, '-Out', base]), outs = r.out.split(/\r?\n/).filter(x => x.startsWith('OK ')).map(x => x.slice(3).trim()).filter(f => fs.existsSync(f));
+      outs.forEach(f => { if (!files.includes(f)) files.push(f); });
+      if (outs.length !== spec.pages.length) throw Error((r.out + ' ' + r.err).replace(/\s+/g, ' ').trim().slice(0, 160) || 'jawab nahi aaya');
+      const bufs = outs.map(f => fs.readFileSync(f)); if (bufs.every(b => b.length <= IM_MAX)) return bufs;
+    }
+    throw Error('tasveer bohat bari');
+  } finally { for (const f of files) { try { fs.unlinkSync(f); } catch {} } }
+}
+async function picsOf(spec) {   // [] = nahi bani (likhai jayegi)
+  if (!spec.pages.length || !fs.existsSync(PS1)) return [];
+  if (typeof O.draw !== 'function' && process.platform !== 'win32') return [];
+  const D = typeof O.draw === 'function' ? O.draw : draw, why = [];
+  if (picBad < 3) { try { const b = await D('ws', spec); picBad = 0; picErr = ''; return b; } catch (e) { picBad++; why.push('ws: ' + e.message); if (picBad === 3) setTimeout(() => { picBad = 0; }, 30 * 60000); } }
+  try { const b = await D('bill', billSpec(spec)); picErr = why.join(' · '); if (why.length) O.log('🖼 wholesale tasveer purani shakal mein (' + picErr + ')'); return b; } catch (e) { why.push('bill: ' + e.message); }
+  picErr = why.join(' · ').slice(0, 200); O.log('🖼 wholesale tasveer nahi bani — likhai gayi: ' + picErr); return [];
+}
+async function send(id, spec, txt) {   // 🖼 tasveer(ein) bina likhai · na bane = purani likhai
+  const im = await picsOf(spec), t0 = Date.now();
+  if (!im.length) return put(id, { txt });
+  for (let i = 0; i < im.length; i++) await put(i ? `${id}-s${i + 1}` : id, { im: im[i], txt: '', pt: txt, tl: 1, at: t0 + i });
+}
+async function put(id, x) {
+  try { await O.db.collection('businesses').doc(O.BUSINESS_ID).collection('waOut').doc(id).create({ st: 'new', at: Date.now(), to, nm: 'Malik', kind: 'rem', eid: id, ...x }); return true; }
   catch (e) { if (/already exists|ALREADY_EXISTS/i.test(String(e.message || e)) || e.code === 6) return true; throw e; }
 }
 const billOf = r => { let b = {}; try { b = O.billOf ? O.billOf(r) || {} : {}; } catch {} return { id: r.SaleID, no: String(r.SaleNo || '').trim(), t: num(r.TotalSale), c: num(r.CashReceived), cr: r.IsCreditSale ? 1 : 0, p: String(r.PartyName || '').slice(0, 60), desc: String(r.Description || ''), tm: r.SaleDate ? new Date(r.SaleDate).getTime() : 0, ...b }; };
@@ -146,24 +212,24 @@ async function step() {
   let LM = new Map(); if (need.length) LM = await linesOf(need);
   let sent = 0, lastNo = '';
   try { for (const j of work) {
-    const e = m[j.id]; if (!e) continue;
+    const e = m[j.id]; if (!e) continue; busyAt = Date.now();
     if (j.kind === 'new' || j.kind === 'edit') {
       const b = billOf(j.r), L = LM.get(j.id) || [], n = Number(j.r.N) || 0;
       if (L.length !== n) { if (j.kind === 'new') e.st = now; else e.cst = now; continue; }   // POS ne abhi saari lines nahi likhin — agla chakkar
       const h = JSON.stringify([b.t, L]);
       if (j.kind === 'edit' && h === e.h) { e.t = b.t; e.n = n; continue; }   // asal mein kuch nahi badla
       const k = j.kind === 'new' ? `rp-ws-${j.id}` : `rp-ws-${j.id}-e${(e.e || 0) + 1}`;
-      await put(k, j.kind === 'new' ? txtNew(b, L) : txtEdit(b, L, e, now));
+      await send(k, wsSpec(j.kind, b, L, e, now), j.kind === 'new' ? txtNew(b, L) : txtEdit(b, L, e, now));
       if (j.kind === 'edit') e.e = (e.e || 0) + 1; else e.at = now;
       Object.assign(e, { h, L, t: b.t, n, no: b.no, p: b.p }); e.ct = ''; sent++; lastNo = b.no;
-    } else if (j.kind === 'cx') { const b = billOf(j.r); await put(`rp-ws-${j.id}-x`, txtCancel(b, e)); e.x = 1; sent++; lastNo = b.no; }
-    else if (j.kind === 'party') { const b = billOf(j.r); await put(`rp-ws-${j.id}-p`, txtParty(b, e)); e.pw = 1; sent++; lastNo = b.no; }
-    else if (j.kind === 'gone') { await put(`rp-ws-${j.id}-g`, txtGone(e)); e.g = 1; sent++; lastNo = e.no || ''; }
+    } else if (j.kind === 'cx') { const b = billOf(j.r); await send(`rp-ws-${j.id}-x`, wsSpec('cx', b, e.L || [], e, now), txtCancel(b, e)); e.x = 1; sent++; lastNo = b.no; }
+    else if (j.kind === 'party') { const b = billOf(j.r); await send(`rp-ws-${j.id}-p`, wsSpec('party', b, e.L || [], e, now), txtParty(b, e)); e.pw = 1; sent++; lastNo = b.no; }
+    else if (j.kind === 'gone') { await send(`rp-ws-${j.id}-g`, wsSpec('gone', { id: j.id, no: e.no, t: e.t, p: e.p, desc: '' }, e.L || [], e, now), txtGone(e)); e.g = 1; sent++; lastNo = e.no || ''; }
   } } finally { save(); }
   if (sent) {
     const n = Object.values(m).filter(e => e.d === day && e.h && !e.off).length;
     O.log(`📦 Wholesale bill → WhatsApp: ${sent} paigham (#${lastNo}) · aaj ${n} bill`);
-    lastErr = ''; await status({ day, n, at: Date.now(), no: lastNo, err: '', errAt: 0 });
+    lastErr = ''; await status({ day, n, at: Date.now(), no: lastNo, err: picErr ? 'Tasveer: ' + picErr : '', errAt: picErr ? Date.now() : 0 });
   }
 }
 async function tick() {
@@ -182,4 +248,4 @@ function start(opts) {
   setInterval(g, 1000);
   O.log(`📦 ws-wa v${VER}: wholesale bill → malik ka WhatsApp (setting reportConfig.waWs)`);
 }
-module.exports = { start, feed, _t: { plan, txtNew, txtEdit, txtCancel, txtParty, txtGone, diffLines, bodyLines, isWs, prune, VER } };
+module.exports = { start, feed, _t: { plan, txtNew, txtEdit, txtCancel, txtParty, txtGone, diffLines, bodyLines, isWs, prune, VER, wsSpec, billSpec, chgRows, asc, step: () => step(), init: (o, s) => { O = o; S = s.S; F = s.F; on = true; to = s.to; } } };

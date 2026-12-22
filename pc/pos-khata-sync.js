@@ -1,3 +1,4 @@
+// 2026-12-22 (ak): 📈 mandi ki khabar ab Urdu harf mein — reply 'print' (txtSlip) par Urdu line = Urdu tasveer (pehle Urdu gum ho kar sirf hindse chhapte). AI nahi.
 // 2026-12-20 (aj): 📋 WHOLESALE QR PARCHI (app v2.541.0, ws-qr.js) — server PC wala counter: wsQr where h == is PC ka naam -> claim (st new -> wk, 3 min purana = old)
 //   -> wsqrSlip (NOOR TRADERS · WHOLESALE RATE LIST · QR = nt-parchi qrRaster · scan karein + Urdu · Bill # + tareekh) -> printReceipt (aage) -> st ok / err. AI nahi.
 // 2026-12-19 (ai): 🕘 HISTORY mein PC ki tabdeeli (app v2.530.0, malik: 'pehle kya tha, baad mein kya kiya — sab aana chahiye') — app listener par jo record PC ki kisi script (updatedBy pc-* / pos-sync) ne BADLA, us ka pehle -> baad auditLog mein (histPc). POS sale auto (pc-sale) ki din mein EK line (subah ki raqam -> abhi ki, 5 min mein ek likhai). POS / khata mein kuch nahi likhta.
@@ -2167,6 +2168,10 @@ function txtSlip(J) {
   out.push(L + sm(printStamp(new Date())), L + '-'.repeat(W));
   const lines = String(J.x || '').split(/\r?\n/).slice(0, 400); let first = true, blank = false;
   for (const raw of lines) {
+    if (/[\u0600-\u06FF]/.test(raw) && UR.isOn() && UR.line) {   // (ak) Urdu harf wali line (mandi ki khabar) = Urdu tasveer — pehle sirf hindse chhapte the
+      const u = String(raw).replace(/[*_~`]/g, '').replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF\uFE0F]/gu, '').replace(/\s+/g, ' ').trim();
+      if (u) { out.push(UR.line(u, /^\s*\S*\s*\*/.test(raw) ? 46 : 40)); first = false; blank = false; } continue;
+    }
     const mota = /^\s*\*[^*]+\*\s*$/.test(raw) || /^\s*\*[^*]+\*/.test(raw);
     const t = String(raw).replace(/[*_~`]/g, '').replace(/[^\x20-\x7e]/g, ' ').replace(/\s+/g, ' ').trim();
     if (!t) { if (!blank && !first) out.push(L + '-'.repeat(W)); blank = true; continue; }
