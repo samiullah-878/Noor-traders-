@@ -1,6 +1,6 @@
 {
- "version": "2026-12-22.5",
-  "note": "rt-wa v1.0: ↩ har minus (wapsi) bill malik ke WhatsApp par tasveer",
+ "version": "2026-12-22.6",
+  "note": "camera band + har ginti ka WhatsApp paigham BAND (malik)",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "42fffa9ccae7e6ff99c524018dbc7565911f1d1904824715e4c9876636b87d19",
@@ -52,8 +52,8 @@
   "nt-print.js": "ba7116b0035a92bf813976b2e72bce23761d0942264df6053bfd0ad5a74e5c06",
   "nt-print-auto.bat": "6d2d36d3e6db49986502bdf20df2dd3fe8d2bcce6aca4b807d7b8ed9294dccce",
   "nt-parchi.js": "13c3144fc44861171a24b1e411030080d86497fb7a5ea0e4c72ab6bd01c0965d",
-  "ginti-wa.js": "61bc754967c257b8b35bbfdfd602734bd5f9b2a642e275c9abf9b8702b217c05",
-  "auto-backup.js": "77a027baaf521771514a7980f650951d16a711477a685874d92b951c951e8351",
+  "ginti-wa.js": "4ba466be03ed10eb7860c31710565fe8bd00be274d80f0bb5b334eccac89cf33",
+  "auto-backup.js": "aff6792370f8d2fd26004c549ad201565fc4c5a8bd84c712d3d0c2c4cf429173",
   "auto-backup-auto.bat": "66868d07539895c23632ee8cebaa65bab5888098fe222b6a9cdd19528c12fe84",
   "nt-scan.js": "068a8aa131976aabbb52ef3adfea13628d8c59a65dff92f0726b92236cdab5c3",
   "urdu-names.js": "c8936805c94939117142539741645c7e335ecaef535a9bd89cc28ae798db572e",
@@ -116,7 +116,7 @@
   "rate-change-auto.bat": "d7200a332dba717aaceb9126e0d03b70efddc262832bd4e6f1ae57070c0b40f9",
   "wa-out.js": "38f5d62ab118e3f12ba8f10602c8649ed9102472bc6ce59df48da16bebfccfa3",
   "wa-out-auto.bat": "0e360898f98b844136dbe917ab27295ac020c0e79d59a2ec40e39c5e5aefde66",
-  "bill-clip.js": "7c8fff1803dadc0e31510876ce8b4d2d2b36a4f6b7ffe621edbc5c0ee8b6c4d6",
+  "bill-clip.js": "1432022dd42f9f7ab5578decd06d742d22a34d33f0d2c3cb6980721dc0946a50",
   "bill-clip-auto.bat": "c6fa1db0ce55a1617105ee4fb3bc63978dd6741cbbf79694b720d8bf6265e8ce",
   "live-cam.js": "8a1816306941fa1c772fe2f3d53defd7219b5f6fa3041977084f7840847ecb4f",
   "live-cam-auto.bat": "3a2ca07837301b56b6a6982297e75aa615895f1f66a92475d2f3d4b5b19f1620",

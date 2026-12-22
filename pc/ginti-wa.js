@@ -24,7 +24,9 @@
 const fs = require('fs');
 const path = require('path');
 // v1.4 (22 Dec 2026, malik: 'reports wala daily SMS band karo'): shaam ki ginti PDF khud sirf jab reportConfig.rz === 1 (📊 Reports mere number par -> Roz khud bhejo). 'reports' 9 + 'Abhi PDF' + har ginti ka paigham pehle jaisa.
-const VER = '1.4';
+// v1.5 (22 Dec 2026, malik: 'stock ginti wala bhi SMS na aaye, only report hum dekh sakein'): har ginti ka paigham EK DAFA khud BAND (rozWa.live = false — app ka chip bhi 'Sirf PDF').
+//   Wapas chahiye: Stock -> Roz ki ginti -> 📲 WhatsApp report -> 'Har ginti par: Paigham'. Report: WhatsApp 'reports' -> 9 · 'Abhi PDF' pehle jaisi.
+const VER = '1.5';
 const KW = (() => { try { return require('./kh-wa.js'); } catch { return null; } })();
 const pad2 = n => String(n).padStart(2, '0');
 const normPh = x => { if (KW && KW.normPh) return KW.normPh(x); let d = String(x || '').replace(/\D/g, ''); if (/^92\d{10}$/.test(d)) d = '0' + d.slice(2); return /^03\d{9}$/.test(d) ? d : ''; };
@@ -161,7 +163,7 @@ function make({ base, log = () => {}, DIR = __dirname, rozState = async () => nu
   const today = () => (dayOf ? dayOf(new Date()) : new Date().toISOString().slice(0, 10));
   let S = (() => { try { const j = JSON.parse(fs.readFileSync(FILE, 'utf8')); return j && typeof j === 'object' ? j : {}; } catch { return {}; } })();
   S.seen = S.seen || {}; S.pdf = S.pdf || {};
-  const save = () => { try { fs.writeFileSync(FILE, JSON.stringify({ day: S.day, seen: S.seen, pdf: Object.fromEntries(Object.entries(S.pdf).sort(([a], [b]) => a < b ? -1 : 1).slice(-10)), nowDone: S.nowDone || 0, wrDone: S.wrDone || 0 })); } catch {} };
+  const save = () => { try { fs.writeFileSync(FILE, JSON.stringify({ day: S.day, seen: S.seen, pdf: Object.fromEntries(Object.entries(S.pdf).sort(([a], [b]) => a < b ? -1 : 1).slice(-10)), nowDone: S.nowDone || 0, wrDone: S.wrDone || 0, off22: S.off22 || 0 })); } catch {} };
   let cfg = { on: false, live: true, t: '20:00', to: [], now: 0 }, mk = '03450412515', unsub = null, lday = '', first = true, pend = [], tmr = null, t0 = 0;
   const st = { day: today(), n: 0, last: 0, pdf: 0, err: '' };
   let brN = {}, brAt = 0;
@@ -216,6 +218,15 @@ function make({ base, log = () => {}, DIR = __dirname, rozState = async () => nu
   const watch = (id, fn) => { try { BA.doc(id).onSnapshot(s => { try { fn(s.exists ? s.data() || {} : {}); } catch {} }, e => log('📋📲 ' + id + ': ' + e.message)); } catch (e) { log('📋📲 ' + id + ': ' + e.message); } };
   watch('rozWa', d => { cfg = { on: d.on === true, live: d.live !== false, t: /^\d{2}:\d{2}$/.test(String(d.t || '')) ? String(d.t) : '20:00', to: (Array.isArray(d.to) ? d.to : []).map(x => ({ n: String((x && x.n) || '').slice(0, 30), p: normPh(x && x.p) })).filter(x => x.p).slice(0, 5), now: Number(d.now) || 0, wr: d.wr && Number(d.wr.at) ? { at: Number(d.wr.at), p: normPh(d.wr.p) } : null }; });
   watch('waParchi', d => { const p = Array.isArray(d.prFrom) && d.prFrom.length ? normPh(d.prFrom[0]) : ''; if (p) mk = p; });
+  // v1.5: 🔕 har ginti ka paigham ek dafa band (malik 22 Dec) — jab tak likha na jaye tab tak bhi paigham nahi
+  let offBusy = false;
+  async function liveOff() {
+    if (S.off22 || offBusy) return; offBusy = true;
+    try { const r = BA.doc('rozWa'), d = await r.get(); if (d.exists && (d.data() || {}).live !== false) await r.update({ live: false }); cfg.live = false; S.off22 = Date.now(); save(); log('📋📲 🔕 har ginti ka paigham BAND (malik) — sirf report'); }
+    catch (e) { log('📋📲 har ginti band karna: ' + e.message + ' — agle chakkar mein'); }
+    offBusy = false;
+  }
+  const liveOn = () => cfg.on && cfg.live && !!S.off22;
   const recips = () => { const out = [{ p: mk, n: 'Malik' }]; for (const x of cfg.to) if (!out.some(y => y.p === x.p)) out.push(x); return out; };
   async function put(id0, d, only) {
     let n = 0;
@@ -228,7 +239,7 @@ function make({ base, log = () => {}, DIR = __dirname, rozState = async () => nu
   }
   async function stPut() { try { await BA.doc('rozWaSt').set({ at: Date.now(), day: st.day, n: st.n, last: st.last, pdf: st.pdf, err: st.err || '', ver: VER }); } catch (e) { log('📋📲 rozWaSt: ' + e.message); } }
   async function flush() {
-    clearTimeout(tmr); tmr = null; const L = pend; pend = []; t0 = 0; if (!L.length || !cfg.on || !cfg.live) return;
+    clearTimeout(tmr); tmr = null; const L = pend; pend = []; t0 = 0; if (!L.length || !liveOn()) return;
     await loadBr();
     const D = L.some(x => isF(farqOf(x.h))) ? await dkLoad() : null;
     const txt = flushText(L, brName, x => dkOf(D, x.b, x.id)), id = `rp-gl-${today()}-${Date.now().toString(36)}`;
@@ -237,7 +248,7 @@ function make({ base, log = () => {}, DIR = __dirname, rozState = async () => nu
     log(`📋📲 ${L.length} ginti WhatsApp par (${n} number)`); await stPut();
   }
   function queue(x) {
-    if (!cfg.on || !cfg.live) return;
+    if (!liveOn()) return;
     pend.push(x); const now = Date.now();
     if (!t0) t0 = now;
     if (pend.length >= 40) { flush().catch(e => log('📋📲 bhejna: ' + e.message)); return; }
@@ -309,6 +320,7 @@ function make({ base, log = () => {}, DIR = __dirname, rozState = async () => nu
     st.pdf = Date.now(); st.err = ''; await stPut();
   }
   async function tick(now = new Date()) {
+    await liveOff();
     listen();
     const day = today();
     if (st.day !== day) { st.day = day; st.n = 0; st.last = 0; }
