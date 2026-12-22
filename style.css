@@ -8934,6 +8934,10 @@ html body #list .stock-row.sk-c.is-in{contain-intrinsic-size:auto 340px;backgrou
 .stock-row.sk-c .sk-l2{min-height:22px}
 .stock-row.sk-c .sk-ur{flex:1;min-width:0;font-family:"Jameel Noori Nastaleeq","Noto Nastaliq Urdu","Urdu Typesetting","Segoe UI",sans-serif;font-size:13px;line-height:24px;max-height:24px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#4a5878;text-align:right}
 .stock-row.sk-c .sk-cd{flex:1;min-width:0;font-size:11.5px;color:#7a869c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stock-row .sk-kh{flex:none;display:inline-flex;align-items:baseline;gap:4px;font-size:13.5px;line-height:20px;color:#5b2aa8;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stock-row .sk-kh i{font-style:normal;font-size:10px;font-weight:800;color:#8a76b5;letter-spacing:.3px}
+.stock-row .sk-kh b{font-weight:800;margin-right:7px}
+html.dk .stock-row .sk-kh{color:#d3bcff}html.dk .stock-row .sk-kh i{color:#a99bd0}
 .stock-row.sk-c .sk-mk{flex:none;display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;border:1px solid transparent}
 .stock-row.sk-c .sk-mk.ok{background:linear-gradient(180deg,#eafaf0,#d9f3e3);color:#11663a;border-color:#bfe6cd}
 .stock-row.sk-c .sk-mk.fq{background:linear-gradient(180deg,#fff4e6,#ffe7cc);color:#8a4b00;border-color:#f3d2a6}

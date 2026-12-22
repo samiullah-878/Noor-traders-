@@ -1,8 +1,8 @@
 // pos-stock.js — POS ka stock (posStock collection) app mein dikhata hai
 // Data sirf padha jata hai. Likhne ka kaam PC par chalne wala sync-stock.js karta hai.
 
-import { smartSearch, setAliases, aliasOf, noteHit, voiceSearch, hlName, smartHit, fold, topItems } from './smart-search.js?v=2.554.0';
-import { liveLabelsHTML } from './barcode.js?v=2.554.0';   // v2.97: 🖨 label live + ✕ cancel (wahi module jo app.js — ek hi nusqha)
+import { smartSearch, setAliases, aliasOf, noteHit, voiceSearch, hlName, smartHit, fold, topItems } from './smart-search.js?v=2.555.0';
+import { liveLabelsHTML } from './barcode.js?v=2.555.0';   // v2.97: 🖨 label live + ✕ cancel (wahi module jo app.js — ek hi nusqha)
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -40,6 +40,14 @@ function billOf(r, c, b = pickedBranch) {
 }
 // v2.101.1: 👁 stock sirf jis mulazim ko malik dikhaye (CAP stock.see) — baqi sirf ginti likhein
 const seeStock = () => isOwner() || (can('stock.see') && !roz);   // v2.109.0: 📋 roz ki ginti mein larke ko stock nazar nahi (andaza na lagaye)
+// v2.555.0: 💜 khareed rate + farq ke Rs (malik: "isi window par rates — cotton or pieces ka khareed rate only") — sirf malik; mulazim ko CAP stock.cost (OPT_IN, shuru band)
+const seeCost = () => { try { return isOwner() || (!roz && typeof window.ntCan === 'function' && window.ntCan('stock.cost') === true); } catch { return false; } };
+const costOf = r => Number(r?.prate) || Number(saleStockItem(stockShop(), r?.id)?.prate) || 0;   // us jagah ka POS khareed (fi piece), na ho to dukan ka
+const farqRs = v => seeCost() && v ? ' · Rs ' + (v > 0 ? '+' : '') + num(Math.round(v)) : '';
+function costHTML(r) {
+  const c = seeCost() ? costOf(r) : 0, pk = Number(r.pack) || 0; if (!c) return '';
+  return `<span class="sk-kh" title="Khareed rate">${pk > 1 ? `<i>${esc(String(r.cName || 'Ctn').toUpperCase())}</i><b>${num(ctnR(c, pk))}</b>` : ''}<i>${esc(String(r.uName || 'Pcs').toUpperCase())}</i><b>${num(r2(c))}</b></span>`;
+}
 // v1.49: _flags (baqi / check nishan), _lock (malik ne ginti band ki)
 let flags = {}, countOff = false;
 const flagOf = id => flags[String(id)] || {};
@@ -252,7 +260,7 @@ export function billRates(bills) {
 
 export function stockReport(fallback) {
   const { pick, items: raw, names } = collect();
-  const items = raw.map(r => r.prate || !fallback ? r : { ...r, prate: fallback(r) });
+  const hide = !seeCost(), items = raw.map(r => hide ? { ...r, prate: 0 } : r.prate || !fallback ? r : { ...r, prate: fallback(r) });
   const line = r => {
     const c = countOf(pick, r);
     if (!c) return null;
@@ -286,7 +294,7 @@ export function stockReport(fallback) {
   return {
     kamRs: Math.round(kamRs * 100) / 100,
     zyadaRs: Math.round(zyadaRs * 100) / 100,
-    noCost,
+    noCost: hide ? 0 : noCost, hide,
     unsure: rows.filter(x => !x.sure).length,
     branch: branchName(pick, names),
     round,
@@ -507,7 +515,7 @@ function liveCount(id) {
   const u = item.uName || 'Pcs';
   const pkL = v.pkTxt ? `<span class="cnt-pkl">📦 ${esc(v.pkTxt)} →</span> ` : '';   // v2.118.0: packet se gina — kaise jora
   if (!seeStock()) { box.innerHTML = `${pkL}<b>${num(v.total)} ${esc(u)}</b>`; return; }
-  box.innerHTML = `${pkL}<b>${num(v.total)} ${esc(u)}</b> · System ${num(sys)} · <b class="${diff < 0 ? 'red' : diff > 0 ? 'green' : ''}">Farq ${diff > 0 ? '+' : ''}${num(diff)} ${esc(u)}${diff < 0 ? ' (kam)' : diff > 0 ? ' (zyada)' : ' (barabar)'}</b>${item.prate && diff ? ' · Rs ' + (diff > 0 ? '+' : '') + num(diff * item.prate) : ''}`;
+  box.innerHTML = `${pkL}<b>${num(v.total)} ${esc(u)}</b> · System ${num(sys)} · <b class="${diff < 0 ? 'red' : diff > 0 ? 'green' : ''}">Farq ${diff > 0 ? '+' : ''}${num(diff)} ${esc(u)}${diff < 0 ? ' (kam)' : diff > 0 ? ' (zyada)' : ' (barabar)'}</b>${seeCost() && item.prate && diff ? ' · Rs ' + (diff > 0 ? '+' : '') + num(diff * item.prate) : ''}`;
 }
 document.addEventListener('input', e => {
   const t = e.target;
@@ -699,20 +707,20 @@ export function stockRozChip() {
 export async function stockRozOpen(k) {
   if (!cloud) return; start();
   if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  if (isOwner() && !k) { try { (await import('./roz.js?v=2.554.0')).rozDash(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } return; }
+  if (isOwner() && !k) { try { (await import('./roz.js?v=2.555.0')).rozDash(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } return; }
   const L = rozLocs().filter(rozCan);
   if (!rozCfg().on) { notice('📋 Roz ki ginti malik ne band rakhi hai'); return; }
   if (!L.length) { notice('🔒 Roz ki ginti ki ijazat nahi (malik: Settings → Mulazim → 📋 Roz ki ginti)'); return; }
   const go = x => { try { window.ntRecentOpen?.({ open: { kind: 'stock', screen: 'roz', k: x } }); } catch { rozEnter(x); } };
   if (k || L.length === 1) { go(k || L[0].k); return; }
-  try { (await import('./roz.js?v=2.554.0')).rozPick(stockRozApi(), go); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); }
+  try { (await import('./roz.js?v=2.555.0')).rozPick(stockRozApi(), go); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); }
 }
 // roz.js ke liye andar ka saman (sirf parhna + wahi kaam jo buttons karte hain)
 export function stockRozApi() {
   return { cloud, notice, esc, num, isOwner: () => isOwner(), can, sid: () => rozSid(), who: () => whoName(), day: dayStr, cfg: rozCfg, locs: rozLocs, doc: rozDoc, rawDoc: k => counts.get('roz-' + k) || null, mine: rozMine, gina: rozGina, pool: rozPool, pend: rozPend,
     items: itemsOf, names: () => brInfo().names, count: (b, id) => { const c = counts.get(countId(b, id)); return c && !c.del ? c : null; }, sys: (c, r) => sysOf(c, r), counted: countedPcs,
     bill: (r, c, b) => billOf(r, c, b), round: () => roundNow(), autoOn: () => autoOn, post: () => postReq, postQ: () => postQ, bills: () => bills, posted: k => postedMap.get(k) || null, trJobs: () => trList || [], notes: () => { try { return tcAll(); } catch { return []; } },
-    seeStock: () => seeStock(), loaded: () => loaded, hidden: r => isHidden(r), counts: () => counts, enter: k => stockRozOpen(k), branchName: b => branchName(b, brInfo().names), locked: () => countOff, pc: () => stockPcState(),
+    seeStock: () => seeStock(), seeCost: () => seeCost(), loaded: () => loaded, hidden: r => isHidden(r), counts: () => counts, enter: k => stockRozOpen(k), branchName: b => branchName(b, brInfo().names), locked: () => countOff, pc: () => stockPcState(),
     skips: k => rozSkips(k), unskip: (k, id) => cloud?.rozUnskip ? cloud.rozUnskip({ loc: k, id: String(id) }) : Promise.reject(Error('App update karein')),   // v2.117.0: ⏭
     // v2.113.0: ⚖️ Stock farq (farq.js) — sab jagah + doosri jagah ki ginti wahin
     branches: () => brInfo().branches, item: (b, id) => itemAt(b, id), canCount: () => !!roundNow() && (!countOff || isOwner()) && (isOwner() || can('stock.count')), canWant: () => isOwner() && rozCfg().on,
@@ -729,7 +737,7 @@ export function stockRozApi() {
 let farqMod = null;
 const farqCan = () => seeStock() && (isOwner() || can('stock.farq'));
 async function farqOpenNow() { if (!farqCan()) { notice('⚖️ Stock farq — ijazat nahi (malik se kahein)'); return; } start(true); if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  try { farqMod = farqMod || await import('./farq.js?v=2.554.0'); recentPush({ key: 'farq', icon: '⚖️', label: 'Stock farq', open: { kind: 'stock', screen: 'farq' } }); farqMod.farqOpen(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
+  try { farqMod = farqMod || await import('./farq.js?v=2.555.0'); recentPush({ key: 'farq', icon: '⚖️', label: 'Stock farq', open: { kind: 'stock', screen: 'farq' } }); farqMod.farqOpen(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
 // sab jagah (jo gini) ka asal farq — is round ki ginti
 function oxNet(id) { let net = 0, k = false, z = false, n = 0, pr = 0; for (const b of brInfo().branches) { const it = itemAt(b, id); if (!it) continue; const c = countOf(b, it); if (!c) continue; const f = r3(countedPcs(c) - Number(sysOf(c, it))); net += f; n++; if (f < -0.001) k = true; if (f > 0.001) z = true; pr = Number(it.prate) || pr; } return n ? { net: r3(net), rs: net * pr, both: k && z, n } : null; }
 function oxHTML(r, c, diff) {
@@ -743,7 +751,7 @@ function oxHTML(r, c, diff) {
   if (!rowsH) return '';
   const N = oxNet(id), lab = N ? (N.both ? '🔁 jagah badli' : N.net < -0.001 ? '⬇️ asal kami' : N.net > 0.001 ? '⬆️ asal zyadti' : '✓ sab barabar') : '';
   const P = N && N.both && qtrCan() ? oxPair(id) : null;   // v2.114.0: ⇄ jagah badli = transfer note (malik: "wahin likh kar transfer kar sake")
-  return `<div class="ox-box" data-ox-box="${esc(id)}"><div class="ox-h">📍 Baqi jagah — ${diff < 0 ? 'yahan kam hai, kahin aur to nahi?' : 'yahan zyada hai — kahin aur kam to nahi?'}</div>${rowsH}${N && N.n > 1 ? `<div class="ox-net ${N.both ? 'jagah' : N.net < 0 ? 'k' : N.net > 0 ? 'z' : 'e'}">⚖️ Asal farq (sab jagah): <b>${Math.abs(N.net) < 0.001 ? '0' : (N.net > 0 ? '+' : '') + num(N.net)}</b>${Math.abs(N.rs) >= 1 ? ' · Rs ' + (N.rs > 0 ? '+' : '') + num(Math.round(N.rs)) : ''} — ${lab}</div>` : ''}${P ? `<button type="button" class="ox-tr" data-qtr-ox="${esc(id)}|${P.from}|${P.to}|${P.q}">⇄ Transfer ${esc(qtyTxt(P.q, r))}: ${esc(branchName(P.from, names))} → ${esc(branchName(P.to, names))}<small>maal pehle se wahan — note sirf hisaab · dono ginti khud taza (farq 0)</small></button>` : ''}<button type="button" class="ox-open" data-sk-farq="1">⚖️ Stock farq — sab jagah ek screen ›</button></div>`;
+  return `<div class="ox-box" data-ox-box="${esc(id)}"><div class="ox-h">📍 Baqi jagah — ${diff < 0 ? 'yahan kam hai, kahin aur to nahi?' : 'yahan zyada hai — kahin aur kam to nahi?'}</div>${rowsH}${N && N.n > 1 ? `<div class="ox-net ${N.both ? 'jagah' : N.net < 0 ? 'k' : N.net > 0 ? 'z' : 'e'}">⚖️ Asal farq (sab jagah): <b>${Math.abs(N.net) < 0.001 ? '0' : (N.net > 0 ? '+' : '') + num(N.net)}</b>${Math.abs(N.rs) >= 1 ? farqRs(N.rs) : ''} — ${lab}</div>` : ''}${P ? `<button type="button" class="ox-tr" data-qtr-ox="${esc(id)}|${P.from}|${P.to}|${P.q}">⇄ Transfer ${esc(qtyTxt(P.q, r))}: ${esc(branchName(P.from, names))} → ${esc(branchName(P.to, names))}<small>maal pehle se wahan — note sirf hisaab · dono ginti khud taza (farq 0)</small></button>` : ''}<button type="button" class="ox-open" data-sk-farq="1">⚖️ Stock farq — sab jagah ek screen ›</button></div>`;
 }
 // ================= v2.114.0 🏬 HAR GODAM + ⇄ JALDI TRANSFER (malik: "aik item ka stock har godam ke hisab se · zero wale godam ka naam na aaye ·
 //   larkon ki ginti mein bhi · farq ho to neeche tab mein likh kar transfer kar sake · password laga do · sab par default, har stock screen par").
@@ -761,7 +769,7 @@ function hgHTML(r) {
     return `<span class="hg-c${b === pickedBranch ? ' here' : ''}${s < 0 ? ' neg' : ''}" title="${esc(branchName(b, names))}">${b === 1 ? '🏪' : '🏬'} ${esc(hgShort(b, names))} <b>${esc(qtyTxt(s, it))}</b></span>`; }).join('');
   return `<div class="hg-row" data-hg="${esc(id)}">${cs || '<span class="hg-none">🏬 Kisi jagah stock nahi</span>'}</div>`;
 }
-function qtrApi() { return { cloud, notice, esc, num, branches: () => brInfo().branches, item: (b, id) => itemAt(b, id), hidden: r => isHidden(r), branchName: b => branchName(b, brInfo().names), see: () => seeStock(), isOwner: () => isOwner(), who: () => whoName(), copies: () => trCopies, canTr: () => qtrCan(), here: () => pickedBranch, recount: (b, id, why) => recountSame(b, id, why), after: () => { try { soft(); } catch {} },
+function qtrApi() { return { cloud, notice, esc, num, branches: () => brInfo().branches, item: (b, id) => itemAt(b, id), hidden: r => isHidden(r), branchName: b => branchName(b, brInfo().names), see: () => seeStock(), seeCost: () => seeCost(), isOwner: () => isOwner(), who: () => whoName(), copies: () => trCopies, canTr: () => qtrCan(), here: () => pickedBranch, recount: (b, id, why) => recountSame(b, id, why), after: () => { try { soft(); } catch {} },
   main: () => agPool().main ?? 1, canFix: () => isOwner() || can('stock.theek'), trHist: (id, days) => qtrHist(id, days), ginti: (b, id) => qtrGinti(b, id),   /* v2.116.0: ⚖️ stock theek + 📜 item ke TN + 📋 ginti ka farq (dohra na ho) */
   askCan: () => { try { return !!window.ntIjCan?.(); } catch { return false; } }, ask: d => window.ntIjAsk ? window.ntIjAsk(d) : Promise.reject(Error('App update karein')) }; }
 // v2.116.0: 📜 ⇄ khirki ke neeche — is item ke transfer note (POS + app ke bane + ⏳ abhi PC par), naye pehle
@@ -781,7 +789,7 @@ function qtrGinti(b, id) {
     return Math.abs(f) > 0.0005 ? { f: r3(f), round } : null; } catch { return null; }
 }
 async function qtrGo(o) { if (!qtrCan()) { notice('⇄ Transfer — ijazat nahi (malik se kahein)'); return; } start(true); if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  try { qtrMod = qtrMod || await import('./qtr.js?v=2.554.0'); qtrMod.qtrOpen(qtrApi(), o); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
+  try { qtrMod = qtrMod || await import('./qtr.js?v=2.555.0'); qtrMod.qtrOpen(qtrApi(), o); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
 // jagah badli: sab se bara KAM (yahan maal kam = POS zyada) → sab se bari ZYADTI, tadad = dono mein chhoti
 function oxPair(id) {
   let k = null, z = null; for (const b of brInfo().branches) { const it = itemAt(b, id); if (!it) continue; const c = countOf(b, it); if (!c) continue; const f = r3(countedPcs(c) - Number(sysOf(c, it)));
@@ -1017,7 +1025,7 @@ const hm = ms => { const d = new Date(Number(ms) || 0); return isNaN(d) ? '' : d
 function farqHeadHTML(shown) {
   let kam = 0, zy = 0, rs = 0, late = 0;
   for (const r of shown) { const c = countOf(pickedBranch, r); if (!c) continue; const d = countedPcs(c) - Number(sysOf(c, r)); if (d < 0) kam++; else if (d > 0) zy++; if (r.prate) rs += d * r.prate; if (lateOf(c)) late++; }
-  return `<div class="fq-head"><div><small>Farq wale items</small><b>${num(kam + zy)}</b></div><div class="red"><small>Kam</small><b>${num(kam)}</b></div><div class="green"><small>Zyada</small><b>${num(zy)}</b></div><div class="${rs < 0 ? 'red' : 'green'}"><small>Kul farq</small><b>Rs ${rs > 0 ? '+' : ''}${num(Math.round(rs))}</b></div></div>
+  return `<div class="fq-head"${seeCost() ? '' : ' style="grid-template-columns:repeat(3,1fr)"'}><div><small>Farq wale items</small><b>${num(kam + zy)}</b></div><div class="red"><small>Kam</small><b>${num(kam)}</b></div><div class="green"><small>Zyada</small><b>${num(zy)}</b></div>${seeCost() ? `<div class="${rs < 0 ? 'red' : 'green'}"><small>Kul farq</small><b>Rs ${rs > 0 ? '+' : ''}${num(Math.round(rs))}</b></div>` : ''}</div>
     ${late ? `<div class="fq-warn">🧾 <b>${num(late)} items</b> ka ginti ke baad bill bana — inhein <b>dobara gino</b>. Tab tak yeh farq bill mein nahi jayenge (late bill ho sakta hai).</div>` : ''}`;
 }
 function farqCardHTML(r) {
@@ -1033,8 +1041,8 @@ function farqCardHTML(r) {
       ${isOwner() ? `<button type="button" class="fq-force" data-fq-force="${esc(r.id)}">Phir bhi farq bill mein shamil karo</button>` : ''}</div>` : '';
   const tag = c.recount ? '<i class="fq-tag ok">✓ Dobara gin liya — theek hai</i>' : c.forceBill ? '<i class="fq-tag">Malik: bill mein shamil</i>' : '';
   return `<article class="fq-card ${d < 0 ? 'kam' : 'zy'}${L ? ' late' : ''}" data-stock-row="${esc(r.id)}">
-    <div class="fq-top"><div class="fq-nm"><b>${esc(r.name)}</b><small>${[r.code || '', r.prate ? 'Khareed ' + num(r.prate) : '', 'Gina ' + stampText(c.at)].filter(Boolean).map(esc).join(' · ')}</small>${tag}</div>
-      <div class="fq-amt"><b>${d > 0 ? '+' : ''}${num(d)} ${u}</b>${r.prate ? `<small>Rs ${d > 0 ? '+' : ''}${num(Math.round(d * r.prate))}</small>` : ''}</div></div>
+    <div class="fq-top"><div class="fq-nm"><b>${esc(r.name)}</b><small>${[r.code || '', seeCost() && r.prate ? 'Khareed ' + num(r.prate) : '', 'Gina ' + stampText(c.at)].filter(Boolean).map(esc).join(' · ')}</small>${tag}</div>
+      <div class="fq-amt"><b>${d > 0 ? '+' : ''}${num(d)} ${u}</b>${seeCost() && r.prate ? `<small>Rs ${d > 0 ? '+' : ''}${num(Math.round(d * r.prate))}</small>` : ''}</div></div>
     <div class="fq-chips"><span><small>Gina</small><b>${fmt(got)}</b></span><span><small>System (us waqt)</small><b>${fmt(sys)}</b>${sysSure(c) ? '' : '<em>PC tasdeeq baqi</em>'}</span><span><small>Abhi system</small><b>${fmt(Number(r.stock) || 0)}</b></span></div>
     ${lateBox}
     <details class="fq-re${L ? ' must' : ''}"${L ? ' open' : ''}><summary>${L ? '✏️ Dobara gino (zaroori)' : '✏️ Ginti badalni ho to (zaroori nahi)'}</summary>${countLocked() || !round ? '<small class="stat-note">Ginti abhi band hai</small>' : `<div class="pos-dates">
@@ -1078,14 +1086,14 @@ export function gintiReport() {
   const list = items.map(r => ({ r, c: countOf(pick, r) })).filter(x => x.c)
     .sort((a, b) => (Number(b.c.at) || 0) - (Number(a.c.at) || 0));
   if (!list.length) return null;
-  let net = 0, kam = 0, zyada = 0;
+  let net = 0, kam = 0, zyada = 0; const hide = !seeCost();
   const rows = list.map(({ r, c }) => {
     const sys = Number(sysOf(c, r)), got = countedPcs(c), f = got - sys, rs = r.prate ? f * r.prate : 0;
     net += rs; if (f < 0) kam++; else if (f > 0) zyada++;
     return { name: r.name, at: stampText(c.at), gina: `${num(c.ctn)}+${num(c.pcs)}`, ginaPcs: num(got), sys: num(sys),
-      farq: (f > 0 ? '+' : '') + num(f), rs: (rs > 0 ? '+' : '') + num(Math.round(rs)), conf: f < 0 ? 'r' : f > 0 ? 'g' : '' };
+      farq: (f > 0 ? '+' : '') + num(f), rs: hide ? '' : (rs > 0 ? '+' : '') + num(Math.round(rs)), conf: f < 0 ? 'r' : f > 0 ? 'g' : '' };
   });
-  return { branch: branchName(pick, names), round: round || '', rows, net: Math.round(net), kam, zyada, total: list.length };
+  return { branch: branchName(pick, names), round: round || '', rows, net: hide ? 0 : Math.round(net), hide, kam, zyada, total: list.length };
 }
 let gintiPdfOf = null;
 export function setGintiPdf(fn) { gintiPdfOf = fn; }
@@ -1094,7 +1102,7 @@ function openGinti() {
   const d = $('dialog'); if (!d) return; recentPush({ key: 'ginti', icon: '📋', label: 'Ginti', open: { kind: 'stock', screen: 'ginti' } });
   const { pick, items, names } = collect(); roundNow();
   const list = items.map(r => ({ r, c: countOf(pick, r) })).filter(x => x.c).sort((a, b) => (Number(b.c.at) || 0) - (Number(a.c.at) || 0));
-  const see = seeStock(), own = isOwner();
+  const see = seeStock(), own = isOwner(), cst = seeCost();
   let net = 0, kam = 0, zy = 0, kr = 0, zr = 0;
   const rows0 = list.map(({ r, c }) => { const f = Math.round((countedPcs(c) - Number(sysOf(c, r))) * 100) / 100, rs = r.prate ? f * r.prate : 0, bi = billOf(r, c, pick); net += rs; if (f < 0) { kam++; kr += rs; } else if (f > 0) { zy++; zr += rs; } return { r, c, f, rs, bi }; });
   const L = rows0.filter(x => gf === 'all' || (gf === 'kam' ? x.f < 0 : gf === 'zy' ? x.f > 0 : gf === 'baqi' ? (x.bi.k === 'baqi' || x.bi.k === 'part') : Math.abs(x.f) < 0.001));
@@ -1105,13 +1113,13 @@ function openGinti() {
   const st = x => x.bi.k === 'done' ? `<span class="ok">✓ ${esc(x.bi.no)}</span>` : x.bi.k === 'part' ? `<span class="w">${esc(x.bi.no)} ${num(x.bi.q)} · baqi</span>` : x.bi.k === 'baqi' ? `<span class="w">bill baqi</span>` : `<span class="e">barabar</span>`;
   const who = x => `${esc(stampText(x.c.at))}${x.c.byName ? ' · ' + esc(x.c.byName) : ''}${(x.c.history || []).length > 1 ? ' · ✏️ ' + x.c.history.length + ' dafa' : ''}`;
   const rows = L.map(x => { const k = x.f < 0 ? 'r' : x.f > 0 ? 'g' : 'z', canSel = own && (x.bi.k === 'baqi' || x.bi.k === 'part') && !busyP;
-    return `<div class="sk-tr${see ? '' : ' nosee'}${own ? ' own' : ''}">${own ? `<span class="ck">${canSel ? `<input type="checkbox" data-ginti-sel="${esc(x.r.id)}"${sel.has(String(x.r.id)) ? ' checked' : ''}>` : ''}</span>` : ''}<button type="button" class="nm" data-ginti-row="${esc(x.r.id)}"><b>${esc(x.r.name)}</b><span class="e">${who(x)}</span>${see ? st(x) : ''}</button>${see ? `<span class="n">${num(sysOf(x.c, x.r))}</span>` : ''}<span class="n"><b>${num(countedPcs(x.c))}</b></span>${see ? `<span class="fq"><b class="${k}">${x.f > 0 ? '+' : ''}${num(x.f)}</b><span class="${k}">${x.rs ? 'Rs ' + (x.rs > 0 ? '+' : '') + num(Math.round(x.rs)) : 'barabar'}</span></span>` : ''}</div>`; }).join('');
+    return `<div class="sk-tr${see ? '' : ' nosee'}${own ? ' own' : ''}">${own ? `<span class="ck">${canSel ? `<input type="checkbox" data-ginti-sel="${esc(x.r.id)}"${sel.has(String(x.r.id)) ? ' checked' : ''}>` : ''}</span>` : ''}<button type="button" class="nm" data-ginti-row="${esc(x.r.id)}"><b>${esc(x.r.name)}</b><span class="e">${who(x)}</span>${see ? st(x) : ''}</button>${see ? `<span class="n">${num(sysOf(x.c, x.r))}</span>` : ''}<span class="n"><b>${num(countedPcs(x.c))}</b></span>${see ? `<span class="fq"><b class="${k}">${x.f > 0 ? '+' : ''}${num(x.f)}</b><span class="${k}">${cst && x.rs ? 'Rs ' + (x.rs > 0 ? '+' : '') + num(Math.round(x.rs)) : Math.abs(x.f) < 0.001 ? 'barabar' : cst ? '' : x.f < 0 ? 'kam' : 'zyada'}</span></span>` : ''}</div>`; }).join('');
   d.classList.remove('search-dialog'); d.classList.add('full-dialog');
   $('dialogTitle').textContent = (autoOn ? '📋 Aaj ki ginti' : `📋 Ginti ${round || ''}`) + ' — ' + branchName(pick, names);
   $('dialogBody').innerHTML = `<div class="sk-sheet" id="skGinti">
     ${!round ? `<div class="sc-banner warn"><b>⏳ Abhi ginti shuru nahi</b><small>${own ? '"📅 Session = din" on karein — roz khud shuru.' : 'Malik shuru kare.'}</small></div>${own ? '<div class="sk-two"><button type="button" class="sk-btn p" data-sk-auto-on="1">📅 Session = din (ON)</button><button type="button" class="sk-btn" data-stock-round="new">Nayi ginti (haath se)</button></div>' : ''}` : `
-    ${see ? `<div class="sk-ghead"><div class="sk-kp"><div><b>${num(list.length)}</b><span>items gine</span></div><div><b>${num(kam)} kam</b><span>Rs ${num(Math.round(kr))}</span></div><div><b>${num(zy)} zyada</b><span>Rs +${num(Math.round(zr))}</span></div></div>
-      <div class="sk-kul"><span>Kul farq (khareed rate)</span><b class="${net < 0 ? 'r' : net > 0 ? 'g' : ''}">Rs ${net > 0 ? '+' : ''}${num(Math.round(net))}</b></div></div>` : `<div class="sk-ghead"><div class="sk-kp"><div><b>${num(list.length)}</b><span>items gine</span></div></div></div>`}
+    ${see ? `<div class="sk-ghead"><div class="sk-kp"><div><b>${num(list.length)}</b><span>items gine</span></div><div><b>${num(kam)} kam</b><span>${cst ? 'Rs ' + num(Math.round(kr)) : 'items'}</span></div><div><b>${num(zy)} zyada</b><span>${cst ? 'Rs +' + num(Math.round(zr)) : 'items'}</span></div></div>
+      ${cst ? `<div class="sk-kul"><span>Kul farq (khareed rate)</span><b class="${net < 0 ? 'r' : net > 0 ? 'g' : ''}">Rs ${net > 0 ? '+' : ''}${num(Math.round(net))}</b></div>` : ''}</div>` : `<div class="sk-ghead"><div class="sk-kp"><div><b>${num(list.length)}</b><span>items gine</span></div></div></div>`}
     ${postLine(pick)}
     ${own && !busyP && pend.length ? `<div class="sk-bill"><div class="sk-lab">🧾 Bill banao — "stock fraq" khata (tick wale items)</div>
       <div class="sk-two"><button type="button" class="sk-btn p" data-ginti-bill="kam"${selK.length ? '' : ' disabled'}>Kam wale ka Sale bill<small>${num(selK.length)} items · Rs ${num(Math.round(selK.reduce((t, x) => t - x.rs, 0)))}</small></button><button type="button" class="sk-btn n" data-ginti-bill="zyada"${selZ.length ? '' : ' disabled'}>Zyada wale ka Return bill<small>${num(selZ.length)} items · Rs ${num(Math.round(selZ.reduce((t, x) => t + x.rs, 0)))}</small></button></div>
@@ -1144,11 +1152,11 @@ function openRecount(itemId) {
   const f = c ? Math.round((countedPcs(c) - Number(sysOf(c, r))) * 100) / 100 : 0;
   d.classList.remove('search-dialog'); d.classList.add('full-dialog'); $('dialogTitle').textContent = '✏️ Dobara gino — ' + r.name;
   $('dialogBody').innerHTML = `<div class="sk-sheet" id="skRe" data-re-item="${esc(r.id)}">
-    <div class="sk-rehead"><b>${esc(r.name)}</b><small>${seeStock() ? 'system ' + num(r.stock) + ' ' + esc(r.uName || 'Pcs') : esc(r.code || '')}${per > 1 ? ' · 1 ' + esc(r.cName || 'Ctn') + ' = ' + num(per) : ''}${seeStock() && r.prate ? ' · khareed Rs ' + num(r.prate) : ''}</small></div>
+    <div class="sk-rehead"><b>${esc(r.name)}</b><small>${seeStock() ? 'system ' + num(r.stock) + ' ' + esc(r.uName || 'Pcs') : esc(r.code || '')}${per > 1 ? ' · 1 ' + esc(r.cName || 'Ctn') + ' = ' + num(per) : ''}${seeCost() && r.prate ? ' · khareed Rs ' + num(r.prate) : ''}</small></div>
     ${H.length ? `<div class="sk-list"><div class="sk-lh">AAJ KI GINTI</div>${H.map((h, i) => `<div class="sk-hist${i === 0 ? ' cur' : ''}"><span class="t"><b>${esc(stampText(h.at))}${i === 0 ? ' (abhi lagi hui)' : ''}${h.tick ? ' · ✓ tick' : ''}</b><span>${seeStock() ? 'system ' + num(h.sys) + ' · ' : ''}gina ${num(h.total)}${h.ctn ? ' (' + num(h.ctn) + ' ctn + ' + num(h.pcs) + ')' : ''}${hWhoHTML(h, c)}</span></span>${seeStock() ? `<b class="${h.total - h.sys < 0 ? 'r' : h.total - h.sys > 0 ? 'g' : 'z'}">${h.total - h.sys > 0 ? '+' : ''}${num(Math.round((h.total - h.sys) * 100) / 100)}</b>` : ''}</div>`).join('')}</div>` : ''}
     <div class="sk-lab">Nayi ginti (physical)</div>
     <div class="sk-phy">${per > 1 ? `<label>${esc(r.cName || 'Ctn')}<input type="number" step="any" inputmode="decimal" data-re-ctn="1" value="${c ? esc(String(c.ctn ?? '')) : ''}"></label>` : ''}<label>${esc(r.uName || 'Pcs')}<input type="number" step="any" inputmode="decimal" data-re-pcs="1" value="${c ? esc(String(c.pcs ?? '')) : ''}"></label></div>
-    ${seeStock() ? `<div class="sk-farq ${f < 0 ? 'r' : f > 0 ? 'g' : 'z'}" id="reFarq">${c ? `${num(countedPcs(c))} ${esc(r.uName || 'Pcs')} · farq ${f > 0 ? '+' : ''}${num(f)}${r.prate ? ' · Rs ' + (f > 0 ? '+' : '') + num(Math.round(f * r.prate)) : ''}` : 'Ginti likhein'}</div>` : ''}
+    ${seeStock() ? `<div class="sk-farq ${f < 0 ? 'r' : f > 0 ? 'g' : 'z'}" id="reFarq">${c ? `${num(countedPcs(c))} ${esc(r.uName || 'Pcs')} · farq ${f > 0 ? '+' : ''}${num(f)}${seeCost() && r.prate ? ' · Rs ' + (f > 0 ? '+' : '') + num(Math.round(f * r.prate)) : ''}` : 'Ginti likhein'}</div>` : ''}
     ${c && billOf(r, c).k === 'done' ? '<div class="sk-info">⚠️ Is item ka bill ban chuka hai — nayi ginti ka farq agle bill mein jayega.</div>' : ''}
     <button type="button" class="sk-gbig" data-re-save="1">✓ Ye ginti Save</button>
     ${c && isOwner() ? '<button type="button" class="sk-rbtn" data-re-del="1">🗑 Is item ki ginti hatao (farq 0) — sirf malik</button>' : ''}
@@ -1263,7 +1271,7 @@ function gintiBig(pick, items) {
   if (!round) return `<button type="button" class="sk-big warn" data-stock-ginti="1"><span class="bi">📋</span><span><b>Ginti abhi shuru nahi</b><small>${isOwner() ? 'tap karein — nayi ginti shuru / khud POS mein' : 'malik shuru kare'}</small></span><em>›</em></button>`;
   const t = autoOn ? 'Aaj ki ginti' : 'Ginti ' + round.slice(5, 10).replace('-', '/');
   const busyP = postReq && postReq.round === round && postReq.branch === pick && ['pending', 'approved', 'posting', 'preview'].includes(postReq.status);
-  return `<button type="button" class="sk-big" data-stock-ginti="1"><span class="bi">📋</span><span><b>${esc(t)} · ${num(C.length)} items</b><small>${seeStock() ? `Farq Rs ${net > 0 ? '+' : ''}${num(Math.round(net))} · ` : ''}${busyP ? '⏳ PC bill bana raha' : w ? num(w) + ' ka bill baqi' + (isOwner() ? ' — tap' : '') : C.length ? (billed ? 'bill ban gaya ✓' : 'sab bill mein ✓') : 'abhi kuch nahi gina'}</small></span><em>›</em></button>`;
+  return `<button type="button" class="sk-big" data-stock-ginti="1"><span class="bi">📋</span><span><b>${esc(t)} · ${num(C.length)} items</b><small>${seeCost() ? `Farq Rs ${net > 0 ? '+' : ''}${num(Math.round(net))} · ` : ''}${busyP ? '⏳ PC bill bana raha' : w ? num(w) + ' ka bill baqi' + (isOwner() ? ' — tap' : '') : C.length ? (billed ? 'bill ban gaya ✓' : 'sab bill mein ✓') : 'abhi kuch nahi gina'}</small></span><em>›</em></button>`;
 }
 // ☰ filter sheet: baqi filter / check / band · kis din ki history · tarteeb
 function openSkFilter() {
@@ -2794,7 +2802,7 @@ function countHTML(r) {
     ${c && !seeStock() ? `<small style="align-self:center">✓ Gina ${num(countedPcs(c))} ${esc(r.uName || 'Pcs')} · ${esc(stampText(c.at))}${c.byName ? ' · ' + esc(c.byName) : ''}${(c.history || []).length > 1 ? ' · ✏️ ' + c.history.length + ' dafa' : ''}</small>` : ''}
     ${c ? pcSpan(c, countId(pickedBranch, r.id)) : ''}
     ${c && seeStock() ? `<small style="align-self:center">Ginti ${num(countedPcs(c))} · Us waqt system ${num(sysOf(c, r))}${sysSure(c) ? ' ✓' : autoOn || (pcOn() && pcState(c, countId(pickedBranch, r.id))) ? '' : ' (PC tasdeeq baqi)'} · Farq ${diff > 0 ? '+' : ''}${num(diff)}${
-      r.prate ? ' · Rs ' + (diff > 0 ? '+' : '') + num(diff * r.prate) : ''}${(() => { const bi = billOf(r, c); return bi.k === 'done' ? ` · <b class="sk-ok">✓ ${esc(bi.no)}</b>` : bi.k === 'part' ? ` · <b class="sk-w">${esc(bi.no)} (${num(bi.q)}) · baqi</b>` : bi.k === 'baqi' ? ' · <b class="sk-w">bill baqi</b>' : ''; })()}</small>` : ''}
+      seeCost() && r.prate ? ' · Rs ' + (diff > 0 ? '+' : '') + num(diff * r.prate) : ''}${(() => { const bi = billOf(r, c); return bi.k === 'done' ? ` · <b class="sk-ok">✓ ${esc(bi.no)}</b>` : bi.k === 'part' ? ` · <b class="sk-w">${esc(bi.no)} (${num(bi.q)}) · baqi</b>` : bi.k === 'baqi' ? ' · <b class="sk-w">bill baqi</b>' : ''; })()}</small>` : ''}
   </div>
   ${oxHTML(r, c, diff)}
   ${flagHTML(r)}
@@ -2824,7 +2832,7 @@ function historyHTML(r, c) {
     const pkH = h.pk ? ` <span class="hs-pk">📦 ${esc(h.pk)}</span>` : '';   // v2.118.0
     if (!seeStock()) return `${esc(stampText(h.at))} — ${h.tick ? '<b style="color:#0b6b2e">✓ Tick</b> · ' : ''}<b>${num(h.ctn)} ${ctn} + ${num(h.pcs)} ${pcs}</b> · ${num(h.total)} ${pcs}${pkH}${who}`;   // v2.109.0: stock nazar nahi = system / farq bhi nahi (andhi ginti)
     return `${esc(stampText(h.at))} — ${jama}<b>${num(h.ctn)} ${ctn} + ${num(h.pcs)} ${pcs}</b> · ${num(h.total)} ${pcs} · System ${num(h.sys)} · Farq ${d > 0 ? '+' : ''}${num(d)}${
-      r.prate ? ' · Rs ' + (d > 0 ? '+' : '') + num(d * r.prate) : ''}${pkH}${who}`;
+      seeCost() && r.prate ? ' · Rs ' + (d > 0 ? '+' : '') + num(d * r.prate) : ''}${pkH}${who}`;
   }).join('<br>')}</div>`;
 }
 
@@ -2860,12 +2868,12 @@ function rowSlimHTML(r) {
   const id = String(r.id), pack = Number(r.pack) || 0, ur = urduOf(r.id), open = skOpen === id;
   const big = pack > 0 ? `${num(r.ctn)} ${esc(r.cName || 'Ctn')} + ${num(r.pcs)}` : `${num(r.stock)} ${esc(r.uName || 'Pcs')}`;
   let th = ''; try { th = window.ntFacThumb?.(r.id) || ''; } catch {}
-  const info = [r.code || '', pack > 0 ? `1 ${r.cName || 'Ctn'} = ${num(pack)}` : '', r.rate ? 'R ' + num(r.rate) : '', r.wrate ? 'W ' + num(r.wrate) : '', seeStock() && r.prate ? 'Khareed ' + num(r.prate) : '', seeStock() ? `kul ${num(r.stock)} ${r.uName || 'Pcs'}` : ''].filter(Boolean);
+  const info = [r.code || '', pack > 0 ? `1 ${r.cName || 'Ctn'} = ${num(pack)}` : '', r.rate ? 'R ' + num(r.rate) : '', r.wrate ? 'W ' + num(r.wrate) : '', seeStock() ? `kul ${num(r.stock)} ${r.uName || 'Pcs'}` : ''].filter(Boolean);
   return `<div class="stock-row sk-c${open ? ' is-in' : ''}${id === String(scanHit) ? ' stock-hit' : ''}" data-stock-row="${esc(r.id)}">
     <div class="sk-ln${th ? ' th' : ''}" data-sk-tap="${esc(r.id)}" role="button" tabindex="0" aria-expanded="${open}">
       ${th ? `<img class="sk-cth" src="${esc(th)}" alt="" loading="lazy" data-fac-ph="${esc(r.id)}">` : ''}
       <div class="sk-l1"><b>${esc(r.name)}</b>${seeStock() ? `<span class="sk-q${Number(r.stock) < 0 ? ' neg' : ''}">${big}</span>` : ''}</div>
-      <div class="sk-l2">${skMarkHTML(r)}${ur ? `<span class="sk-ur" dir="rtl">${esc(ur)}</span>` : `<span class="sk-cd">${esc(r.code || '')}</span>`}</div>
+      <div class="sk-l2">${costHTML(r)}${skMarkHTML(r)}${ur ? `<span class="sk-ur" dir="rtl">${esc(ur)}</span>` : `<span class="sk-cd">${esc(r.code || '')}</span>`}</div>
     </div>
     <div class="sk-x">
       ${info.length ? `<small class="sk-info">${info.map(esc).join(' · ')}</small>` : ''}
@@ -2923,7 +2931,7 @@ function rowHTML(r) {
     <div class="name">
       ${th ? `<img class="sk-th" src="${esc(th)}" alt="" loading="lazy" data-fac-ph="${esc(r.id)}">` : ''}<b>${esc(r.name)}</b>
       ${urduOf(r.id) || canEditItem() ? `<span class="ur-name" data-ur-edit="${esc(r.id)}" dir="rtl" title="Urdu naam — tap kar ke badlein">${urduOf(r.id) ? esc(urduOf(r.id)) : '<i>+ Urdu naam</i>'}</span>` : ''}
-      <small>${esc(r.code || '')}${pack > 0 ? ` · 1 ${esc(r.cName || 'Ctn')} = ${num(pack)}` : ''}${r.rate ? ' · R ' + num(r.rate) : ''}${r.wrate ? ' · W ' + num(r.wrate) : ''}${seeStock() && r.prate ? ' · Khareed ' + num(r.prate) : ''}</small>
+      <small>${esc(r.code || '')}${pack > 0 ? ` · 1 ${esc(r.cName || 'Ctn')} = ${num(pack)}` : ''}${r.rate ? ' · R ' + num(r.rate) : ''}${r.wrate ? ' · W ' + num(r.wrate) : ''}</small>${costHTML(r)}
     </div>
     <div class="amount">
       ${seeStock() ? `<strong>${big}</strong>
@@ -3283,7 +3291,7 @@ async function writeCount(item, v, add = null, tick = false, br = pickedBranch) 
 
 const zeroText = item => {
   const gap = -Number(item.stock || 0);
-  const rs = item.prate ? ` (Rs ${num(gap * item.prate)})` : '';
+  const rs = seeCost() && item.prate ? ` (Rs ${num(gap * item.prate)})` : '';
   return `System mein: ${num(item.stock)} ${item.uName || 'Pcs'} · Farq: ${gap > 0 ? '+' : ''}${num(gap)}${rs}`;
 };
 
@@ -5338,8 +5346,8 @@ document.addEventListener('click', e => { if (e.target.closest?.('#wdDlg') || (e
   if (k === 'bc' || k === 'irep' || k === 'larka') { try { window.ntFromTransfer?.(k === 'bc' ? 'barcode' : k); } catch {} return; }   // v2.111.0: ‹ wapas = Transfer
   if (k === 'pk') { try { window.ntPkOpen?.(); } catch {} return; }   // v2.132.0: 📦 Godam 2 packet report
   if (k === 'gate') { try { window.ntGateOpen?.(); } catch {} return; }   // v2.164.0: 🚪 gate pass ka record
-  if (k === 'pack') { import('./pack-report.js?v=2.554.0').then(m => m.pkrOpen({ cloud, notice, owner: isOwner, can, name: nameOf, godams: stockGodams, notes: stockPackNotes, pdf: regPdfOf })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.487.0: 📦 Packing report
-  if (k === 'tnwa') { import('./tnwa.js?v=2.554.0').then(m => m.tnwOpen({ cloud, notice, owner: isOwner, brInfo })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.429.0: 📦📲 transfer note WhatsApp ki setting (sirf malik)
+  if (k === 'pack') { import('./pack-report.js?v=2.555.0').then(m => m.pkrOpen({ cloud, notice, owner: isOwner, can, name: nameOf, godams: stockGodams, notes: stockPackNotes, pdf: regPdfOf })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.487.0: 📦 Packing report
+  if (k === 'tnwa') { import('./tnwa.js?v=2.555.0').then(m => m.tnwOpen({ cloud, notice, owner: isOwner, brInfo })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.429.0: 📦📲 transfer note WhatsApp ki setting (sirf malik)
   if (k === 'rack') { rackOpen(); return; }   // v2.103.14
   if (k === 'g2m') { gmOpen(); return; }   // v2.103.26
   if (k === 'new') { if (trEdit) { trEdit = null; trLines = []; } openTransfer(); } else if (k === 'tc') openTransferCheck(); else openRegister(); });
@@ -5477,8 +5485,8 @@ export const stockCanItem = () => ({ edit: canEditItem(), add: canNewItem() });
 // v2.103.47: 🧩 AGENT ACTIONS — malik: "agent ko poori app ka access: har chip, har qaida; likh kar kaam". Har action WAHI function jo button
 //   chalata hai (sab purane check khud). read = foran; baqi = card → ✓ (agent.js). Naya feature = yahan uska action bhi (CLAUDE.md qaida).
 // ============================================================================================================
-import { agentRegister } from './agent.js?v=2.554.0';
-import { recentPush } from './recent.js?v=2.554.0';   // v2.103.61: 🕘 haal hi ki khirkiyan
+import { agentRegister } from './agent.js?v=2.555.0';
+import { recentPush } from './recent.js?v=2.555.0';   // v2.103.61: 🕘 haal hi ki khirkiyan
 const RK_TABN = { lane: 'Lane wale', pend: 'Rack bhara?', pct: 'Packet %', ro: 'Mangwao' };
 function rkRecent() { if (!rk) return; recentPush({ key: 'rack', icon: '🧺', label: 'Rack · ' + (RK_TABN[rk.tab] || rk.tab) + (rk.g ? ' · ' + branchName(rk.g, collect().names) : ''), open: { kind: 'stock', screen: 'rack', g: rk.g || 0, tab: rk.tab } }); }
 // v2.103.61: 🕘 recent chip se khirki wapas (app.js window.ntRecentOpen → yahan)
