@@ -1,0 +1,220 @@
+#!/usr/bin/env node
+/* 🛡 JAAL — har update se PEHLE ki jaanch (23 Dec 2026).
+   Chalana:   node tools/jaal/run.cjs                      (sab kuch: kaghaz ki jaanch + har screen, malik 👑 + mulazim 👦 + PC 🖥)
+              node tools/jaal/run.cjs --only stock,daily   (sirf yeh screens — jaldi)
+              node tools/jaal/run.cjs --who owner|staff|pc (sirf ek login / naap)
+              node tools/jaal/run.cjs --static             (sirf kaghaz ki jaanch, browser nahi)
+              node tools/jaal/run.cjs --out /kahin/folder  (tasveerein + report.json + sheet.html wahan; warna tmp/jaal-out)
+   QADAM 1 — kaghaz ki jaanch (browser ke baghair):
+              (a) har .js ki syntax (node --check)   (b) version: har ?v= / sw.js / APP_VER = version.json, rules ka number = firestore.rules
+              (c) pc/manifest.json ka har hash = asal file (warna shop PC update nahi uthata)
+   QADAM 2 — asal app, naqli data: asal index.html + asal app.js / cloud.js headless Chrome mein (phone 390x844, PC 1366x768);
+              Firebase ki jagah tools/jaal/fb-*.js (yaad wala naqli database), data tools/jaal/seed.cjs (sab farzi). Internet / asal data NAHI.
+              Ghari pakki (23 Dec 2026, 3:30 pm) — tasveerein har dafa ek jaisi.
+              Har screen: koi JS ghalti nahi (pageerror + console ki TypeError jaisi line) · screen / khirki khuli aur khali nahi ·
+              'want' wali cheez nazar aayi · screen side par nahi khiskti · tasveer + bareek likhai ki ginti (11px se chhoti).
+   Nateeja:   ✅ / ❌ har line + exit code: 0 = sab theek · 1 = koi ❌ (PUSH MAT KARO) · 2 = jaal khud na chal saka.
+   Hadd:      Firestore rules, asal login, PC scripts ka chalna, printer, camera, AI is mein NAHI azmaye jate.
+   Barhana:   nayi bari screen / khirki = SCREENS mein ek line · naya data chahiye = seed.cjs · cloud.js Firestore ka naya function le = fb-firestore.js. */
+const fs=require('fs'),path=require('path'),http=require('http'),os=require('os'),crypto=require('crypto'),{spawn}=require('child_process'),{pathToFileURL}=require('url');
+const R=path.resolve(__dirname,'..','..'),J=__dirname+path.sep;
+const A=process.argv.slice(2),arg=k=>{const i=A.indexOf('--'+k);return i<0?'':(A[i+1]&&!A[i+1].startsWith('--')?A[i+1]:'1')};
+const OUT=path.resolve(arg('out')||path.join(os.tmpdir(),'jaal-out')),ONLY=arg('only')?arg('only').split(','):null,WHO=arg('who')||'all',PAR=Math.max(1,Math.min(6,Number(arg('par'))||4)),DBG=arg('debug');
+const FIXED=Date.UTC(2026,11,23,10,30,0);   // 23 Dec 2026, 3:30 pm Pakistan — app ki ghari yahin se chalti hai
+const rd=f=>fs.readFileSync(path.join(R,f),'utf8');
+
+/* ---- screens: k = chhota naam · t = likha naam · nav = ☰ ka button · go = khud kholna · want = yeh nazar aana chahiye (selector ya /lafz/) · who = sirf is login mein · pc = PC ke naap par bhi ---- */
+const click=sel=>async p=>{await p.evaluate(s=>{const e=document.querySelector(s);if(!e)throw Error('JAAL: button nahi mila '+s);e.click()},sel)};
+const call=fn=>async p=>{await p.evaluate(f=>{if(typeof window[f]!=='function')throw Error('JAAL: window.'+f+' nahi mila');window[f]()},fn)};   // Settings: asal tap ⋮ se hota hai (button par seedha click = 'bahar tap' samajh kar khirki band)
+const seq=(...sels)=>async p=>{for(let i=0;i<sels.length;i++){if(i)await p.waitForTimeout(1100);await click(sels[i])(p)}};   // ek ke baad ek dabao
+const quiet=p=>p.evaluate(()=>{const c=document.getElementById('snCard');try{c&&c.hidePopover()}catch(e){}}).catch(()=>{});   // 'Sona hai?' card tasveer na dhake
+const SCREENS=[
+ {k:'khata',t:'Khata list',go:async()=>{},want:'.party',pc:1},
+ {k:'khata1',t:'Ek khata (entries)',go:click('.party[data-party="p-c1"]'),want:/Ahmed Kiryana/,pc:1},
+ {k:'entry',t:'Khate mein nayi entry',go:seq('.party[data-party="p-c1"]','#actions button:last-of-type'),want:'dialog[open]'},
+ {k:'naya',t:'Naya account form',go:click('#actions button'),want:'dialog[open]'},
+ {k:'daily',t:'Daily Sale',nav:'dailyNav',want:/Wasooli/,pc:1},
+ {k:'purchase',t:'Purchase list',nav:'purchaseNav',want:/Madina Oil Mills/,pc:1},
+ {k:'ppnew',t:'POS Purchase (naya bill)',go:seq('#purchaseNav','#actions button'),want:/Supplier/i,pc:1},
+ {k:'sale',t:'Sale',nav:'saleNav',pc:1},
+ {k:'bills',t:'Bills (aaj ke bill)',go:seq('#saleNav','[data-sale-today]'),want:/#1500\d\d/,pc:1},
+ {k:'wsale',t:'WhatsApp Parchi Sale',nav:'wsaleNav'},
+ {k:'stock',t:'Stock',nav:'stockNav',want:'.stock-row',pc:1},
+ {k:'stock1',t:'Stock (item khula)',go:seq('#stockNav','[data-sk-tap]'),want:'[data-sk-tap][aria-expanded="true"]'},
+ {k:'transfer',t:'Transfer',nav:'transferNav',want:/TN-00501/,pc:1},
+ {k:'trnew',t:'Naya transfer note',go:seq('#transferNav','#actions button'),want:'dialog[open]'},
+ {k:'notes',t:'Reminder',nav:'notesNav',want:/Ahmed Kiryana/},
+ {k:'expense',t:'Akhrajat',nav:'expenseNav',want:/Bijli ka bill/},
+ {k:'dasti',t:'Dasti Payment',nav:'dastiNav',want:/Chaudhry Traders/},
+ {k:'hbl',t:'Bank (HBL)',nav:'hblNav'},
+ {k:'barcode',t:'Barcode',nav:'barcodeNav'},
+ {k:'history',t:'History',nav:'historyNav'},
+ {k:'nazar',t:'Nigrani',nav:'nazarNav'},
+ {k:'galla',t:'Galla',nav:'gallaNav'},
+ {k:'larka',t:'Larka Sale',nav:'larkaNav'},
+ {k:'irep',t:'Item report',nav:'irepNav'},
+ {k:'factory',t:'Factory',nav:'factoryNav'},
+ {k:'gaari',t:'Gaari',nav:'gaariNav'},
+ {k:'web',t:'Online Dukan',nav:'webNav'},
+ {k:'a4',t:'A4 Print',nav:'a4Nav'},
+ {k:'awaz',t:'Meri baatein',nav:'awazNav'},
+ {k:'bacha',t:'Bachon ke phone',nav:'bachaNav'},
+ {k:'dlv',t:'Delivery',nav:'dlvNav'},
+ {k:'fv',t:'Factory video',nav:'fvNav'},
+ {k:'mf',t:'Meri feed',nav:'mfNav'},
+ {k:'vs',t:'Video samjhao',nav:'vsNav'},
+ {k:'sd',t:'Screenshot diary',nav:'sdNav'},
+ {k:'wcl',t:'WhatsApp saaf',nav:'wclNav'},
+ {k:'gn',t:'Loading ginti',nav:'gnNav'},
+ {k:'gv',t:'Godam videos',nav:'gvNav'},
+ {k:'hz',t:'Hazri',nav:'hzNav',want:/Namoona Larka/},
+ {k:'set',t:'Settings',go:call('ntSettingsOpen'),want:'dialog[open]'},
+ {k:'staff',t:'Settings → Mulazim',go:async p=>{await call('ntSettingsOpen')(p);await p.waitForTimeout(900);await click('#staffList')(p)},want:/Counter ka phone|Namoona Mulazim/,who:'owner'},
+ {k:'pc',t:'Settings → PC scripts',go:async p=>{await call('ntSettingsOpen')(p);await p.waitForTimeout(900);await click('#pcBtn')(p)},want:/PC/,who:'owner'},
+];
+const BAD=/TypeError|ReferenceError|SyntaxError|RangeError|is not defined|is not a function|is not iterable|Cannot read prop|Cannot set prop|undefined \(reading|null \(reading|Unexpected token|does not provide an export/;
+const QUIET=/Service Worker registration blocked|net::ERR_|Failed to load resource|JAAL: asal login/;
+
+/* =================== QADAM 1: kaghaz ki jaanch =================== */
+const sh=(cmd,args)=>new Promise(res=>{let o='';const c=spawn(cmd,args);c.stdout.on('data',d=>o+=d);c.stderr.on('data',d=>o+=d);c.on('error',e=>res([1,String(e.message)]));c.on('close',code=>res([code,o]))});
+async function syntax(){const bad=[],tmp=fs.mkdtempSync(path.join(os.tmpdir(),'jaal-syn-'));const list=[];
+ const add=(dir,pref)=>{let fl=[];try{fl=fs.readdirSync(path.join(R,dir))}catch{return}for(const f of fl){if(!/\.(js|cjs|mjs)$/.test(f))continue;list.push([path.join(dir,f),/\.mjs$/.test(f)?['mjs']:/\.cjs$/.test(f)?['cjs']:pref])}};
+ add('.',['mjs','cjs']);add('dukan',['mjs','cjs']);add('dukan/wholesale',['mjs','cjs']);add('pc',['cjs']);add('tools/jaal',['mjs','cjs']);
+ let i=0;await Promise.all(Array.from({length:8},async()=>{while(i<list.length){const n=i++,[f,exts]=list[n];let ok=false,first='';
+  for(const x of exts){const t=path.join(tmp,n+'.'+x);fs.copyFileSync(path.join(R,f),t);const [code,o]=await sh(process.execPath,['--check',t]);fs.unlinkSync(t);if(code===0){ok=true;break}if(!first)first=(o.split('\n').find(l=>/Error/.test(l))||o.split('\n')[0]||'').slice(0,140)}
+  if(!ok)bad.push(f+' — '+first)}}));
+ try{fs.rmSync(tmp,{recursive:true,force:true})}catch{}return {n:list.length,bad}}
+function versions(){const bad=[];let V='';try{V=JSON.parse(rd('version.json')).version||''}catch(e){return ['version.json parha nahi gaya: '+e.message]}
+ const vj=JSON.parse(rd('version.json'));   /* neeche: vendor/ ki library ka apna ?v= hota hai — wo nahi ginte */
+ for(const f of fs.readdirSync(R)){if(!/\.(js|html)$/.test(f)||/^firestore-rules|^_t\.html$/.test(f))continue;const t=rd(f);
+  const old=[...new Set([...t.matchAll(/([A-Za-z0-9_\/.-]*)\?v=(\d+\.\d+\.\d+)/g)].filter(m=>!/vendor\//.test(m[1])).map(m=>m[2]).filter(x=>x!==V))];if(old.length)bad.push(f+': purana ?v='+old.join(', ')+' (version.json '+V+')');
+  if(/\.js$/.test(f)){const nov=[...t.matchAll(/(?:from\s*|import\s*\(\s*)['"]\.\/([A-Za-z0-9_\/.-]+\.js)['"]/g)].map(m=>m[1]);if(nov.length)bad.push(f+': import bina ?v= — '+[...new Set(nov)].slice(0,4).join(', '))}}
+ try{if(!rd('sw.js').includes('sam-blue-khata-'+V))bad.push('sw.js: cache ka naam sam-blue-khata-'+V+' nahi')}catch{}
+ try{const m=rd('ap'+'p.js').match(/APP_VER='(\d+\.\d+\.\d+)'/);if(m&&m[1]!==V)bad.push('APP_VER '+m[1]+' ≠ version.json '+V)}catch{}
+ try{const m=rd('firestore.rules').match(/BLUE KHATA v(\d+\.\d+)/);if(m&&vj.rules&&m[1]!==String(vj.rules))bad.push('firestore.rules v'+m[1]+' ≠ version.json rules '+vj.rules)}catch{}
+ return bad}
+function manifest(){const bad=[];let m;try{m=JSON.parse(rd('pc/manifest.json'))}catch(e){return {n:0,bad:['pc/manifest.json parha nahi gaya: '+e.message]}}
+ const F=m.files||{};for(const [f,h] of Object.entries(F)){const p=path.join(R,'pc',f);if(!fs.existsSync(p)){bad.push('pc/'+f+': manifest mein hai, file nahi');continue}
+  if(crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex')!==h)bad.push('pc/'+f+': manifest ka hash purana (file badli, manifest nahi)')}
+ for(const s of m.services||[])if(s.script&&!F[s.script])bad.push('pc/'+s.script+': service hai magar files mein nahi');
+ return {n:Object.keys(F).length,bad}}
+
+/* (d) '//' comment line ke BEECH: us ke baad ka code comment ban jata hai aur node --check chup rehta hai (CLAUDE.md: 5 dafa ho chuka).
+   Sirf BADLI hui lines (git diff: jo abhi push nahi hui) dekhte hain: jo pehle CODE tha aur ab '//' ke baad hai = ❌ · sirf code jaisi likhai = ⚠️ dekh lo. */
+function cutAt(line){let q='';for(let i=0;i<line.length-1;i++){const c=line[i];if(q){if(c==='\\'){i++;continue}if(c===q)q='';continue}if(c==='"'||c==="'"||c==='`'){q=c;continue}if(c==='/'&&line[i+1]==='/'&&line[i-1]!==':'&&line[i-1]!=='\\')return i}return -1}
+const CODEY=/;\s*[A-Za-z_$][\w$.]*\s*(\(|=[^=]|\.[a-zA-Z_$]+\()|\)\s*[;{]\s*[A-Za-z_$]|\}\s*\)\s*;|=>\s*\{/;
+async function midComment(){const G=['-C',R],F=['--','*.js','*.cjs','*.mjs'];const [mc,mb]=await sh('git',[...G,'merge-base','HEAD','origin/main']),base=mc===0&&mb.trim()?mb.trim():'HEAD';   /* sirf MERI tabdeeli: jo abhi push nahi hui + jo abhi likhi */
+ let [code,o]=await sh('git',[...G,'diff',base,'--unified=0','--no-color',...F]);if(code!==0)[code,o]=await sh('git',[...G,'diff','HEAD','--unified=0','--no-color',...F]);
+ if(code!==0)return {n:0,bad:[],warn:[],skip:'git diff na chala'};const bad=[],warn=[];let file='',ln=0,n=0,minus=[];
+ const look=(t,where)=>{if(/^\s*(\*|\/\*)/.test(t))return;const whole=/^\s*\/\//.test(t),at=cutAt(t);if(at<0)return;const rest=t.slice(at+2);
+  /* pakka: jo pehle CODE tha wo ab comment ke andar hai */
+  for(const m of minus){const c=cutAt(m),oc=(c<0?m:m.slice(0,c)).trim();for(let i=0;i+22<=oc.length;i+=11)if(rest.includes(oc.slice(i,i+22))){bad.push(where+' — pehle ka code ab comment mein: "'+oc.slice(i,i+44)+'…"');return}}
+  if(!whole&&CODEY.test(rest))warn.push(where+' — "//'+rest.slice(0,60).replace(/\s+/g,' ')+'…"')};
+ for(const l of o.split('\n')){if(l.startsWith('+++ ')){file=l.slice(6);continue}if(l.startsWith('--- '))continue;const h=l.match(/^@@ -\S+ \+(\d+)/);if(h){ln=+h[1]-1;minus=[];continue}
+  if(l.startsWith('-')){minus.push(l.slice(1));continue}if(!l.startsWith('+'))continue;ln++;n++;look(l.slice(1),file+':'+ln)}
+ /* bilkul nayi files (abhi git mein nahi) — sirf andaze wali jaanch */
+ const [c2,o2]=await sh('git',[...G,'ls-files','--others','--exclude-standard',...F]);minus=[];
+ if(c2===0)for(const f of o2.split('\n').filter(Boolean)){let t='';try{t=rd(f)}catch{continue}t.split('\n').forEach((x,i)=>{n++;look(x,f+':'+(i+1))})}
+ return {n,bad,warn}}
+
+/* =================== QADAM 2: asal app, naqli data =================== */
+const T={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.webmanifest':'application/json','.woff2':'font/woff2','.txt':'text/plain'};
+const srv=http.createServer((q,r)=>{let u;try{u=decodeURIComponent(q.url.split('?')[0])}catch{u='/'}if(u.endsWith('/'))u+='index.html';const f=path.join(R,u);
+ if(!f.startsWith(R)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.statusCode=404;return r.end()}r.setHeader('content-type',T[path.extname(f)]||'application/octet-stream');r.setHeader('cache-control','no-store');r.end(fs.readFileSync(f))});
+const ownerEmail=(()=>{try{return (rd('auth-controller.js').match(/OWNER_EMAILS\s*=\s*Object\.freeze\(\[\s*'([^']+)'/)||[])[1]||''}catch{return ''}})();
+const FAKE={firestore:'fb-firestore.js',auth:'fb-auth.js',app:'fb-app.js',messaging:'fb-app.js'},BODY={};
+/* cloud.js Firestore ka koi naya function maange jo naqli mein nahi = app load hi na ho. Yahan pakro: khali function de do + saaf warning. */
+async function fakes(){const warn=[];for(const k of Object.keys(FAKE))BODY[k]=fs.readFileSync(J+FAKE[k],'utf8');
+ try{const have=new Set(Object.keys(await import(pathToFileURL(J+'fb-firestore.js').href)));const want=new Set();
+  for(const f of fs.readdirSync(R)){if(!/\.js$/.test(f))continue;for(const m of rd(f).matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]https:\/\/www\.gstatic\.com\/firebasejs\/[^'"]*firebase-firestore\.js['"]/g))for(const n of m[1].split(',')){const x=n.trim().split(/\s+as\s+/)[0].trim();if(x)want.add(x)}}
+  const miss=[...want].filter(x=>!have.has(x));if(miss.length){warn.push('naqli Firestore mein yeh function nahi: '+miss.join(', ')+' — tools/jaal/fb-firestore.js mein banao (abhi khali function diya)');BODY.firestore+='\n'+miss.map(x=>'export const '+x+'=(...a)=>{console.warn("JAAL: naqli Firestore ka '+x+' khali hai")};').join('\n')}}catch(e){warn.push('naqli Firestore ki jaanch na ho saki: '+String(e.message).slice(0,120))}
+ return warn}
+const {seed}=require('./seed.cjs');
+const SIZE={owner:{vp:{width:390,height:844},m:true,tag:'',ic:'👑'},staff:{vp:{width:390,height:844},m:true,tag:'-m',ic:'👦'},pc:{vp:{width:1366,height:768},m:false,tag:'-pc',ic:'🖥'}};
+
+async function one(browser,port,S,who){const Z=SIZE[who],res={k:S.k,t:S.t,who,ok:false,why:[],errs:[],cons:[],ms:0,tiny:0,min:0,over:false,shot:''};const t0=Date.now();
+ const ctx=await browser.newContext({serviceWorkers:'block',viewport:Z.vp,deviceScaleFactor:1,isMobile:Z.m,hasTouch:Z.m,locale:'en-PK',timezoneId:'Asia/Karachi'});
+ try{
+  await ctx.route('**/*',rt=>{const u=rt.request().url();if(u.startsWith('http://localhost:'+port+'/'))return rt.continue();
+   const m=u.match(/gstatic\.com\/firebasejs\/[^/]+\/firebase-([a-z]+)\.js/);
+   if(m&&BODY[m[1]])return rt.fulfill({status:200,headers:{'content-type':'text/javascript','access-control-allow-origin':'*'},body:BODY[m[1]]});
+   return rt.abort()});
+  const W=who==='staff'?{role:'staff',uid:'jaal-staff'}:{role:'owner',uid:'jaal-owner',email:ownerEmail};
+  await ctx.addInitScript(a=>{
+   /* pakki ghari: Date FIXED se shuru ho kar aam raftar se chalti hai */
+   const D=Date,off=a.fixed-D.now();function JD(...x){if(!new.target)return new D(D.now()+off).toString();return x.length?new D(...x):new D(D.now()+off)}
+   JD.prototype=D.prototype;JD.now=()=>D.now()+off;JD.parse=D.parse;JD.UTC=D.UTC;window.Date=JD;
+   window.__JAAL_SEED=a.seed;window.__JAAL_WHO=a.who},{seed:seed(FIXED,{uid:W.uid}),who:W,fixed:FIXED});
+  const p=await ctx.newPage();
+  p.on('pageerror',e=>res.errs.push(String(e&&e.message||e).slice(0,400)));
+  p.on('console',m=>{const ty=m.type();if(ty!=='error'&&ty!=='warning')return;const x=m.text().slice(0,400);if(QUIET.test(x))return;res.cons.push(ty[0]+': '+x)});
+  p.on('dialog',d=>d.accept().catch(()=>{}));
+  await p.goto('http://localhost:'+port+'/index.html',{waitUntil:'domcontentloaded'});
+  let up=false;for(let i=0;i<100&&!up;i++){up=await p.evaluate(()=>{const m=document.querySelector('main'),l=document.getElementById('login');return !!m&&!m.hidden&&(!l||l.hidden)&&/synced|saved|cached/i.test(document.getElementById('syncStatus')?.textContent||'')}).catch(()=>false);if(!up)await p.waitForTimeout(150)}
+  if(!up){res.why.push('app khuli hi nahi (login / data nahi aaya)')}
+  else{
+   await p.waitForTimeout(1900);await quiet(p);
+   const before=await p.evaluate(()=>({t:document.getElementById('title')?.textContent||'',d:document.querySelectorAll('dialog[open]').length,h:(document.querySelector('main')?.innerText||'').length}));
+   if(S.nav){const st=await p.evaluate(id=>{const e=document.getElementById(id);if(!e)return 'none';if(e.hidden)return 'hidden';e.click();return 'ok'},S.nav);if(st==='none')res.why.push('☰ ka button #'+S.nav+' nahi mila');if(st==='hidden')res.skip=true}
+   else if(S.go){try{await S.go(p)}catch(e){const m=String(e.message||e);if(/JAAL: button nahi mila #\w+Nav\b/.test(m)&&who!=='owner')res.skip=true;else res.why.push((m.match(/JAAL: [^\n]*/)||[m.split('\n')[0]])[0].slice(0,160))}}
+   if(!res.skip){
+    await p.waitForTimeout(S.wait||1800);
+    if(DBG){try{console.log('DEBUG',S.k,who,JSON.stringify(await p.evaluate(DBG)))}catch(e){console.log('DEBUG ghalti',String(e.message).slice(0,300))}}
+    const st=await p.evaluate(vpw=>{const dl=[...document.querySelectorAll('dialog[open]')].pop(),m=document.querySelector('main');const root=dl||m;
+     const z=parseFloat(getComputedStyle(document.documentElement).zoom)||1,vh=innerHeight,vw=innerWidth;let tiny=0,min=99;const seen=new Set();
+     const tw=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT);let n;while((n=tw.nextNode())){const s=n.nodeValue.trim();if(s.length<2)continue;const e=n.parentElement;if(!e||seen.has(e))continue;const r=e.getBoundingClientRect();if(!r.width||!r.height||r.bottom<0||r.top>vh||r.right<0||r.left>vw)continue;const cs=getComputedStyle(e);if(cs.visibility==='hidden'||cs.display==='none'||+cs.opacity===0)continue;seen.add(e);const px=parseFloat(cs.fontSize)*z;if(px<min)min=px;if(px<10.6)tiny++}
+     const y=scrollY;scrollTo(300,y);const sx=scrollX;scrollTo(0,y);
+     let dOver=false;if(dl){const b=dl.getBoundingClientRect();dOver=b.right>vw+2||b.left<-2}
+     /* kata hua hissa: koi cheez daayein kinare se bahar (apne side-scroll / overflow wale dabbe ke andar ki cheezein nahi ginte) */
+     const de=document.documentElement,hr=de.getBoundingClientRect().right,lim=(hr>0?Math.min(hr,vw):vw)+8,cut=[];
+     const wide=vw>vpw+2||de.scrollWidth>de.clientWidth+2;   /* phone: chaura page = poori screen chhoti ho jati hai (innerWidth barh jata hai) */
+     const tag=e=>(e.id?'#'+e.id:e.tagName.toLowerCase()+(e.classList[0]?'.'+e.classList[0]:''));
+     const walk=(e,d)=>{if(cut.length>2||d>60)return;for(const c of e.children){const cs=getComputedStyle(c);if(cs.display==='none'||cs.visibility==='hidden'||cs.position==='fixed')continue;const r=c.getBoundingClientRect();
+       if(r.width&&r.height&&r.left<lim-12&&r.right>lim&&r.bottom>0&&r.top<vh){cut.push(tag(c)+' ('+Math.round(r.right-lim+8)+'px bahar)');continue}
+       if(/auto|scroll|hidden|clip/.test(cs.overflowX))continue;walk(c,d+1)}};
+     if(root){const rr=root.getBoundingClientRect();if(rr.width&&rr.right>lim&&!dl)cut.push(tag(root)+' ('+Math.round(rr.right-lim+8)+'px bahar)');else walk(root,0)}
+     return {t:document.getElementById('title')?.textContent||'',d:document.querySelectorAll('dialog[open]').length,txt:(root?.innerText||'').replace(/\s+/g,' ').trim(),mh:(m?.innerText||'').length,tiny,min:min===99?0:+min.toFixed(1),over:sx>2||dOver||wide,cut,dlg:!!dl}},Z.vp.width);
+    res.tiny=st.tiny;res.min=st.min;res.over=st.over;res.title=st.t;res.dlg=st.dlg;
+    if(st.over)res.why.push('screen chauri ho gayi / side par khisakti hai');
+    if(st.cut&&st.cut.length)res.why.push('screen se bahar nikla: '+st.cut.join(', '));
+    if(st.txt.length<12)res.why.push('screen khali hai');
+    if(S.nav&&st.t===before.t&&st.d===before.d&&Math.abs(st.mh-before.h)<8)res.why.push('button dabane par kuch nahi khula');
+    if(S.want){const hit=S.want instanceof RegExp?S.want.test(st.txt):await p.evaluate(s=>{const e=document.querySelector(s);if(!e)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0},S.want);if(!hit)res.why.push('nazar nahi aaya: '+String(S.want))}
+    await quiet(p);res.shot=S.k+Z.tag+'.png';await p.screenshot({path:path.join(OUT,res.shot)}).catch(()=>{res.shot=''});
+   }}
+  const bad=res.cons.filter(x=>BAD.test(x));
+  if(res.errs.length)res.why.push('JS ghalti: '+res.errs[0]);
+  if(bad.length)res.why.push('console: '+bad[0]);
+  res.ok=!res.why.length;
+ }catch(e){res.why.push('jaal ki ghalti: '+String(e&&e.message||e).split('\n')[0].slice(0,200))}
+ finally{await ctx.close().catch(()=>{})}
+ res.ms=Date.now()-t0;return res}
+
+(async()=>{fs.mkdirSync(OUT,{recursive:true});let bad=0;const lines=[];const say=x=>{console.log(x);lines.push(x)};
+ /* ---- qadam 1 ---- */
+ if(!ONLY){const s=await syntax(),v=versions(),m=manifest();
+  say((s.bad.length?'❌':'✅')+' 📄 Syntax: '+s.n+' files'+(s.bad.length?'   <- '+s.bad.slice(0,5).join(' · '):''));
+  say((v.length?'❌':'✅')+' 📄 Version ek jaisa'+(v.length?'   <- '+v.slice(0,5).join(' · '):''));
+  say((m.bad.length?'❌':'✅')+' 📄 PC manifest: '+m.n+' files'+(m.bad.length?'   <- '+m.bad.slice(0,6).join(' · '):''));
+  const c=await midComment();
+  say((c.bad.length?'❌':'✅')+' 📄 Comment line ke beech nahi: '+c.n+' nayi lines'+(c.skip?' ('+c.skip+')':'')+(c.bad.length?'   <- '+c.bad.slice(0,4).join(' · ')+'  (comment ko line ke aakhir / alag line par le jao)':''));
+  for(const w of c.warn.slice(0,4))say('⚠️  dekh lo — comment ke baad code jaisi likhai: '+w);
+  bad+=(s.bad.length?1:0)+(v.length?1:0)+(m.bad.length?1:0)+(c.bad.length?1:0)}
+ if(arg('static')){console.log('\n🛡 JAAL (sirf kaghaz): '+(bad?bad+' kharab — PUSH MAT KARO':'sab theek'));process.exit(bad?1:0)}
+ /* ---- qadam 2 ---- */
+ let chromium;try{({chromium}=require('playwright'))}catch(e){console.error('🛡 JAAL nahi chal saka: playwright nahi mila ('+String(e.message).split('\n')[0]+')');process.exit(2)}
+ for(const w of await fakes())say('⚠️  '+w);
+ await new Promise(r=>srv.listen(0,r));const port=srv.address().port;let browser;
+ try{browser=await chromium.launch()}catch(e){console.error('🛡 JAAL nahi chal saka: Chrome nahi khula ('+String(e.message).split('\n')[0]+')');process.exit(2)}
+ const jobs=[];for(const who of (WHO==='all'||WHO==='both'?['owner','staff','pc']:[WHO])){if(!SIZE[who]){console.error('--who owner | staff | pc');process.exit(2)}
+  for(const S of SCREENS){if(ONLY&&!ONLY.includes(S.k))continue;if(S.who&&S.who!==who&&!(who==='pc'&&S.who==='owner'))continue;if(who==='pc'&&!S.pc)continue;jobs.push([S,who])}}
+ const out=new Array(jobs.length);let i=0;
+ await Promise.all(Array.from({length:PAR},async()=>{while(i<jobs.length){const n=i++,[S,who]=jobs[n];let r=await one(browser,port,S,who);if(!r.ok&&!r.skip){const r2=await one(browser,port,S,who);r2.retry=1;r2.first=r.why;r=r2}out[n]=r}}));
+ await browser.close();srv.close();
+ let skip=0,ran=0,boot=0;for(const r of out){if(r.skip){skip++;continue}ran++;if(!r.ok)bad++;if(/app khuli hi nahi/.test(r.why.join(' ')))boot++;
+  say((r.ok?'✅':'❌')+' '+SIZE[r.who].ic+' '+r.t.padEnd(26)+String((r.ms/1000).toFixed(1)).padStart(5)+'s  bareek '+String(r.tiny).padStart(3)+(r.ok?(r.retry?'   (doosri dafa theek — pehli dafa: '+r.first.join(' · ').slice(0,90)+')':''):'   <- '+r.why.join(' · ')))}
+ fs.writeFileSync(path.join(OUT,'report.json'),JSON.stringify(out,null,1));
+ fs.writeFileSync(path.join(OUT,'sheet.html'),'<!doctype html><meta charset="utf-8"><title>Jaal</title><body style="margin:0;background:#1b1f27;font:14px system-ui,sans-serif;color:#fff"><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;padding:10px">'+out.filter(r=>r.shot).map(r=>'<div><div style="padding:4px 6px;background:'+(r.ok?'#17633c':'#a02323')+'">'+SIZE[r.who].ic+' '+r.t+' · bareek '+r.tiny+(r.ok?'':' ❌ '+r.why.join(' · ').replace(/</g,'&lt;'))+'</div><img loading="lazy" src="'+r.shot+'" style="width:100%;display:block"></div>').join('')+'</div></body>');
+ if(ran&&boot===ran){console.error('\n🛡 JAAL nahi chal saka: app kisi bhi screen par khuli hi nahi — naqli Firebase (tools/jaal/fb-*.js) ya boot dekho');process.exit(2)}
+ console.log('\n🛡 JAAL: '+(lines.filter(l=>l.startsWith('✅')).length)+' theek · '+bad+' kharab'+(skip?' · '+skip+' chhupi (is login ko nahi dikhti)':'')+(bad?'   — PUSH MAT KARO':'')+'\n   tasveerein: '+path.join(OUT,'sheet.html'));
+ process.exit(bad?1:0)})().catch(e=>{console.error('🛡 JAAL nahi chal saka:',e);process.exit(2)});
