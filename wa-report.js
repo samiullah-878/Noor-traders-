@@ -12,6 +12,8 @@
 // 🧾 UDHAAR (v2.284.0, malik 15 Nov: 'un ka paigham hamein WhatsApp par rozana subah · 1 month se koi wasooli nahi aati'): PC raat-report v2.0 `udSend` — waU · udDays · udNow, haal reportWa.uAt / uN. Sirf malik ko. AI nahi.
 // 📸 HAR GHANTE DAILY SALE KI TASVEER (v2.445.0, malik 6 Dec: 'daily sale wale hisaab ki pic har ek ghanta baad — mere number par PC bheje'): PC raat-report v2.8 `hrSend`
 //   hrOn (na ho = ON) · hrFrom / hrTo · hrNow (waOnly 'q'); haal reportWa.hAt / hSame / hImg / hErr. Sirf malik ko. AI nahi.
+// 🔕 ROZ KHUD = DEFAULT BAND (v2.550.0, malik 22 Dec: 'jo daily ka SMS aata hai wo band karo — larkon ki hazri wala, reports wala'): reportConfig.rz 1 = ON, na ho = BAND.
+//   Band = Daily / Larka / Profit / Hazri / Udhaar / har ghante ki tasveer / shaam ki ginti PDF khud nahi; 'Abhi bhejo' aur WhatsApp 'reports' / 'hazri' pehle jaise. AI nahi.
 let hrAsk = 0, tmr4 = null;
 const HR_FROM = ['09:00', '10:00', '11:00'], HR_TO = ['19:00', '20:00', '21:00', '22:00'];
 let C = null, cfg = null, wa = null, ws = null, hz = null, hk = '', stops = [], askAt = 0, hzAsk = 0, udAsk = 0, tmr = null, tmr2 = null, tmr3 = null;
@@ -28,7 +30,7 @@ function unlisten() { for (const f of stops) { try { f?.(); } catch {} } stops =
 function waitTick() { clearInterval(tmr2); tmr2 = setInterval(() => { if (!root()) { clearInterval(tmr2); return; } paint(); const w = wa || {}; if (!askAt || Number(w.at) > askAt || Number(w.errAt) > askAt || Date.now() - askAt > 15 * 60000) clearInterval(tmr2); }, 15000); }
 function html() {
   if (cfg === null) return '<p class="gr-empty">⏳ Setting aa rahi hai…</p>';
-  const c = cfg || {}, tm = c.reportTime || '18:00', on = c.reportOn !== false && c.waOn !== false;
+  const c = cfg || {}, tm = c.reportTime || '18:00', on = (c.rz === 1 || c.rz === true) && c.reportOn !== false && c.waOn !== false;
   const tg = (k, ic, t, s) => `<button type="button" class="rw-tg${c[k] !== false ? ' is-in' : ''}" data-rw-tg="${k}"><b>${c[k] !== false ? '☑' : '☐'} ${ic} ${t}</b><small>${s}</small></button>`;
   const pcAl = Number(c.alive) || 0, pcOk = pcAl && Date.now() - pcAl < 12 * 60000;
   const hzT = c.hzTime || '10:00', hzAt = Number(hz && hz.at) || 0, hzOn = !!hzAt, hzFresh = hzOn && Date.now() - hzAt < 45 * 60000;
@@ -50,7 +52,7 @@ function html() {
   }
   else if (wAt) st = `<p class="rw-st ok">✅ Aakhri dafa: ${Number(wa.n) || 0} report WhatsApp par bheji — ${esc(ago(Number(wa.at)))}${wa.n ? '' : ' (koi report ON nahi thi / WhatsApp OFF)'}</p>`;
   return `<p class="rw-pc ${pcOk ? 'ok' : 'bad'}">${pcOk ? '🟢 Shop PC zinda' : '🔴 Shop PC chup' + (pcAl ? ' — ' + esc(ago(pcAl)) : '')} · bhejne wala: dukan ka WhatsApp Business number</p>
-    <button type="button" class="rw-tg rw-main${on ? ' is-in' : ''}" data-rw-on="1"><b>${on ? '🟢 Roz khud bhejo: ON' : '⚪ Roz khud bhejo: BAND'}</b><small>${on ? 'har roz ' + esc(t12(tm)) + ' par' : 'sirf "Abhi bhejo" se'}</small></button>
+    <button type="button" class="rw-tg rw-main${on ? ' is-in' : ''}" data-rw-on="1"><b>${on ? '🟢 Roz khud bhejo: ON' : '⚪ Roz khud bhejo: BAND'}</b><small>${on ? 'har roz ' + esc(t12(tm)) + ' par + hazri · udhaar · har ghante tasveer · ginti PDF' : 'neeche ki koi report khud nahi aati — sirf "Abhi bhejo" ya WhatsApp par "reports" se'}</small></button>
     <p class="rw-h">Kaun si reports</p>
     ${tg('waD', '📒', 'Daily Sale ka hisaab', 'sale · wasooli · akhrajat · closing · farq')}${tg('waL', '👦', 'Larka-wise', 'har larke ki sale + bill')}${tg('waP', '💰', 'Profit (dukan)', 'sale · nafa · % · top 5 items')}${tg('waH', '👥', 'Hazri (larke)', 'aaye · late · nahi aaye · bahar · check-out')}${tg('waA', '🤖', 'WhatsApp AI ka khulasa', 'Daily Sale ke saath · aap ke number par parchi · shikayat · rate / paisa · order ka haal')}
     <p class="rw-h">Waqt</p>
@@ -83,7 +85,7 @@ export function rwSetup(c) {
   document.addEventListener('click', e => {
     const r = root(); if (!r || !r.contains(e.target)) return; const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.rwTg) { save({ [t.dataset.rwTg]: (cfg || {})[t.dataset.rwTg] === false }); return; }
-    if (t.dataset.rwOn) { const on = (cfg || {}).reportOn !== false && (cfg || {}).waOn !== false; save({ reportOn: !on, waOn: true }); return; }
+    if (t.dataset.rwOn) { const k = cfg || {}, on = (k.rz === 1 || k.rz === true) && k.reportOn !== false && k.waOn !== false; save(on ? { rz: 0 } : { rz: 1, reportOn: true, waOn: true }); return; }
     if (t.dataset.rwTm) { save({ reportTime: t.dataset.rwTm }); return; }
     if (t.dataset.rwHrf) { save({ hrFrom: t.dataset.rwHrf }); return; }
     if (t.dataset.rwHrt) { save({ hrTo: t.dataset.rwHrt }); return; }

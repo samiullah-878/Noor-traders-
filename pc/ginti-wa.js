@@ -23,7 +23,8 @@
 // =========================================================
 const fs = require('fs');
 const path = require('path');
-const VER = '1.3';
+// v1.4 (22 Dec 2026, malik: 'reports wala daily SMS band karo'): shaam ki ginti PDF khud sirf jab reportConfig.rz === 1 (📊 Reports mere number par -> Roz khud bhejo). 'reports' 9 + 'Abhi PDF' + har ginti ka paigham pehle jaisa.
+const VER = '1.4';
 const KW = (() => { try { return require('./kh-wa.js'); } catch { return null; } })();
 const pad2 = n => String(n).padStart(2, '0');
 const normPh = x => { if (KW && KW.normPh) return KW.normPh(x); let d = String(x || '').replace(/\D/g, ''); if (/^92\d{10}$/.test(d)) d = '0' + d.slice(2); return /^03\d{9}$/.test(d) ? d : ''; };
@@ -324,7 +325,9 @@ function make({ base, log = () => {}, DIR = __dirname, rozState = async () => nu
     if (now >= due && !S.pdf[day]) {
       S.pdf[day] = Date.now(); save();
       if (now.getTime() - due.getTime() > 3 * 3600e3) return;   // PC der se khula — purani shaam ki PDF nahi
-      await flush(); await sendPdf(day, cfg.t);
+      await flush();
+      let rz = false; try { const s = await BA.doc('reportConfig').get(), d = (s.exists && s.data()) || {}; rz = d.rz === 1 || d.rz === true; } catch (e) { log('📋📲 rz: ' + e.message); }
+      if (rz) await sendPdf(day, cfg.t); else log('📋📲 🔕 roz khud BAND — shaam ki PDF nahi bheji');
     }
   }
   return { tick, flush, _s: () => ({ S, cfg, pend, st }) };

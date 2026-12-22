@@ -23,7 +23,7 @@ function waHTML() {
     <div class="rz-wah"><button type="button" class="rz-wc" data-rz-tab="aaj">‹ Wapas</button><b>📲 Ginti ki report — WhatsApp</b></div>
     <div class="rz-wl"><span class="rz-wk">Report</span>${chip(W.on, 'data-rz-wa="on"', '✅ ON')}${chip(!W.on, 'data-rz-wa="off"', '⏸ Band')}</div>
     <div class="rz-wl"><span class="rz-wk">⚡ Har ginti par</span>${chip(W.live, 'data-rz-wa="live1"', 'Paigham')}${chip(!W.live, 'data-rz-wa="live0"', 'Sirf PDF')}<small>2 min ke andar ki ginti ek paigham mein</small></div>
-    <div class="rz-wl"><span class="rz-wk">📄 Shaam ki PDF</span>${WA_T.map(([v, t]) => chip(W.t === v, `data-rz-wa-t="${v}"`, t)).join('')}<small>✅ jo gine · ❌ aaj ki list ke jo nahi gine · PC 9 baje band</small></div>
+    <div class="rz-wl"><span class="rz-wk">📄 Shaam ki PDF</span>${WA_T.map(([v, t]) => chip(W.t === v, `data-rz-wa-t="${v}"`, t)).join('')}<small>✅ jo gine · ❌ aaj ki list ke jo nahi gine · khud tabhi jati hai jab 📊 Reports mere number par → "Roz khud bhejo" ON ho</small></div>
     <div class="rz-wl rz-wto"><span class="rz-wk">📱 Kis kis ko</span><span class="rz-wn">👑 Aap (WhatsApp ⋮ wala ① number)</span>
       ${W.to.map((x, i) => `<span class="rz-wn">👤 ${E(x.n || 'Number')} · ${E(x.p)}<button type="button" data-rz-wa-del="${i}" aria-label="Hatao">✕</button></span>`).join('')}
       ${W.to.length < 5 ? `<span class="rz-wadd"><input id="rzWaN" maxlength="30" placeholder="Naam" autocomplete="off"><input id="rzWaP" inputmode="tel" maxlength="14" placeholder="03xx xxxxxxx" autocomplete="off"><button type="button" class="rz-wc" data-rz-wa-add="1">➕ Jorein</button></span>` : ''}

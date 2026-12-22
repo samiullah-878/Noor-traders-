@@ -23,7 +23,7 @@ const zlib = require('zlib');
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 
-const VER = '2.8';   // v2.8 (15 Dec): 💰 pbBills-<din> (Profit khata ke bill-wise nafa, PC raat-report khud dobara banata hai) backup mein NAHI
+const VER = '2.9';   // v2.9 (22 Dec): ginti-wa v1.4 — shaam ki PDF khud BAND (reportConfig.rz)   // v2.8 (15 Dec): 💰 pbBills-<din> (Profit khata ke bill-wise nafa, PC raat-report khud dobara banata hai) backup mein NAHI
 const VER_27 = '2.7';   // v2.7 (11 Dec raat): 🧹 WhatsApp saaf ki chat wali docs (waSaafCh / ChN / Mf / Tx / Cv, wsp-*, wsi-*) backup mein NAHI — chat ki likhai / tasveerein backup file mein na jayein   // v2.6 (2 Dec): ginti-wa v1.2 — shaam / 'reports' 9 ki ginti PDF ab LINES wali table (pdf-lines.js).   // v2.5 (1 Dec raat): ginti-wa v1.1 — WhatsApp 'reports' 9 = Stock report PDF (sirf maangne wale ko) + farq wali item par 🏪 Dukan ka stock.   // v2.4 (1 Dec raat, malik: 'Zeeshan jaise jaise ginti tick kare, mere WhatsApp par · shaam ko PDF — kya gina kya nahi · kisi aur number par bhi'): 📲 ginti-wa.js (rozTick se) — har nayi ginti 40 s ki qatar mein EK paigham + shaam (blueAccess/rozWa.t) PDF, POS / SQL nahi
 // v2.3 (1 Dec raat, malik: 'hotspot par data khane wale band'): 📱 PC hotspot par = roz ka backup WiFi aane tak ruka (6 ghante ke andar), 'Abhi backup lo' chale magar Google Drive copy WiFi par · zinda v1.2.   // v2.2 (2026-10-25): ⚖️ "sirf hisaab" transfer note (stock theek / ginti farq) ki "check nahi hua" push NAHI.
 // v2.1 (2026-10-24): 📲 MALIK KI IJAZAT (app v2.115.0) — approvals status 'new' = malik ko push, faisla (done / no / fail) = mulazim ko push. POS / SQL nahi.
