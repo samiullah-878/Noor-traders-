@@ -248,4 +248,6 @@ function start(opts) {
   setInterval(g, 1000);
   O.log(`📦 ws-wa v${VER}: wholesale bill → malik ka WhatsApp (setting reportConfig.waWs)`);
 }
-module.exports = { start, feed, _t: { plan, txtNew, txtEdit, txtCancel, txtParty, txtGone, diffLines, bodyLines, isWs, prune, VER, wsSpec, billSpec, chgRows, asc, step: () => step(), init: (o, s) => { O = o; S = s.S; F = s.F; on = true; to = s.to; } } };
+// rt-wa.js (minus bill) bhi isi raaste se tasveer banata hai — [] = nahi bani, err = wajah
+const picsFor = async spec => { const im = O ? await picsOf(spec) : []; return { im, err: O ? picErr : 'ws-wa chalu nahi' }; };
+module.exports = { start, feed, picsFor, _t: { plan, txtNew, txtEdit, txtCancel, txtParty, txtGone, diffLines, bodyLines, isWs, prune, VER, wsSpec, billSpec, chgRows, asc, step: () => step(), init: (o, s) => { O = o; S = s.S; F = s.F; on = true; to = s.to; } } };

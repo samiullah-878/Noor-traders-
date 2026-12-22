@@ -1,4 +1,5 @@
 // =========================================================
+//  v2.29 (2026-12-22, malik: 'minus wala bill bhi mujhe WhatsApp par bhej diya jaye'): ↩ rt-wa.js v1.0 — har Sale Return + minus line wala sale bill = malik ko tasveer
 //  v2.28 (2026-12-22, malik: 'wholesale ke bill ke lafz kam karo, picture bhejta jao, picture par sab kuch, narration na ho'): 🖼 ws-wa.js v1.1 — wholesale bill malik ko
 //    SIRF TASVEER (bina likhai). Yahan sirf chhua (module badla — doctor main file par hi dobara chalata hai). AI nahi.
 //  v2.27 (2026-12-20, malik: 'har wholesale bill par sab PC par QR print — scan = wholesale rate list, larka staple kare'): 📋 ws-qr.js — chhape 'whole sale' bill par
@@ -76,6 +77,7 @@ const PC_DEFAULT = {};   // 2026-11-17 (pc-names v1.1): naam = PC ka apna (NT-PR
 const PN = require('./pc-names.js'); PN.start(db.collection('businesses').doc(BUSINESS_ID)); const pcNames = () => PN.names(DIR);   // v2.13: naam NT-PRINT se (pc-names.js)
 let OCN = null; try { OCN = require('./oc-naam.js'); } catch (e) { console.log('oc-naam.js nahi mila: ' + e.message); }   // v2.19: 🔤 OCR naam = POS ka asal naam
 let WSWA = null; try { WSWA = require('./ws-wa.js'); } catch (e) { console.log('ws-wa.js nahi mila: ' + e.message); }
+let RTWA = null; try { RTWA = require('./rt-wa.js'); } catch (e) { console.log('rt-wa.js nahi mila: ' + e.message); }   // v2.29: ↩ har minus (wapsi) bill malik ke WhatsApp par
 let WSQR = null; try { WSQR = require('./ws-qr.js'); } catch (e) { console.log('ws-qr.js nahi mila: ' + e.message); }   // v2.27
 let SMWA = null; try { SMWA = require('./sm-wa.js'); } catch (e) { console.log('sm-wa.js nahi mila: ' + e.message); }
 let POSTPC = null; try { POSTPC = require('./post-pc.js'); } catch (e) { console.log('post-pc.js nahi mila: ' + e.message); }   // v2.20: 🧾 doosre PC ki posting → malik ka WhatsApp   // v2.18: 📦 wholesale bill → malik ka WhatsApp
@@ -345,7 +347,9 @@ async function minusFor(p, d0, d1) {   // v2.11: 🧾 aaj ke SALE bill ke andar 
       SELECT s.SaleNo, s.SaleID, s.DocStatusID, i.ItemName, CAST(d.Qty AS FLOAT) AS Qty, CAST(d.Rate AS FLOAT) AS Rate
       FROM dbo.SaleDetail d JOIN dbo.Sale s ON s.SaleID = d.SaleID LEFT JOIN dbo.Items i ON i.ItemID = d.ItemID
       WHERE s.SaleDate >= @a AND s.SaleDate < @b AND d.Qty < 0 ORDER BY d.SaleID, d.SaleDetailID`)).recordset;
-    return rs.filter(r => Number(r.DocStatusID) !== 3).slice(0, 80).map(r => [String(r.SaleNo || r.SaleID).trim(), String(r.ItemName || '?').trim().slice(0, 30), Math.round((Number(r.Qty) || 0) * 1000) / 1000, Math.round((Number(r.Rate) || 0) * 100) / 100]);
+    const ok = rs.filter(r => Number(r.DocStatusID) !== 3);
+    if (RTWA) { try { RTWA.feed(dayOf(d0), [...new Set(ok.map(r => Number(r.SaleID)))]); } catch (e) { log('rt-wa feed: ' + e.message); } }   // v2.29
+    return ok.slice(0, 80).map(r => [String(r.SaleNo || r.SaleID).trim(), String(r.ItemName || '?').trim().slice(0, 30), Math.round((Number(r.Qty) || 0) * 1000) / 1000, Math.round((Number(r.Rate) || 0) * 100) / 100]);
   } catch (e) { log('Minus lines nahi parhi: ' + e.message); return null; }
 }
 // v2.12 (2026-11-22): ➕ / ➖ ITEMS SE HISAAB — malik: "jitne bhi bill hain un mein total raqam ke bajaye plus wali all items ka data nikalein, minus wali
@@ -687,8 +691,9 @@ lock.on('listening', async () => {
   try { await prScan(); } catch (e) { log('PC report formula: ' + e.message); }
   try { const p = await getPool(), y1 = new Date(); y1.setHours(0, 0, 0, 0); const y0 = new Date(y1); y0.setDate(y0.getDate() - 1);   // v1.5: kal ki aakhri sale bhi (PC raat ko band ho gaya ho)
     await writeSale(dayOf(y0), fullOf(dayOf(y0), await saleFor(p, y0, y1)), true); } catch (e) { log('Kal ki POS sale: ' + e.message); }
-  log('pos-sales-dekho v2.28 chal raha hai — har 0.15 second (sirf naye / badle bill parhta hai, bill pehle — Daily Sale / items peeche)…');
+  log('pos-sales-dekho v2.29 chal raha hai — har 0.15 second (sirf naye / badle bill parhta hai, bill pehle — Daily Sale / items peeche)…');
   if (WSWA) { try { WSWA.start({ db, BUSINESS_ID, getPool, sql, log, DIR, billOf: r => billOf(r, pcNames()), guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('ws-wa start: ' + e.message); } }   // v2.18
+  if (RTWA) { try { RTWA.start({ db, BUSINESS_ID, getPool, sql, log, DIR, names: () => pcNames(), guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('rt-wa start: ' + e.message); } }   // v2.29
   if (WSQR) { try { WSQR.start({ db, BUSINESS_ID, log, DIR, billOf: r => billOf(r, pcNames()), guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('ws-qr start: ' + e.message); } }   // v2.27
   if (SMWA) { try { SMWA.start({ db, BUSINESS_ID, log, DIR, getPool, guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('sm-wa start: ' + e.message); } }
   if (POSTPC) { try { POSTPC.start({ db, BUSINESS_ID, getPool, sql, log, DIR, onTime, pcName: h => { const n = pcNames(); return n[h] || n[String(h).toUpperCase()] || String(h).replace(/^DESKTOP-/i, ''); }, guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('post-pc start: ' + e.message); } }   // v2.20

@@ -1,5 +1,6 @@
 # =========================================================
 #  wa-a4.ps1  v1.3 (2026-11-09) - wa-parchi.js ka A4 PACKING page (System.Drawing) + chhoti tasveer (thumb)
+#    v1.9 (22 Dec 2026): -Mode ws ki qatar mein h = sar-khi patti (BILL #..), red 1 = laal qatar (wapsi wali item) - rt-wa v1.0
 #    v1.8 (22 Dec 2026): -Mode ws -Spec <json> -Out <prefix> -> WHOLESALE bill (bari likhai, sab kuch tasveer ke andar) <prefix>-N.jpg - ws-wa v1.1
 #          + -Mode bill: $fH (font) aur $FH (oonchai) PowerShell mein EK naam the (bare / chhote harf ka farq nahi) - $FH ab $footH
 #    v1.6: -Mode pur -Spec <json> -Out <prefix> -> rangeen PURCHASE bill (Khareed + Bechna + Nafa % chip, TABDEELI, DHYAN) <prefix>-N.jpg - pur-wa v1.5
@@ -397,6 +398,7 @@ try {
       # naam 2 line tak - pehle naap lo (qatar ki oonchai)
       $nmA = @(); $nmB = @()
       foreach ($itm in $rows) {
+        if ([string]$itm.h) { $nmA += [string]$itm.h; $nmB += ''; continue }
         $words = @(([string]$itm.n) -split ' ' | Where-Object { $_ -ne '' }); $a1 = ''; $i = 0
         while ($i -lt $words.Count) {
           $try1 = ($a1 + ' ' + $words[$i]).Trim()
@@ -444,22 +446,30 @@ try {
       # table ki sar-khi
       $g.FillPath($bHed, (WRound $lft $y $inW $thH 8))
       $g.DrawString('#', $fHed, $bNavy, (WRect $lft $y $cwNo $thH), $sfC)
-      $g.DrawString('Item', $fHed, $bNavy, (WRect $cxNam $y $cwNam $thH), $sfL)
+      $hdTx = [string]$o.hd; if (-not $hdTx) { $hdTx = 'Item' }
+      $g.DrawString($hdTx, $fHed, $bNavy, (WRect $cxNam $y $cwNam $thH), $sfL)
       $g.DrawString('Tadad', $fHed, $bNavy, (WRect $cxQty $y ($cwQty - 6) $thH), $sfR)
       $g.DrawString('Rate', $fHed, $bNavy, (WRect $cxRat $y ($cwRat - 6) $thH), $sfR)
       $g.DrawString('Raqam', $fHed, $bNavy, (WRect $cxRaq $y ($cwRaq - 8) $thH), $sfR)
       $y += $thH
       for ($i = 0; $i -lt $rows.Count; $i++) {
         $itm = $rows[$i]; $rowT = $rowH; if ($nmB[$i]) { $rowT += $extH }
-        if ($i % 2 -eq 1) { $g.FillRectangle($bZeb, (WRect $lft $y $inW $rowT)) }
+        if ([string]$itm.h) {
+          $g.FillRectangle($bWhoBg, (WRect $lft ($y + 6) $inW ($rowT - 8)))
+          $g.DrawString([string]$itm.h, $fWho, $bNavy, (WRect ($lft + 12) ($y + 6) ($inW - 20) ($rowT - 8)), $sfL)
+          $y += $rowT; continue
+        }
+        $bRow = $bInk
+        if ([string]$itm.red -eq '1') { $bRow = $bRed; $g.FillRectangle($bUdhBg, (WRect $lft $y $inW $rowT)) }
+        elseif ($i % 2 -eq 1) { $g.FillRectangle($bZeb, (WRect $lft $y $inW $rowT)) }
         $g.DrawString([string]$itm.no, $fNum, $bDim, (WRect $lft $y $cwNo $rowT), $sfC)
         if ($nmB[$i]) {
-          $g.DrawString([string]$nmA[$i], $fNam, $bInk, (WRect $cxNam ($y + 8) $cwNam 38), $sfL)
-          $g.DrawString([string]$nmB[$i], $fNam, $bInk, (WRect $cxNam ($y + 44) $cwNam 38), $sfL)
-        } else { $g.DrawString([string]$nmA[$i], $fNam, $bInk, (WRect $cxNam $y $cwNam $rowT), $sfL) }
-        $g.DrawString([string]$itm.q, $fQty, $bInk, (WRect $cxQty $y ($cwQty - 6) $rowT), $sfR)
-        $g.DrawString([string]$itm.r, $fRat, $bInk, (WRect $cxRat $y ($cwRat - 6) $rowT), $sfR)
-        $g.DrawString([string]$itm.a, $fRaq, $bInk, (WRect $cxRaq $y ($cwRaq - 8) $rowT), $sfR)
+          $g.DrawString([string]$nmA[$i], $fNam, $bRow, (WRect $cxNam ($y + 8) $cwNam 38), $sfL)
+          $g.DrawString([string]$nmB[$i], $fNam, $bRow, (WRect $cxNam ($y + 44) $cwNam 38), $sfL)
+        } else { $g.DrawString([string]$nmA[$i], $fNam, $bRow, (WRect $cxNam $y $cwNam $rowT), $sfL) }
+        $g.DrawString([string]$itm.q, $fQty, $bRow, (WRect $cxQty $y ($cwQty - 6) $rowT), $sfR)
+        $g.DrawString([string]$itm.r, $fRat, $bRow, (WRect $cxRat $y ($cwRat - 6) $rowT), $sfR)
+        $g.DrawString([string]$itm.a, $fRaq, $bRow, (WRect $cxRaq $y ($cwRaq - 8) $rowT), $sfR)
         $y += $rowT
       }
       $y += 14
