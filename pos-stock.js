@@ -1,8 +1,8 @@
 // pos-stock.js — POS ka stock (posStock collection) app mein dikhata hai
 // Data sirf padha jata hai. Likhne ka kaam PC par chalne wala sync-stock.js karta hai.
 
-import { smartSearch, setAliases, aliasOf, noteHit, voiceSearch, hlName, smartHit, fold, topItems } from './smart-search.js?v=2.560.0';
-import { liveLabelsHTML } from './barcode.js?v=2.560.0';   // v2.97: 🖨 label live + ✕ cancel (wahi module jo app.js — ek hi nusqha)
+import { smartSearch, setAliases, aliasOf, noteHit, voiceSearch, hlName, smartHit, fold, topItems } from './smart-search.js?v=2.561.0';
+import { liveLabelsHTML } from './barcode.js?v=2.561.0';   // v2.97: 🖨 label live + ✕ cancel (wahi module jo app.js — ek hi nusqha)
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -47,6 +47,7 @@ const costOf = r => Number(r?.prate) || Number(saleStockItem(stockShop(), r?.id)
 const farqRs = v => seeCost() && v ? ' · Rs ' + (v > 0 ? '+' : '') + num(Math.round(v)) : '';
 // v2.557.0 / v2.559.0: teeno rate EK jagah se — [class, chhota naam, poora naam, carton wala (fi piece), piece wala]. Khareed sirf seeCost.
 function rateNums(r) {
+  r = rtNow(r);
   const S = saleStockItem(stockShop(), r.id) || {}, v = k => Number(r[k]) || Number(S[k]) || 0, c = seeCost() ? costOf(r) : 0;
   return [['kh', 'Kh', 'Khareed', c, c], ['rt', 'P', 'Parchoon', v('rate'), v('rate2') || v('rate')], ['wh', 'W', 'Wholesale', v('wrate'), v('ws') || v('wrate')]].filter(x => x[3] || x[4]);
 }
@@ -61,11 +62,17 @@ function rateLineHTML(r) {
 }
 // v2.557.0 (malik: "is mein upar cotton ki sale rate nahi aa rahi aur cotton ka khareed rate bhi aana chahiye"): khule item ke upar 3 dabbe —
 //   Khareed (jamni, sirf seeCost) · Parchoon (neela) · Wholesale (laal), har ek CTN + PCS. Hisaab WAHI jo ✏️ Item form ka (fi piece x pack = ctnR).
+//   v2.561.0 (malik: "boxes par click kar ke rates change" -> "click = item ka form khule"): dabba dabao = ✏️ Item form seedha usi rate par (sirf jis ko badalne ki ijazat).
 function ratesHTML(r) {
-  const pk = Number(r.pack) > 1 ? Number(r.pack) : 0, C = esc(String(r.cName || 'Ctn').toUpperCase()), P = esc(String(r.uName || 'Pcs').toUpperCase());
-  const h = rateNums(r).map(([cls, , t, ctn, pcs]) => `<div class="${cls}"><small>${t}</small>${pk && ctn ? `<p><i>${C}</i><b>${num(ctnR(ctn, pk))}</b></p>` : ''}${pcs ? `<p><i>${P}</i><b>${num(r2(pcs))}</b></p>` : ''}</div>`).join('');
-  return h ? `<div class="sk-rts">${h}</div>` : '';
+  const pk = Number(r.pack) > 1 ? Number(r.pack) : 0, C = esc(String(r.cName || 'Ctn').toUpperCase()), P = esc(String(r.uName || 'Pcs').toUpperCase()), ed = canEditItem(), id = esc(r.id);
+  const h = rateNums(r).map(([cls, , t, ctn, pcs]) => `<div class="${cls}${ed ? ' ed' : ''}"${ed ? ` role="button" tabindex="0" data-stock-item="${id}" data-it-go="${cls}" aria-label="${t} rate badlein"` : ''}><small>${t}${ed ? '<em>✏️</em>' : ''}</small>${pk && ctn ? `<p><i>${C}</i><b>${num(ctnR(ctn, pk))}</b></p>` : ''}${pcs ? `<p><i>${P}</i><b>${num(r2(pcs))}</b></p>` : ''}</div>`).join('');
+  if (!h) return '';
+  const w = ed && ijPend().some(j => j.op === 'edit' && String(j.itemId) === String(r.id)), u = !w && ed ? rtUndo.get(String(r.id)) : null;
+  return `<div class="sk-rts">${h}</div>${w ? '<div class="sk-rw" role="button" tabindex="0" data-stock-ijobs="1">⏳ Naya rate line mein — PC on hote hi POS mein lagega</div>' : u && Date.now() - u.at < 600000 ? `<div class="sk-rw ok" role="button" tabindex="0" data-stock-item="${id}" data-it-undo="1">✅ Naya rate lag gaya · <b>↩ Purana rate wapas</b></div>` : ''}`;
 }
+// v2.561.0: abhi badla hua rate foran dikhe (PC ka stock aane tak, 2 min) · ↩ purana rate (10 min)
+const rtPatch = new Map(), rtUndo = new Map();
+const rtNow = r => { const p = r && rtPatch.get(String(r.id)); return p && Date.now() - p.at < 120000 ? { ...r, ...p.v } : r; };
 // v1.49: _flags (baqi / check nishan), _lock (malik ne ginti band ki)
 let flags = {}, countOff = false;
 const flagOf = id => flags[String(id)] || {};
@@ -721,13 +728,13 @@ export function stockRozChip() {
 export async function stockRozOpen(k) {
   if (!cloud) return; start();
   if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  if (isOwner() && !k) { try { (await import('./roz.js?v=2.560.0')).rozDash(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } return; }
+  if (isOwner() && !k) { try { (await import('./roz.js?v=2.561.0')).rozDash(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } return; }
   const L = rozLocs().filter(rozCan);
   if (!rozCfg().on) { notice('📋 Roz ki ginti malik ne band rakhi hai'); return; }
   if (!L.length) { notice('🔒 Roz ki ginti ki ijazat nahi (malik: Settings → Mulazim → 📋 Roz ki ginti)'); return; }
   const go = x => { try { window.ntRecentOpen?.({ open: { kind: 'stock', screen: 'roz', k: x } }); } catch { rozEnter(x); } };
   if (k || L.length === 1) { go(k || L[0].k); return; }
-  try { (await import('./roz.js?v=2.560.0')).rozPick(stockRozApi(), go); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); }
+  try { (await import('./roz.js?v=2.561.0')).rozPick(stockRozApi(), go); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); }
 }
 // roz.js ke liye andar ka saman (sirf parhna + wahi kaam jo buttons karte hain)
 export function stockRozApi() {
@@ -751,7 +758,7 @@ export function stockRozApi() {
 let farqMod = null;
 const farqCan = () => seeStock() && (isOwner() || can('stock.farq'));
 async function farqOpenNow() { if (!farqCan()) { notice('⚖️ Stock farq — ijazat nahi (malik se kahein)'); return; } start(true); if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  try { farqMod = farqMod || await import('./farq.js?v=2.560.0'); recentPush({ key: 'farq', icon: '⚖️', label: 'Stock farq', open: { kind: 'stock', screen: 'farq' } }); farqMod.farqOpen(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
+  try { farqMod = farqMod || await import('./farq.js?v=2.561.0'); recentPush({ key: 'farq', icon: '⚖️', label: 'Stock farq', open: { kind: 'stock', screen: 'farq' } }); farqMod.farqOpen(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
 // sab jagah (jo gini) ka asal farq — is round ki ginti
 function oxNet(id) { let net = 0, k = false, z = false, n = 0, pr = 0; for (const b of brInfo().branches) { const it = itemAt(b, id); if (!it) continue; const c = countOf(b, it); if (!c) continue; const f = r3(countedPcs(c) - Number(sysOf(c, it))); net += f; n++; if (f < -0.001) k = true; if (f > 0.001) z = true; pr = Number(it.prate) || pr; } return n ? { net: r3(net), rs: net * pr, both: k && z, n } : null; }
 const oxCan = (r, c, diff) => !!c && farqCan() && pickedBranch !== JAMA && Math.abs(Number(diff) || 0) >= 0.001 && brInfo().branches.some(b => { if (b === pickedBranch) return false; const it = itemAt(b, String(r.id)); return !!it && !isHidden(it); });
@@ -804,7 +811,7 @@ function qtrGinti(b, id) {
     return Math.abs(f) > 0.0005 ? { f: r3(f), round } : null; } catch { return null; }
 }
 async function qtrGo(o) { if (!qtrCan()) { notice('⇄ Transfer — ijazat nahi (malik se kahein)'); return; } start(true); if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  try { qtrMod = qtrMod || await import('./qtr.js?v=2.560.0'); qtrMod.qtrOpen(qtrApi(), o); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
+  try { qtrMod = qtrMod || await import('./qtr.js?v=2.561.0'); qtrMod.qtrOpen(qtrApi(), o); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
 // jagah badli: sab se bara KAM (yahan maal kam = POS zyada) → sab se bari ZYADTI, tadad = dono mein chhoti
 function oxPair(id) {
   let k = null, z = null; for (const b of brInfo().branches) { const it = itemAt(b, id); if (!it) continue; const c = countOf(b, it); if (!c) continue; const f = r3(countedPcs(c) - Number(sysOf(c, it)));
@@ -1391,50 +1398,107 @@ function applySub(r, op, x) {
 // ---------- v2.5: ITEM — naam, barcode, 1 CTN = PCS, khareed + parchoon / wholesale rates ----------
 const itemDraft = new Map();
 const ctnR = (p, pk) => { const x = (Number(p) || 0) * pk, n = Math.round(x); return Math.abs(x - n) <= 0.005 * pk + 1e-6 ? n : r2(x); };   // v2.98.7
-function itemForm(r, pre, jobId) {   // v2.99.92: jobId = ⏳ PC baqi item ka edit
-  const d = $('dialog'); if (!d) return;
-  const isNew = !r;
+// v2.561.0 (malik: "us form ko bhi enhance kar do"): RATE UPAR — teen rangeen khane ek saath (Khareed · Parchoon · Wholesale, CTN + PCS), har rate par nafa,
+//   "pehle" wala rate, ÷ pack ka chip; naam / barcode / pack aur sub-barcode band patti mein; Save neeche chipka hua + kya badla likha hua.
+//   go = 'kh' | 'rt' | 'wh' (dabbe se aaya = wohi khana chuna hua).
+const IT_G = [['kh', 'Khareed', 'costC', 'costP'], ['rt', 'Parchoon', 'rctn', 'rpcs'], ['wh', 'Wholesale', 'wctn', 'wpcs']];
+function itOrig(r) {   // form ke khane jaise POS mein hain — us jagah ka rate, na ho to dukan ka (dabbon jaisa)
   // v2.98.7: POS fi PIECE rakhta hai — CTN = fi piece × pack (POS ki 2-decimal gol-mol hata kar: 534.38 × 16 = 8550.08 -> 8550).
   //   W PCS = ws (SaleRateSize, sync-stock sirf farq par bhejti) warna wrate; W CTN = wrate (SaleRate3) × pack — dono alag
-  const pk1 = Number(r?.pack) > 1 ? Number(r.pack) : 0;
-  const v = { name: r?.name || '', code: r?.code || '', pack: Number(r?.pack) || 0,
-    costP: Number(r?.prate) || 0, rpcs: Number(r?.rate2) || Number(r?.rate) || 0,
-    rctn: (pk1 ? ctnR(Number(r?.rate) || 0, pk1) : 0) || 0,
-    wpcs: Number(r?.ws) || Number(r?.wrate) || 0, wctn: (pk1 ? ctnR(Number(r?.wrate) || 0, pk1) : 0) || 0, costC: 0, ...(pre || {}) };
-  const pk0 = Number(v.pack) > 0 ? Number(v.pack) : 1;
-  if (!v.costC) v.costC = pk0 > 1 ? ctnR(v.costP, pk0) : r2(v.costP);
-  if (Number(v.pack) > 1) { if (!v.rctn) v.rctn = r2(v.rpcs * v.pack); if (!v.wctn) v.wctn = r2(v.wpcs * v.pack); }
+  r = rtNow(r); const S = r ? saleStockItem(stockShop(), r.id) || {} : {}, g = k => Number(r?.[k]) || Number(S[k]) || 0, pk = Number(r?.pack) > 1 ? Number(r.pack) : 0;
+  return { name: r?.name || '', code: r?.code || '', pack: Number(r?.pack) || 0, costC: 0, costP: g('prate'), rctn: pk ? ctnR(g('rate'), pk) : 0, rpcs: g('rate2') || g('rate'), wctn: pk ? ctnR(g('wrate'), pk) : 0, wpcs: g('ws') || g('wrate') };
+}
+function itFill(v) {   // CTN khali ho to PCS se
+  const pk = Number(v.pack) > 0 ? Number(v.pack) : 1;
+  if (!v.costC) v.costC = pk > 1 ? ctnR(v.costP, pk) : r2(v.costP);
+  if (pk > 1) { if (!v.rctn) v.rctn = r2(v.rpcs * pk); if (!v.wctn) v.wctn = r2(v.wpcs * pk); }
+  return v;
+}
+function itemForm(r, pre, jobId, go) {   // v2.99.92: jobId = ⏳ PC baqi item ka edit
+  const d = $('dialog'); if (!d) return;
+  const isNew = !r, o = itFill(itOrig(r)), v = itFill({ ...o, ...(pre ? { costC: 0 } : {}), ...(pre || {}) });
   const rates = isNew ? canNewItem() : canEditItem();
   d.classList.remove('search-dialog');
   $('dialogTitle').textContent = isNew ? '➕ Naya item' : '✏️ ' + r.name;
-  const f = (lab, k) => `<label class="it-f"><span>${lab}</span><input type="number" min="0" step="any" inputmode="decimal" name="${k}" value="${v[k] ? r2(v[k]) : ''}" placeholder="0"${rates ? '' : ' disabled'}></label>`;
+  const C = esc(String(r?.cName || 'Ctn').toUpperCase()), P = esc(String(r?.uName || 'Pcs').toUpperCase());
+  const f = (lab, k, c) => `<label class="itx-f${c ? ' itx-ctn' : ''}"><i>${lab}</i><input type="number" min="0" step="any" inputmode="decimal" autocomplete="off" name="${k}" value="${v[k] ? r2(v[k]) : ''}" data-o="${isNew ? '' : r2(o[k])}" placeholder="0"${rates ? '' : ' disabled'}></label>`;
   const subs = r ? labelRows(r).filter(x => !x.main) : [];
   if (jobId) $('dialogTitle').textContent = '✏️ PC baqi item';
-  $('dialogBody').innerHTML = `<form class="item-form" data-item-form="${r ? esc(r.id) : 'new'}"${jobId ? ` data-job-id="${esc(jobId)}"` : ''}>
-    <label class="it-wide"><span>Item ka naam</span><input name="name" required maxlength="150" autocomplete="off" value="${esc(v.name)}" placeholder="misal: marhaba honey 80gm"></label>
-    <label class="it-wide"><span>Barcode</span><div class="it-code"><input name="code" maxlength="50" autocomplete="off" value="${esc(v.code)}" placeholder="${isNew ? 'Khali chhorein to POS khud banayega' : ''}"><button type="button" data-item-scan="1">📷</button></div></label>
-    ${isNew && !jobId ? '<div class="it-dup" data-it-dup="1"></div>' : ''}
-    <label class="it-wide"><span>1 CTN = kitne PCS</span><input type="number" min="0" step="any" inputmode="decimal" name="pack" value="${v.pack || ''}" placeholder="misal: 12"></label>
-    <div class="it-head">Khareed</div>
-    <div class="it-grid">${f('Kh / CTN', 'costC')}${f('Kh / PCS', 'costP')}</div>
-    <div class="it-note">Kh / CTN likhein — Kh / PCS khud nikal aayega</div>
-    <div class="it-head">Parchoon</div>
-    <div class="it-grid">${f('R / CTN', 'rctn')}${f('R / PCS', 'rpcs')}</div>
-    <div class="it-head">Wholesale</div>
-    <div class="it-grid">${f('W / CTN', 'wctn')}${f('W / PCS', 'wpcs')}</div>
-    ${rates ? '' : '<p class="muted it-lock">🔒 Rates sirf malik badal sakta hai</p>'}
-    ${r ? `<div class="it-head">Sub-barcode (${subs.length})</div>
-      <div class="it-subs">${subs.map(x => `<div class="it-sub${x.show === false ? ' off' : ''}"><div><b>${esc(x.code)}</b><small>${x.qty !== 1 ? 'Tadad ' + num(x.qty) + ' · ' : ''}Rs ${num(x.price)}${x.show === false ? ' · Show off' : ''}</small></div>
+  const plain = isNew || !go, ur = r ? urduOf(r.id) : '';
+  const who = `<label class="itx-w"><i>Item ka naam</i><input name="name" maxlength="150" autocomplete="off" value="${esc(v.name)}" data-o="${esc(o.name)}" placeholder="misal: marhaba honey 80gm"></label>
+    <div class="itx-2"><label class="itx-w"><i>Barcode</i><span class="itx-code"><input name="code" maxlength="50" autocomplete="off" value="${esc(v.code)}" data-o="${esc(o.code)}" placeholder="${isNew ? 'Khali = POS khud' : ''}"><button type="button" data-item-scan="1" aria-label="Scan">📷</button></span></label>
+    <label class="itx-w"><i>1 ${C} = kitne ${P}</i><input type="number" min="0" step="any" inputmode="decimal" name="pack" value="${v.pack || ''}" data-o="${o.pack || ''}" placeholder="misal: 12"></label></div>`;
+  const cards = `<div class="itx-g">${IT_G.map(([c, t, kc, kp]) => `<div class="itx-c ${c}" data-itx="${c}"><small>${t}</small>${f(C, kc, 1)}${f(P, kp)}<div class="itx-n"></div></div>`).join('')}</div>
+    ${rates ? '<div class="itx-old" hidden><span role="button" tabindex="0" data-it-old="1">↺ Purana nafa rakhein · P aur W bhi badlein</span></div>' : '<p class="muted it-lock">🔒 Rates sirf malik badal sakta hai</p>'}`;
+  $('dialogBody').innerHTML = `<form class="item-form itx" data-item-form="${r ? esc(r.id) : 'new'}"${jobId ? ` data-job-id="${esc(jobId)}"` : ''} novalidate>
+    ${isNew ? who + (jobId ? '' : '<div class="it-dup" data-it-dup="1"></div>') + cards : `${ur ? `<div class="itx-ur" dir="rtl">${esc(ur)}</div>` : ''}${cards}
+    <details class="itx-d"${plain || pre?.code ? ' open' : ''}><summary>📝 Naam · Barcode · 1 ${C} = ${num(o.pack || 1)}</summary><div>${who}</div></details>
+    <details class="itx-d"><summary>🏷 Sub-barcode<em>${subs.length}</em></summary><div><div class="it-subs">${subs.map(x => `<div class="it-sub${x.show === false ? ' off' : ''}"><div><b>${esc(x.code)}</b><small>${x.qty !== 1 ? 'Tadad ' + num(x.qty) + ' · ' : ''}Rs ${num(x.price)}${x.show === false ? ' · Show off' : ''}</small></div>
         <button type="button" data-sub-edit="${x.subId}" data-sub-item="${esc(r.id)}" aria-label="Badlein">✏️</button>
         <button type="button" class="danger" data-sub-del="${x.subId}" data-sub-item="${esc(r.id)}" aria-label="Hatao">🗑️</button></div>`).join('') || '<p class="muted">Koi sub-barcode nahi</p>'}</div>
-      <div class="account-tools"><button type="button" data-sub-new="${esc(r.id)}">➕ Naya barcode</button></div>` : ''}
+      <div class="account-tools"><button type="button" data-sub-new="${esc(r.id)}">➕ Naya barcode</button></div></div></details>`}
     ${isNew && isOwner() && typeof window.ntFacPend === 'function' ? `<label class="it-fac"><input type="checkbox" name="fac"${(jobId && window.ntFacPendHas?.(jobId)) || v._fac ? ' checked' : ''}> 🏭 Factory item (factory list mein bhi)</label><label class="it-fac"><input type="checkbox" name="pk"${(jobId && window.ntFacPendPack?.(jobId)) || v._pack ? ' checked' : ''}> 📦 Packing material (bag / pouch / dakan — factory packing mein)</label>` : ''}
-    <div class="account-tools it-acts"><button type="submit" class="primary">${isNew ? '➕ POS mein banao' : '💾 POS mein save'}</button><button type="button" data-item-close="1">Wapas</button></div>
-    <p class="muted it-msg" role="status"></p></form>`;
+    <div class="itx-bar"><p class="it-msg" role="status"></p><div><button type="button" class="itx-no" data-item-close="1">Wapas</button><button type="submit" class="itx-ok">${isNew ? '➕ POS mein banao' : '💾 POS mein save'}</button></div></div></form>`;
+  const fm = $('dialogBody').querySelector('form[data-item-form]'); itPaint(fm);
   if (!d.open) d.showModal();
-  setTimeout(() => $('dialogBody').querySelector('input[name=name]')?.focus(), 50);
-  if (isNew && !jobId && (v.name || v.code)) dupPaint($('dialogBody').querySelector('form[data-item-form]'));   // v2.101.6
+  $('dialogBody').scrollTop = 0; itVV();
+  setTimeout(() => { const G = IT_G.find(x => x[0] === go), e = isNew ? fm.elements.name : G ? fm.elements[Number(fm.elements.pack.value) > 1 ? G[2] : G[3]] : null; if (e && !e.disabled) { e.focus(); try { e.select(); } catch {} } }, 50);
+  if (isNew && !jobId && (v.name || v.code)) dupPaint(fm);   // v2.101.6
 }
+// keyboard khule to khirki us ke UPAR wali jagah mein (rate + Save dono nazar) — html{zoom:.92} ka hisaab saath
+function itVV() {
+  const d = $('dialog'), v = window.visualViewport; if (!v || !d?.open || !d.querySelector('form.itx')) return;
+  const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+  d.style.setProperty('--itvh', Math.round(v.height / z) + 'px'); d.style.setProperty('--itvt', Math.round(v.offsetTop / z) + 'px');
+}
+try { window.visualViewport?.addEventListener('resize', itVV); window.visualViewport?.addEventListener('scroll', itVV); } catch {}
+// kya badla (purane item mein): kh / rt / wh / pack / name / code
+function itDiff(form) {
+  const E = form.elements, n = k => Math.abs((Number(E[k].value) || 0) - (Number(E[k].dataset.o) || 0)) > 0.004, D = {};
+  for (const [c, , a, b] of IT_G) D[c] = n(a) || n(b);
+  D.pack = n('pack'); for (const k of ['name', 'code']) D[k] = E[k].value.trim() !== String(E[k].dataset.o || '').trim();
+  D.any = Object.values(D).some(Boolean); return D;
+}
+// har harf par: nafa, "pehle", ÷ pack chip, Save par kya badla (khane dobara nahi bante — likhte waqt focus na toote)
+function itPaint(form) {
+  if (!form?.querySelector('.itx-g')) return;
+  const E = form.elements, isNew = form.dataset.itemForm === 'new', nv = k => Number(E[k].value) || 0, ov = k => Number(E[k].dataset.o) || 0;
+  const pk = nv('pack') > 1 ? nv('pack') : 0, D = itDiff(form), kC = nv('costC') || nv('costP') * (pk || 1), kP = nv('costP') || kC / (pk || 1);
+  form.classList.toggle('nopk', !pk && (!isNew || nv('pack') === 1));
+  for (const [c, , a, b] of IT_G) {
+    const el = form.querySelector(`[data-itx="${c}"]`), L = [], x = nv(a), y = nv(b), ed = !isNew && D[c];
+    el.classList.toggle('is-new', !!ed);
+    if (c !== 'kh') {
+      const nf = (lab, s, k) => { if (!(s > 0 && k > 0)) return; const d = r2(s - k), bad = d < -0.004; L.push(`<span class="${bad ? 'bad' : 'ok'}">${lab ? `<i>${lab}</i>` : ''}${bad ? '−' : '+'}${num(Math.abs(d) >= 100 ? Math.round(Math.abs(d)) : Math.abs(d))} · ${bad ? '−' : ''}${Math.round(Math.abs(d) / k * 1000) / 10}%</span>`); };
+      if (pk) nf('C', x, kC); nf(pk ? 'P' : '', y, kP);
+      if (pk && ed && !E[a].disabled) { const cc = Math.abs(x - ov(a)) > 0.004, pc = Math.abs(y - ov(b)) > 0.004;
+        if (x > 0 && cc && !pc && Math.abs(x / pk - y) > 0.005) L.push(`<span class="fil" role="button" tabindex="0" data-it-fill="${b}" data-v="${r2(x / pk)}">${P1(form)} = ${num(r2(x / pk))} ↵</span>`);
+        else if (y > 0 && pc && !cc && Math.abs(y * pk - x) > 0.05) L.push(`<span class="fil" role="button" tabindex="0" data-it-fill="${a}" data-v="${r2(y * pk)}">${C1(form)} = ${num(r2(y * pk))} ↵</span>`); }
+    } else if (!ed && pk) L.push(`<span class="q">${C1(form)} likhein, ${P1(form)} khud</span>`);
+    if (ed) L.push(`<span class="old">pehle ${pk ? num(ov(a)) + ' · ' : ''}${num(ov(b))}</span>`);
+    const h = L.join(''), box = el.querySelector('.itx-n'); if (box.innerHTML !== h) box.innerHTML = h;
+  }
+  const old = form.querySelector('.itx-old'); if (old) old.hidden = isNew || !D.kh || D.pack || !(ov('costP') > 0) || !(kP > 0) || D.rt && D.wh;
+  const btn = form.querySelector('.itx-ok');
+  if (btn && !isNew && !form.dataset.busy) { const w = [D.kh && 'Khareed', D.rt && 'Parchoon', D.wh && 'Wholesale', D.name && 'Naam', D.code && 'Barcode', D.pack && 'Pack'].filter(Boolean);
+    btn.disabled = !D.any; btn.textContent = !D.any ? 'Abhi kuch nahi badla' : '💾 Save · ' + (w.length > 2 ? w.length + ' tabdeeli' : w.join(' + ')); }
+}
+const C1 = f => f.querySelector('.itx-ctn>i')?.textContent || 'CTN', P1 = f => f.querySelector('.itx-f:not(.itx-ctn)>i')?.textContent || 'PCS';
+function itTap(e) {
+  const t = e.target.closest?.('[data-it-fill],[data-it-old]'), f = t?.closest('form.itx'); if (!f) return false;
+  const E = f.elements, nv = k => Number(E[k].value) || 0, ov = k => Number(E[k].dataset.o) || 0;
+  if (t.dataset.itFill) E[t.dataset.itFill].value = t.dataset.v;
+  else { const m = nv('costP') / ov('costP'), D = itDiff(f), pc = x => x >= 20 ? Math.round(x * 2) / 2 : r2(x);   // CTN poore rupay, PCS aadhe rupay tak
+    for (const [c, , a, b] of IT_G.slice(1)) if (!D[c]) { if (ov(a) > 0) E[a].value = Math.round(ov(a) * m); if (ov(b) > 0) E[b].value = pc(ov(b) * m); } }
+  itPaint(f); return true;
+}
+document.addEventListener('click', e => { itTap(e); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return; const t = e.target;
+  if (t.matches?.('[data-it-fill],[data-it-old]')) { e.preventDefault(); itTap(e); return; }
+  if (t.matches?.('[role=button][data-stock-item],.sk-rw[data-stock-ijobs]')) { e.preventDefault(); t.click(); return; }
+  if (e.key === 'Enter' && t.matches?.('form.itx .itx-ctn input')) { const n = t.closest('.itx-c').querySelector('.itx-f:not(.itx-ctn) input'); if (n) { e.preventDefault(); n.focus(); try { n.select(); } catch {} } }   // CTN -> PCS, phir Enter = save
+});
 // v2.101.6: 🔁 DOHRA ROKNA (malik: "pehle se item ho to do baar add ho jayegi") — naya item likhte waqt POS mein wahi barcode / wahi naam /
 //   milti julti items + ⏳ PC baqi line mein wahi naam. "Yahi chunein" = factory form se aaye to wahi item factory mein (window.ntFacAdd),
 //   warna us item ka edit form. Save par wahi naam / barcode = poochta hai (phir bhi naya?).
@@ -1476,11 +1540,22 @@ async function itemSave(form, btn) {
   const pk = (Number(v.pack) > 0 ? Number(v.pack) : 1);
   if (!(v.costP > 0) && v.costC > 0) v.costP = r2(v.costC / pk);        // v2.5.1: sirf CTN likha to PCS khud
   if (pk > 1 && v.costC > 0 && v.costP > 0 && Math.abs(v.costP * pk - v.costC) <= 0.005 * pk + 1e-6) v.costP = Math.round(v.costC / pk * 10000) / 10000;   // v2.98.7: POS ka CTN bilkul wohi (8450 ÷ 16 = 528.125)
-  if (!v.name) { msg.textContent = 'Item ka naam likhein'; return; }
+  if (!v.name) { msg.textContent = 'Item ka naam likhein'; const dt = form.elements.name.closest('details'); if (dt) dt.open = true; return; }
   if (!cloud?.requestItem) { msg.textContent = 'Item ke liye app update karein'; return; }
   if (isNew && !form.dataset.jobId) { const D = dupFind(v.name, v.code), h = D.hard[0];   // v2.101.6: dohra
     if ((h || D.pend.length) && !confirm(`"${h ? h.r.name : D.pend[0].name}" ${h ? 'POS mein pehle se hai' + (h.why === 'code' ? ' (wahi barcode)' : ' (wahi naam)') : 'pehle se line mein hai (⏳ PC baqi)'}.\n\nPhir bhi NAYA item banana hai? (Cancel = nahi — "Yahi chunein" se purana lein)`)) { dupPaint(form); return; } }
   const keep = k => (v[k] == null ? (k === 'costP' ? Number(r?.prate) || 0 : k === 'rpcs' ? Number(r?.rate2) || Number(r?.rate) || 0 : k === 'wpcs' ? Number(r?.ws) || Number(r?.wrate) || 0 : 0) : v[k]);   // v2.98.7: W PCS = ws
+  // v2.561.0: purane item mein SIRF jo badla wohi badle — baqi rate dukan wale (PC har godam par ek hi rate likhta hai; Godam ki screen ka purana rate dukan par na chala jaye)
+  const D = !isNew && !form.dataset.jobId ? itDiff(form) : null, before = {};
+  if (D) {
+    if (!D.any) { msg.textContent = 'Kuch nahi badla'; return; }
+    for (const [, , a, b] of IT_G) for (const k of [a, b]) before[k] = Number(form.elements[k].dataset.o) || 0;
+    if (!D.pack) { const B = itFill(itOrig({ ...r, ...(saleStockItem(stockShop(), r.id) || {}), id: r.id, pack: r.pack }));
+      if (pk > 1 && Math.abs(r2(B.costP) * pk - B.costC) <= 0.005 * pk + 1e-6) B.costP = Math.round(B.costC / pk * 10000) / 10000;
+      for (const [c, , a, b] of IT_G) if (!D[c]) for (const k of [a, b]) if (v[k] != null && B[k] > 0) v[k] = B[k]; }
+    const kP = v.costP || 0, low = kP > 0 ? IT_G.slice(1).filter(([c, , a, b]) => (D[c] || D.kh || D.pack) && ((v[b] > 0 && v[b] < kP - 0.004) || (pk > 1 && v[a] > 0 && v[a] < kP * pk - 0.05))).map(x => x[1]) : [];
+    if (low.length && !confirm(`⚠️ ${low.join(' aur ')} ka rate KHAREED se kam hai.\n\nPhir bhi lagayein?`)) return;
+  }
   const job = { op: isNew ? 'new' : 'edit', itemId: isNew ? '' : String(r.id), code: v.code, name: v.name, pack: v.pack,
     costP: keep('costP'), rctn: keep('rctn'), rpcs: keep('rpcs'), wctn: keep('wctn'), wpcs: keep('wpcs') };
   if (!isNew) job.subs = labelRows(r).filter(x => !x.main).map(x => ({ b: x.code, q: x.qty, r: x.rate || 0, s: x.show !== false }));
@@ -1495,23 +1570,24 @@ async function itemSave(form, btn) {
     catch (e) { btn.disabled = false; msg.textContent = 'Nahi hua: ' + (e?.code === 'permission-denied' ? 'ijazat nahi (rules 2.54? ya PC ne utha liya)' : (e?.message || e)); }
     return;
   }
-  btn.disabled = true; const old = btn.textContent; btn.textContent = '⏳ PC ko bhej raha hoon…';
+  form.dataset.busy = '1'; btn.disabled = true; const old = btn.textContent; btn.textContent = '⏳ PC ko bhej raha hoon…';
   try {
     const jid = await cloud.requestItem(job);
     if (isNew && (form.elements.fac?.checked || form.elements.pk?.checked)) { try { window.ntFacPend?.(jid, v.name, job.costP, !!form.elements.pk?.checked); } catch {} }   // v2.99.91: 🏭 · v2.101: 📦 packing
     btn.textContent = '✓ Line mein lag gaya';
-    msg.textContent = '✓ Line mein lag gaya — PC on hote hi POS mein banega (phone par khabar aayegi). Form band kar sakte hain.';
+    msg.textContent = `✓ Line mein lag gaya — PC on hote hi POS mein ${isNew ? 'banega (phone par khabar aayegi)' : 'lagega'}. Form band kar sakte hain.`;
     let stop = null, done = false;
     const end = (m, ok) => { if (done) return; done = true; try { stop && stop(); } catch {}
-      btn.disabled = false; btn.textContent = old; msg.textContent = m;
+      delete form.dataset.busy; btn.disabled = false; btn.textContent = old; msg.textContent = m;
+      if (ok && D) { const q = pk > 1; rtPatch.set(String(r.id), { at: Date.now(), v: { prate: job.costP, rate: q && job.rctn > 0 ? job.rctn / pk : job.rpcs, rate2: job.rpcs, wrate: q && job.wctn > 0 ? job.wctn / pk : job.wpcs, ws: job.wpcs } }); if (D.kh || D.rt || D.wh) rtUndo.set(String(r.id), { at: Date.now(), pre: before }); }
       if (ok) { notice(isNew ? '✓ Item POS mein ban gaya' : '✓ Item POS mein save ho gaya'); setTimeout(() => $('dialog')?.close(), 900); rerender(); } };
     stop = cloud.watchItem ? cloud.watchItem(jid, j => {
       if (!j) return;
       if (j.status === 'done') end('✓ POS mein ho gaya' + (j.code ? ' — code ' + j.code : ''), true);
       else if (j.status === 'failed') end('Nahi hua: ' + (j.error || 'nakam'), false);
     }) : null;
-    setTimeout(() => end('⏳ PC abhi jawab nahi de raha (shayad band hai) — item line mein mehfooz hai, PC on hote hi banega aur phone par khabar aayegi. Stock screen par "⏳ PC baqi" mein dekh sakte hain.', false), 45000);
-  } catch (e) { btn.disabled = false; btn.textContent = old; msg.textContent = 'Nahi bheja: ' + (e?.message || e); }
+    setTimeout(() => end(`⏳ PC abhi jawab nahi de raha (shayad band hai) — ${isNew ? 'item' : 'tabdeeli'} line mein mehfooz hai, PC on hote hi ${isNew ? 'banega' : 'lagegi'} aur phone par khabar aayegi. Stock screen par "⏳ PC baqi" mein dekh sakte hain.`, false), 45000);
+  } catch (e) { delete form.dataset.busy; btn.disabled = false; btn.textContent = old; msg.textContent = 'Nahi bheja: ' + (e?.message || e); }
 }
 function subForm(r, edit) {
   const d = $('dialog');
@@ -1596,13 +1672,14 @@ document.addEventListener('click', e => {
 // Parchoon aur Wholesale ko app HAATH NAHI lagati — wo aap ke apne likhe hue rehte hain.
 document.addEventListener('input', e => {
   const t = e.target, f = t?.closest?.('[data-item-form]'); if (!f) return;
-  const k = t.name; if (!['pack', 'costC', 'costP'].includes(k)) return;
+  const k = t.name; if (!['pack', 'costC', 'costP'].includes(k)) { itPaint(f); return; }
   const g = n => f.querySelector('[name=' + n + ']');
   const pk = Math.max(0, Number(g('pack').value) || 0) || 1;
   const put = (n, val) => { const el = g(n); if (el && document.activeElement !== el && !el.disabled) el.value = val > 0 ? String(r2(val)) : ''; };   // number khane mein comma nahi
   if (k === 'costC') put('costP', (Number(t.value) || 0) / pk);
   else if (k === 'costP') put('costC', (Number(t.value) || 0) * pk);
   else { const c = Number(g('costC').value) || 0; if (c > 0) put('costP', c / pk); else put('costC', (Number(g('costP').value) || 0) * pk); }
+  itPaint(f);
 });
 document.addEventListener('submit', e => {                            // v2.5: item form
   const itf = e.target.closest?.('[data-item-form]');
@@ -3039,7 +3116,7 @@ document.addEventListener('click', e => {
   if (ib) { const d = ib.dataset;
     if (d.itemClose != null) $('dialog')?.close();
     else if (d.stockNewitem != null) { if (canNewItem()) itemForm(null, null); else notice('🔒 Naya item — malik ki ijazat chahiye'); }
-    else itemForm(rowCache.get(String(d.stockItem)), null);
+    else { const q = rowCache.get(String(d.stockItem)); if (q) itemForm(q, d.itUndo ? rtUndo.get(String(d.stockItem))?.pre || null : null, null, d.itGo || (d.itUndo ? 'rt' : '')); }
     return; }
   const isc = e.target.closest?.('[data-item-scan]');
   if (isc) { const form = isc.closest('form'), id = form.dataset.itemForm, v = itemRead(form);
@@ -5405,8 +5482,8 @@ document.addEventListener('click', e => { if (e.target.closest?.('#wdDlg') || (e
   if (k === 'bc' || k === 'irep' || k === 'larka') { try { window.ntFromTransfer?.(k === 'bc' ? 'barcode' : k); } catch {} return; }   // v2.111.0: ‹ wapas = Transfer
   if (k === 'pk') { try { window.ntPkOpen?.(); } catch {} return; }   // v2.132.0: 📦 Godam 2 packet report
   if (k === 'gate') { try { window.ntGateOpen?.(); } catch {} return; }   // v2.164.0: 🚪 gate pass ka record
-  if (k === 'pack') { import('./pack-report.js?v=2.560.0').then(m => m.pkrOpen({ cloud, notice, owner: isOwner, can, name: nameOf, godams: stockGodams, notes: stockPackNotes, pdf: regPdfOf })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.487.0: 📦 Packing report
-  if (k === 'tnwa') { import('./tnwa.js?v=2.560.0').then(m => m.tnwOpen({ cloud, notice, owner: isOwner, brInfo })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.429.0: 📦📲 transfer note WhatsApp ki setting (sirf malik)
+  if (k === 'pack') { import('./pack-report.js?v=2.561.0').then(m => m.pkrOpen({ cloud, notice, owner: isOwner, can, name: nameOf, godams: stockGodams, notes: stockPackNotes, pdf: regPdfOf })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.487.0: 📦 Packing report
+  if (k === 'tnwa') { import('./tnwa.js?v=2.561.0').then(m => m.tnwOpen({ cloud, notice, owner: isOwner, brInfo })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.429.0: 📦📲 transfer note WhatsApp ki setting (sirf malik)
   if (k === 'rack') { rackOpen(); return; }   // v2.103.14
   if (k === 'g2m') { gmOpen(); return; }   // v2.103.26
   if (k === 'new') { if (trEdit) { trEdit = null; trLines = []; } openTransfer(); } else if (k === 'tc') openTransferCheck(); else openRegister(); });
@@ -5544,8 +5621,8 @@ export const stockCanItem = () => ({ edit: canEditItem(), add: canNewItem() });
 // v2.103.47: 🧩 AGENT ACTIONS — malik: "agent ko poori app ka access: har chip, har qaida; likh kar kaam". Har action WAHI function jo button
 //   chalata hai (sab purane check khud). read = foran; baqi = card → ✓ (agent.js). Naya feature = yahan uska action bhi (CLAUDE.md qaida).
 // ============================================================================================================
-import { agentRegister } from './agent.js?v=2.560.0';
-import { recentPush } from './recent.js?v=2.560.0';   // v2.103.61: 🕘 haal hi ki khirkiyan
+import { agentRegister } from './agent.js?v=2.561.0';
+import { recentPush } from './recent.js?v=2.561.0';   // v2.103.61: 🕘 haal hi ki khirkiyan
 const RK_TABN = { lane: 'Lane wale', pend: 'Rack bhara?', pct: 'Packet %', ro: 'Mangwao' };
 function rkRecent() { if (!rk) return; recentPush({ key: 'rack', icon: '🧺', label: 'Rack · ' + (RK_TABN[rk.tab] || rk.tab) + (rk.g ? ' · ' + branchName(rk.g, collect().names) : ''), open: { kind: 'stock', screen: 'rack', g: rk.g || 0, tab: rk.tab } }); }
 // v2.103.61: 🕘 recent chip se khirki wapas (app.js window.ntRecentOpen → yahan)
