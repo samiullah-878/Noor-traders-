@@ -26,7 +26,7 @@ const path = require('path');
 // v3.8 (22 Dec 2026, malik: 'jo daily ka SMS aata hai wo band karo — larkon ki hazri wala, reports wala'): reportConfig.rz — 1 = roz khud bhejo, na ho = BAND (default).
 //   Band = roz ki Daily / Larka / Profit / Hazri / Udhaar / har-ghante ki tasveer / phone notification KHUD nahi; 'reports', 'hazri', 'Abhi bhejo' pehle jaise. App ke andar wali report waise hi banti hai (chup).
 const rzOn = c => !!c && (c.rz === 1 || c.rz === true);
-const VER = '3.8';
+const VER = '3.9';   // v3.9 (22 Dec): mandi-wa v1.2 — 📈 mandi ki khabar khud NAHI (rz 1 = phir), 'reports' -> 10 par
 const VER_37 = '3.7';   // 2026-12-20 (v3.7, malik: 'mandi ki khabar WhatsApp par · din mein do dafa'): 📈 mandi-wa.js — Claude ki scheduled report (C:\\khata-sync\\mandi\\out) SIRF malik ko waOut rp-mk-* (mandi-wa v1.1: .txt bhi) · AI yahan nahi
 const VER_36 = '3.6';   // 2026-12-19 (v3.6, malik: 'larka-wise mein wholesale ki sale add nahi honi chahiye' + 'Bana do'): 👦 Larka-wise — 'whole sale' party ke bill larkon ki Sale / Bill / KUL se bahar, KUL ke neeche alag line 'Wholesale (alag)' (`larkaWs`); godam ka minus pehle jaisa · sirf SELECT · AI nahi
 const VER_35 = '3.5';   // 2026-12-16 (v3.5, malik: 'khata ma profit wala ma stock fraq ki total raqam bi Kam honi chahie'): 💰 Profit khata — har din POS ke 'stock fraq' khate ke bill (Sale = kami, Return = zyada; post-farq khareed rate par banata hai) profitBook.d.<din> {f (paisa, + = nuqsan), fk, fz, fn} · ek dafa sab 62 din dobara · sirf SELECT · AI nahi

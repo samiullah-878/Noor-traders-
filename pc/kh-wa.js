@@ -17,7 +17,7 @@
 //    'reports' (sirf malik) -> menu (stg r) -> reportConfig {reportNow, waOnly} -> raat-report v1.6. PDF / print = aakhri 30 din. Baqaya ka formula = app runningOf (skipsBal + cashPays).
 //  Number: blueAccess/khNum {m: {partyId: n}} — malik ki app deti hai. AI NAHI. SQL nahi (POS ko yeh file kabhi nahi chhooti).
 // =========================================================
-const VER = '1.20';   // v1.20 (21 Dec): ⇄ ag.mkTransfer + ag.undoTr — wa-agent (madadgar) ka transfer, malik ke ": ok" ke baad ·   // v1.19 (21 Dec): 🤖 ag = khate / baqaye ka hisaab wa-agent.js (":" madadgar) ko — kh-wa ka apna kaam wahi ·   // v1.18 (1 Dec raat, malik: 'ginti ki PDF ko WhatsApp ke reports mein add karo — Stock report'): 'reports' menu 9 = 📋 Stock report (aaj ki ginti PDF) — SIRF malik + blueAccess/rozWa.to wale (larke system stock na dekhein) -> rozWa.wr {at, p} -> ginti-wa v1.1 (auto-backup) sirf usi ko.   // v1.17 (1 Dec raat): 📶 PC hotspot par = 'video' / waqt ki video ke ⏳ jawab mein saaf likha 'WiFi aate hi aayegi' (wa-out videos rokta hai).   // v1.16 (23 Nov): billClip.rkd 1 se kam = ghante (0.125 = 3 ghante) — waqt ki video sirf utni purani. // v1.15 (20 Nov): recording ke din billClip.rkd (default 10) — setting ab Settings → 🖥️ PC scripts → 💽 Recording kahan.
+const VER = '1.21';   // v1.21 (22 Dec, malik: 'mandi ki khabar bhi reports wale mein add kar do'): 'reports' menu 10 = 📈 Mandi ki khabar — SIRF malik; mandi-wa latest() (isi PC ka C:\khata-sync\mandi folder) se foran, id rp-mk-q… = reply 'print' thermal bhi ·   // v1.20 (21 Dec): ⇄ ag.mkTransfer + ag.undoTr — wa-agent (madadgar) ka transfer, malik ke ": ok" ke baad ·   // v1.19 (21 Dec): 🤖 ag = khate / baqaye ka hisaab wa-agent.js (":" madadgar) ko — kh-wa ka apna kaam wahi ·   // v1.18 (1 Dec raat, malik: 'ginti ki PDF ko WhatsApp ke reports mein add karo — Stock report'): 'reports' menu 9 = 📋 Stock report (aaj ki ginti PDF) — SIRF malik + blueAccess/rozWa.to wale (larke system stock na dekhein) -> rozWa.wr {at, p} -> ginti-wa v1.1 (auto-backup) sirf usi ko.   // v1.17 (1 Dec raat): 📶 PC hotspot par = 'video' / waqt ki video ke ⏳ jawab mein saaf likha 'WiFi aate hi aayegi' (wa-out videos rokta hai).   // v1.16 (23 Nov): billClip.rkd 1 se kam = ghante (0.125 = 3 ghante) — waqt ki video sirf utni purani. // v1.15 (20 Nov): recording ke din billClip.rkd (default 10) — setting ab Settings → 🖥️ PC scripts → 💽 Recording kahan.
 const NM = (() => { try { return require('./net-mode.js'); } catch (e) { return { hs: () => false }; } })();
 const hsNote = () => { try { return NM.hs() ? '\n📱 PC abhi hotspot par hai — video dukan ka WiFi aate hi aayegi.' : ''; } catch { return ''; } };   // v1.17
 // v1.14 (pehle):   // v1.14 (20 Nov, malik ne '11:06 SE 7 minute ki' likha — jawab hi nahi aaya): waqt ab tParse — '11:06 se 7 minute (ki / tak)' · 'kal 3:45' · 'X se Y'; camera chunne ke baad waqt jaisa kuch bhi likha samajh na aaye = madad ka jawab (khamosh nahi); recording 2 din (billClip.rkh).
@@ -290,11 +290,13 @@ function make({ biz, log = () => {} }) {
       await remSave(ph, R); await pendDrop(ph); await say(ph, 'kw-' + w, `✅ ${n} reminder band ho gaye.`); return true;
     }
     if (d.stg === 'r') {
-      if (!pk || pk[2] != null) return false; const n = Number(pk[1]), k = { 1: 'd', 2: 'l', 3: 'p', 4: 'all', 5: 'h', 6: 'u', 7: 'c', 8: 'k', 9: 'g' }[n], mk = isMalik(ph), gk = k === 'g' ? await gintiOk(ph) : false;
-      if (!k || (!mk && (k === 'p' || k === 'all')) || (k === 'g' && !gk)) { await say(ph, 'kx-' + w, mk ? '✕ 1 se 9 tak number bhejein.' : '✕ 1, 2, 5, 6, 7 ya 8 bhejein.'); return true; }
+      if (!pk || pk[2] != null) return false; const n = Number(pk[1]), k = { 1: 'd', 2: 'l', 3: 'p', 4: 'all', 5: 'h', 6: 'u', 7: 'c', 8: 'k', 9: 'g', 10: 'm' }[n], mk = isMalik(ph), gk = k === 'g' ? await gintiOk(ph) : false;
+      if (!k || (!mk && (k === 'p' || k === 'all' || k === 'm')) || (k === 'g' && !gk)) { await say(ph, 'kx-' + w, mk ? '✕ 1 se 10 tak number bhejein.' : '✕ 1, 2, 5, 6, 7 ya 8 bhejein.'); return true; }
       await pendDrop(ph);
       if (k === 'g') { await BA.doc('rozWa').set({ wr: { at: Date.now(), p: ph } }, { merge: true }); await say(ph, 'kw-' + w, '⏳ 📋 Stock report (aaj ki ginti) ban rahi hai — 1-2 minute mein PDF aap ke WhatsApp par aayegi.'); return true; }
       if (k === 'c') { await say(ph, 'kw-' + w, await codesTxt(mk)); return true; }
+      if (k === 'm') { let r = null; try { r = require('./mandi-wa.js').latest(__dirname); } catch (e) { log('kh-wa mandi: ' + e.message); }
+        await say(ph, r ? 'rp-mk-q' + w : 'kx-' + w, r ? r.txt : '✕ Mandi ki khabar abhi PC par nahi hai. Nayi tab banti hai jab dukan ke PC par Claude app khuli ho (subah 9:36 aur shaam 4:36).'); return true; }
       await BA.doc('reportConfig').set({ reportNow: Date.now(), waOnly: k, waFor: mk ? '' : ph }, { merge: true });
       await say(ph, 'kw-' + w, '⏳ Report ban rahi hai — 1-2 minute mein ' + (mk ? 'aap' : 'aap hi') + ' ke WhatsApp par aayegi.'); return true;
     }
@@ -484,7 +486,7 @@ function make({ biz, log = () => {} }) {
     if (HZ_RE.test(text)) { if (!fresh) return true;
       await BA.doc('reportConfig').set({ reportNow: Date.now(), waOnly: 'h', waFor: isMalik(ph) ? '' : ph }, { merge: true }); await say(ph, 'kw-' + w, '⏳ Hazri ki report aa rahi hai (1 minute).'); return true; }
     if (REP_RE.test(text)) { if (!fresh) return true;
-      await pendSet(ph, { stg: 'r', w, by: name }); await say(ph, 'kq-' + w, '📊 Kaun si report?\n\n1 Daily Sale ka hisaab\n2 Larka-wise' + (isMalik(ph) ? '\n3 Dukan ka profit\n4 Teeno' : '') + '\n5 Hazri (larke)\n6 Udhaar (wasooli nahi aayi)\n7 Sab codes (kya kya likh sakte hain)\n8 Maal khatam hone wala (bikri + stock)' + (await gintiOk(ph) ? '\n9 Stock report (aaj ki ginti — PDF)' : '') + '\n\nNumber bhejein (0 = chhoro)'); return true; }
+      await pendSet(ph, { stg: 'r', w, by: name }); await say(ph, 'kq-' + w, '📊 Kaun si report?\n\n1 Daily Sale ka hisaab\n2 Larka-wise' + (isMalik(ph) ? '\n3 Dukan ka profit\n4 Teeno' : '') + '\n5 Hazri (larke)\n6 Udhaar (wasooli nahi aayi)\n7 Sab codes (kya kya likh sakte hain)\n8 Maal khatam hone wala (bikri + stock)' + (await gintiOk(ph) ? '\n9 Stock report (aaj ki ginti — PDF)' : '') + (isMalik(ph) ? '\n10 Mandi ki khabar (lo / rakho / becho)' : '') + '\n\nNumber bhejein (0 = chhoro)'); return true; }
     let pd = fresh ? await pendGet(ph) : null;
     if (pd && pd.stg === 'f') { const r = await tafseel(ph, name, w, text, pd); if (r !== null) return r; pd = await pendGet(ph); }
     if (fresh && (PICK_RE.test(text) || STG_RE.test(text))) { if (pd && pd.stg && pd.stg !== 'f' && await stage(ph, name, w, text, pd)) return true; }
