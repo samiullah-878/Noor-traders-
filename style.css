@@ -7890,6 +7890,24 @@ html body .pos-ref .pm-it{display:flex;justify-content:space-between;gap:8px;fon
 html body .pos-ref .pm-it span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html body .pos-ref .pm-it b{white-space:nowrap;font-weight:600}
 html.dk body .pos-ref .pm-c{background:var(--glass);border-color:var(--line)}
+/* v2.551.0: 🧾 asal bill chip + item ka naam poora (tang khane mein naam apni line par) */
+html body .pos-ref.on{padding-right:12px}html body .pos-ref.on>span{padding-right:40px}
+html body .pos-ref .pm-c{margin-left:0;overflow:hidden}
+html body .pos-ref .pm-t b{white-space:nowrap}
+html body .pos-ref .pm-s i.g{color:#17703c}
+html body .pos-ref .pm-it{flex-wrap:wrap;gap:0 8px}
+html body .pos-ref .pm-it span{white-space:normal;overflow-wrap:anywhere;flex:1 1 auto}
+html body .pos-ref .pm-it b{margin-left:auto}
+html body .pos-ref .pmb-red span,html body .pos-ref .pmb-red b{color:#b4282a}
+html body .pos-ref .pmb-no{position:static!important;display:inline-flex!important;align-items:center;gap:4px;width:auto!important;min-width:0!important;min-height:32px!important;height:32px;padding:0 11px!important;margin:2px 4px 2px 0;border-radius:999px!important;border:1px solid #bcd0f5!important;background:linear-gradient(180deg,#fff,#eaf1ff)!important;color:#1b4fb8!important;font-size:14px!important;font-weight:800;white-space:nowrap;cursor:pointer}
+html body .pos-ref .pmb-no u{text-decoration:none;font-size:12px;opacity:.7;transition:transform .15s}
+html body .pos-ref .pmb-no.is-in u{transform:rotate(180deg)}
+html body .pos-ref .pmb-b{margin:5px 0 7px;padding:5px 8px;border-radius:10px;border:1px solid #cfdcf6;background:#f5f8ff;min-width:0}
+html body .pos-ref .pmb-b .pm-it:first-child{border-top:0}
+html body .pos-ref .pmb-t{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0;border-top:1px dotted rgba(100,116,139,.3)}
+html body .pos-ref .pmb-t.tot{font-weight:800;font-size:15px;border-top:1px solid rgba(100,116,139,.45)}
+html body .pos-ref .pmb-t b{white-space:nowrap}
+html.dk body .pos-ref .pmb-b{background:rgba(120,150,220,.12);border-color:var(--line)}
 
 /* v2.233.0: 🩺 Parchi ka safar */
 html body #dialogBody .sf{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);font-size:15px}
