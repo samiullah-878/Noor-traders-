@@ -1,3 +1,4 @@
+// 22 Dec 2026 (v1.68, malik: 'Ye bi picture hi jaiya · Or Urdu ma ho'): 🚪🖼 gate pass = URDU TASVEER (gate-pic.js -> wa-a4 -Mode gate), bina likhai; na bane = purani likhai. Jawab / cancel Urdu mein · Urdu hindse ۱ / ۲ bhi · group ka gate pass ab tez line mein (videos ke peeche nahi).
 // 22 Dec 2026 (v1.66): 🖼 tasveer bina likhai (txt khali) bhi jati hai + tl 1 = tez line — ws-wa v1.1 (wholesale bill sirf tasveer).
 // 14 Dec 2026: hz-wa v1.13 + hz-card v1.9 + hz-bahar v1.0 (🖥 bahar jane ki screen · 'nahi' ke baad dobara = nayi request) — yeh file sirf dobara shuru ke liye chhui.
 // 12 Dec 2026 (v1.56): 📄 PDF + 'Print' (caption / PDF par reply) -> waIn (mt application/pdf) -> wa-parchi pdfDo -> A4.
@@ -86,7 +87,7 @@ const path = require('path');
 // v1.2 (8 Nov): .alive heartbeat (zinda.js) — doctor latki hui wa-out ko dobara chalaye (pehle .alive nahi tha: atka node 'zinda' dikhta, naya bat lock (3) par band, app mein 'PC chup')
 const ZINDA = (() => { try { return require('./zinda.js')(__filename, { fsExit: true, snapExit: true }); } catch (e) { const f = path.join(__dirname, path.basename(__filename, '.js') + '.alive'); setInterval(() => { try { fs.writeFileSync(f, String(Date.now())); } catch {} }, 30000); return { guard: fn => fn }; } })();
 const { pathToFileURL } = require('url');
-const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.67';   // v1.67 (22 Dec, malik: 'tum is hisaab se rate bana lo'): 🛢 Business number par malik ka 'rate' = tel ka andaza / list (oil-rate.js)   // v1.66 (22 Dec): tasveer bina likhai (ws-wa v1.1)   // v1.65 (22 Dec): kh-wa v1.21 — 'reports' 10 = 📈 Mandi ki khabar (sirf malik)   // v1.64 (22 Dec): hz-wa v1.18 + hz-card v1.14 — roz ke hazri paigham malik ko BAND   // v1.63 (19 Dec): hz-card v1.13 — ☑ Hazri list ke check box se haath ki hazri (hzCmd 'hin')   // v1.62 (17 Dec): hz-card v1.12 — ➕ khate wale ko hi mulazim banao (hzCmd staff op 'add')   // v1.61 (16 Dec): 🔔 Yaad — app blueAccess/yaadSend -> waOut yd-* (party + malik), haal yaadSent   // v1.60 (14 Dec): hz-card v1.11 + hz-wa v1.16 + hz-bahar v1.3 — 🖥 bahar screen par bahar walon ka stop watch   // v1.59 (14 Dec): hz-wa v1.15 — 🔔 baqi bahar request par dobara maange = ijazat dene walon ko yaad-dihani · hz-bahar v1.2 log   // v1.58 (14 Dec): hz-wa v1.14 — ⌛ bahar jane ki request 10 min tak jawab nahi = khud cancel   // v1.57 (14 Dec): 🛒 purchase tasveer par malik ka reply 'Ok' = POS post + ✔ bill check (pur-ok.js)   // v1.55 (11 Dec raat): 🔒 sig-quiet.js — libsignal ka 'Closing session' / 'Removing old closed session' poora SessionEntry (privKey, rootKey) log mein chhapta tha (wa-out-log mein 7606 dafa) — ab chhupa, sirf ginti   // v1.54 (10 Dec, GHALTI): jura link = registered YA account (linkedOf) — QR / naye PIN wala link tootne par ruk jata   // v1.53 (9 Dec): hz-card v1.8 (🌅 subah paigham larkon ko) — yeh file sirf dobara shuru ke liye chhui   // v1.52 (9 Dec): 📄 pf = wa-media ki bp-*.pdf (raat-report ki ghante wali PDF + tasveerein — Firestore 1 MB se bari)   // v1.51 (9 Dec): hz-wa v1.8 — card ki tasveer larkon ke number par   // v1.50 (6 Dec): hazri ke paigham (larka / ijazat dene wala) 0.3 s faasla (pehle 0.6) + hz-wa v1.7 (request pehle, ijazat nama pehle, sab ek saath)   // v1.48 (2 Dec): 🖨 Business phone par gahak ki chat mein parchi par apna reply 'print' / 'print auto' = A4 + Print auto (ownPrint, gahak = usi chat ka number)   // v1.47 (2 Dec): 👥 gate pass / transfer note group mein + group mein reply 1 / 2 · 🛒 purchase PDF (pur-wa)   // v1.46 (2 Dec): 📦 TN WhatsApp (tn-wa.js) — godam ke number par transfer note, reply 1 / 2 (sirf jis ko paigham gaya) · pdf-lines (lines wali PDF)   // v1.45 (1 Dec raat): kh-wa v1.18 — 'reports' menu 9 = 📋 Stock report (ginti PDF), sirf malik + ginti report wale number
+const DIR = __dirname, BUSINESS_ID = 'noor-traders', LOCK_PORT = 47842, VER = '1.68';   // v1.68 (22 Dec): 🚪🖼 gate pass Urdu tasveer (gate-pic v1.0)   // v1.67 (22 Dec, malik: 'tum is hisaab se rate bana lo'): 🛢 Business number par malik ka 'rate' = tel ka andaza / list (oil-rate.js)   // v1.66 (22 Dec): tasveer bina likhai (ws-wa v1.1)   // v1.65 (22 Dec): kh-wa v1.21 — 'reports' 10 = 📈 Mandi ki khabar (sirf malik)   // v1.64 (22 Dec): hz-wa v1.18 + hz-card v1.14 — roz ke hazri paigham malik ko BAND   // v1.63 (19 Dec): hz-card v1.13 — ☑ Hazri list ke check box se haath ki hazri (hzCmd 'hin')   // v1.62 (17 Dec): hz-card v1.12 — ➕ khate wale ko hi mulazim banao (hzCmd staff op 'add')   // v1.61 (16 Dec): 🔔 Yaad — app blueAccess/yaadSend -> waOut yd-* (party + malik), haal yaadSent   // v1.60 (14 Dec): hz-card v1.11 + hz-wa v1.16 + hz-bahar v1.3 — 🖥 bahar screen par bahar walon ka stop watch   // v1.59 (14 Dec): hz-wa v1.15 — 🔔 baqi bahar request par dobara maange = ijazat dene walon ko yaad-dihani · hz-bahar v1.2 log   // v1.58 (14 Dec): hz-wa v1.14 — ⌛ bahar jane ki request 10 min tak jawab nahi = khud cancel   // v1.57 (14 Dec): 🛒 purchase tasveer par malik ka reply 'Ok' = POS post + ✔ bill check (pur-ok.js)   // v1.55 (11 Dec raat): 🔒 sig-quiet.js — libsignal ka 'Closing session' / 'Removing old closed session' poora SessionEntry (privKey, rootKey) log mein chhapta tha (wa-out-log mein 7606 dafa) — ab chhupa, sirf ginti   // v1.54 (10 Dec, GHALTI): jura link = registered YA account (linkedOf) — QR / naye PIN wala link tootne par ruk jata   // v1.53 (9 Dec): hz-card v1.8 (🌅 subah paigham larkon ko) — yeh file sirf dobara shuru ke liye chhui   // v1.52 (9 Dec): 📄 pf = wa-media ki bp-*.pdf (raat-report ki ghante wali PDF + tasveerein — Firestore 1 MB se bari)   // v1.51 (9 Dec): hz-wa v1.8 — card ki tasveer larkon ke number par   // v1.50 (6 Dec): hazri ke paigham (larka / ijazat dene wala) 0.3 s faasla (pehle 0.6) + hz-wa v1.7 (request pehle, ijazat nama pehle, sab ek saath)   // v1.48 (2 Dec): 🖨 Business phone par gahak ki chat mein parchi par apna reply 'print' / 'print auto' = A4 + Print auto (ownPrint, gahak = usi chat ka number)   // v1.47 (2 Dec): 👥 gate pass / transfer note group mein + group mein reply 1 / 2 · 🛒 purchase PDF (pur-wa)   // v1.46 (2 Dec): 📦 TN WhatsApp (tn-wa.js) — godam ke number par transfer note, reply 1 / 2 (sirf jis ko paigham gaya) · pdf-lines (lines wali PDF)   // v1.45 (1 Dec raat): kh-wa v1.18 — 'reports' menu 9 = 📋 Stock report (ginti PDF), sirf malik + ginti report wale number
 const NM = (() => { try { return require('./net-mode.js'); } catch (e) { return { hs: () => false, say: () => '', onChange: () => () => {} }; } })();   // v2.423.0: 📶 hotspot par camera ka kaam nahi
 const MODS = path.join(DIR, 'wa-mods'), AUTH_DIR = path.join(DIR, 'wa-auth-out'), PKG = '@whiskeysockets/baileys';
 // v2.54 / wa-out v1.54 (10 Dec 2026, GHALTI): Baileys ka naya version creds.registered KABHI true nahi karta (QR / PIN dono) — jura hua link pehchanna = registered YA account (pairing kamyab hote hi account banta hai)
@@ -261,7 +262,7 @@ async function main() {
   const isSm = d => !!d && d.kind === 'sm' && smSet.has(normPh(d.to));
   const isHz = d => { try { return !!d && d.kind === 'hz' && !!HZ && !!HZ.isStaff && HZ.isStaff(normPh(d.to)); } catch { return false; } };   // v1.38: apna larka (hazri ke code wala)
   const isFast = d => { try { return !!((KHW && KHW.who && KHW.who(normPh(d.to))) || (d && (d.kind === 'gate' || d.kind === 'tn')) || isSm(d) || isHz(d)); } catch { return false; } };   // v1.15 (13 Nov, malik: 'WhatsApp ke jawab mein time lag raha hai'): apne (malik / Mubeen / jure) number = line mein aage, gahak wala faasla nahi
-  const tLane = d => !!d && !grpOf(d) && plainOf(d) && isFast(d);   // v1.35: tez line sirf LIKHAI — tasveer / video wala apna paigham 'm' line mein (sab se aage)
+  const tLane = d => !!d && plainOf(d) && (grpOf(d) ? d.kind === 'gate' : isFast(d));   // v1.68: group ka gate pass bhi tez line (pehle group = video wali line, 14 MB ki video ke peeche ruk jata)   // v1.35: tez line sirf LIKHAI — tasveer / video wala apna paigham 'm' line mein (sab se aage)
   // ---------- v1.5: 🚚 DELIVERY ----------
   const CUST_F = path.join(DIR, 'wa-out-cust.json'), DQ = biz.collection('deliveryReq');
   let CU = {}; try { CU = JSON.parse(fs.readFileSync(CUST_F, 'utf8')) || {}; } catch {}
@@ -296,9 +297,10 @@ async function main() {
   //   waOut gp-<SaleID>-<number> (create = dohra kabhi nahi). Jawab SIRF usi paigham par REPLY mein '1' / '2', SIRF unhi numbers se: 1 = har baqi line g.<k> {n, q, t} (app ki tick jaisa) ·
   //   2 = nd {n, t} + malik ko khabar. Cancel / un-post = gpx- '⛔ maal mat dein'. Kisi aur number / kisi aur paigham ko yeh hissa nahi chhoota.
   const GP = biz.collection('gatePass'); let gpw = { on: false, since: 0, nums: [], g: '', gn: '' }, gpMalik = '03450412515', gpStop = null, gpDay = '';
-  const gpSent = new Set(), gpOffd = new Set();
+  const gpSent = new Set(), gpOffd = new Set(), gpMk = new Set();   // v1.68: gpMk = tasveer ban rahi
   // v1.35: ban gaya to seedha line mein bhi (snapshot ka intezar nahi) — dohra nahi: gone / inF / pend.has
   const gpPut = (id, x) => { const doc = { st: 'new', at: Date.now(), eid: id, ...x }; return Q.doc(id).create(doc).then(() => { if (!gone.has(id) && !pend.has(id)) { pend.set(id, doc); kick(); } }).catch(e => { if (!/already exists/i.test(String(e.message))) log('⚠️ waOut ' + id + ': ' + e.message); }); };
+  let GPIC = null; try { GPIC = require('./gate-pic.js'); GPIC.watch(db, BUSINESS_ID, log); } catch (e) { log('⚠️ gate-pic.js nahi chala: ' + e.message + ' — gate pass likhai mein'); }   // v1.68: Urdu naam (urduNames) yahin se taza
   const gpNo = d => String((d && d.no) || '').replace(/^0+/, '') || '?';
   const gpNum = n => String(Math.round((Number(n) || 0) * 1000) / 1000);
   const gpQty = (q, pk) => { q = Number(q) || 0; pk = Number(pk) || 0; if (pk > 1) { const c = Math.floor(q / pk + 1e-9), p = Math.round((q - c * pk) * 1000) / 1000; return c && p ? `${gpNum(c)} ctn + ${gpNum(p)} pcs` : c ? `${gpNum(c)} ctn` : `${gpNum(p)} pcs`; } return `${gpNum(q)} pcs`; };
@@ -313,8 +315,8 @@ async function main() {
     try {
       if (!gpw.on || !(gpw.nums.length || gpw.g) || !d) return;   // v1.47: group ho to numbers ki zaroorat nahi
       if (d.off || Number(d.ps) !== 2) {   // cancel / un-post — sirf jis ka paigham ja chuka
-        if (!gpSent.has(id) || gpOffd.has(id)) return; gpOffd.add(id);
-        const xt = `⛔ *Gate pass #${gpNo(d)}* ${d.off ? 'CANCEL' : 'UN-POST'} ho gaya — maal MAT dein.\nDe chuke hain to malik ko batayein.`;
+        if (!gpSent.has(id) || gpOffd.has(id)) return; gpOffd.add(id); if (gpMk.has(id)) return;   // v1.68: abhi gaya hi nahi — tasveer ke baad ruk jayega
+        const xt = `⛔ *گیٹ پاس ${gpNo(d)}* ${d.off ? 'کینسل ہو گیا ہے' : 'کا بل واپس کھل گیا ہے'}\n*مال مت دیں*\nاگر دے چکے ہیں تو مالک کو بتائیں۔`;   // v1.68: Urdu
         if (gpw.g) await gpPut(`gpx-${id}-g-${Number(d.at) || 0}`, { grp: gpw.g, nm: gpw.gn || 'Group', kind: 'gate', txt: xt, rq: `gp-${id}-g` });   // v1.47: 👥 group
         else for (const a of gpw.nums) await gpPut(`gpx-${id}-${a.p}-${Number(d.at) || 0}`, { to: a.p, nm: a.n, kind: 'gate', txt: xt, rq: `gp-${id}-${a.p}` });
         log(`🚪 gate pass ${id} cancel / un-post ki khabar`); return;
@@ -324,8 +326,15 @@ async function main() {
       const pt = Number(d.pt) || 0; if (!pt || pt < gpw.since || Date.now() - pt > 3 * 3600000) return;
       if (!Array.isArray(d.l) || !d.l.length) return;
       gpSent.add(id); const txt = gpText(d);
-      if (gpw.g) { await gpPut(`gp-${id}-g`, { grp: gpw.g, nm: gpw.gn || 'Group', kind: 'gate', gp: String(id), gpd: gpDay, txt }); log(`🚪 gate pass #${gpNo(d)} -> 👥 ${gpw.gn || 'group'}`); }   // v1.47: 👥 sirf group
-      else { for (const a of gpw.nums) await gpPut(`gp-${id}-${a.p}`, { to: a.p, nm: a.n, kind: 'gate', gp: String(id), gpd: gpDay, txt }); log(`🚪 gate pass #${gpNo(d)} -> ${gpw.nums.length} number`); }
+      // v1.68: 🖼 Urdu tasveer (1-2 s) — na bane = purani likhai. Banne ke dauran bill cancel / un-post ho gaya = mat bhejo (dobara post par naya jayega).
+      const t0 = Date.now(); let pr = { im: [], err: 'gate-pic nahi' }; gpMk.add(id); try { if (GPIC) pr = await GPIC.pics(d); } finally { gpMk.delete(id); }
+      if (gpOffd.has(id)) { gpSent.delete(id); gpOffd.delete(id); log(`🚪 gate pass #${gpNo(d)} tasveer bante hi cancel — nahi bheja`); return; }
+      if (!pr.im.length) log(`🖼 gate pass #${gpNo(d)} ki tasveer nahi bani — likhai gayi: ${pr.err}`);
+      const parts = pr.im.length ? pr.im.map((im, i) => ({ im, tl: 1, txt: '', qt: `🚪 گیٹ پاس ${gpNo(d)}`, at: t0 + i })) : [{ txt }], how = pr.im.length ? ` 🖼${pr.im.length} ${((Date.now() - t0) / 1000).toFixed(1)} s` : '';
+      // aakhri safha (jis par 1 / 2 likha hai) = purani id 'gp-<id>-…' (cancel isi ka reply); pehle wale safhe '-s1', '-s2'
+      const each = async (base, x) => { for (let i = 0; i < parts.length; i++) await gpPut(i === parts.length - 1 ? base : `${base}-s${i + 1}`, { ...x, kind: 'gate', gp: String(id), gpd: gpDay, ...parts[i] }); };
+      if (gpw.g) { await each(`gp-${id}-g`, { grp: gpw.g, nm: gpw.gn || 'Group' }); log(`🚪 gate pass #${gpNo(d)} -> 👥 ${gpw.gn || 'group'}${how}`); }   // v1.47: 👥 sirf group
+      else { for (const a of gpw.nums) await each(`gp-${id}-${a.p}`, { to: a.p, nm: a.n }); log(`🚪 gate pass #${gpNo(d)} -> ${gpw.nums.length} number${how}`); }
     } catch (e) { log('⚠️ gate pass ' + id + ': ' + e.message); }
   }
   async function gpWatch() {
@@ -340,7 +349,9 @@ async function main() {
   BA.doc('gpWa').onSnapshot(sn => { const d = (sn.exists && sn.data()) || {}; gpw = { on: d.on === true, since: Number(d.since) || 0, nums: (Array.isArray(d.nums) ? d.nums : []).map(a => ({ n: String((a && a.n) || '').slice(0, 30), p: normPh(a && a.p) })).filter(a => isMob(a.p)).slice(0, 10), g: grpOf({ grp: d.g }), gn: String(d.gn || '').slice(0, 60) }; gpWatch().catch(e => log('⚠️ gpWatch: ' + e.message)); }, e => log('⚠️ gpWa: ' + e.message));
   BA.doc('waParchi').onSnapshot(sn => { const d = (sn.exists && sn.data()) || {}; if (Array.isArray(d.prFrom) && d.prFrom[0] && isMob(normPh(d.prFrom[0]))) gpMalik = normPh(d.prFrom[0]); }, () => {});
   setInterval(() => { gpWatch().catch(() => {}); }, 60000);   // din badle / listener gire = dobara
+  const gpNorm = t => String(t || '').replace(/[۱١]/g, '1').replace(/[۲٢]/g, '2');   // v1.68: Urdu keyboard ke hindse
   async function gpReply(m, c, tx, s) {   // true = yeh gate pass ka jawab tha (aage kuch nahi)
+    tx = gpNorm(tx);
     if (!(gpw.nums.length || gpw.g) || !/^\s*[12]\s*$/.test(tx)) return false;
     const ctx = c.extendedTextMessage && c.extendedTextMessage.contextInfo, st = String((ctx && ctx.stanzaId) || ''); if (!st) return false;
     const gj = isGrpJ(m.key && m.key.remoteJid) ? String(m.key.remoteJid) : '';   // v1.47: 👥 group mein jawab
@@ -350,19 +361,19 @@ async function main() {
     if (!job) { try { const q = await Q.where('wid', '==', st).limit(1).get(); if (!q.empty) job = q.docs[0].data() || {}; } catch (e) { log('⚠️ gate jawab: ' + e.message); } }
     if (!job || job.kind !== 'gate' || !job.gp) return false;
     if (gj) { if (String(job.grp || '') !== gj) return false; from = await grpFrom(m, s); me = { n: grpName(m, from), p: from }; }   // v1.47: sirf isi group mein gaya gate paigham · koi bhi member
-    const id = String(job.gp), ref = GP.doc(id), sn = await ref.get(), d = sn.exists ? sn.data() || {} : null, rid = 'gpr-' + String(m.key.id || Date.now()).replace(/[^a-zA-Z0-9]/g, '').slice(0, 40), say = txt => gpPut(rid, gj ? { grp: gj, nm: gpw.gn || 'Group', kind: 'gate', txt: `👤 ${me.n} — ` + txt } : { to: from, nm: me.n, kind: 'gate', txt });
-    if (!d) { await say('✕ Yeh gate pass ab nahi mila.'); return true; }
-    if (d.off || Number(d.ps) !== 2) { await say(`⛔ Gate pass #${gpNo(d)} cancel / un-post hai — maal MAT dein.`); return true; }
+    const id = String(job.gp), ref = GP.doc(id), sn = await ref.get(), d = sn.exists ? sn.data() || {} : null, rid = 'gpr-' + String(m.key.id || Date.now()).replace(/[^a-zA-Z0-9]/g, '').slice(0, 40), say = txt => gpPut(rid, gj ? { grp: gj, nm: gpw.gn || 'Group', kind: 'gate', txt: txt + `\n👤 ${me.n}` } : { to: from, nm: me.n, kind: 'gate', txt });
+    if (!d) { await say('✕ یہ گیٹ پاس اب نہیں ملا۔'); return true; }
+    if (d.off || Number(d.ps) !== 2) { await say(`⛔ گیٹ پاس ${gpNo(d)} کینسل ہے — *مال مت دیں*`); return true; }
     if (tx.trim() === '1') {
       const g = d.g || {}, up = {}; let n = 0;
       for (const x of (Array.isArray(d.l) ? d.l : [])) if (x && x.k && !g[x.k]) { up['g.' + x.k] = { n: me.n || from, q: Number(x.q) || 0, t: FieldValue.serverTimestamp() }; n++; }
       if (d.nd) up.nd = FieldValue.delete();
       if (Object.keys(up).length) await ref.update(up);
-      await say(n ? `✅ Gate pass #${gpNo(d)} — DE DIYA likh diya (${n} item).` : `✅ Gate pass #${gpNo(d)} pehle se de diya likha hai.`);
+      await say(n ? `✅ گیٹ پاس ${gpNo(d)} — *دے دیا* لکھ لیا (${n} آئٹم)` : `✅ گیٹ پاس ${gpNo(d)} پہلے سے دے دیا لکھا ہے۔`);
       log(`🚪 #${gpNo(d)} de diya — ${me.n} (${n})`);
     } else {
       await ref.update({ nd: { n: me.n || from, t: Date.now() } });
-      await say(`✕ Gate pass #${gpNo(d)} — NAHI DIYA likh diya. Malik ko khabar chali gayi.\nBaad mein de dein to isi gate pass par reply 1.`);
+      await say(`❌ گیٹ پاس ${gpNo(d)} — *نہیں دیا* لکھ لیا۔ مالک کو خبر چلی گئی۔\nبعد میں دے دیں تو اسی تصویر کے جواب میں 1 لکھیں۔`);
       if (isMob(gpMalik) && (!from || gpMalik !== from)) await gpPut('gpn-' + rid.slice(4), { to: gpMalik, nm: 'Malik', kind: 'gate', txt: `✕ *Gate pass #${gpNo(d)}* NAHI diya — ${me.n}\n👤 ${String(d.p || 'Customer').slice(0, 60)} · ${(Array.isArray(d.l) ? d.l : []).length} item` });
       log(`🚪 #${gpNo(d)} NAHI diya — ${me.n}`);
     }
@@ -629,7 +640,7 @@ async function main() {
         let c = m.message; c = (c.ephemeralMessage && c.ephemeralMessage.message) || (c.viewOnceMessage && c.viewOnceMessage.message) || c;
         const ktx = String(c.conversation || (c.extendedTextMessage && c.extendedTextMessage.text) || '').trim();
         if (isGrpJ(m.key.remoteJid)) {   // v1.47: 👥 group — SIRF gate pass / transfer note paigham par reply 1 / 2; baqi group ki koi baat nahi (na parhna, na log)
-          if (ktx && ktx.length <= 3 && /^\s*[12]\s*$/.test(ktx) && !(await gpReply(m, c, ktx, s)) && TNW) await TNW.reply(m, c, ktx, s, { fromNum, grpFrom, grpName });
+          if (ktx && ktx.length <= 3 && /^\s*[12]\s*$/.test(gpNorm(ktx)) && !(await gpReply(m, c, ktx, s)) && TNW) await TNW.reply(m, c, gpNorm(ktx), s, { fromNum, grpFrom, grpName });
           continue;
         }
         if (ktx && ktx.length <= 3 && await gpReply(m, c, ktx, s)) continue;
@@ -793,7 +804,7 @@ async function main() {
       let quoted = null;
       if (d.rq) {   // v1.4: reply mein — pehle yaad se, warna asal doc ka wid
         quoted = sentM.get(String(d.rq)) || null;
-        if (!quoted) { try { const ps0 = await within(Q.doc(String(d.rq)).get(), 10000, 'reply ka asal'); const pd = ps0.exists ? ps0.data() : null; if (pd && pd.st === 'sent' && pd.wid) quoted = { key: { remoteJid: jid, fromMe: true, id: String(pd.wid) }, message: { conversation: String(pd.txt || '').slice(0, 300) } }; } catch {} }
+        if (!quoted) { try { const ps0 = await within(Q.doc(String(d.rq)).get(), 10000, 'reply ka asal'); const pd = ps0.exists ? ps0.data() : null; if (pd && pd.st === 'sent' && pd.wid) quoted = { key: { remoteJid: jid, fromMe: true, id: String(pd.wid) }, message: { conversation: String(pd.txt || pd.qt || '').slice(0, 300) } }; } catch {} }
       }
       const lc = d.loc && Number.isFinite(Number(d.loc.lat)) && Number.isFinite(Number(d.loc.lng)) ? { location: { degreesLatitude: Number(d.loc.lat), degreesLongitude: Number(d.loc.lng), name: String(d.loc.name || '').slice(0, 80), address: String(d.loc.adr || '').slice(0, 120) } } : null;   // v1.5: delivery boy ko location
       // v1.35: video ka waqt us ke naap se (14 MB = ~8 min tak; pehle har video 3 min — dheeme internet par 14 MB kat kar dobara = dohri upload, poori line atki)
@@ -813,7 +824,7 @@ async function main() {
         }
         throw e;
       }
-      if (grp) lastGrp = Date.now(); else if (fast) { lastFast = Date.now(); jidOk.set(to, jid); } else lastSent = Date.now();
+      if (grp) { lastGrp = Date.now(); if (fast) lastFast = Date.now(); } else if (fast) { lastFast = Date.now(); jidOk.set(to, jid); } else lastSent = Date.now();
       if (!grp && !isSm(d) && !isHz(d) && d.kind !== 'tn') L.n++;   // v1.28: group gahak ki din ki hadd mein nahi
       if (r && r.key) { sentM.set(id, r); if (sentM.size > 200) sentM.delete(sentM.keys().next().value); if (r.key.id) { ownSent.add(String(r.key.id)); if (ownSent.size > 400) ownSent.delete(ownSent.values().next().value); } }
       if (r && r.key && r.key.id && d.kind === 'tn' && TNW) TNW.sent(String(r.key.id), d);   // v1.46

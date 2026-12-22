@@ -1,5 +1,6 @@
 # =========================================================
 #  wa-a4.ps1  v1.3 (2026-11-09) - wa-parchi.js ka A4 PACKING page (System.Drawing) + chhoti tasveer (thumb)
+#    v1.10 (22 Dec 2026): -Mode gate -Spec <json> -Out <prefix> -> GATE PASS Urdu mein (bara Urdu naam, English neeche, tadad ka laal dabba, 1 / 2) <prefix>-N.jpg - gate-pic v1.0
 #    v1.9 (22 Dec 2026): -Mode ws ki qatar mein h = sar-khi patti (BILL #..), red 1 = laal qatar (wapsi wali item) - rt-wa v1.0
 #    v1.8 (22 Dec 2026): -Mode ws -Spec <json> -Out <prefix> -> WHOLESALE bill (bari likhai, sab kuch tasveer ke andar) <prefix>-N.jpg - ws-wa v1.1
 #          + -Mode bill: $fH (font) aur $FH (oonchai) PowerShell mein EK naam the (bare / chhote harf ka farq nahi) - $FH ab $footH
@@ -505,6 +506,132 @@ try {
   }
 
   # ---------------- Daily Sale ka hisaab (har ghante, malik ke WhatsApp par) ----------------
+  if ($Mode -eq 'gate') {
+    $o = Get-Content -Raw -Encoding UTF8 -LiteralPath $Spec | ConvertFrom-Json
+    $W = [int]$o.W; if ($W -lt 600) { $W = 900 }
+    $quality = [int]$o.q; if ($quality -lt 30 -or $quality -gt 95) { $quality = 86 }
+    $la = Pick-Font ([string]$o.fonts.la) 'Arial'; $urf = Pick-Font ([string]$o.fonts.ur) $la
+    $famL = New-Object System.Drawing.FontFamily($la); $famU = New-Object System.Drawing.FontFamily($urf)
+    $BO = [System.Drawing.FontStyle]::Bold; $RG = [System.Drawing.FontStyle]::Regular
+    $sfN = New-Object System.Drawing.StringFormat; $sfN.FormatFlags = [System.Drawing.StringFormatFlags]::NoWrap
+    $sfU3 = New-Object System.Drawing.StringFormat; $sfU3.FormatFlags = ([System.Drawing.StringFormatFlags]::NoWrap -bor [System.Drawing.StringFormatFlags]::DirectionRightToLeft)
+    function GBrush([int]$r, [int]$g2, [int]$b2) { return (New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb($r, $g2, $b2))) }
+    function GRound([double]$x, [double]$y, [double]$w, [double]$h, [double]$r) {
+      $p = New-Object System.Drawing.Drawing2D.GraphicsPath
+      $d = 2.0 * $r; if ($d -gt $h) { $d = $h }; if ($d -gt $w) { $d = $w }
+      $p.AddArc([float]$x, [float]$y, [float]$d, [float]$d, [float]180, [float]90)
+      $p.AddArc([float]($x + $w - $d), [float]$y, [float]$d, [float]$d, [float]270, [float]90)
+      $p.AddArc([float]($x + $w - $d), [float]($y + $h - $d), [float]$d, [float]$d, [float]0, [float]90)
+      $p.AddArc([float]$x, [float]($y + $h - $d), [float]$d, [float]$d, [float]90, [float]90)
+      $p.CloseFigure()
+      return $p
+    }
+    # likhai = shakal (path): asal syahi ka naap (har font mein beech mein, kabhi nahi katti); jagah se bari ho to khud chhoti
+    function GText([string]$txt, [double]$em, [bool]$bold) {
+      $isU = Is-Ur $txt; $fam = $famL; $sf = $sfN; if ($isU) { $fam = $famU; $sf = $sfU3 }
+      $st = $RG; if ($bold -and $fam.IsStyleAvailable($BO)) { $st = $BO }; if (-not $fam.IsStyleAvailable($st)) { $st = $BO }
+      $p = New-Object System.Drawing.Drawing2D.GraphicsPath([System.Drawing.Drawing2D.FillMode]::Winding)
+      if ($txt) { $p.AddString($txt, $fam, [int]$st, [float]$em, (New-Object System.Drawing.PointF([float]0, [float]0)), $sf) }
+      $bd = $p.GetBounds()
+      return @{ p = $p; x = [double]$bd.X; y = [double]$bd.Y; w = [double]$bd.Width; h = [double]$bd.Height }
+    }
+    # al: 0 baayein, 1 beech, 2 daayein
+    function GPut($t, [double]$bx, [double]$by, [double]$bw, [double]$bh, [int]$al, $br) {
+      if ($t.w -le 0 -or $t.h -le 0) { return }
+      $s = [math]::Min(1.0, [math]::Min($bw / $t.w, $bh / $t.h))
+      $tx = $bx; if ($al -eq 1) { $tx = $bx + ($bw - $t.w * $s) / 2 }; if ($al -eq 2) { $tx = $bx + $bw - $t.w * $s }
+      $ty = $by + ($bh - $t.h * $s) / 2
+      $m = New-Object System.Drawing.Drawing2D.Matrix([float]$s, [float]0, [float]0, [float]$s, [float]($tx - $t.x * $s), [float]($ty - $t.y * $s))
+      $t.p.Transform($m); $g.FillPath($br, $t.p); $m.Dispose(); $t.p.Dispose()
+    }
+    # hindsa + Urdu lafz ek saath, dabbe ke beech mein
+    function GPair([string]$nt, [double]$ne, [string]$ut, [double]$ue, [double]$bx, [double]$by, [double]$bw, [double]$bh, $br) {
+      $a = GText $nt $ne $true
+      if (-not $ut) { GPut $a $bx $by $bw $bh 1 $br; return }
+      $b = GText $ut $ue $true; $gap = 24
+      $uh = [math]::Min($b.h, $bh); $us = 1.0; if ($b.h -gt 0) { $us = $uh / $b.h }
+      $aw = $a.w; $uw = $b.w * $us; $tot = $aw + $gap + $uw; $k = 1.0; if ($tot -gt $bw) { $k = ($bw - $gap) / ($aw + $uw) }
+      $aw = $aw * $k; $uw = $uw * $k; $x0 = $bx + ($bw - $aw - $gap - $uw) / 2
+      GPut $a $x0 $by $aw $bh 1 $br
+      GPut $b ($x0 + $aw + $gap) $by $uw $bh 1 $br
+    }
+    $bGrn = GBrush 20 83 45; $bGrS = GBrush 207 232 214; $bBlu = GBrush 230 238 252; $bNvy = GBrush 34 59 109; $bYel = GBrush 250 204 21
+    $bInk = GBrush 20 24 31; $bDim = GBrush 64 70 79; $bRed = GBrush 185 28 28; $bPnk = GBrush 254 242 242; $bOk = GBrush 21 128 61
+    $bWht = [System.Drawing.Brushes]::White
+    $pRed = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(185, 28, 28), [float]4)
+    $pLin = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(20, 24, 31), [float]3)
+    $lft = 24; $inW = $W - 2 * $lft; $headH = 150; $whoH = 84; $godH = 108; $rowH = 170; $qtyW = 236
+    $pages = @($o.pages); $np = $pages.Count
+    if ($np -eq 0) { Write-Output 'ERR:khali'; exit 1 }
+    for ($pg = 0; $pg -lt $np; $pg++) {
+      $rows = @($pages[$pg].rows); $last = ($pg -eq ($np - 1))
+      $imgH = $headH + 14 + $whoH
+      foreach ($itm in $rows) { if ([string]$itm.h) { $imgH += 14 + $godH } else { $imgH += $rowH } }
+      if ($last) { $imgH += 86 + 122 + 24 } else { $imgH += 104 }
+      $bmp = New-Object System.Drawing.Bitmap($W, $imgH, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+      $g = [System.Drawing.Graphics]::FromImage($bmp)
+      $g.Clear([System.Drawing.Color]::White)
+      $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+      # sar-khi
+      $g.FillRectangle($bGrn, 0, 0, $W, $headH)
+      GPut (GText ([string]$o.no) 66 $true) 30 24 440 58 0 $bWht
+      $sub = [string]$o.tm; if ($np -gt 1) { $sub = ($sub + '   ' + ($pg + 1) + ' / ' + $np).Trim() }
+      GPut (GText $sub 30 $false) 32 96 420 32 0 $bGrS
+      GPut (GText ([string]$o.ttl) 84 $true) ($W - 30 - 380) 16 380 ($headH - 32) 2 $bWht
+      $y = $headH + 14
+      # gahak
+      $g.FillPath($bBlu, (GRound $lft $y $inW $whoH 14))
+      GPut (GText ([string]$o.who) 30 $true) ($lft + 22) ($y + 12) ($inW / 2 - 56) ($whoH - 24) 0 $bNvy
+      GPut (GText ([string]$o.whoU) 48 $true) ($lft + $inW / 2 + 6) ($y + 8) ($inW / 2 - 28) ($whoH - 16) 2 $bNvy
+      $y += $whoH
+      foreach ($itm in $rows) {
+        if ([string]$itm.h) {
+          $y += 14
+          $g.FillPath($bYel, (GRound $lft $y $inW $godH 14))
+          GPut (GText ([string]$itm.c) 32 $true) ($lft + 22) ($y + 14) 250 ($godH - 28) 0 $bInk
+          GPut (GText ([string]$itm.h) 68 $true) ($lft + 290) ($y + 7) ($inW - 312) ($godH - 14) 2 $bInk
+          $y += $godH; continue
+        }
+        # tadad ka dabba
+        $box = GRound ($lft + 2) ($y + 20) $qtyW ($rowH - 42) 14
+        $g.FillPath($bPnk, $box); $g.DrawPath($pRed, $box)
+        if ([string]$itm.q2) {
+          GPair ([string]$itm.q) 50 ([string]$itm.qu) 38 ($lft + 14) ($y + 28) ($qtyW - 24) 52 $bRed
+          GPair ([string]$itm.q2) 50 ([string]$itm.q2u) 38 ($lft + 14) ($y + 86) ($qtyW - 24) 52 $bRed
+        } else { GPair ([string]$itm.q) 72 ([string]$itm.qu) 48 ($lft + 14) ($y + 32) ($qtyW - 24) ($rowH - 66) $bRed }
+        # naam: Urdu bara, English neeche chhota
+        $nx = $lft + $qtyW + 22; $nw = $inW - $qtyW - 32
+        if ([string]$itm.u) {
+          $ut = GText ([string]$itm.u) 72 $true; $wd = @(([string]$itm.u) -split ' ' | Where-Object { $_ -ne '' })
+          $sh = 1.0; if ($ut.h -gt 108) { $sh = 108 / $ut.h }
+          if ($ut.w * $sh * 0.62 -gt $nw -and $wd.Count -gt 2) {
+            # lamba naam = 2 line (bohat chhota na ho)
+            $u1 = ''; $k2 = 0; $hf = ([string]$itm.u).Length / 2
+            while ($k2 -lt ($wd.Count - 1) -and ($u1.Length + $wd[$k2].Length / 2) -lt $hf) { $u1 = ($u1 + ' ' + $wd[$k2]).Trim(); $k2++ }
+            $ut.p.Dispose()
+            GPut (GText $u1 66 $true) $nx ($y + 10) $nw 54 2 $bInk
+            GPut (GText (($wd[$k2..($wd.Count - 1)]) -join ' ') 66 $true) $nx ($y + 66) $nw 54 2 $bInk
+          } else { GPut $ut $nx ($y + 9) $nw 108 2 $bInk }
+          GPut (GText ([string]$itm.e) 28 $false) $nx ($y + 124) $nw 30 2 $bDim
+        } else { GPut (GText ([string]$itm.e) 44 $true) $nx ($y + 30) $nw ($rowH - 60) 2 $bInk }
+        $y += $rowH
+        $g.DrawLine($pLin, [float]$lft, [float]($y - 2), [float]($lft + $inW), [float]($y - 2))
+      }
+      # 1 / 2 sirf AAKHRI tasveer par (pehli par '1' likh kar poora gate pass 'de diya' na ho jaye)
+      if (-not $last) { GPut (GText ([string]$o.more) 56 $true) $lft ($y + 12) $inW 76 1 $bRed }
+      else {
+      GPut (GText ([string]$o.ask) 48 $true) $lft ($y + 10) $inW 66 1 $bDim
+      $y += 86; $bw2 = ($inW - 16) / 2
+      $g.FillPath($bRed, (GRound $lft $y $bw2 122 16)); GPair '2' 76 ([string]$o.nah) 58 ($lft + 20) ($y + 14) ($bw2 - 40) 94 $bWht
+      $g.FillPath($bOk, (GRound ($lft + $bw2 + 16) $y $bw2 122 16)); GPair '1' 76 ([string]$o.haan) 58 ($lft + $bw2 + 36) ($y + 14) ($bw2 - 40) 94 $bWht
+      }
+      $g.Dispose()
+      $f = $Out + '-' + ($pg + 1) + '.jpg'
+      Save-Jpeg $bmp $f $quality; $bmp.Dispose()
+      Write-Output ('OK ' + $f)
+    }
+    exit 0
+  }
   if ($Mode -eq 'daily') {
     $o = Get-Content -Raw -Encoding UTF8 -LiteralPath $Spec | ConvertFrom-Json
     $W = [int]$o.W; if ($W -lt 600) { $W = 900 }
