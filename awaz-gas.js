@@ -1,7 +1,7 @@
-// awaz-gas.js — v1.8 (6 Dec: Ghar ki baat-cheet bhi · tafseel 8-15 lines + Ahem / Faisle / Sahi / Behtar / Mashwara · aaj + kal ki Ghar 'khamosh' dobara) · v2.419.0 (v1.7: 3 recording ek saath · purani sirf Ghar · din ka khulasa theek + Ghar ka alag · ?day= · baqi ginti) · v2.414.0 (v1.6: khulasa list ho to bhi app mein · sheet ki baatein ek dafa app mein dobara) · v2.413.0 (v1.5: Gemini key mein '.' bhi (naya AQ. key) + key header mein) · v2.412.0 (v1.4: Gemini ki asal ghalti dikhao · setup ki ghalti par file ki ginti nahi) · v2.411.0 (v1.3: Drive ka 'Sam' folder bhi · naam nahi badalta · 30 din se purani file nahi) · v2.410.0 (v1.2: 🔄 khud update — GitHub se naya code + naya Deploy) · v2.409.0 (v1.1: andar ke jagah-folder + 🎧 doGet) · v2.183.0: 🎙 MERI BAATEIN ka Google Apps Script (malik ke apne Google account / Drive mein chalta hai — PC nahi).
+// awaz-gas.js — v2.0 (23 Dec: 8 Dec se ruki recordings dobara — 402 ki gini ghalti saaf) · v1.8 (6 Dec: Ghar ki baat-cheet bhi · tafseel 8-15 lines + Ahem / Faisle / Sahi / Behtar / Mashwara · aaj + kal ki Ghar 'khamosh' dobara) · v2.419.0 (v1.7: 3 recording ek saath · purani sirf Ghar · din ka khulasa theek + Ghar ka alag · ?day= · baqi ginti) · v2.414.0 (v1.6: khulasa list ho to bhi app mein · sheet ki baatein ek dafa app mein dobara) · v2.413.0 (v1.5: Gemini key mein '.' bhi (naya AQ. key) + key header mein) · v2.412.0 (v1.4: Gemini ki asal ghalti dikhao · setup ki ghalti par file ki ginti nahi) · v2.411.0 (v1.3: Drive ka 'Sam' folder bhi · naam nahi badalta · 30 din se purani file nahi) · v2.410.0 (v1.2: 🔄 khud update — GitHub se naya code + naya Deploy) · v2.409.0 (v1.1: andar ke jagah-folder + 🎧 doGet) · v2.183.0: 🎙 MERI BAATEIN ka Google Apps Script (malik ke apne Google account / Drive mein chalta hai — PC nahi).
 // App (awaz.js ⚙️ Setup) isay chaabi + Firestore URL (+ Gemini key, agar app mein save ho) bhar kar copy karti hai.
 // Is file mein backtick / dollar-brace KABHI mat likho (String.raw) — Apps Script ka code seedha string hai.
-const GAS = String.raw`// NT AWAZ — Meri baatein v1.7 (Blue Khata v2.559.0) · Google Apps Script — aap ke apne Google account mein, Google ke server par.
+const GAS = String.raw`// NT AWAZ — Meri baatein v2.0 (Blue Khata) · Google Apps Script — aap ke apne Google account mein, Google ke server par.
 // Kaam: Drive ke folder "NT Awaz" (MacroDroid ki recording) + "NT Calls" (OnePlus ki call recording) mein NAYI awaz →
 //   📍 jagah ka naam (Sheet ka "Jagahein" tab → warna Google Maps) → file ka naya naam "Jagah - 5 Nov 10-20" →
 //   🤖 Gemini sun kar Roman Urdu notes → Sheet "Meri Baatein" (🎧 recording + 📍 map link) + Blue Khata app (🎙 Meri baatein).
@@ -34,6 +34,10 @@ const GAS = String.raw`// NT AWAZ — Meri baatein v1.7 (Blue Khata v2.559.0) ·
 //   ab khamosh SIRF jab koi insaan bol hi na raha ho; ghar ki aam baat-cheet bhi likhi jati hai. Khulasa 8-15 lines tarteeb se + hisse
 //   Ahem baatein · Faisle · Sahi baat · Behtar ho sakta tha · Mashwara (sab 'sum' ki likhai mein — app / rules nahi badle).
 //   Aaj + kal ki Ghar wali 'khamosh' ek dafa dobara (REDO): baat nikle = Sheet ki wohi qatar badle + app mein naya note (<id>_2).
+// v1.9: muft Gemini key — ek waqt mein EK recording · Blue Khata ke AI key popup ki nayi key khud (?gk=) · key ka 402 / 401 / 403 = SETUP (file ki ginti nahi).
+// v2.0 (malik 23 Dec: '08 tareekh ke baad ka data hi maujood nahi'): v1.8 mein 8 Dec se Gemini ka 402 (prepaid khatam) har recording ki
+//   ghalti gina — 3 dafa ke baad file hamesha chhoot. Ab ginti ek dafa saaf = 8 Dec se baad ki recordings dobara (naye pehle).
+//   Muft key ki roz ki hadd poori = ruk kar agle chakkar mein (ginti nahi) — sab purani recordings mein kuch din lag sakte hain.
 /* MANIFEST
 {
   "timeZone": "Asia/Karachi",
@@ -62,7 +66,7 @@ var PAR = 1;   // v1.9: muft key — ek waqt mein EK recording (pehle 3)
 var PAR_OLD = 3;            // v1.7: ek saath kitni recording Gemini ko
 var SHEET_NAME = 'Meri Baatein';
 var TZ = 'Asia/Karachi';
-var VER = '1.9';
+var VER = '2.0';
 var SRC = 'https://samiullah-878.github.io/Noor-traders-/awaz-gas.js';
 var P = PropertiesService.getScriptProperties();
 var HEAD = ['Din', 'Waqt', 'Jagah', 'Kis se', 'Unwan', 'Khulasa', 'Wade · paise · maal', 'Kaam', 'Recording', 'Map', 'Qisam', 'id'];
@@ -111,8 +115,8 @@ function kaam() {
   var lock = LockService.getScriptLock(); if (!lock.tryLock(2000)) return;
   try {
     upTrig();
-    if (P.getProperty('FCLR') !== '1.4') {   // v1.4: v1.3 mein key / model ki ghalti par har file ki ginti barh gayi thi — ek dafa saaf
-      var pa = P.getProperties(); Object.keys(pa).forEach(function (k) { if (/^f_/.test(k)) P.deleteProperty(k); }); P.setProperty('FCLR', '1.4');
+    if (P.getProperty('FCLR') !== '2.0') {   // v2.0: 8 Dec se Gemini 402 (paisa khatam) har file ki ginti barhata raha (v1.8) = 3 dafa ke baad hamesha chhoot — ek dafa saaf, sab dobara
+      var pa = P.getProperties(); Object.keys(pa).forEach(function (k) { if (/^f_/.test(k)) P.deleteProperty(k); }); P.deleteProperty('ERR'); P.setProperty('FCLR', '2.0');
     }
     var ss = book(), sh = ss.getSheetByName('Baatein'), t0 = Date.now();
     if (P.getProperty('RSND') !== '1.6') { try { resend(sh); } catch (e) { console.log('resend: ' + e); } P.setProperty('RSND', '1.6'); }   // v1.6: ek dafa
@@ -547,6 +551,6 @@ function dayKh(day, gh) {   // gh = sirf Ghar ki baatein (app mein tale ke andar
 }
 `;
 export const gasCode = ({ key, url, gem }) => GAS.replace('__BK_KEY__', String(key || '')).replace('__BK_URL__', String(url || '')).replace('__GEMINI_KEY__', String(gem || '').replace(/[^A-Za-z0-9_.\-]/g, ''));   // v2.413.0: '.' bhi (Google ki nayi 'AQ.' key)
-export const GAS_VER = '1.9';
+export const GAS_VER = '2.0';
 // v1.2: appsscript.json (ek dafa haath se) — GAS ke andar ke MANIFEST se
 export const gasManifest = () => ((GAS.match(/\/\* MANIFEST([\s\S]*?)MANIFEST \*\//) || [])[1] || '').trim();
