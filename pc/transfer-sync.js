@@ -628,3 +628,4 @@ lock.listen(LOCK_PORT, '127.0.0.1', async () => {
 // th-drv v1.5 (2026-12-05): thermal ki aam likhai moti (Bold) — is service ko sirf dobara shuru karne ke liye chhua.
 // th-drv v1.6 (2026-12-06): thermal par zero saada gol (8 jaisa na lage) — is service ko sirf dobara shuru karne ke liye chhua.
 // pur-wa v1.2 (2026-12-13): purchase ki tasveer malik ke WhatsApp par — is service ko sirf dobara shuru karne ke liye chhua.
+// bank-parchi v2.9 (2026-12-24): naam SAAF alag = jurwan nahi (doosri payment chhupti thi) — yeh file sirf dobara shuru ke liye chhui (bank-parchi isi ke andar chalta hai).

@@ -171,6 +171,24 @@ export function parseBank(text, src = 'sms', subj = '') {
 }
 // ek hi len-den do dafa na lage: TXN ID, warna raqam + din + waqt + naam
 export const bankKeyOf = r => r.txn ? 'T' + r.txn.toUpperCase() : `A${r.dir}${r.amt}${r.day}${r.time}${String(r.name || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 12)}`;
+// v2.564.0: do naam SAAF alag hain? Shak ho = false (purana jurwan qaida). Notification naam kaat deta hai ("HASEEB CORPORAT"),
+// is liye chhote naam ka har lafz lambe naam ke kisi lafz ka shuru ho to ek hi banda. Aam lafz (Muhammad / Traders) nahi gine jate.
+const NM_SKIP = new Set(['MUHAMMAD', 'MOHAMMAD', 'MUHAMAD', 'MOHAMMED', 'MUHAMMED', 'MOHD', 'MIAN', 'HAJI', 'MALIK', 'SHEIKH', 'SYED', 'TRADERS', 'TRADER', 'TRADING', 'STORE', 'STORES', 'SONS', 'AND', 'BROTHERS', 'ENTERPRISES', 'ENTERPRISE', 'CORPORATION', 'COMPANY', 'PVT', 'LTD', 'LIMITED', 'GENERAL', 'KARYANA', 'BANK']);
+export const bankNameKey = r => {
+  if (!r || r.noName || (r.kind && r.kind !== 'party')) return '';
+  const s = String(r.name || '').toUpperCase().replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  return /^ALFALAH (MEIN AAYE|SE GAYE)$/.test(s) ? '' : s.slice(0, 40).trim();
+};
+export function bankNameDiff(a, b) {
+  if (!a || !b) return false;
+  const ca = a.replace(/ /g, ''), cb = b.replace(/ /g, '');
+  if (ca.includes(cb) || cb.includes(ca)) return false;
+  const tk = s => s.split(' ').filter(w => w.length >= 3 && !NM_SKIP.has(w));
+  let ta = tk(a), tb = tk(b);
+  if (!ta.length || !tb.length) return false;
+  if (ta.length > tb.length) [ta, tb] = [tb, ta];
+  return !ta.every(w => tb.some(v => v.startsWith(w) || w.startsWith(v)));
+}
 // naam -> khata: pehle yaad (alias), phir naam milao
 const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9؀-ۿ ]/g, ' ').replace(/\s+/g, ' ').trim();
 export function guessParty(name, parties, alias = {}) {

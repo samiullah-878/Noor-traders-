@@ -2,7 +2,7 @@
 // Firestore businesses/noor-traders/bankSms (rules 2.38) mein aate hain. Yahan: parhna (bank-sms.js), khata ka andaza (yaad + naam),
 // ✓ par HBL khate mein entry: aaye = khata -> HBL transfer · gaye = HBL -> khata transfer · Cash Deposit = closing ka cash HBL ko ("Cash diya").
 // Bina ✓ kuch nahi lagta. Ek len-den ek hi dafa (TXN ID). Malik: Setup (chaabi, MacroDroid ki body, Gmail ka script).
-import { parseBank, bankKeyOf, guessParty, aliasKey } from './bank-sms.js?v=2.563.0';
+import { parseBank, bankKeyOf, guessParty, aliasKey, bankNameKey, bankNameDiff } from './bank-sms.js?v=2.564.0';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
 let testBusy = false, testMsg = '', testOk = false;
@@ -38,7 +38,9 @@ function twinKeys(all) {
   for (const x of all) {
     if (!x.r.ok || x.d.src !== 'notif' || x.tw) continue;
     const m = minOf(x.r); if (m == null) continue;
-    const y = all.find(z => z !== x && !z.tw && z.r.ok && z.d.src !== 'notif' && (z.r.bankAc || 'hbl') === (x.r.bankAc || 'hbl') && z.r.dir === x.r.dir && z.r.amt === x.r.amt && minOf(z.r) != null && Math.abs(minOf(z.r) - m) <= 30);
+    // v2.564.0: naam SAAF alag (do alag gahak, barabar raqam) = jurwan NAHI — doosri payment chhupti thi
+    const nx = bankNameKey(x.r);
+    const y = all.find(z => z !== x && !z.tw && z.r.ok && z.d.src !== 'notif' && (z.r.bankAc || 'hbl') === (x.r.bankAc || 'hbl') && z.r.dir === x.r.dir && z.r.amt === x.r.amt && minOf(z.r) != null && Math.abs(minOf(z.r) - m) <= 30 && !bankNameDiff(nx, bankNameKey(z.r)));
     if (!y) continue;
     x.tw = y; y.tw = x;
     if (isDone(x) && !isDone(y)) y.k = x.k; else x.k = y.k;   // jo lag chuka us ki key · dono baqi: SMS / email ki (TXN + poora naam)
@@ -52,9 +54,14 @@ function selfPairs(all) {
   for (const y of all) {
     if (!y.r.ok || y.r.dir !== 'in' || y.sp || y.r.kind === 'stmt') continue;
     const B = bankOf(y.r), my = minOf(y.r); if (!B || !isOwn(B.id) || my == null) continue;
-    const x = all.find(z => z !== y && !z.sp && z.r.ok && z.r.dir === 'out' && z.r.kind === 'party' && z.r.amt === y.r.amt && minOf(z.r) != null && Math.abs(minOf(z.r) - my) <= 30
+    // v2.564.0: naam ki jaanch — aane wale paise par APNA naam = khud jor · kisi aur ka naam = kabhi nahi (gahak ki wasooli chhupti thi) ·
+    // naam khali = khud nahi, dono card alag + chip "⇄ Apna transfer?" (malik ka ✓ = alias '@sp:<sms id>' = '1')
+    const nm = bankNameKey(y.r), own = SELF_RE.test(nm), yes = alias['@sp:' + y.d.id] === '1';
+    if (nm && !own && !yes) continue;
+    const x = all.find(z => z !== y && !z.sp && !z.selfQ && z.r.ok && z.r.dir === 'out' && z.r.kind === 'party' && z.r.amt === y.r.amt && minOf(z.r) != null && Math.abs(minOf(z.r) - my) <= 30
       && bankOf(z.r) && isOwn(bankOf(z.r).id) && bankOf(z.r).id !== B.id && (!dn(z) || z.d.partyId === B.id));
     if (!x) continue;
+    if (!own && !yes && !dn(x)) { if (!dn(y)) { x.selfQ = y; y.selfQ = x; } continue; }
     x.sp = y; y.sp = x;
     if (dn(x) && !dn(y)) y.k = x.k; else if (!dn(x) && !dn(y)) { x.self = y; y.selfHide = true; }
   }
@@ -408,6 +415,7 @@ async function autoRun() {
       if (!x.r.day || x.r.day !== (O.today ? O.today() : '')) continue;   // v2.99.58: purani tareekh = pehle poocho, khud nahi
       if (!bankOf(x.r)) continue;                                          // v2.99.59: anjaan account number = pehle poocho
       if (khTwin(x)) continue;
+      if (x.selfQ && minOf(x.r) != null && Date.now() - (minOf(x.r) * 60000 - 5 * 3600000) < 10 * 60000) continue;   // v2.564.0: "⇄ Apna transfer?" ka sawal — 10 min malik ka intezar
       if (x.self) { /* v2.99.75: ⇄ apna transfer — dono taraf maloom, khud */ }
       else if (x.r.kind === 'card' || x.r.kind === 'fee') { if (!mTo(x.r)) continue; }   // v2.99.75: dukan ka kharcha khata yaad ho to khud
       else if (x.r.kind === 'bill') { if (!billTo()) continue; }                // v2.99.59: bill = kharcha khata yaad ho to khud
@@ -568,8 +576,9 @@ document.addEventListener('click', e => {
   // v2.99.58: 📩 HBL chip / Settings -> POORI HBL screen (pehle chhota dialog khulta tha)
   if (e.target.closest?.('[data-hb="bank"],#bkOpenBtn')) { if (O.route) { try { $('dialog')?.close(); } catch {} O.route('hbl'); } else openBankInbox(); return; }
   if (e.target.closest?.('[data-bk-inbox]')) { openBankInbox(e.target.closest('[data-bk-inbox]').dataset.bkInbox || ''); return; }
-  const t = e.target.closest?.('[data-bk-tab],[data-bk-ask],[data-bk-ok],[data-bk-skip],[data-bk-chg],[data-bk-pick],[data-bk-copy],[data-bk-newkey],[data-bk-test],[data-bk-acmap],[data-bk-bill],[data-bk-billchg],[data-bk-cur],[data-bk-newacct],[data-bk-cmap],[data-bk-mto],[data-bk-mchg],[data-bk-lim]'); if (!t || !live()) return;
+  const t = e.target.closest?.('[data-bk-tab],[data-bk-ask],[data-bk-ok],[data-bk-skip],[data-bk-chg],[data-bk-pick],[data-bk-copy],[data-bk-newkey],[data-bk-test],[data-bk-acmap],[data-bk-bill],[data-bk-billchg],[data-bk-cur],[data-bk-newacct],[data-bk-cmap],[data-bk-mto],[data-bk-mchg],[data-bk-lim],[data-bk-spq]'); if (!t || !live()) return;
   const d = t.dataset;
+  if (d.bkSpq) { setAlias('@sp:' + d.bkSpq, '1', '⇄ Apna transfer — dono taraf ek hi len-den'); return; }   // v2.564.0
   // v2.516.0: patla sawal-chip — dabao = neeche list khule / band; kuch chuna = band
   if (d.bkAsk) { const k = d.bkAsk; askOpen = askOpen === k ? '' : k; if (!askOpen && (qOpen === k || qOpen === 'm:' + k.slice(2) || qOpen === 'bill:' + k.slice(2))) qOpen = ''; paint();
     if (askOpen) setTimeout(() => { const r = document.querySelector(`.bkp-qw.is-in`); r?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); r?.querySelector('input[type=search]')?.focus({ preventScroll: true }); }, 40);
@@ -802,11 +811,14 @@ function pPend(x) {
     : s && !q ? `<div class="bkp-who">${sugPk(s, r)}<b>${esc(s.p.name)}</b><small>${sugSm(s, r)}</small><button type="button" class="bkp-ic" data-bk-chg="${id}" title="Badlo">✏️</button></div>`
     : `<div class="bkp-ask">${r.dir === 'out' ? '💸 <b>Kis ko diya?</b>' : '👤 <b>Kis ka paisa?</b>'}<div class="bk-pick"><input type="search" placeholder="🔍 ${r.dir === 'out' && capOk('hbl.kharcha') ? 'khata / kharcha' : 'khata'} ka naam…" data-bk-q="${id}" data-bk-dir="${esc(r.dir)}" autocomplete="off"><div class="bk-res" id="bkRes-${id}">${resHTML(x.d.id, '', r.dir)}</div></div></div>`);
   const mh = memoHTML(x.d), tw = khTwin(x);
+  // v2.564.0: naam khali + doosre apne bank mein wahi raqam = sawal (khud nahi jorta)
+  const sq = x.selfQ ? (inn ? x : x.selfQ) : null, sqO = sq ? sq.selfQ : null;
+  const sqH = sq && capOk('hbl.ok') ? `<div class="bkp-who self"><span class="bkp-pk">⇄ Apna transfer?</span><b>${esc(bankOf(sqO.r)?.name || '')} → ${esc(bankOf(sq.r)?.name || '')}</b><small>wahi raqam ${esc(dShow(inn ? sqO.r : sq.r))} — apna hi paisa hai to ✓</small><button type="button" class="bkp-ic" data-bk-spq="${esc(sq.d.id)}" title="Haan, apna transfer">✓</button></div>` : '';
   const twH = tw ? `<div class="bkp-who"><span class="bkp-pk">✍ Haath se</span><b>${esc(dShort(tw.date))} ko yehi raqam lagi hai</b><small>${esc(tw.toName || tw.account || '')} — wohi kharcha hai?</small></div>` : '';
   return `<article class="bkp-row pend ${r.dir}${old ? ' old' : ''}">
     <div class="bkp-av ${r.dir}">${r.dir === 'in' ? '↓' : '↑'}<i>${esc(initials(r.name))}</i></div>
     <div class="bkp-mid"><div class="bkp-top"><b class="bkp-nm">${esc(r.name || '—')}</b><span class="bkp-badge ${old ? 'old' : 'new'}">${old ? '📅 ' + esc(dShow(r).split(' · ')[0]) + ' · purana' : 'NAYA'}</span></div>
-      <div class="bkp-meta">${srcIc(x.d.src)} ${meta}${r.txn ? ` <span class="bkp-txn">${esc(r.txn)}</span>` : ''}</div>${who}${twH}
+      <div class="bkp-meta">${srcIc(x.d.src)} ${meta}${r.txn ? ` <span class="bkp-txn">${esc(r.txn)}</span>` : ''}</div>${who}${sqH}${twH}
       ${old ? `<div class="bkp-q">📅 Yeh <b>${esc(dShow(r).split(' · ')[0])}</b> ka purana len-den hai — khate mein lagana hai?</div>` : ''}
       <div class="bkp-acts">${tw ? `<button type="button" class="bkp-go" data-kh-same="${id}"${b || !capOk('hbl.ok') ? ' disabled' : ''}>${b ? '⏳…' : '✓ Wohi hai'}</button><button type="button" class="bkp-no" data-kh-diff="${id}"${b ? ' disabled' : ''}>Alag hai</button>` : `<button type="button" class="bkp-go" data-bk-ok="${id}"${can ? '' : ' disabled'}>${b ? '⏳ Lag raha hai…' : old ? '✓ Haan, lagao' : r.dir === 'out' ? '✓ Khate mein lagao' : '✓ Lagao'}</button>`}${capOk('hbl.skip') ? `<button type="button" class="bkp-no" data-bk-skip="${id}"${b ? ' disabled' : ''}>${old ? '✕ Nahi' : '✕'}</button>` : ''}${noteBtn(r.txn, 'p:' + x.d.id).replace('bk-nb', 'bkp-ic bk-nb')}${memoIn(mh) ? mh : ''}</div>${memoIn(mh) ? '' : mh}</div>
     <div class="bkp-amt ${r.dir}">${r.dir === 'in' ? '+' : '−'}${m(r.amt)}<small>⏳ Baqi</small></div></article>`;

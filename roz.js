@@ -73,7 +73,7 @@ function farqRows() {
     for (const [k, c] of A.counts()) { if (!k.startsWith(`c-${L.b}-`) || c.del || !/^\d{4}-\d{2}-\d{2}$/.test(String(c.round || '')) || (Number(c.at) || 0) < T - 7 * D) continue;
       const id = k.slice(`c-${L.b}-`.length), r = items.get(id); if (!r) continue;
       const f = r3(A.counted(c) - Number(A.sys(c, r))); if (Math.abs(f) < 0.001) continue;
-      const key = f < 0 ? id : 'R' + id, q = Number(A.posted(`_posted-${c.round}-${L.b}`)?.items?.[key]) || 0; if (q >= Math.abs(f) - 0.001) continue;   // bill ho chuka
+      const key = f < 0 ? id : 'R' + id, q = A.postedQ(`_posted-${c.round}-${L.b}`, key, c); if (q >= Math.abs(f) - 0.001) continue;   // bill ho chuka (v2.564.0: bill ke baad ki ginti = naya farq)
       const hToday = (c.history || []).filter(h => (Number(h?.at) || 0) >= dayStart(c.at)).length, pk = Number(r.pack) || 0, val = f * (Number(r.prate) || 0);
       const x = { L, id, r, c, f: r3(f - (f < 0 ? -q : q)), rs: r2((f - (f < 0 ? -q : q)) * (Number(r.prate) || 0)), part: q > 0, pend: pend.has(id), big: (Math.abs(val) >= BIG_RS || (pk > 1 && Math.abs(f) >= pk)) && hToday < 2, round: c.round, pair: null };
       out.push(x); if (!by.has(id)) by.set(id, []); by.get(id).push(x); } }

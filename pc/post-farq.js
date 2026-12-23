@@ -1,3 +1,4 @@
+// v21 (2026-12-24): 🔁 farq bill ke BAAD dobara ginti — naya farq poora naye bill mein (pehle pichhla bill minus ho kar naya bill banta hi nahi tha / adhoora banta tha). _posted doc mein `at` {key: bill ka waqt}.
 // 2026-12-02: th-drv v1.2 (transfer note ki table qatar) + urdu-names v1.9 + nt-parchi v1.4 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // 2026-12-02 (v2.430.0): th-drv v1.3 (purchase parchi ki table qatar PRow) + urdu-names v2.0 + nt-parchi v1.5 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // v20 (2026-11-30): 🖨 thermal Epson driver wala (Generic nahi) = parchi th-drv.js se tasveer ban kar driver se (RAW se phansti thi).
@@ -205,6 +206,8 @@ async function buildList(pool, req) {
   const postedKey = `_posted-${round}-${branch}`;
   const postedDoc = await countCol.doc(postedKey).get();
   const already = { ...(readLocal()[postedKey] || {}), ...(postedDoc.exists ? postedDoc.data().items || {} : {}) };
+  // v21 (2026-12-24): har item ke aakhri farq bill ka waqt — bill ke BAAD dobara gini item ka farq naye stock se hai, pichhla bill us mein se minus NAHI
+  const billAt = { ...(readLocal()[postedKey + '@at'] || {}), ...(postedDoc.exists ? postedDoc.data().at || {} : {}) };
 
   const snap = await countCol.where('round', '==', round).get();
   const hidDoc = await countCol.doc('_hidden').get();
@@ -244,7 +247,10 @@ async function buildList(pool, req) {
       const rate = RATE_MODE === 'sale' ? (Number(it.SaleRate) || 0) : cost;
       // kam nikla = sale (key: ItemID) · zyada nikla = return (key: R + ItemID)
       const key = diff < 0 ? String(it.ItemID) : 'R' + it.ItemID;
-      const qty = round3(Math.abs(diff) - (Number(already[key]) || 0));
+      // v21: ginti us item ke aakhri farq bill ke BAAD ki (c.at > billAt) = sysAt mein wo bill pehle se shamil hai -> poora farq naya bill.
+      // Pehle: bill 5 ka, dobara ginti mein 2 aur kam = 2 - 5 < 0 = naya bill kabhi nahi banta tha. Purane bill (billAt nahi) = purana qaida.
+      const fresh = Number(billAt[key]) > 0 && Number(c.at) > Number(billAt[key]);
+      const qty = round3(Math.abs(diff) - (fresh ? 0 : (Number(already[key]) || 0)));
       if (qty < 0.001) continue;
       const row = { ...it, key, qty, cost, rate, sys: sysAt, count: Number(c.total), amount: round2(qty * rate), cogs: round2(qty * cost) };
       (diff < 0 ? kam : zyada).push(row);
@@ -254,7 +260,7 @@ async function buildList(pool, req) {
   const sum = (list, f) => round2(list.reduce((s, k) => s + k[f], 0));
   const saleTotal = sum(kam, 'amount'), saleCogs = sum(kam, 'cogs');
   const retTotal = sum(zyada, 'amount'), retCogs = sum(zyada, 'cogs');
-  return { P, round, branch, postedKey, already, kam, zyada, skipped,
+  return { P, round, branch, postedKey, already, billAt, kam, zyada, skipped,
     saleTotal, saleCogs, retTotal, retCogs, net: round2(saleTotal - retTotal) };
 }
 
@@ -335,10 +341,10 @@ async function createAdjustment(pool, L) {
     await tx.commit();
   } catch (e) { await tx.rollback().catch(() => {}); throw e; }
   if (L.adj) { log(`🧮 ADJUSTMENT ${adjNo} (branch ${branch}, stock theek): ${kam.length} kam, ${zyada.length} zyada`); return { saleNo: 'ADJ-' + adjNo, returnNo: '', adjustment: adjNo }; }   // v18: ginti ka ledger nahi
-  const items = { ...L.already };
-  rows.forEach(k => { items[k.key] = round3((Number(items[k.key]) || 0) + k.qty); });
-  const local = readLocal(); local[L.postedKey] = items; writeLocal(local);
-  await countCol.doc(L.postedKey).set({ round, branch, items, updatedAt: Date.now() }, { merge: true });
+  const items = { ...L.already }, at = { ...(L.billAt || {}) }, tB = Date.now();   // v21: bill ka waqt (commit ke BAAD ka — shak ho to purana qaida, dohra bill kabhi nahi)
+  rows.forEach(k => { items[k.key] = round3((Number(items[k.key]) || 0) + k.qty); at[k.key] = tB; });
+  const local = readLocal(); local[L.postedKey] = items; local[L.postedKey + '@at'] = at; writeLocal(local);
+  await countCol.doc(L.postedKey).set({ round, branch, items, at, updatedAt: Date.now() }, { merge: true });
   log(`🧮 ADJUSTMENT ${adjNo} (branch ${branch}): ${kam.length} kam, ${zyada.length} zyada`);
   return { saleNo: 'ADJ-' + adjNo, returnNo: '', adjustment: adjNo };
 }
@@ -493,10 +499,10 @@ async function createBill(pool, L) {
 
   if (L.adj) return { saleNo, returnNo };   // v18: stock theek — ginti ka _posted ledger NAHI chhuta
   // Kitna bill mein chala gaya, yaad rakhein (dobara na jaye)
-  const items = { ...L.already };
-  [...kam, ...zyada].forEach(k => { items[k.key] = round3((Number(items[k.key]) || 0) + k.qty); });
-  const local = readLocal(); local[L.postedKey] = items; writeLocal(local);
-  await countCol.doc(L.postedKey).set({ round, branch, items, updatedAt: Date.now() }, { merge: true });
+  const items = { ...L.already }, at = { ...(L.billAt || {}) }, tB = Date.now();   // v21: bill ka waqt (commit ke BAAD ka)
+  [...kam, ...zyada].forEach(k => { items[k.key] = round3((Number(items[k.key]) || 0) + k.qty); at[k.key] = tB; });
+  const local = readLocal(); local[L.postedKey] = items; local[L.postedKey + '@at'] = at; writeLocal(local);
+  await countCol.doc(L.postedKey).set({ round, branch, items, at, updatedAt: Date.now() }, { merge: true });
   return { saleNo, returnNo };
 }
 

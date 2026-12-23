@@ -24,7 +24,7 @@ function build() {
     const m = /^c-(\d+)-(.+)$/.exec(k); if (!m || !c || c.del || !/^\d{4}-\d{2}-\d{2}$/.test(String(c.round || '')) || (Number(c.at) || 0) < T - 7 * D) continue;
     const b = Number(m[1]), id = m[2], r = A.item(b, id); if (!r || A.hidden(r)) continue;
     const f0 = r3(A.counted(c) - Number(A.sys(c, r)));
-    const q = Math.abs(f0) < 0.001 ? 0 : Number(A.posted(`_posted-${c.round}-${b}`)?.items?.[f0 < 0 ? id : 'R' + id]) || 0;
+    const q = Math.abs(f0) < 0.001 ? 0 : A.postedQ(`_posted-${c.round}-${b}`, f0 < 0 ? id : 'R' + id, c);   // v2.564.0: bill ke baad ki ginti = naya farq
     const f = Math.abs(f0) < 0.001 || q >= Math.abs(f0) - 0.001 ? 0 : r3(f0 - (f0 < 0 ? -q : q));
     let o = out.get(id); if (!o) { o = { id, name: r.name, r, locs: new Map() }; out.set(id, o); }
     o.locs.set(b, { b, r, c, f, f0, part: q > 0 && f !== 0, billed: Math.abs(f0) >= 0.001 && f === 0, pend: !!pendBy.get(b)?.has(id) });

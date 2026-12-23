@@ -1,5 +1,5 @@
 // =========================================================
-//  bank-parchi.js  v2.8 (2026-11-19: 🔔 Alfa app ki NOTIFICATION bhi — malik: "aisa pop aaye to add kar do, SMS aaye to double na ho": BAF A/C wali notif = Alfalah parser, wahi Tx ID / waqt = SMS ka jurwan, sirf ek lagta) · v2.7 (2026-11-09: apne naam (Sami Ullah / Noor Traders) se AAYA paisa — 5 min mein doosri taraf GAYE na mile = khud lagao) · v2.6 (2026-11-08: aaye paise bank ki VALUE DATE (Sunday = agla din) par bhi khud, entry aaj) · v2.5 (2026-10-20: chhoti parchi par Urdu sar-khi + bari Urdu tareekh) · v2.4 (2026-10-14: ✉️ Alfalah EMAIL bhi parhna (ibanking: naam · email.notification: account + charges) + wahi Ref / TXN do docs mein = EK, doosra post nahi) · v2.3 (2026-10-14: 🏦 BANK ALFALAH SMS (8287) parhna — aaye / 💳 card / fee / statement; Alfalah NT (@pcin) mein aaye
+//  bank-parchi.js  v2.9 (2026-12-24: naam SAAF alag = jurwan nahi — do alag gahak ki barabar raqam, doosri payment chhupti thi) · v2.8 (2026-11-19: 🔔 Alfa app ki NOTIFICATION bhi — malik: "aisa pop aaye to add kar do, SMS aaye to double na ho": BAF A/C wali notif = Alfalah parser, wahi Tx ID / waqt = SMS ka jurwan, sirf ek lagta) · v2.7 (2026-11-09: apne naam (Sami Ullah / Noor Traders) se AAYA paisa — 5 min mein doosri taraf GAYE na mile = khud lagao) · v2.6 (2026-11-08: aaye paise bank ki VALUE DATE (Sunday = agla din) par bhi khud, entry aaj) · v2.5 (2026-10-20: chhoti parchi par Urdu sar-khi + bari Urdu tareekh) · v2.4 (2026-10-14: ✉️ Alfalah EMAIL bhi parhna (ibanking: naam · email.notification: account + charges) + wahi Ref / TXN do docs mein = EK, doosra post nahi) · v2.3 (2026-10-14: 🏦 BANK ALFALAH SMS (8287) parhna — aaye / 💳 card / fee / statement; Alfalah NT (@pcin) mein aaye
 //                     paise khud; apne naam (Noor Traders / Samiullah) se aaye = khud nahi, app EK transfer banati hai) · v2.2 (2026-10-13: 🔔 HBL Mobile app ki NOTIFICATION (src 'notif') bhi parhta hai + notification / SMS / email jurwan = ek) · v2.1 (2026-10-12) — 🏦 sirf apne HBL account ke (A/C ke aakhri 4 number app mein yaad) · v2.0 (2026-10-12) — 🤖 aaye paise khud HBL khate mein (neeche) · v1.0 — 💰 PAISE AAYE ki parchi (Server PC, TM-T88IV)
 //  Malik: "jaise hi koi paisa aya usi time computer se print bi nikl aiya".
 //  📩 HBL Inbox (Firestore bankSms) mein naya SMS / email aate hi -> parchi: raqam (bara), kis se, bank, via, waqt, TXN.
@@ -178,6 +178,24 @@ function parseBank(text, src = 'sms', subj = '') {
 }
 
 const bankKeyOf = r => r.txn ? 'T' + r.txn.toUpperCase() : `A${r.dir}${r.amt}${r.day}${r.time}${String(r.name || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 12)}`;
+// v2.564.0: do naam SAAF alag hain? Shak ho = false (purana jurwan qaida). Notification naam kaat deta hai ("HASEEB CORPORAT"),
+// is liye chhote naam ka har lafz lambe naam ke kisi lafz ka shuru ho to ek hi banda. Aam lafz (Muhammad / Traders) nahi gine jate.
+const NM_SKIP = new Set(['MUHAMMAD', 'MOHAMMAD', 'MUHAMAD', 'MOHAMMED', 'MUHAMMED', 'MOHD', 'MIAN', 'HAJI', 'MALIK', 'SHEIKH', 'SYED', 'TRADERS', 'TRADER', 'TRADING', 'STORE', 'STORES', 'SONS', 'AND', 'BROTHERS', 'ENTERPRISES', 'ENTERPRISE', 'CORPORATION', 'COMPANY', 'PVT', 'LTD', 'LIMITED', 'GENERAL', 'KARYANA', 'BANK']);
+const bankNameKey = r => {
+  if (!r || r.noName || (r.kind && r.kind !== 'party')) return '';
+  const s = String(r.name || '').toUpperCase().replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  return /^ALFALAH (MEIN AAYE|SE GAYE)$/.test(s) ? '' : s.slice(0, 40).trim();
+};
+function bankNameDiff(a, b) {
+  if (!a || !b) return false;
+  const ca = a.replace(/ /g, ''), cb = b.replace(/ /g, '');
+  if (ca.includes(cb) || cb.includes(ca)) return false;
+  const tk = s => s.split(' ').filter(w => w.length >= 3 && !NM_SKIP.has(w));
+  let ta = tk(a), tb = tk(b);
+  if (!ta.length || !tb.length) return false;
+  if (ta.length > tb.length) [ta, tb] = [tb, ta];
+  return !ta.every(w => tb.some(v => v.startsWith(w) || w.startsWith(v)));
+}
 const ascii = s => String(s ?? '').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
 const rs = p => 'Rs ' + Math.round(p / 100).toLocaleString('en-US');
 function slipText(r, head, W = 42) {
@@ -201,7 +219,7 @@ const pktDay = ms => new Date(ms + 5 * 3600000).toISOString().slice(0, 10);
 const noteOf = r => (`${r.bankAc === 'alfalah' ? 'Alfalah' : 'HBL'} aaye · ${r.name}${r.bank ? ' (' + r.bank + ')' : ''}${r.via ? ' · ' + r.via : ''}${r.txn ? ' · TXN ' + r.txn : ''}`).slice(0, 900);
 function createBankWatcher({ biz, log, sendRaw, head, stateFile, cfgRef, now = () => Date.now(), freshMs = 30 * 60000 }) {
   let seen = {}; try { seen = JSON.parse(fs.readFileSync(stateFile, 'utf8')) || {}; } catch {}
-  const save = () => { const ks = Object.entries(seen).sort((a, b) => b[1] - a[1]).slice(0, 400); seen = Object.fromEntries(ks); try { fs.writeFileSync(stateFile, JSON.stringify(seen)); } catch {} };
+  const save = () => { const ks = Object.entries(seen).sort((a, b) => b[1] - a[1]).slice(0, 480); seen = Object.fromEntries(ks); try { fs.writeFileSync(stateFile, JSON.stringify(seen)); } catch {} };
   let cfg = { bankAuto: true, bankOut: false, bankPost: true, bankSlip: false }, stopA = null, stopB = null, hblId = '', amap = {};
   let hq = Promise.resolve();   // v2.2
   const khata = () => biz.collection('blueKhata');
@@ -251,7 +269,11 @@ function createBankWatcher({ biz, log, sendRaw, head, stateFile, cfgRef, now = (
     if (d.src === 'notif' && !r.day) { const c0 = doc.createTime && doc.createTime.toMillis ? doc.createTime.toMillis() : Number(d.at) || 0; if (c0 && now() - c0 < 6 * 3600000) { r.day = pktDay(c0); r.time = new Date(c0 + 5 * 3600000).toISOString().slice(11, 16); } }
     // v2.2: 🔔 notification + usi len-den ka SMS / email = jurwan (aaye/gaye + raqam + 30 min, zariya alag) — doosra na post, na parchi
     const zc = r.day && r.time ? Math.round(Date.parse(r.day + 'T' + r.time + ':00+05:00') / 60000) : 0, cls = d.src === 'notif' ? 'n' : 's', pre = 'Z' + (r.bankAc === 'alfalah' ? 'A' : '') + r.dir + r.amt + '|';
-    const twin = zc ? Object.keys(seen).find(k => { if (!k.startsWith(pre)) return false; const [, m, c, id] = k.split('|'); return c !== cls && id !== doc.id && !seen['P' + id] && Math.abs(Number(m) - zc) <= 30; }) : '';   // P = pehle hi jor ban chuka
+    // v2.9 (24 Dec 2026): naam SAAF alag (do alag gahak, barabar raqam, ek ka sirf popup doosre ka sirf SMS) = jurwan NAHI — doosri payment 'dup' ban kar chhupti thi.
+    // Naam 'N<doc id>|<NAAM>' key mein (qeemat waqt hi rahe — save() waqt se chhaant-ta hai). Purani yaad (bina N) = purana qaida.
+    const nmK = bankNameKey(r), nmOf = id => { const p = 'N' + id + '|', k = Object.keys(seen).find(q => q.startsWith(p)); return k ? k.slice(p.length) : ''; };
+    if (zc && !Object.keys(seen).some(q => q.startsWith('N' + doc.id + '|'))) seen['N' + doc.id + '|' + nmK] = now();
+    const twin = zc ? Object.keys(seen).find(k => { if (!k.startsWith(pre)) return false; const [, m, c, id] = k.split('|'); return c !== cls && id !== doc.id && !seen['P' + id] && Math.abs(Number(m) - zc) <= 30 && !bankNameDiff(nmK, nmOf(id)); }) : '';   // P = pehle hi jor ban chuka
     if (zc && !seen[pre + zc + '|' + cls + '|' + doc.id]) { seen[pre + zc + '|' + cls + '|' + doc.id] = now(); save(); }
     if (twin) {
       const tid = twin.split('|')[3]; seen['P' + tid] = now(); seen['P' + doc.id] = now(); save();
@@ -300,4 +322,4 @@ function createBankWatcher({ biz, log, sendRaw, head, stateFile, cfgRef, now = (
   }
   return { start, stop: () => { stopA && stopA(); stopB && stopB(); }, handle, _cfg: c => { cfg = { ...cfg, ...c }; }, _hbl: id => { hblId = id; }, _amap: m => { amap = m || {}; } };
 }
-module.exports = { createBankWatcher, parseBank, slipText, bankKeyOf };
+module.exports = { createBankWatcher, parseBank, slipText, bankKeyOf, bankNameKey, bankNameDiff };
