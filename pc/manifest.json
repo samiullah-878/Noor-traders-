@@ -1,6 +1,6 @@
 {
- "version": "2026-12-23.2",
-  "note": "bugs 1-6: purchase bill ki tareekh POS ki ghari se (shaam 7 ke baad agla din nahi) + rate-lagao v2 (keep: carton / piece rate alag)",
+ "version": "2026-12-23.3",
+  "note": "pc-remote v1.0: 🖥 PC chalao — malik ke phone se PC (Blue Khata ke andar), TightVNC sirf malik ke hukum + PC par Yes se lagta hai",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "42fffa9ccae7e6ff99c524018dbc7565911f1d1904824715e4c9876636b87d19",
@@ -121,6 +121,9 @@
   "bill-clip-auto.bat": "c6fa1db0ce55a1617105ee4fb3bc63978dd6741cbbf79694b720d8bf6265e8ce",
   "live-cam.js": "8a1816306941fa1c772fe2f3d53defd7219b5f6fa3041977084f7840847ecb4f",
   "live-cam-auto.bat": "3a2ca07837301b56b6a6982297e75aa615895f1f66a92475d2f3d4b5b19f1620",
+  "pc-remote.js": "53f34a0fa7c036f6a3f58d50223c07c6a88c8a4cdc4e182480141a644f6c139d",
+  "pc-remote-auto.bat": "0606d40379966441350b305823dbbd2d873da3e59167a2875990782d2ca6df21",
+  "pc-remote-setup.ps1": "dbfa57bb5de958d32851d7a676dc6191d78946b06a5e385684c545bfaa55d93d",
   "pc-vault.js": "6c27772a3b21166eecabdf7079615a394b1a9831a11e3622330809d5ecdf3abd",
   "pc-vault-auto.bat": "c0d229711363b773afae13e395629bea306ac8ae4ccac509ee0cd049d2338fd7",
   "pc-names.js": "fc710c313e3158af8103cca89bec8d5c81373770e1c219735712538873d7a02a",
@@ -422,6 +425,12 @@
    "script": "live-cam.js",
    "bat": "live-cam-auto.bat",
    "log": "live-cam-log.txt"
+  },
+  {
+   "name": "🖥 PC chalao — malik ke phone se yeh PC (Blue Khata ke andar)",
+   "script": "pc-remote.js",
+   "bat": "pc-remote-auto.bat",
+   "log": "pc-remote-log.txt"
   },
   {
    "name": "🖥 Server ki chaabi ka backup (naye server ke liye)",

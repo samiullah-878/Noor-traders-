@@ -65,6 +65,7 @@ const SCREENS=[
  {k:'vs',t:'Video samjhao',nav:'vsNav'},
  {k:'sd',t:'Screenshot diary',nav:'sdNav'},
  {k:'wcl',t:'WhatsApp saaf',nav:'wclNav'},
+ {k:'pcr',t:'PC chalao',nav:'pcrNav',want:'dialog#pcrDlg[open]',who:'owner'},
  {k:'gn',t:'Loading ginti',nav:'gnNav'},
  {k:'gv',t:'Godam videos',nav:'gvNav'},
  {k:'hz',t:'Hazri',nav:'hzNav',want:/Namoona Larka/},
