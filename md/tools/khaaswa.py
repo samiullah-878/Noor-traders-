@@ -29,34 +29,38 @@ def notif(s, opt, text):
             "enableRegex": False, "ignoreCase": True, "m_ignoreOngoing": False, "m_supressMultiples": opt == 0, "m_soundOption": 0}
 
 # Java: KV ke chune contacts ke naam -> khWa. Jawab = ginti / 'nahi' / 'err …'.
+# v149 (24 Dec): phone ki BeanShell 'org.json.JSONObject' (poora naam) par ruk jati hai (v137 wala sabaq) — report mein khWn 0 jab ke KV mein contacts chune hue = list kabhi bani hi
+#   nahi, WhatsApp ki khaas ghanti kabhi nahi baji. Ab import + chhota naam. khWn: -1 = script beech mein ruka · -2 = export nahi mila · -3 = ghalti · 0+ = ginti.
 NAMES = '\n'.join([
+ 'import org.json.*;',
  'try {',
+ '  variableSetter.setInt("khWn", -1);',
  '  java.io.File d = new java.io.File("' + DIR + '");',
  '  java.io.File f = new java.io.File(d, "kw/nt-kw.mdr");',
  '  java.io.File g = new java.io.File(d, "nt-now.mdr");',
  '  if (!f.exists() || (g.exists() && g.lastModified() > f.lastModified())) f = g;',
- '  if (!f.exists()) return "nahi";',
+ '  if (!f.exists()) { variableSetter.setInt("khWn", -2); return "nahi"; }',
  '  java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(f), "UTF-8"));',
  '  StringBuilder sb = new StringBuilder(); String ln;',
  '  while ((ln = r.readLine()) != null) sb.append(ln).append("\\n");',
  '  r.close();',
- '  org.json.JSONObject ex = new org.json.JSONObject(sb.toString());',
+ '  JSONObject ex = new JSONObject(sb.toString());',
  '  java.util.Iterator it = ex.keys();',
  '  StringBuilder out = new StringBuilder("|"); int n = 0;',
  '  while (it.hasNext()) {',
- '    org.json.JSONArray a = ex.optJSONArray((String) it.next());',
+ '    JSONArray a = ex.optJSONArray((String) it.next());',
  '    if (a == null) continue;',
  '    for (int i = 0; i < a.length(); i++) {',
- '      org.json.JSONObject m = a.optJSONObject(i);',
+ '      JSONObject m = a.optJSONObject(i);',
  '      if (m == null || !m.has("m_triggerList")) continue;',
  '      String mn0 = m.optString("m_name", ""); if (mn0.indexOf("Khaas: ghanti") < 0 && !(mn0.indexOf("SIM call") >= 0 && mn0.indexOf("ghanti") >= 0)) continue;',
- '      org.json.JSONArray ts = m.optJSONArray("m_triggerList");',
+ '      JSONArray ts = m.optJSONArray("m_triggerList");',
  '      for (int j = 0; ts != null && j < ts.length(); j++) {',
- '        org.json.JSONObject t = ts.optJSONObject(j);',
+ '        JSONObject t = ts.optJSONObject(j);',
  '        if (t == null) continue;',
- '        org.json.JSONArray cs = t.optJSONArray("m_incomingCallFromList");',
+ '        JSONArray cs = t.optJSONArray("m_incomingCallFromList");',
  '        for (int k = 0; cs != null && k < cs.length(); k++) {',
- '          org.json.JSONObject c = cs.optJSONObject(k);',
+ '          JSONObject c = cs.optJSONObject(k);',
  '          String nm = c == null ? "" : c.optString("m_name", "").trim().toLowerCase();',
  '          if (nm.length() == 0 || out.indexOf("|" + nm + "|") >= 0) continue;',
  '          out.append(nm).append("|"); n++;',
@@ -67,7 +71,7 @@ NAMES = '\n'.join([
  '  variableSetter.setString("khWa", n > 0 ? out.toString() : "", 2);',
  '  variableSetter.setInt("khWn", n);',
  '  return "" + n;',
- '} catch (Throwable e) { return "err " + e; }'])
+ '} catch (Throwable e) { try { variableSetter.setInt("khWn", -3); } catch (Throwable e2) { } return "err " + e; }'])
 
 # Java: notification ka title list mein hai? kind = "incoming" / "ongoing". Jawab "1" / "" / "nolist".
 def HIT(kind): return '\n'.join([

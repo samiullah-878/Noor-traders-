@@ -1,25 +1,158 @@
-long target(String line, long seen) {
-  String s = " " + line.toLowerCase() + " ";
-  java.util.regex.Matcher m = java.util.regex.Pattern.compile("(sawa|sarhe|saarhe|sadhe|pone|paune)?\\s*\\b([0-9][0-9]?)(?:[:.]([0-9][0-9]))?\\s*(?:baje|bajay|bajy|bje|bjy)\\b").matcher(s);
+String g1(String s, String re, int g) {
+  java.util.regex.Matcher m = java.util.regex.Pattern.compile(re).matcher(s);
+  if (!m.find()) return null;
+  String r = m.group(g); return r == null ? "" : r;
+}
+boolean has(String s, String re) { return java.util.regex.Pattern.compile(re).matcher(s).find(); }
+String nrm(String line) {
+  String s = " " + line.toLowerCase().replace((char) 10, (char) 32).replace((char) 8217, (char) 39) + " ";
+  s = s.replaceAll("([0-9]),([0-9])", "$1$2").replaceAll("[,!?()\"]", " ");
+  s = s.replaceAll("\\ba[.]\\s?m\\b[.]?", "am").replaceAll("\\bp[.]\\s?m\\b[.]?", "pm").replaceAll("\\bo'?\\s?clock\\b", "baje");
+  s = s.replaceAll("\\b(?:bajay|bajy|bjay|bje|bjy|bajey|baj)\\b", "baje");
+  s = s.replaceAll("\\b(?:tarikh|taarikh|tareek|tarekh|taareekh|tariq)\\b", "tareekh");
+  s = s.replaceAll("\\b(?:adhai|dhaai|dhai)\\s+baje\\b", "2:30 baje").replaceAll("\\b(?:derh|dairh|dedh|deid)\\s+baje\\b", "1:30 baje");
+  s = s.replaceAll("\\b(?:adhai|dhaai|dhai)\\s+(?:ghante|ghanta|ghanty|ghantay)\\b", "150 minute").replaceAll("\\b(?:derh|dairh|dedh|deid)\\s+(?:ghante|ghanta|ghanty|ghantay)\\b", "90 minute");
+  s = s.replaceAll("\\b(?:aadhe|aadha|adhe|adha|aadhay|adhay|half|half an)\\s+(?:ghante|ghanta|ghanty|ghantay|hour)\\b", "30 minute");
+  String[] w = "ek aik do teen char chaar panch paanch chay chhe che cheh saat sat aath ath nau das dus gyarah gyara barah bara one two three four five six seven eight nine ten eleven twelve".split(" ");
+  String[] n = "1 1 2 3 4 4 5 5 6 6 6 6 7 7 8 8 9 10 10 11 11 12 12 1 2 3 4 5 6 7 8 9 10 11 12".split(" ");
+  if (has(s, "\\b(?:baje|tareekh|minute|minutes|mint|min|ghante|ghanta|ghanty|ghantay|hour|hours|din|days|hafte|pm|am)\\b"))
+    for (int i = 0; i < w.length; i++) if (s.indexOf(w[i]) >= 0) s = s.replaceAll("\\b" + w[i] + "\\s+(?=(?:baje|tareekh|minute|minutes|mint|min|ghante|ghanta|ghanty|ghantay|hour|hours|din|days|hafte|pm|am)\\b)", n[i] + " ");
+  return s;
+}
+String TB() { return "(sawa|sarhe|saarhe|sadhe|saadhe|sadhay|pone|paune|ponay)?\\s*\\b([0-9][0-9]?)(?:[:.]([0-9][0-9]))?\\s*baje\\b"; }
+String TC() { return "\\b([0-9][0-9]?):([0-9][0-9])\\b"; }
+String TA() { return "\\b([0-9][0-9]?)\\s*(?:am|pm)\\b"; }
+int tod(String s) {
   int h = -1, mi = 0; String pre = null;
+  java.util.regex.Matcher m = java.util.regex.Pattern.compile(TB()).matcher(s);
   if (m.find()) { pre = m.group(1); h = Integer.parseInt(m.group(2)); if (m.group(3) != null) mi = Integer.parseInt(m.group(3)); }
-  else { m = java.util.regex.Pattern.compile("\\b([0-9][0-9]?):([0-9][0-9])\\b").matcher(s); if (m.find()) { h = Integer.parseInt(m.group(1)); mi = Integer.parseInt(m.group(2)); } }
-  if (h < 0 || h > 23 || mi > 59) return 0L;
-  boolean am = s.matches(".*\\b(subah|suba|savere|sawere)\\b.*") || s.matches(".*[0-9]\\s*am\\b.*");
-  boolean pm = s.matches(".*\\b(dopahar|dopehar|dopeher|shaam|sham)\\b.*") || s.matches(".*[0-9]\\s*pm\\b.*");
-  boolean rt = s.matches(".*\\b(raat|rat)\\b.*");
+  else { m = java.util.regex.Pattern.compile(TC()).matcher(s); if (m.find()) { h = Integer.parseInt(m.group(1)); mi = Integer.parseInt(m.group(2)); }
+    else { String x = g1(s, TA(), 1); if (x != null) h = Integer.parseInt(x); } }
+  if (h < 0 || h > 23 || mi > 59) return -1;
+  boolean am = has(s, "\\b(?:subah|suba|subha|savere|sawere|morning)\\b") || has(s, "[0-9]\\s*(?:baje\\s*)?am\\b");
+  boolean pm = has(s, "\\b(?:dopahar|dopehar|dopeher|dupehar|shaam|sham|evening|afternoon)\\b") || has(s, "[0-9]\\s*(?:baje\\s*)?pm\\b");
+  boolean rt = has(s, "\\b(?:raat|rat|night|tonight)\\b");
   if (h == 12) { if (rt || am) h = 0; }
   else if (h < 12) { if (rt) { if (h >= 5) h += 12; } else if (pm) h += 12; else if (!am && h <= 6) h += 12; }
   int tot = h * 60 + mi;
   if (pre != null) { if (pre.equals("sawa")) tot += 15; else if (pre.startsWith("po") || pre.startsWith("pa")) tot -= 15; else tot += 30; }
-  tot = ((tot % 1440) + 1440) % 1440;
+  return ((tot % 1440) + 1440) % 1440;
+}
+String WD() { return "itwar|itwaar|itvar|etwar|sunday|somwar|monday|mangal|tuesday|budh|budhwar|budhwaar|wednesday|jumerat|jumeraat|jumarat|jumaraat|jumeyraat|thursday|juma|jumma|jumah|jummah|jume|jumme|jumay|jummay|friday|sanichar|saturday"; }
+int wday(String s) {
+  String x = g1(s, "\\b(" + WD() + ")\\b", 1);
+  if (x != null) {
+    if (x.startsWith("it") || x.startsWith("et") || x.startsWith("sun")) return 1;
+    if (x.startsWith("so") || x.startsWith("mo")) return 2;
+    if (x.startsWith("ma") || x.startsWith("tu")) return 3;
+    if (x.startsWith("bu") || x.startsWith("we")) return 4;
+    if (x.startsWith("th") || x.endsWith("t")) return 5;
+    if (x.startsWith("ju") || x.startsWith("fr")) return 6;
+    return 7;
+  }
+  if (has(s, "\\b(?:har|her|every|is|agle|aglay|agli|next)\\s+(?:hafte\\s+)?(?:peer|pir)\\b") || has(s, "\\b(?:peer|pir)\\s+(?:ko|ke din|kay din|k din|wale din|subah|shaam|sham|raat|dopahar|[0-9])")) return 2;
+  if (has(s, "\\b(?:hafte|hafta|haftay)\\s+(?:ko|ke din|kay din|wale din)\\b")) return 7;
+  return 0;
+}
+String MN() { return "january|janvary|janwari|jan|february|farvari|feb|march|april|apr|may|june|july|julai|august|agast|aug|september|sitambar|sitamber|sept|sep|october|aktubar|aktobar|oct|november|navambar|navamber|nov|december|disambar|disamber|dec"; }
+int mnum(String x) {
+  if (x == null) return -1;
+  if (x.startsWith("jan")) return 0; if (x.startsWith("f")) return 1; if (x.startsWith("mar")) return 2; if (x.startsWith("ap")) return 3; if (x.startsWith("may")) return 4;
+  if (x.startsWith("jun")) return 5; if (x.startsWith("jul")) return 6; if (x.startsWith("aug") || x.startsWith("aga")) return 7; if (x.startsWith("s")) return 8;
+  if (x.startsWith("o") || x.startsWith("ak")) return 9; if (x.startsWith("n")) return 10; return 11;
+}
+String HM() { return "\\b(?:har|her|every)\\s+(?:mahine|mahinay|maheene|mahina|maheena|maah|mah|month)\\b"; }
+String HY() { return "\\b(?:har|her|every)\\s+(?:saal|sal|year)\\b"; }
+String HW() { return "\\b(?:har|her|every)\\s+(?:hafte|hafta|haftay|week)\\b"; }
+String HD() { return "\\b(?:(?:har|her|every)\\s*(?:roz|din|day)|roz|rozana|rozaana|daily|everyday)\\b"; }
+boolean rep(String line) {
+  String s = nrm(line);
+  return has(s, HM()) || has(s, HY()) || has(s, HW()) || has(s, HD()) || has(s, "\\b(?:har|her|every)\\s+(?:" + WD() + "|peer|pir)\\b");
+}
+int dnum(String x, boolean hm) {
+  if (has(x, "\\b(?:aakhri|akhri|akhari|last)\\s+(?:tareekh|din|day|date)\\b")) return 32;
+  if (has(x, "\\b(?:pehli|pehle|pahli|first|1st)\\s+(?:tareekh|date)\\b") || (hm && has(x, "\\b(?:mahine|mahinay|maheene|maah|month)\\s+(?:ki|ke|kay)?\\s*(?:pehli|pahli|first)\\b"))) return 1;
+  String nb = "(?<![0-9.:/-])";
+  String v = g1(x, nb + "([0-9][0-9]?)\\s*(?:st|nd|rd|th)?\\s*tareekh\\b", 1);
+  if (v == null) v = g1(x, "\\btareekh\\s+([0-9][0-9]?)\\b(?![.:/0-9])", 1);
+  if (v == null) v = g1(x, nb + "([0-9][0-9]?)\\s*(?:st|nd|rd|th)\\b", 1);
+  if (v == null) v = g1(x, nb + "([0-9][0-9]?)\\s+ko\\b", 1);
+  if (v == null && hm) v = g1(x, HM() + "\\s*(?:ki|ke|kay|mein|me|main)?\\s*([0-9][0-9]?)\\b(?![.:/0-9])", 1);
+  if (v == null) return 0;
+  int d = Integer.parseInt(v); return d >= 1 && d <= 31 ? d : 0;
+}
+long at(java.util.Calendar c, int t) { c.set(11, t / 60); c.set(12, t % 60); c.set(13, 0); c.set(14, 0); return c.getTimeInMillis(); }
+void sday(java.util.Calendar c, int d) { int mx = c.getActualMaximum(5); c.set(5, d > mx ? mx : d); }
+long target(String line, long seen) {
+  String s = nrm(line);
+  java.util.regex.Matcher r = java.util.regex.Pattern.compile("(?<![0-9.:])([0-9][0-9]?[0-9]?)\\s*(minute|minutes|mint|min|ghante|ghanta|ghanty|ghantay|hour|hours)\\s+(?:ke\\s+|kay\\s+|k\\s+)?(?:baad|bad|mein|main|me|later|after)\\b").matcher(s);
+  boolean rf = r.find();
+  if (!rf) { r = java.util.regex.Pattern.compile("\\b(?:in|after)\\s+([0-9][0-9]?[0-9]?)\\s*(minute|minutes|mint|min|hour|hours)\\b").matcher(s); rf = r.find(); }
+  if (rf) { long q = Long.parseLong(r.group(1)); if (q < 1) return 0L; return seen + q * (r.group(2).startsWith("m") ? 60000L : 3600000L); }
+  int t = tod(s);
+  String x = s.replaceAll(TB(), " ").replaceAll(TC(), " ").replaceAll(TA(), " ");
   java.util.Calendar c = java.util.Calendar.getInstance(); c.setTimeInMillis(seen);
-  c.set(11, tot / 60); c.set(12, tot % 60); c.set(13, 0); c.set(14, 0);
-  long g = c.getTimeInMillis();
-  if (s.matches(".*\\bkal\\b.*") || g <= seen) g += 86400000L;
+  int hr = c.get(11), dow = c.get(7);
+  boolean hm = has(s, HM()), hy = has(s, HY()), hw = has(s, HW()), hd = has(s, HD());
+  int wd = wday(s), dm = 0, mo = -1, yr = 0;
+  String A = "(?<![0-9.:/-])([0-9][0-9]?)\\s*(?:st|nd|rd|th)?\\s*(?:tareekh\\s*)?(?:of\\s+)?(" + MN() + ")\\b(?:\\s+(20[0-9][0-9])\\b)?";
+  java.util.regex.Matcher m = java.util.regex.Pattern.compile(A).matcher(x);
+  if (m.find()) { dm = Integer.parseInt(m.group(1)); mo = mnum(m.group(2)); if (m.group(3) != null) yr = Integer.parseInt(m.group(3)); }
+  if (mo < 0) { m = java.util.regex.Pattern.compile("\\b(" + MN() + ")\\s+(?:ki\\s+)?([0-9][0-9]?)(?:st|nd|rd|th)?\\b(?![.:/0-9])(?:\\s+(20[0-9][0-9])\\b)?").matcher(x);
+    if (m.find()) { mo = mnum(m.group(1)); dm = Integer.parseInt(m.group(2)); if (m.group(3) != null) yr = Integer.parseInt(m.group(3)); } }
+  if (mo < 0) { m = java.util.regex.Pattern.compile("(?<![0-9/-])([0-9][0-9]?)[/-]([0-9][0-9]?)[/-](?:20)?([0-9][0-9])(?![0-9/-])").matcher(x);
+    if (m.find()) { dm = Integer.parseInt(m.group(1)); mo = Integer.parseInt(m.group(2)) - 1; yr = 2000 + Integer.parseInt(m.group(3)); }
+    else { m = java.util.regex.Pattern.compile("(?<![0-9/-])([0-9][0-9]?)/([0-9][0-9]?)\\s+(?:ko|tareekh)\\b").matcher(x);
+      if (m.find()) { dm = Integer.parseInt(m.group(1)); mo = Integer.parseInt(m.group(2)) - 1; } } }
+  if (mo > 11 || dm > 31 || (mo >= 0 && dm < 1)) { mo = -1; dm = 0; yr = 0; }
+  if (mo < 0) dm = dnum(x, hm);
+  String nd = g1(x, "(?<![0-9.:])([0-9][0-9]?)\\s*(?:din|days|day)\\s+(?:ke\\s+|kay\\s+|k\\s+)?(?:baad|bad|later)\\b", 1);
+  String nw = g1(x, "(?<![0-9.:])([0-9][0-9]?)\\s*(?:hafte|hafta|haftay|weeks|week)\\s+(?:ke\\s+|kay\\s+|k\\s+)?(?:baad|bad|later)\\b", 1);
+  boolean kal = has(s, "\\b(?:kal|tomorrow)\\b"), par = has(s, "\\b(?:parson|parso|parsoon)\\b"), aaj = has(s, "\\b(?:aaj|aj|today|tonight)\\b");
+  boolean nxw = has(s, "\\b(?:agle|aglay|next)\\s+(?:hafte|hafta|haftay|week)\\b"), nxm = has(s, "\\b(?:agle|aglay|next)\\s+(?:mahine|mahinay|maheene|month)\\b");
+  boolean day = mo >= 0 || dm > 0 || wd > 0 || nd != null || nw != null || kal || par || aaj || nxw || nxm || hm || hy || hw;
+  if (t < 0) {
+    int pt = has(s, "\\b(?:subah|suba|subha|savere|morning)\\b") ? 540 : has(s, "\\b(?:dopahar|dopehar|dopeher|dupehar|afternoon)\\b") ? 780 : has(s, "\\b(?:shaam|sham|evening)\\b") ? 1080 : has(s, "\\b(?:raat|rat|night|tonight)\\b") ? 1260 : -1;
+    if (pt >= 0 && (day || hd || has(s, "\\b(?:subah|suba|subha|savere|dopahar|dopehar|dopeher|dupehar|shaam|sham|raat|rat)\\s+ko\\b"))) t = pt;
+    else if (day) t = aaj && !kal && !par && mo < 0 && dm == 0 && wd == 0 ? -1 : 600;
+    if (t < 0) return 0L;
+  }
+  if (mo >= 0) {
+    c.set(5, 1); if (yr > 0) c.set(1, yr); c.set(2, mo); sday(c, dm); long g = at(c, t);
+    if (g <= seen) { if (yr > 0) return 0L; c.set(5, 1); c.add(1, 1); sday(c, dm); g = at(c, t); }
+    return g;
+  }
+  if (dm > 0 || hm) {
+    int d = dm > 0 ? dm : c.get(5); c.set(5, 1); if (nxm) c.add(2, 1);
+    for (int k = 0; k < 3; k++) { sday(c, d); long g = at(c, t); if (g > seen) return g; c.set(5, 1); c.add(2, 1); }
+    return 0L;
+  }
+  if (nxm) { int d = c.get(5); c.set(5, 1); c.add(2, 1); sday(c, d); return at(c, t); }
+  if (hy) { long g = at(c, t); if (g <= seen) { c.add(1, 1); g = at(c, t); } return g; }
+  if (wd > 0) {
+    if (nxw) { int k = (2 - dow + 7) % 7; if (k == 0) k = 7; c.add(5, k + (wd == 1 ? 6 : wd - 2)); return at(c, t); }
+    c.add(5, (wd - dow + 7) % 7); long g = at(c, t); if (g <= seen) { c.add(5, 7); g = at(c, t); } return g;
+  }
+  if (nw != null) { c.add(5, 7 * Integer.parseInt(nw)); return at(c, t); }
+  if (nd != null) { c.add(5, Integer.parseInt(nd)); return at(c, t); }
+  if (nxw) { c.add(5, 7); return at(c, t); }
+  if (hw) { long g = at(c, t); if (g <= seen) { c.add(5, 7); g = at(c, t); } return g; }
+  int off = par ? 2 : kal ? 1 : 0; if (off > 0 && hr < 4) off--;
+  c.add(5, off); long g = at(c, t);
+  if (g <= seen) { c.add(5, 1); g = at(c, t); }
   return g;
 }
-String scan(String t, String st, long now) {
+String lab(long g, long now, boolean rp) {
+  java.util.Calendar c = java.util.Calendar.getInstance(); c.setTimeInMillis(g);
+  java.util.Calendar n = java.util.Calendar.getInstance(); n.setTimeInMillis(now);
+  String[] W = "Itwar Peer Mangal Budh Jumerat Juma Hafta".split(" "); String[] M = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+  int h = c.get(11), mi = c.get(12); String tm = (h % 12 == 0 ? 12 : h % 12) + ":" + (mi < 10 ? "0" : "") + mi + (h < 12 ? " subah" : h < 16 ? " dopahar" : h < 20 ? " shaam" : " raat");
+  if (h < 4) tm = (h % 12 == 0 ? 12 : h % 12) + ":" + (mi < 10 ? "0" : "") + mi + " raat";
+  String d = W[c.get(7) - 1], ds = c.get(5) + " " + M[c.get(2)] + (c.get(1) == n.get(1) ? "" : " " + c.get(1));
+  boolean td = c.get(1) == n.get(1) && c.get(6) == n.get(6); n.add(5, 1); boolean tw = c.get(1) == n.get(1) && c.get(6) == n.get(6);
+  return (td ? "Aaj (" + d + ")" : tw ? "Kal (" + d + ")" : d + " " + ds) + ", " + tm + (rp ? " · phir har dafa khud" : "");
+}
+String scan(String t, String st, long now, boolean fresh) {
   String[] a = t.split("\n"); String[] o = st.split("\n");
   StringBuilder ns = new StringBuilder(); StringBuilder out = new StringBuilder();
   for (int i = 0; i < a.length; i++) {
@@ -29,9 +162,18 @@ String scan(String t, String st, long now) {
       String[] p = o[j].split("[|]", 3);
       if (p.length == 3 && p[2].equals(line)) { try { g = Long.parseLong(p[0]); f = Integer.parseInt(p[1]); } catch (Throwable e1) { g = -1L; f = 0; } break; }
     }
-    if (g < 0) g = target(line, now);
-    if (g > 0 && f == 0 && now >= g) { f = 1; if (now - g < 43200000L) { if (out.length() > 0) out.append(" · "); out.append(line); } }
-    if (g > 0) { if (ns.length() > 0) ns.append("\n"); ns.append(g).append("|").append(f).append("|").append(line); }
+    if (g < 0L) {
+      g = target(line, now);
+      if (fresh && g > 0L) { String s = nrm(line); if (!rep(line) && has(s, "\\b(?:kal|parson|parso|aaj|aj|baad|bad|agle|aglay|next|tomorrow|today|subah|shaam|sham|raat|dopahar)\\b")) f = 2; }
+    }
+    if (g > 0L && f == 1 && !rep(line)) f = 2;
+    if (g > 0L && f < 2 && (f == 1 || now >= g) && rep(line)) {
+      if (f == 0 && now - g < 43200000L) { if (out.length() > 0) out.append(" · "); out.append(line); }
+      int c = 0; long n = g; while (n <= now && c < 800) { n = target(line, n); if (n <= 0L) break; c++; }
+      if (n > now) { g = n; f = 0; } else f = 2;
+    }
+    else if (g > 0L && f == 0 && now >= g) { f = 2; if (now - g < 43200000L) { if (out.length() > 0) out.append(" · "); out.append(line); } }
+    if (ns.length() > 0) ns.append("\n"); ns.append(g).append("|").append(f).append("|").append(line);
   }
   return out.toString() + String.valueOf((char) 1) + ns.toString();
 }

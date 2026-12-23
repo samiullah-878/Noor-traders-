@@ -211,15 +211,26 @@ PUSH = [iff([ieq("rmS", 0)]),
 PUSH_LV = [lvar("rpr", 2), lvar("rh")]
 PUSH_GV = [var("rmS"), var("rmU", 2), var("rmB", 2), var("ntU", 2), var("ntK", 2)]
 
+# v149: likhe reminder (lv rn) ka waqt / tareekh — rmw_java.txt wala WAHI parser (EK jagah). Jawab: ' · ⏰ Kal (Juma), 9:00 subah' ya ' — unlock par dikhega'.
+def when(v): return '\n'.join([
+ open(os.path.join(D, 'rmw_java.txt'), encoding='utf-8').read().strip(),
+ 'try {',
+ '  String s = magicText.evaluateString("{" + "lv=%s}"); if (s == null) s = "";' % v,
+ '  s = s.replace("\\r", " ").replace("\\n", " ").trim();',
+ '  long now = System.currentTimeMillis(), g = target(s, now);',
+ '  return g > 0L ? " · ⏰ " + lab(g, now, rep(s)) : " — unlock par dikhega";',
+ '} catch (Throwable e) { return " — unlock par dikhega"; }'])
+WHEN = when("rn")
+assert not re.search(r'\{(?![\s"])', WHEN), 'magic text jaisa {'
 acts = [
       *SAVE, *OPEN,
       sstr("rn", ""),
       {"m_classType": "SetVariableAction", "m_SIGUID": 0, "m_variable": {"m_name": "rn", "m_type": 2, "isLocalVar": True}, "m_userPrompt": True,
-       "m_userPromptTitle": "📝 Reminder", "m_userPromptMessage": "Reminder likhein. Har unlock par popup mein dikhega.",   # v109: 'Hatana = Blue Khata …' ki likhai HATI (malik)
+       "m_userPromptTitle": "📝 Reminder", "m_userPromptMessage": "Reminder likhein. Waqt / tareekh bhi likh sakte hain: kal 9 baje · 5 tareekh ko · Jumay ko · har mahine 5 ko · 10 minute baad",   # v109: 'Hatana = Blue Khata …' ki likhai HATI (malik)
        "m_userPromptShowCancel": True, "m_userPromptStopAfterCancel": False, "m_userPromptEmptyAtStart": True},
       java(ADD, "rr"),
       *RESTORE,
-      iff([streq("rr", "ok", True)]), toast("✅ Reminder save — unlock par dikhega"), END,
+      iff([streq("rr", "ok", True)]), sstr("rl", ""), java(WHEN, "rl"), toast("✅ Reminder save{lv=rl}"), END,   # v149: '· ⏰ Mangal 5 Jan, 10:00 subah' — kab bajega (waqt / tareekh na mile = 'unlock par dikhega')
       iff([streq("rr", "full", True)]), toast("⚠️ 40 reminder ho gaye — pehle Blue Khata (🎙 → 📝) se purane hatayein"), END,
       *PUSH,
 ]
@@ -227,7 +238,7 @@ RM = {"macroExportVersion": 1, "macro": {
     "m_name": "📝 Reminder",
     "m_description": "Notification patti ka tile 3 (ya home shortcut): reminder likho. Unlock par 🧠 Falsafa ke popup mein likhai mein dikhte hain (tap se nahi hat-te). Hatana = Blue Khata 🎙 Meri baatein → 📝 Mera reminder → ✕. List Blue Khata ko bhi jati hai. AI nahi.",
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
-    "localVariables": [lvar("rn", 2), lvar("rr", 2), lvar("oA"), lvar("oS")] + PUSH_LV,
+    "localVariables": [lvar("rn", 2), lvar("rr", 2), lvar("rl", 2), lvar("oA"), lvar("oS")] + PUSH_LV,
     "m_triggerList": [tile(T1, 2, "📝 Reminder", "Likhein"), {"m_classType": "ShortcutTrigger", "m_SIGUID": T2}],   # v81: unlock trigger HATA — Falsafa ke popup mein
     "m_actionList": acts},
     "globalVariables": [var("rmT", 2), var("sbAsk"), var("shAsk")] + PUSH_GV, "userIcons": None}
