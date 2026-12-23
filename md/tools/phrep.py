@@ -6,6 +6,7 @@
 #     + ac (MacroDroid accessibility 1 / 0) · bt (battery %) · rv (aakhri laga pkg — have5.txt) · w (kyun bheja)
 #   -> Firestore phoneRep/cur (PATCH, wahi chaabi ntK = blueAccess/awazKey jo 📝 Reminder / 💧 sehat istemal karte hain — rules 2.128)
 #   -> server PC doctor (phone-rep.js) C:\khata-sync\phone-report.txt likhta hai — Claude wahan se parhta hai; app Settings → 🖥️ PC scripts → 📱 dabba.
+#   v148: EK likhai poori jati hai — ltC (lita.py: Netflix / Prime ki screenon ke naam, zaati kuch nahi); baqi har likhai sirf lambai.
 #   PATCH na chale = Java POST + X-HTTP-Method-Override (doosra raasta). Hindse report mein khud: prN (kitni dafa gaya) · prC (aakhri code; -1 link nahi ·
 #   -2 export nahi · -3 ghalti). Email wala purana raasta (Remote) waise hi. Koi paigham / toast nahi. AI nahi. Phone par azmaya nahi.
 import json, os, re
@@ -61,7 +62,8 @@ REPJ = '\n'.join([
  '  StringBuilder w = new StringBuilder();',
  '  if (vs != null) for (int i = 0; i < vs.length() && w.length() < 8500; i++) {',
  '    JSONObject v = vs.getJSONObject(i); int ty = v.optInt("m_type", -1); String val;',
- '    if (ty == 2) val = "<" + v.optString("m_stringValue", "").length() + ">";',
+ '    if (ty == 2 && "ltC".equals(v.optString("m_name"))) val = v.optString("m_stringValue", "").replaceAll("[^A-Za-z0-9_.,+]", "");',
+ '    else if (ty == 2) val = "<" + v.optString("m_stringValue", "").length() + ">";',
  '    else if (ty == 0) val = v.optBoolean("m_booleanValue", false) ? "T" : "F";',
  '    else if (ty == 1) val = String.valueOf(v.optLong("m_intValue", 0));',
  '    else if (ty == 3) val = String.valueOf(v.optDouble("m_decimalValue", 0));',
