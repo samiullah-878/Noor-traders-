@@ -1,5 +1,8 @@
 // ============================================================
-//  Noor Traders - POS se Blue Khata sync  (version 5)
+//  Noor Traders - POS se Blue Khata sync  (version 6)
+//  v6 (2026-12-23): ⚡ FORAN — app se bill bante / edit hote hi sync-bills.js isay `node sync.js --foran` se chalati hai (khata seconds mein, pehle 5 min tak ruk-ta:
+//     bill 00003088 app se 2:15 par edit, khata 2:17). Bat wala har 5 min ka chakkar WAHI. Do nakal ek saath na chalein = chhota tala (port 47850): doosri pehli ke
+//     khatam hone tak rukti hai, phir taza last-sync se. SQL mein kuch nahi likhta. AI nahi.
 //  v5 (2026-12-14): ↪ EK DAFA — malik: "wo purchase wala bill apps ma la doo · only wohi aik bill". Bill 00003062 (Sheikh naiem karachi) sync.js ne
 //     duplicate khate (pos-party-<PartyID>) mein daala tha. Sirf ISI bill ki entry (pos-<PurchaseID>) asal khate mein jati hai — asal khata = posLinks
 //     'party:<id>' jis ka posPartyId wahi POS party ho (sirf EK mile, pos-party- nahi, delete nahi). SQL sirf parhta hai. updatedBy 'pos-sync-fix'
@@ -23,6 +26,7 @@ const sql = require('mssql');
 const { initializeApp, cert } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const fs = require('fs');
+const net = require('net');
 
 // ---------- SETTINGS ----------
 
@@ -290,4 +294,28 @@ async function main() {
   console.log('Naya sync waqt         :', newest.toISOString());
 }
 
-main().catch(e => { console.error('ERROR:', e.message); process.exit(1); });
+// v6: ⚡ tala — ek waqt mein ek hi sync.js (process mare to Windows port khud chhor deta hai, tala kabhi phansa nahi rehta)
+const FORAN = process.argv.includes('--foran');
+const LOCK_PORT = 47850, LOCK_WAIT = 90000;
+const takeLock = () => new Promise(done => {
+  const t0 = Date.now();
+  const go = () => {
+    const s = net.createServer();
+    s.once('error', e => {
+      if (e.code !== 'EADDRINUSE') return done({ ok: true, close() {} });               // port hi na mile = purana tareeqa (bina tala)
+      if (Date.now() - t0 < LOCK_WAIT) return setTimeout(go, 700);
+      done({ ok: !FORAN, close() {} });                                                 // pehli atki hui: bat wala chakkar pehle jaisa chale, foran wala chhor de
+    });
+    s.listen(LOCK_PORT, '127.0.0.1', () => { s.unref(); done({ ok: true, close() { try { s.close(); } catch {} } }); });
+  };
+  go();
+});
+
+(async () => {
+  const lock = await takeLock();
+  if (!lock.ok) { console.log('⚡ foran: pehla chakkar abhi chal raha hai — chhora (5 min wala khud karega)'); process.exit(0); }
+  try { await main(); }
+  catch (e) { console.error('ERROR:', e.message); process.exit(1); }
+  lock.close();
+  if (FORAN) setTimeout(() => process.exit(0), 300);
+})();

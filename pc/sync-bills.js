@@ -1,5 +1,6 @@
 // =========================================================
-//  sync-bills.js  v8 (2026-12-14: discount wale bill par discP = IsDiscPerc (0 = raqam) — app 🚚 kiraya pehchanti hai) · v4.2 (2026-09-30: lines POS ki tarteeb se)  —  POS ke purchase bill ki poori tafseel
+//  sync-bills.js  v9 (2026-12-23: ⚡ naye / edit bill ke nishan (bills-now.flag) par khata bhi FORAN — `node sync.js --foran` saath chalati hai, nishan har 2 s dekhti hai)
+//  v8 (2026-12-14: discount wale bill par discP = IsDiscPerc (0 = raqam) — app 🚚 kiraya pehchanti hai) · v4.2 (2026-09-30: lines POS ki tarteeb se)  —  POS ke purchase bill ki poori tafseel
 //  item, godam, CTN rate, PCS rate, qty, total
 //  SQL mein kuch LIKHTA nahi - sirf padhta hai.
 //  v7 (2026-10-08): har line par sr = us BILL ke bechne ke rate, FI PIECE (PurchaseDetail ke khane — POS purchase screen
@@ -182,6 +183,32 @@ async function readBills(pool, names) {
   return [...byId.values()];
 }
 
+// v9: ⚡ app se bill bana / edit hua -> khate ki entry bhi abhi (sync.js ka wahi kaam, 5 min ka intezar nahi). Ek waqt ek; beech mein naya nishan aaye to aakhir mein ek aur.
+// sync-log.txt mein nahi likhta (bat us file ko khula rakhti hai) — ek line yahin bills-log mein.
+const { spawn } = require('child_process');
+let khBusy = false, khAgain = false;
+function khataNow() {
+  if (khBusy) { khAgain = true; return; }
+  khBusy = true;
+  const t0 = Date.now(); let out = '', over = false, kill = null;
+  const done = why => {
+    if (over) return; over = true; clearTimeout(kill);
+    const n = k => { const m = out.match(new RegExp(k + '\\s*:\\s*(\\d+)')); return m ? Number(m[1]) : 0; };
+    const bad = ((out.match(/ERROR: .*/) || [''])[0] || why).slice(0, 160);
+    console.log(`[${new Date().toLocaleTimeString()}] ⚡ khata foran: ${bad ? '⚠️ ' + bad + ' — 5 min wala chakkar khud karega' : n('Purchase entries likhi') + n('POS edit se theek hui') + ' bill khate mein'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+    khBusy = false;
+    if (khAgain) { khAgain = false; khataNow(); }
+  };
+  try {
+    const c = spawn(process.execPath, [require('path').join(__dirname, 'sync.js'), '--foran'], { cwd: __dirname, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    const add = d => { if (out.length < 20000) out += d; };
+    c.stdout.on('data', add); c.stderr.on('data', add);
+    c.on('error', e => done('nahi chali: ' + e.message));
+    c.on('close', code => done(code === 0 ? '' : 'beech mein ruki'));
+    kill = setTimeout(() => { try { c.kill(); } catch {} done('3 min mein jawab nahi'); }, 180000);
+  } catch (e) { done('nahi chali: ' + e.message); }
+}
+
 let firstRun = true;   // script shuru hone par ek dafa Firestore se milaan (purane bache hue bill)
 
 async function push(bills) {
@@ -247,15 +274,16 @@ async function runOnce() {
         busy = true;
         try { await ZINDA.guard(runOnce, 15 * 60000, 'bill sync')(); } catch (e) { console.error('Bill sync fail:', e.message); } finally { busy = false; }   // 2026-10-11: chowkidar
       }, LOOP_MINUTES * 60 * 1000);
-      // v6: purchase-post ne bill banaya/badla -> bills-now.flag -> foran chakkar
+      // v6: purchase-post ne bill banaya/badla -> bills-now.flag -> foran chakkar (v9: khata bhi)
       const FLAG = require('path').join(__dirname, 'bills-now.flag');
       setInterval(async () => {
         if (busy || !fs.existsSync(FLAG)) return;
         try { fs.unlinkSync(FLAG); } catch {}
+        khataNow();
         busy = true;
         console.log(`[${new Date().toLocaleTimeString()}] App/PC ne naya bill bataya — foran sync`);
         try { await ZINDA.guard(runOnce, 15 * 60000, 'bill sync')(); } catch (e) { console.error('Bill sync fail:', e.message); } finally { busy = false; }   // 2026-10-11: chowkidar
-      }, 5000);
+      }, 2000);
     } else { process.exit(0); }
   } catch (e) {
     console.error('Bill sync fail:', e);
