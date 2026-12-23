@@ -1,5 +1,7 @@
 // ============================================================
-//  Noor Traders - POS se Blue Khata sync  (version 6)
+//  Noor Traders - POS se Blue Khata sync  (version 7)
+//  v7 (2026-12-23): 📅 bill ki tareekh POS ki ghari se (dateStr UTC wale khane) — shaam 7 baje ke baad bana / badla bill khate mein AGLE din ka lagta tha
+//     (mssql POS ka waqt UTC samajh kar deta hai, PC +5 par din nikalta tha). Sirf aage ke naye / badle bill; purani entries nahi chheri. last-sync wahi.
 //  v6 (2026-12-23): ⚡ FORAN — app se bill bante / edit hote hi sync-bills.js isay `node sync.js --foran` se chalati hai (khata seconds mein, pehle 5 min tak ruk-ta:
 //     bill 00003088 app se 2:15 par edit, khata 2:17). Bat wala har 5 min ka chakkar WAHI. Do nakal ek saath na chalein = chhota tala (port 47850): doosri pehli ke
 //     khatam hone tak rukti hai, phir taza last-sync se. SQL mein kuch nahi likhta. AI nahi.
@@ -57,9 +59,12 @@ const readLastSync = () => {
 const saveLastSync = d => fs.writeFileSync(STATE_FILE, JSON.stringify({ lastSync: d.toISOString() }));
 
 const paisa = n => Math.round((Number(n) || 0) * 100);
+// v7: POS ki tareekh = POS ki ghari wali tareekh. mssql (useUTC, default) POS ka waqt UTC samajh kar deta hai — PC ki ghari (+5) se din
+//     nikala to shaam 7 baje ke baad bana bill AGLE din ka ban jata tha. Is liye UTC wale khane (= POS ka asal din). last-sync ka hisaab wahi (nahi chhera).
+const POS_UTC = !(SQL_CONFIG.options && SQL_CONFIG.options.useUTC === false);
 const dateStr = d => {
   const x = new Date(d), p = n => String(n).padStart(2, '0');
-  return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}`;
+  return POS_UTC ? `${x.getUTCFullYear()}-${p(x.getUTCMonth() + 1)}-${p(x.getUTCDate())}` : `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}`;
 };
 const now = () => new Date().toISOString();
 

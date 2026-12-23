@@ -1,5 +1,8 @@
 // =========================================================
-//  rate-lagao.js  v1  (2026-09-21) — Blue Khata app se POS mein NAYE RATES
+//  rate-lagao.js  v2  (2026-12-23) — Blue Khata app se POS mein NAYE RATES
+//  v2: line.keep = jin khanon ko HAATH NAHI lagana ('r' SaleRate · 'p' SaleRate2 · 'w' SaleRate3 · 's' SaleRateSize). App ki 📈 Rate change screen
+//      par jis item ka carton aur piece ka rate alag ho aur malik sirf ek badle, doosra bilkul wahi rahe (pehle piece ka rate carton par bhi lag jata tha).
+//      keep na ho = pehle jaisa. Koi khana hi na badle = us line par sirf khareed (ho to).
 //  App (purchase bill > "📌 Naye rates POS par lagao") rateJobs mein job likhti hai:
 //    { lines: [{ itemId, code, name, pack, costP, wctn, wpcs, rctn, rpcs }], status:'new', by, at }
 //    (sab RUPAY; costP = khareed fi piece; wctn/rctn = fi carton, wpcs/rpcs = fi piece)
@@ -75,13 +78,15 @@ async function applyRates(j, jobId) {
       const itemCost = r2(hasC ? (costIsCarton(cur.PurchaseRate, pack, Number(cur.SaleRate) || newR) ? costP * pack : costP) : 0);
       // SystemNotes — POS jaisi Old/New line (sirf jo badla)
       let note = `\r\n>>Modified via Blue Khata app On:${new Date().toLocaleString()} (job ${jobId})`;
-      if (hasR && r2(cur.SaleRate) !== newR) note += `\r\nOld Sale Rate: ${r2(cur.SaleRate)}\r\nNew Sale Rate: ${newR}`;
+      const keep = String(l.keep || ''), kp = c => keep.includes(c);
+      if (hasR && !kp('r') && r2(cur.SaleRate) !== newR) note += `\r\nOld Sale Rate: ${r2(cur.SaleRate)}\r\nNew Sale Rate: ${newR}`;
       if (hasC && r2(cur.PurchaseRate) !== itemCost) note += `\r\nOld Purchase Rate: ${r2(cur.PurchaseRate)}\r\nNew Purchase Rate: ${itemCost}`;
       note += '\r\n';
       const sets = [];
-      if (hasR) sets.push('SaleRate = @r', 'SaleRate2 = @r2');
-      if (hasW) sets.push('SaleRate3 = @w', 'SaleRateSize = @ws');
+      if (hasR) { if (!kp('r')) sets.push('SaleRate = @r'); if (!kp('p')) sets.push('SaleRate2 = @r2'); }
+      if (hasW) { if (!kp('w')) sets.push('SaleRate3 = @w'); if (!kp('s')) sets.push('SaleRateSize = @ws'); }
       if (hasC) sets.push('PurchaseRate = @ic');
+      if (!sets.length) continue;
       await new sql.Request(tx)
         .input('i', sql.Int, itemId).input('r', sql.Float, newR).input('r2', sql.Float, newR2)
         .input('w', sql.Float, newW).input('ws', sql.Float, newWS).input('ic', sql.Float, itemCost)
@@ -89,8 +94,8 @@ async function applyRates(j, jobId) {
         .query(`UPDATE dbo.Items SET ${sets.join(', ')}, SystemNotes = ISNULL(SystemNotes,'') + @nt WHERE ItemID = @i`);
       // Branch rates: PurchaseRate yahan hamesha FI PIECE (sync-stock isi ko asal khareed maanti hai)
       const bsets = [];
-      if (hasR) bsets.push('SaleRate = @r', 'SaleRate2 = @r2');
-      if (hasW) bsets.push('SaleRate3 = @w', 'SaleRateSize = @ws');
+      if (hasR) { if (!kp('r')) bsets.push('SaleRate = @r'); if (!kp('p')) bsets.push('SaleRate2 = @r2'); }
+      if (hasW) { if (!kp('w')) bsets.push('SaleRate3 = @w'); if (!kp('s')) bsets.push('SaleRateSize = @ws'); }
       if (hasC) bsets.push('PurchaseRate = @pc');
       await new sql.Request(tx)
         .input('i', sql.Int, itemId).input('r', sql.Float, newR).input('r2', sql.Float, newR2)

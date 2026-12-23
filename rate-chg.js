@@ -12,7 +12,13 @@ const st = { days: Number(LS('sam-rc-days')) || 30, dir: LS('sam-rc-dir') || 'al
 export function rcSetup(ctx) { C = ctx; }
 // v2.318.0 (malik: 'rate change wali screen ghalat rate bata rahi hai'): W / R = item screen jaisa — W pcs = SaleRateSize (wp) warna SaleRate3 (w),
 //   R pcs = SaleRate2 (rp) warna SaleRate (rr). PC rate-change v1.2 yeh rates dukan (ItemBranchRate) se bhejti hai (pehle dbo.Items — purane).
-const fixWR = d => { if (!d || !Array.isArray(d.list)) return d; for (const x of d.list) { x.w = Number(x.wp) || Number(x.w) || 0; x.rp = Number(x.rp) || Number(x.rr) || 0; } return d; };
+// v2.562.0: carton wale rate (w3 = SaleRate3, r1 = SaleRate — dono fi piece) aur piece wale (wz = SaleRateSize, rz = SaleRate2) ALAG yaad — pehle sirf piece wala rakhte the
+//   aur 'POS mein lagao' wahi carton par bhi laga deta tha (jin items ka carton aur piece ka rate alag hai un ka carton rate badal jata).
+const fixWR = d => { if (!d || !Array.isArray(d.list)) return d; for (const x of d.list) { if (x.w3 === undefined) { x.w3 = Number(x.w) || 0; x.wz = Number(x.wp) || 0; x.r1 = Number(x.rr) || 0; x.rz = Number(x.rp) || 0; } x.w = x.wz || x.w3; x.rp = x.rz || x.r1; } return d; };
+const splitW = x => Number(x.pk) > 1 && x.w3 > 0 && x.wz > 0 && Math.abs(x.w3 - x.wz) > 0.005;   // W: carton aur piece ka rate alag
+const splitR = x => Number(x.pk) > 1 && x.r1 > 0 && x.rz > 0 && Math.abs(x.r1 - x.rz) > 0.005;
+const ctnOf = (pc, pk) => { const c = (Number(pc) || 0) * (Number(pk) || 1), g = Math.round(c); return Math.abs(c - g) <= 0.005 * (Number(pk) || 1) + 0.001 ? g : Math.round(c * 100) / 100; };   // 95.83 x 12 = 1150 (PC 2 decimal bhejta hai)
+const typed = v => Number(String(v == null ? '' : v).replace(/,/g, '')) || 0;
 const STALE = 15 * 60000;   // PC ka data is se purana = ⚠️ (rates purane ho sakte)
 const pct = x => { const o = Number(x.o) || 0; return o ? Math.round((x.r - o) / o * 100) : 0; };
 function rows(all) {
@@ -65,16 +71,18 @@ function edit(x) {
     <div class="rc-ed-row"><label>Khareed (naya)<input type="text" inputmode="decimal" value="${num(x.r)}" data-rc-cost readonly></label>
       <label>W pcs<input type="text" inputmode="decimal" value="${x.w ? num(x.w) : ''}" data-rc-w placeholder="${sug ? 'nisbat se ' + sug : ''}"></label>
       <label>R pcs<input type="text" inputmode="decimal" value="${x.rp ? num(x.rp) : ''}" data-rc-r placeholder="${sugR ? 'nisbat se ' + sugR : ''}"></label></div>
+    ${splitW(x) || splitR(x) ? `<div class="rc-ed-row">${splitW(x) ? `<label>W carton (1 ctn = ${num(x.pk)})<input type="text" inputmode="decimal" value="${num(ctnOf(x.w3, x.pk))}" data-rc-wc></label>` : ''}${splitR(x) ? `<label>R carton (1 ctn = ${num(x.pk)})<input type="text" inputmode="decimal" value="${num(ctnOf(x.r1, x.pk))}" data-rc-rc></label>` : ''}</div>
+    <small class="rc-ed-msg">Is item ka carton aur piece ka rate alag hai — jo khana badlein sirf wohi badlega.</small>` : ''}
     <div class="rc-ed-row rc-ed-act">${sug ? `<button type="button" class="rc-chip" data-rc-sug="${x.k}">✨ Nisbat se W ${sug}${sugR ? ' · R ' + sugR : ''}</button>` : ''}<button type="button" class="rc-chip rc-go" data-rc-go="${x.k}">📌 POS mein lagao</button><button type="button" class="rc-chip" data-rc-close="1">✕</button></div>
     <small class="rc-ed-msg" data-rc-msg="${x.k}">Purana khareed ${num(x.o)} (${esc(x.pb)} · ${esc(x.pd)}) → naya ${num(x.r)} · abhi W ${num(x.w)} / R ${num(x.rp)}${x.w && x.o ? ' · purana nafa W ' + Math.round((x.w - x.o) / x.o * 100) + '%' : ''}</small></div>`;
 }
 function paint() {
   const r = document.querySelector('#dialogBody [data-rc-root]'); if (!r) return;
-  const q = r.querySelector('[data-rc-q]'), foc = document.activeElement === q, act = document.activeElement, keep = act?.closest?.('[data-rc-ed]') ? (act.hasAttribute('data-rc-w') ? 'w' : act.hasAttribute('data-rc-r') ? 'r' : '') : '';
-  const vals = keep ? { w: r.querySelector('[data-rc-w]')?.value, r: r.querySelector('[data-rc-r]')?.value } : null;
+  const q = r.querySelector('[data-rc-q]'), foc = document.activeElement === q, act = document.activeElement, keep = act?.closest?.('[data-rc-ed]') ? (act.hasAttribute('data-rc-w') ? 'w' : act.hasAttribute('data-rc-r') ? 'r' : act.hasAttribute('data-rc-wc') ? 'wc' : act.hasAttribute('data-rc-rc') ? 'rc' : '') : '';
+  const vals = keep ? { w: r.querySelector('[data-rc-w]')?.value, r: r.querySelector('[data-rc-r]')?.value, wc: r.querySelector('[data-rc-wc]')?.value, rc: r.querySelector('[data-rc-rc]')?.value } : null;
   r.outerHTML = html();
   if (foc) { const q2 = document.querySelector('#dialogBody [data-rc-q]'); if (q2) { q2.focus(); try { q2.setSelectionRange(q2.value.length, q2.value.length); } catch {} } }
-  if (vals) { const w = document.querySelector('#dialogBody [data-rc-w]'), rr = document.querySelector('#dialogBody [data-rc-r]'); if (w && vals.w != null) w.value = vals.w; if (rr && vals.r != null) rr.value = vals.r; (keep === 'w' ? w : rr)?.focus(); }
+  if (vals) { const w = document.querySelector('#dialogBody [data-rc-w]'), rr = document.querySelector('#dialogBody [data-rc-r]'); const wc = document.querySelector('#dialogBody [data-rc-wc]'), rc = document.querySelector('#dialogBody [data-rc-rc]'); if (w && vals.w != null) w.value = vals.w; if (rr && vals.r != null) rr.value = vals.r; if (wc && vals.wc != null) wc.value = vals.wc; if (rc && vals.rc != null) rc.value = vals.rc; (keep === 'w' ? w : keep === 'wc' ? wc : keep === 'rc' ? rc : rr)?.focus(); }
   try { window.ntDlgMenu?.(); } catch {} lbPaint();
 }
 // ---- baayein ⋮ = settings (apni <dialog>, phone back = ntRcClose) ----
@@ -112,12 +120,25 @@ function chkOpen() {
 async function go(k) {
   const x = (R?.list || []).find(y => String(y.k) === String(k)); if (!x) return;
   const ed = document.querySelector(`#dialogBody [data-rc-ed="${k}"]`), msg = ed?.querySelector('[data-rc-msg]');
-  const w = Number(String(ed?.querySelector('[data-rc-w]')?.value || '').replace(/,/g, '')) || 0, rp = Number(String(ed?.querySelector('[data-rc-r]')?.value || '').replace(/,/g, '')) || 0;
+  const w = typed(ed?.querySelector('[data-rc-w]')?.value), rp = typed(ed?.querySelector('[data-rc-r]')?.value);
   if (!w && !rp) { if (msg) msg.textContent = '❌ W ya R mein naya rate likhein'; return; }
   if (w && w < x.r) { if (!confirm(`W rate (${w}) khareed (${x.r}) se KAM hai — phir bhi lagayein?`)) return; }
+  // v2.562.0: sirf BADLA hua hissa. Khana jaisa bhara tha waisa hi ho = us ka rate POS mein nahi chhua jata (wctn / wpcs 0).
+  //   Carton + piece alag ho: dono apni apni qeemat ke saath; jo khana nahi badla us ka nishan `keep` (w = W carton · s = W piece · r = R carton · p = R piece)
+  //   — PC rate-lagao v2 us khane ko haath nahi lagata. Purana PC keep nahi jaanta: us ke liye wahi purani qeemat saath jati hai (farq paise ka).
+  const sW = splitW(x), sR = splitR(x), same = (a, b) => Math.abs((Number(a) || 0) - (Number(b) || 0)) < 0.005, was = v => typed(v ? num(v) : '');
+  const wc0 = sW ? typed(num(ctnOf(x.w3, x.pk))) : 0, rc0 = sR ? typed(num(ctnOf(x.r1, x.pk))) : 0;
+  const wc = sW ? typed(ed?.querySelector('[data-rc-wc]')?.value) : 0, rc = sR ? typed(ed?.querySelector('[data-rc-rc]')?.value) : 0;
+  const wP = w > 0 && !same(w, was(x.w)), wC = sW && wc > 0 && !same(wc, wc0), rP = rp > 0 && !same(rp, was(x.rp)), rC = sR && rc > 0 && !same(rc, rc0);
+  if (sW && wc > 0 && wc / x.pk < x.r && wC && !confirm(`W carton (${wc}) khareed (${Math.round(x.r * x.pk * 100) / 100} fi carton) se KAM hai — phir bhi lagayein?`)) return;
+  const line = { itemId: String(x.i), code: String(x.c || ''), name: String(x.n || ''), pack: Number(x.pk) || 0, costP: Number(x.r) || 0, wctn: 0, wpcs: 0, rctn: 0, rpcs: 0 };
+  let keep = '';
+  if (wP || wC) { if (sW) { line.wctn = wC ? wc : wc0; line.wpcs = wP ? w : x.wz; keep += (wC ? '' : 'w') + (wP ? '' : 's'); } else line.wpcs = w; }
+  if (rP || rC) { if (sR) { line.rctn = rC ? rc : rc0; line.rpcs = rP ? rp : x.rz; keep += (rC ? '' : 'r') + (rP ? '' : 'p'); } else line.rpcs = rp; }
+  if (keep) line.keep = keep;
   try {
     jobs[k] = { s: 'wait' }; paint();
-    const id = await C.cloud.requestRates({ lines: [{ itemId: String(x.i), code: String(x.c || ''), name: String(x.n || ''), pack: Number(x.pk) || 0, costP: Number(x.r) || 0, wctn: 0, wpcs: w, rctn: 0, rpcs: rp }] });
+    const id = await C.cloud.requestRates({ lines: [line] });
     const stop = C.cloud.watchRates(id, j => {
       if (!j) return;
       if (j.status === 'done') { jobs[k] = { s: 'done' }; stop(); C.notice('✅ ' + x.n + ' ke rates POS mein lag gaye'); try { C.cloud.requestRateChg?.(); } catch {} paint(); }
@@ -142,7 +163,7 @@ document.addEventListener('click', async e => {
   }
   const tap = t.closest?.('[data-rc-tap]'); if (tap) { st.open = st.open === tap.dataset.rcTap ? '' : tap.dataset.rcTap; paint(); return; }
   if (t.closest?.('[data-rc-close]')) { st.open = ''; paint(); return; }
-  const sg = t.closest?.('[data-rc-sug]'); if (sg) { const x = (R?.list || []).find(y => String(y.k) === sg.dataset.rcSug); const ed = sg.closest('[data-rc-ed]'); if (x && ed) { const w = ed.querySelector('[data-rc-w]'), r = ed.querySelector('[data-rc-r]'); if (w && x.w && x.o) w.value = Math.round(x.r * (x.w / x.o) * 100) / 100; if (r && x.rp && x.o) r.value = Math.round(x.r * (x.rp / x.o) * 100) / 100; } return; }
+  const sg = t.closest?.('[data-rc-sug]'); if (sg) { const x = (R?.list || []).find(y => String(y.k) === sg.dataset.rcSug); const ed = sg.closest('[data-rc-ed]'); if (x && ed) { const w = ed.querySelector('[data-rc-w]'), r = ed.querySelector('[data-rc-r]'); if (w && x.w && x.o) w.value = Math.round(x.r * (x.w / x.o) * 100) / 100; if (r && x.rp && x.o) r.value = Math.round(x.r * (x.rp / x.o) * 100) / 100; const wc = ed.querySelector('[data-rc-wc]'), rc = ed.querySelector('[data-rc-rc]'); if (wc && x.w3 && x.o) wc.value = Math.round(x.r * (x.w3 / x.o) * x.pk * 100) / 100; if (rc && x.r1 && x.o) rc.value = Math.round(x.r * (x.r1 / x.o) * x.pk * 100) / 100; } return; }
   const g = t.closest?.('[data-rc-go]'); if (g) { go(g.dataset.rcGo); return; }
 });
 document.addEventListener('input', e => { const q = e.target.closest?.('[data-rc-q]'); if (q) { st.q = q.value; clearTimeout(window.__rcQT); window.__rcQT = setTimeout(paint, 180); } });

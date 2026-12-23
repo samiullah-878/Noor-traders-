@@ -41,9 +41,9 @@
 // banata hai (POS ke apne procedures, DocStatusID 1 — baqi bills jaisa) aur naye rates POS items par lagata hai.
 // POS mein Qty = PIECES, Rate = FI PIECE khareed. Yahan sab RUPAY (paisa nahi).
 
-import { stockNewItemOpen, saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.561.0';
-import { smartSearch, noteHit, voiceSearch, notePartyPick, aliasOf, fold, smartHit } from './smart-search.js?v=2.561.0';
-import { blurScore, blurText } from './pic-check.js?v=2.561.0';   // v2.103.43: 📷 dhundli check
+import { stockNewItemOpen, saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.562.0';
+import { smartSearch, noteHit, voiceSearch, notePartyPick, aliasOf, fold, smartHit } from './smart-search.js?v=2.562.0';
+import { blurScore, blurText } from './pic-check.js?v=2.562.0';   // v2.103.43: 📷 dhundli check
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -643,7 +643,8 @@ function waitBill(id, minUpdated) {
   });
 }
 // ---------- v2.96.2: ‹ › AGLA / PICHHLA BILL — list par wapas jaye baghair ----------
-const cartSig = () => JSON.stringify([supplier, invoiceNo, note, cart.map(l => [l.id, l.ctn, l.pcs, l.costP, l.wpcs, l.wctn, l.rpcs, l.rctn, l.godam])]);
+// v2.562.0: discount / mazdoori / kiraya / +% bhi nishan mein — pehle sirf lines theen: kiraya likh kar ☐ check dabao to bill SAVE hue baghair check lag jata tha (aur ‹ › chup-chaap chhor deta).
+const cartSig = () => JSON.stringify([supplier, invoiceNo, note, cart.map(l => [l.id, l.ctn, l.pcs, l.costP, l.wpcs, l.wctn, l.rpcs, l.rctn, l.godam]), [Number(xtra) || 0, Number(disc) || 0, Number(kir) || 0, Number(pct) || 0]]);
 function navFromApp(p) {
   const seen = new Set(), L = [];
   for (const x of today) { if (x.status !== 'done' || !x.purchaseId || !mayTouch(x) || seen.has(x.purchaseId)) continue; seen.add(x.purchaseId);
@@ -1708,7 +1709,11 @@ async function restoreExtras(ed) {     // dobara bill khula (EDIT) -> us ki tasv
       return { ...r, key: ln ? ln.k : null };
     });
     aiBillInfo = found.jd.info || null; aiFmtAuto = found.jd.fmt || ''; jView = 'list'; jIx = -1; gotJ = true;
+    // v2.562.0: yeh POS ka bana hua bill hai — tadad / rate POS wale hi SACH hain. Jaanch (rang / wajah) dobara banti hai magar AI ki purani
+    //   parhi hui tadad / khareed lines par WAPAS nahi lagti (pehle lag jati thi: haath se theek ki hui tadad, mazdoori ka hissa ghayab, aur ☐ check par POS mein chali jati).
+    const pos0 = cart.map(l => [l, { ...l }]);
     try { jJudgeAll(); } catch {}
+    for (const [l, o] of pos0) { for (const k of Object.keys(l)) if (!(k in o)) delete l[k]; Object.assign(l, o); }
   }
   keepDraft(); rerender();
   const msg = found.pics ? '📄 Is bill ki tasveer aa gayi' + (gotJ ? ' · 🧾 jaanch bhi' : '') : gotJ ? '🧾 Is bill ki jaanch wapas aa gayi' : '';

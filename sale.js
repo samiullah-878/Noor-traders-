@@ -4,9 +4,9 @@
 // Counter = R rate (COUNTER SALE, cash) · Wholesale = W rate ("whole sale" party, udhaar + cash ka CRV)
 // Malik rate badal sakta hai; mulazim ka rate fix (PC bhi mulazim ki sale POS ke rate se hi banata hai).
 
-import { saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload } from './pos-stock.js?v=2.561.0';
-import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.561.0';
-import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.561.0';   // v2.180.0: 👦 larka (POS SP Man) chip
+import { saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload } from './pos-stock.js?v=2.562.0';
+import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.562.0';
+import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.562.0';   // v2.180.0: 👦 larka (POS SP Man) chip
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -684,11 +684,12 @@ async function save() {
     (mode === 'wholesale' ? `\nCash Rs ${num(paid)}${total - paid > 0 ? ' · Udhaar Rs ' + num(total - paid) : ''}` : '') + '\n\nSave karke POS mein bill banayein?';
   if (!quickSave && !confirm(msg)) return;   // v2.57: F5 wala raasta pehle hi pooch chuka
   const id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  saving = true; rerender();   // v2.562.0: token ke intezar (4 s tak) se PEHLE — is dauran doosra tap / Enter doosra bill bana deta tha (do POS bill)
   let token = 0; try { token = await Promise.race([cloud.nextToken(todayStr()), new Promise((_, j) => setTimeout(() => j(Error('token der')), 4000))]); } catch { try { const k = 'sam-tok-' + todayStr(); token = Number(localStorage.getItem(k) || 0) + 1; localStorage.setItem(k, String(token)); } catch {} }   // v2.72
-  const doc = { id, copies, counter, token: Number(token) || 0, crates: Math.min(20, Math.max(1, crates | 0)), date: todayStr(), at: new Date().toISOString(), mode, branch: SALE_BRANCH, godam: Number(godam) || SALE_BRANCH, gate: gate > 0 ? gate : 0,
+  let doc; try { doc = { id, copies, counter, token: Number(token) || 0, crates: Math.min(20, Math.max(1, crates | 0)), date: todayStr(), at: new Date().toISOString(), mode, branch: SALE_BRANCH, godam: Number(godam) || SALE_BRANCH, gate: gate > 0 ? gate : 0,
     lines, total, cash: paid, note: note.trim(), role: isOwner() ? 'owner' : 'staff', by: uidOf(), status: 'new', createdAt: Date.now() };
   { const sm = smForDoc(cloud); if (sm) doc.sm = sm; }   // v2.180.0: 👦 larka → PC POS Sale.SupplyManID
-  saving = true; rerender();
+  } catch (e) { saving = false; rerender(); alert('Sale nahi bani: ' + (e?.message || e)); return; }
   try {
     const p = cloud.saveAppSale(doc);
     // internet na ho to bhi phone par mehfooz; net aate hi chali jayegi

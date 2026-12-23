@@ -1,5 +1,6 @@
 // =========================================================
-//  sync-bills.js  v9 (2026-12-23: ⚡ naye / edit bill ke nishan (bills-now.flag) par khata bhi FORAN — `node sync.js --foran` saath chalati hai, nishan har 2 s dekhti hai)
+//  sync-bills.js  v10 (2026-12-23: 📅 posBills.date POS ki ghari wali tareekh — shaam 7 ke baad ka bill agle din ka nahi) ·
+//  v9 (2026-12-23: ⚡ naye / edit bill ke nishan (bills-now.flag) par khata bhi FORAN — `node sync.js --foran` saath chalati hai, nishan har 2 s dekhti hai)
 //  v8 (2026-12-14: discount wale bill par discP = IsDiscPerc (0 = raqam) — app 🚚 kiraya pehchanti hai) · v4.2 (2026-09-30: lines POS ki tarteeb se)  —  POS ke purchase bill ki poori tafseel
 //  item, godam, CTN rate, PCS rate, qty, total
 //  SQL mein kuch LIKHTA nahi - sirf padhta hai.
@@ -46,8 +47,10 @@ const num = n => Math.round((Number(n) || 0) * 1000) / 1000;
 const hashOf = v => crypto.createHash('sha1').update(JSON.stringify(v)).digest('hex');
 const readState = () => { try { return JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch { return {}; } };
 const saveState = st => { try { fs.writeFileSync(STATE_FILE, JSON.stringify(st)); } catch {} };
+// v10: POS ki tareekh = POS ki ghari wali (mssql useUTC default: UTC wale khane = POS ka asal din) — shaam 7 ke baad ka bill agle din ka na bane
+const POS_UTC = !(SQL_CONFIG.options && SQL_CONFIG.options.useUTC === false);
 const dateStr = d => { const x = new Date(d), p = n => String(n).padStart(2, '0');
-  return x.getFullYear() + '-' + p(x.getMonth() + 1) + '-' + p(x.getDate()); };
+  return POS_UTC ? x.getUTCFullYear() + '-' + p(x.getUTCMonth() + 1) + '-' + p(x.getUTCDate()) : x.getFullYear() + '-' + p(x.getMonth() + 1) + '-' + p(x.getDate()); };
 
 // Column ka naam alag ho sakta hai — jo mile wahi le lein
 function pick(row, names) {
