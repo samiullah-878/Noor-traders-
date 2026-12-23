@@ -27,7 +27,7 @@ module.exports.seed=function seed(now,opt){opt=opt||{};const S={},put=(c,id,d)=>
  let n=0;const E=(partyId,kind,rs,ago,note,x)=>{const at=now-ago*DAY-(n%9)*3600e3-(n*7%50)*60e3;const id='e-'+(++n);const pc={collection:'CRV',payment:'CPV',credit:'SJV',borrow:'PJV'}[kind]||'JV';put('blueKhata',id,{id,type:'entry',partyId,kind,amount:Math.round(rs*100),date:dayOf(at),note:note||'',posCode:pc+'-'+(4000+n),...st(at),...(x||{})})};
  const cust=P.filter(p=>p[2]==='Customer').map(p=>p[0]),sup=P.filter(p=>p[2]==='Supplier').map(p=>p[0]);
  /* aaj: wasooli, akhrajat, udhaar */
- cust.slice(0,8).forEach((id,i)=>E(id,'collection',5000+i*2750,0,i%2?'cash wasooli':'bill ki raqam'));
+ cust.slice(0,8).forEach((id,i)=>E(id,'collection',5000+i*2750,0,i%2?'cash wasooli':'bill ki raqam',i===1?{vn:4}:i===2?{vn:-1}:undefined));   /* 🎤 vn: awaz 4 s · awaz nahi */
  E('p-k1','payment',18500,0,'November ka bill');E('p-k2','payment',650,0,'chai');E('p-s1','payment',250000,0,'ghee ki payment');E('p-s2','payment',60000,0,'');
  cust.slice(2,7).forEach((id,i)=>E(id,'credit',12000+i*4300,0,'saman diya bill '+(1200+i)));
  E('p-c2','collection',40000,0,'bank mein aaye',{dailyIncluded:false});

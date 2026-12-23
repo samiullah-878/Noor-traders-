@@ -10445,3 +10445,32 @@ html.dk body #dialogBody .itx-n .ok{color:#7ee2a8}html.dk body #dialogBody .itx-
 html.dk body #dialogBody .itx-old span{background:rgba(139,92,246,.18);color:#d9c6ff;border-color:rgba(167,139,250,.4)}
 @media (max-width:759px){html body #dialog[open]:has(.itx){position:fixed;top:calc(var(--itvt,0px) + max(8px,(var(--itvh,100dvh) - 640px) / 3));bottom:auto;margin:0 auto}}
 @media (min-width:760px){html body #dialog:has(.itx){width:min(560px,calc(100% - 24px))}}
+
+/* ===== v2.565.0: 🎤 WASOOLI PAR AWAZ (was-awaz.js) — khirki + 🎤 chips (wz-*) ===== */
+#wzDlg.wz-dlg{border:0;padding:0;margin:auto;background:transparent;width:min(340px,calc(100% - 28px));max-width:none;max-height:none;overflow:visible;color:#0f172a;outline:none}
+#wzDlg::backdrop{background:rgba(8,15,30,.62)}
+#wzDlg .wz-c{background:linear-gradient(180deg,#fff,#f6f8fc);border:1px solid rgba(255,255,255,.7);border-radius:24px;padding:16px 16px 14px;text-align:center;box-shadow:0 24px 60px rgba(2,8,23,.45)}
+#wzDlg .wz-t b{display:block;font-size:18px;font-weight:800;color:#0f172a}#wzDlg .wz-t small{display:block;margin-top:2px;font-size:14px;color:#475569;overflow-wrap:anywhere}
+#wzDlg .wz-ring{position:relative;width:132px;height:132px;margin:14px auto 8px;display:grid;place-items:center}
+#wzDlg .wz-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+#wzDlg .wz-ring circle{fill:none;stroke:#e2e8f0;stroke-width:7}#wzDlg .wz-ring circle.p{stroke:#dc2626;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:0}
+#wzDlg .wz-lv{position:absolute;inset:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ef4444,#b91c1c);transition:transform .09s linear;box-shadow:0 6px 18px rgba(220,38,38,.35)}
+#wzDlg .wz-n{position:relative;font-size:38px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;line-height:1}
+#wzDlg:not([data-st="rec"]) .wz-lv{background:linear-gradient(180deg,#94a3b8,#64748b);box-shadow:none;transform:none!important}#wzDlg:not([data-st="rec"]) .wz-ring circle.p{stroke:#cbd5e1}
+#wzDlg .wz-m{margin:0;font-size:16px;font-weight:700;color:#b91c1c}#wzDlg:not([data-st="rec"]) .wz-m{color:#334155}
+#wzDlg .wz-h{margin:4px 0 12px;font-size:13.5px;line-height:1.35;color:#475569}
+#wzDlg .wz-a,#wzDlg .wz-b{display:flex;gap:8px;justify-content:center}#wzDlg .wz-b{margin-top:8px}
+html body #wzDlg button{min-height:40px!important;margin:0!important;padding:0 16px!important;border-radius:999px!important;font-size:14.5px!important;font-weight:700!important;white-space:nowrap;border:1px solid #d5dce9!important;background:linear-gradient(180deg,#fff,#eef2f9)!important;color:#1e293b!important;box-shadow:none!important}
+html body #wzDlg button[hidden]{display:none!important}
+html body #wzDlg button.wz-ok{flex:1 1 auto;min-height:48px!important;font-size:16.5px!important;border-color:#15803d!important;background:linear-gradient(180deg,#22c55e,#15803d)!important;color:#fff!important}html body #wzDlg button.wz-ok:disabled{opacity:.5}
+html body #wzDlg button.wz-re{min-height:48px!important}html body #wzDlg .wz-b button{min-height:36px!important;font-size:13.5px!important;color:#475569!important}
+html body button.wz-p,html body button.wz-add{display:inline-flex!important;align-items:center;justify-content:center;gap:4px;width:auto!important;margin:0!important;white-space:nowrap;border-radius:999px!important;font-weight:800!important;line-height:1!important;box-shadow:none!important}
+html body button.wz-p,html body .dy-e.is-in .dy-ex>button.wz-p{min-height:34px!important;padding:0 13px!important;font-size:13px!important;border:1px solid #0f766e!important;background:linear-gradient(180deg,#14b8a6,#0f766e)!important;color:#fff!important}
+html body button.wz-p.is-in,html body .dy-e.is-in .dy-ex>button.wz-p.is-in{border-color:#b91c1c!important;background:linear-gradient(180deg,#ef4444,#b91c1c)!important}
+html body button.wz-p.mini{position:relative;min-height:19px!important;height:19px!important;padding:0 8px!important;font-size:11px!important;vertical-align:middle}
+html body button.wz-p.mini::after{content:"";position:absolute;inset:-12px -6px}
+html body .dy-e2:has(.wz-p),html body #list .kt-d small:has(.wz-p){overflow-x:clip;overflow-y:visible}
+html body #list .kt-d .wz-p.mini{min-height:17px!important;height:17px!important;padding:0 6px!important;font-size:10px!important}html body #list .kt-d .wz-none{font-size:10px;padding:0 5px}
+html body button.wz-add{min-height:34px!important;padding:0 13px!important;font-size:13px!important;border:1px dashed #0f766e!important;background:rgba(20,184,166,.1)!important;color:#0f766e!important}
+html body .wz-none{display:inline-block;padding:1px 7px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-size:11px;font-style:normal;font-weight:800;line-height:1.35;white-space:nowrap}
+html.dk body button.wz-add{color:#5eead4!important;border-color:#2dd4bf!important}

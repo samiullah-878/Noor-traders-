@@ -6,7 +6,7 @@
 //   Jo records PC ne likhe (POS sync) ya is update se PEHLE ke hain, un ka sirf "kab bani / kab badli / kis ne" record ke apne stamp se.
 // - Rules 2.12: auditLog sirf JOR sakte hain (create), badal/mita nahi (sirf malik mita sake). Parh sakte: malik + Full mulazim.
 // - 30 din: malik History kholta hai to purani (30 din se pehle) khud saaf; button bhi hai.
-import { smartHit } from './smart-search.js?v=2.564.0';   // v2.98: 🔎 spelling-maafi list search
+import { smartHit } from './smart-search.js?v=2.565.0';   // v2.98: 🔎 spelling-maafi list search
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => new Intl.NumberFormat('en-PK').format(Math.round((Number(n) || 0) * 100) / 100);
@@ -59,7 +59,7 @@ const FIELDS = {
 };
 // v2.530.0 (malik: "pehle kya tha, baad mein kya kiya — sab aana chahiye"): FIELDS ke ilawa jo bhi khana badla wo bhi (sirf wo khane jo nayi likhai mein hain).
 const SKIP = new Set(['id', 'type', 'createdAt', 'by', 'updatedAt', 'updatedBy', 'rev']);
-const XLAB = { posBill: 'POS bill', posBillIds: 'POS bills', posStatus: 'POS post', posDiffOk: 'POS farq OK', pn: 'tasveer', via: 'raasta', editOk: 'edit ki ijazat', editOkBy: 'ijazat kis ne', limit: 'loan limit', ul: 'udhaar limit', wa: 'WhatsApp', waOff: 'WhatsApp band', bank: 'bank khata', kharcha: 'kharcha khata', cashRows: 'cash ki lines', changeRows: 'change ki lines', openingRows: 'opening ki lines', purchase: 'purchase', dueTime: 'waqt', larka: 'larka', staffId: 'mulazim', fromPartyId: 'kis se', toPartyId: 'kis ko' };
+const XLAB = { posBill: 'POS bill', posBillIds: 'POS bills', posStatus: 'POS post', posDiffOk: 'POS farq OK', pn: 'tasveer', vn: 'awaz (second)', via: 'raasta', editOk: 'edit ki ijazat', editOkBy: 'ijazat kis ne', limit: 'loan limit', ul: 'udhaar limit', wa: 'WhatsApp', waOff: 'WhatsApp band', bank: 'bank khata', kharcha: 'kharcha khata', cashRows: 'cash ki lines', changeRows: 'change ki lines', openingRows: 'opening ki lines', purchase: 'purchase', dueTime: 'waqt', larka: 'larka', staffId: 'mulazim', fromPartyId: 'kis se', toPartyId: 'kis ko' };
 const MONEY = /^(amount|cash|change|opening|limit|ul)$/;
 function xFmt(k, v) {
   if (v == null || v === '') return '—';
