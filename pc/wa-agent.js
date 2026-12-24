@@ -1,5 +1,5 @@
 // =========================================================
-//  wa-agent.js  v1.2 (2026-12-21) — 🤖 MALIK KA WHATSAPP MADADGAR (":" wala agent). wa-parchi.js (malik ka apna WhatsApp) isay chalata hai.
+//  wa-agent.js  v1.3 (2026-12-24) — 🤖 MALIK KA WHATSAPP MADADGAR (":" wala agent). wa-parchi.js (malik ka apna WhatsApp) isay chalata hai.
 //  Malik (21 Dec 2026): "kisi bhi chat mein ':' likhun to agent usi chat mein kaam samjhe · ':' na ho to agent bilkul chup ·
 //    'Hamza ka account ki picture bhejo' · 'Hafiz karahi ka baqaya kitna hai'" + plan par "Bana do".
 //  Qaida:
@@ -17,18 +17,25 @@
 //      (dono khaton ka abhi -> baad ka baqaya) · ": ok" ke baghair kuch nahi lagta (10 min) · entry WAHI kh-wa mkTransfer (Business number wala raasta,
 //      app + POS khud) · ": cancel" 10 min tak wapas. Pakka / jawab SIRF malik ki APNI chat (Message yourself) mein — gahak ki chat mein likha ho to
 //      wahan sirf 📩 reaction (gahak ko doosre ka naam / raqam kabhi nahi). Payment li / di abhi NAHI (malik ke kehne par).
+//    * 🧾 v1.3 (24 Dec, malik ki driver wali chat: "harcha kahta ma laga do :" -> "1" -> "14850" — agent chup raha + plan par "Ok"): KHARCHA ki entry kisi
+//      bhi chat se. Khata / raqam / tafseel mein jo na likha ho wohi poochho -> pakka -> "ok" = WAHI kharcha entry (Business number wala raasta: Akhrajat + POS
+//      khud) · ": cancel" 10 min. AI bilkul nahi. SIRF kharcha khate (gahak / party mein payment nahi).
+//      Agent ke APNE sawal ka jawab ":" ke BAGHAIR bhi (sirf usi chat, 3 min) — baqi har bina-":" paigham par pehle jaisa chup.
+//      "laga do / dal do / likh do" = entry, khate ki tasveer kabhi nahi · kharcha khate ki tasveer / baqaya doosre ki chat mein nahi (apni chat mein).
 // =========================================================
 const fs = require('fs'), path = require('path');
-const VER = '1.2';
-const MAX_AGE = 3 * 60000, HOUR_MAX = 40, DAYS = 30, PEND_MS = 10 * 60000;
+const VER = '1.3';
+const MAX_AGE = 3 * 60000, HOUR_MAX = 90, DAYS = 30, PEND_MS = 10 * 60000, PLAIN_MS = 3 * 60000;
 
 function make({ biz, log = () => {}, KHW, H }) {
   const BA = biz.collection('blueAccess'), SEEN_F = path.join(__dirname, 'wa-agent.json');
   let on = true;
   try { BA.doc('waAgent').onSnapshot(s => { const d = (s.exists && s.data()) || {}; on = d.on !== false; }, e => log('🤖 agent setting: ' + e.message)); } catch {}
-  let seen = []; try { seen = JSON.parse(fs.readFileSync(SEEN_F, 'utf8')).s || []; } catch {}
-  const seenHas = w => seen.includes(w), seenAdd = w => { seen.push(w); if (seen.length > 300) seen = seen.slice(-300); try { fs.writeFileSync(SEEN_F, JSON.stringify({ s: seen })); } catch {} };
-  const SENT = new Set(), HOUR = [], PEND = new Map();
+  const KS = new Map();   // 🧾 v1.3: chat -> kharcha ka adhoora hukum { st: 'k'|'a'|'n'|'ok'|'done', pid, amt, raw, note, la, w, at, id }
+  let seen = []; try { const f = JSON.parse(fs.readFileSync(SEEN_F, 'utf8')); seen = f.s || []; for (const [j, d] of (f.k || [])) if (d && Date.now() - Number(d.at) < PEND_MS) KS.set(j, { ...d, busy: 0 }); } catch {}
+  const keep = () => { try { fs.writeFileSync(SEEN_F, JSON.stringify({ s: seen, k: [...KS].filter(x => Date.now() - x[1].at < PEND_MS) })); } catch {} };
+  const seenHas = w => seen.includes(w), seenAdd = w => { seen.push(w); if (seen.length > 300) seen = seen.slice(-300); keep(); };
+  const SENT = new Set(), SENT_TX = [], HOUR = [], PEND = new Map();
   const AG = () => (KHW && KHW.ag) || null;
   let DH = null; const dh = async () => DH || (DH = await import(require('url').pathToFileURL(path.join(__dirname, 'dhoond.mjs')).href));
 
@@ -56,6 +63,7 @@ function make({ biz, log = () => {}, KHW, H }) {
   const FILL = new Set('ka ki ke ko se mein me ma main mai par pr pe hai ha hain hn hy he kitna kitni kitne kitna kya kia kiya batao btao bata bta batayein bhejo bhjo bhej bejo bej bjho bjo bhijo bhijwa bhjwa bhjwao bhijwao bhejdo bhjdo bjdo bhijdo cus cust custmr customer supp supplier party send kar karo kardo krdo do dena dein de mujhe muje mjhe mje ab abhi zara jara please plz pls wala wali wale ka ko aaj aj kal parson aur or bhi bi show dikhao dikha dekho dekh nikalo nikal sab poora pura hisaab hisab total kul mera meri mere iska is us uska wo woh ye yeh yahan isi chat k'.split(' '));
   function rules(t) {
     if (trParse(t)) return { t: 'tr' };   // v1.2: ⇄ transfer ki likhai (run() mein trParse dobara)
+    if (khParse(t)) return { t: 'khar' };   // v1.3: 🧾 kharcha ki entry (run() mein dobara)
     const L = t.toLowerCase().replace(/[?!.,،]+/g, ' ').replace(/\s+/g, ' ').trim();
     const bm = W_BILL.exec(L); if (bm) return { t: 'bill', n: bm[1] };
     const ALL = new RegExp([W_KH, W_PDF, W_BQ, W_SALE, W_STOCK].map(r => r.source).join('|'), 'g');
@@ -121,7 +129,7 @@ Raqam / hisaab KHUD mat banao.`;
       return { t: T, q: asc(j.q).slice(0, 60), d: /^\d{4}-\d{2}-\d{2}$/.test(String(j.d || '')) && String(j.d) <= dayOf() ? String(j.d) : dayOf(), n: String(j.n || '').replace(/\D/g, '').slice(0, 10), ai: 1 };
     } catch (e) { log('🤖 agent AI: ' + e.message); return { t: 'madad', why: e.message }; }
   }
-  const MADAD = '🤖 *Madadgar* — samajh nahi aaya. Aise likhein:\n: Hafiz karahi ka baqaya\n: Hamza ka khata bhejo   (tasveer)\n: Hamza khata pdf\n: aaj ki sale  ·  : kal ki sale\n: ghee ka stock\n: bill 151626\n: Haseeb se Waleed ko 5000 transfer   (pakka aap ki apni chat mein)\n\nJawab ISI chat mein aata hai. ":" shuru mein ya aakhir mein.\nGahak ki chat mein naam ke baghair ": khata bhejo" = usi gahak ka khata.';
+  const MADAD = '🤖 *Madadgar* — samajh nahi aaya. Aise likhein:\n: Hafiz karahi ka baqaya\n: Hamza ka khata bhejo   (tasveer)\n: Hamza khata pdf\n: aaj ki sale  ·  : kal ki sale\n: ghee ka stock\n: bill 151626\n: factory kharcha diesel 14850   (kharcha lagao)\n: Haseeb se Waleed ko 5000 transfer   (pakka aap ki apni chat mein)\n\nJawab ISI chat mein aata hai. ":" shuru mein ya aakhir mein. Mere sawal ka jawab ":" ke baghair bhi chalta hai (3 minute).\nGahak ki chat mein naam ke baghair ": khata bhejo" = usi gahak ka khata.';
 
   // ---------- khata ----------
   async function partiesOk() { const ag = AG(); const PT = await ag.parties(); return [...PT.values()].filter(p => ag.okParty(p)); }
@@ -219,6 +227,7 @@ Raqam / hisaab KHUD mat banao.`;
   async function send(jid, content, q) {
     if (content.text && /^\s*:/.test(content.text)) content.text = '🤖 ' + content.text;   // apna jawab dobara na pakre
     if (content.caption && /^\s*:/.test(content.caption)) content.caption = '🤖 ' + content.caption;
+    if (content.text) { SENT_TX.push(content.text); if (SENT_TX.length > 40) SENT_TX.shift(); }
     HOUR.push(Date.now()); await new Promise(r => setTimeout(r, 250 + Math.floor(Math.random() * 350)));   // v1.1: tez (pehle 0.7-1.6 s)
     const r = await H.send(jid, content, q); try { if (r && r.key && r.key.id) { SENT.add(r.key.id); if (SENT.size > 300) SENT.delete(SENT.values().next().value); } } catch {}
     return r;
@@ -292,7 +301,7 @@ a = jis khate SE paisa jayega (naam bilkul jaise likha), b = jis khate KO jayega
     const PT = await AG().parties(), A = PT.get(TR.a), B = PT.get(TR.b); if (!A || !B) { TR = null; await sendMe('⇄ Khata nahi mila (hata diya gaya?). Dobara likhein.'); return; }
     const p = Math.round(TR.amt * 100), ba = await balP(A), bb = await balP(B);
     TR.st = 'ok'; TR.at = Date.now();
-    await sendMe(`⇄ *Transfer pakka karein?*\n*${A.name}* → *${B.name}*\nRaqam: *${rs(TR.amt)}*\n\n${A.name}: ${balS(ba)} → ${balS(ba - p)}\n${B.name}: ${balS(bb)} → ${balS(bb + p)}${TR.from ? '\n(' + TR.from + ')' : ''}\n\n*: ok* = lagao  ·  *: 0* = chhoro  (10 minute)`);
+    await sendMe(`⇄ *Transfer pakka karein?*\n*${A.name}* → *${B.name}*\nRaqam: *${rs(TR.amt)}*\n\n${A.name}: ${balS(ba)} → ${balS(ba - p)}\n${B.name}: ${balS(bb)} → ${balS(bb + p)}${TR.from ? '\n(' + TR.from + ')' : ''}\n\n*ok* = lagao  ·  *0* = chhoro  (3 minute baad:  : ok)`);
   }
   // true = paigham transfer ka tha (aage kuch nahi)
   async function trStep(t, sendMe, hasPend) {
@@ -327,8 +336,8 @@ a = jis khate SE paisa jayega (naam bilkul jaise likha), b = jis khate KO jayega
     return false;
   }
   async function trNext(sendMe) {   // baqi naam ki list ya pakka karne ka paigham
-    if (!TR.a) { TR.st = 'a'; const PT = await AG().parties(); await sendMe(`⇄ Kis khate *SE* (${rs(TR.amt)})?\n${TR.la.map((id, i) => `${i + 1}. ${(PT.get(id) || {}).name || '?'}`).join('\n')}\n\nNumber bhejein, jaise:  : 1   (: 0 = chhoro)`); return; }
-    if (!TR.b) { TR.st = 'b'; const PT = await AG().parties(); await sendMe(`⇄ Kis khate *KO* (${rs(TR.amt)})?\n${TR.lb.map((id, i) => `${i + 1}. ${(PT.get(id) || {}).name || '?'}`).join('\n')}\n\nNumber bhejein, jaise:  : 1   (: 0 = chhoro)`); return; }
+    if (!TR.a) { TR.st = 'a'; const PT = await AG().parties(); await sendMe(`⇄ Kis khate *SE* (${rs(TR.amt)})?\n${TR.la.map((id, i) => `${i + 1}. ${(PT.get(id) || {}).name || '?'}`).join('\n')}\n\nSirf number bhejein, jaise:  1   (0 = chhoro)`); return; }
+    if (!TR.b) { TR.st = 'b'; const PT = await AG().parties(); await sendMe(`⇄ Kis khate *KO* (${rs(TR.amt)})?\n${TR.lb.map((id, i) => `${i + 1}. ${(PT.get(id) || {}).name || '?'}`).join('\n')}\n\nSirf number bhejein, jaise:  1   (0 = chhoro)`); return; }
     if (TR.a === TR.b) { TR = null; await sendMe('⇄ Dono taraf ek hi khata hai — transfer nahi ho sakta. Dobara likhein.'); return; }
     await trCard(sendMe);
   }
@@ -345,6 +354,153 @@ a = jis khate SE paisa jayega (naam bilkul jaise likha), b = jis khate KO jayega
     await trNext(sendMe);
   }
 
+  // ---------- 🧾 v1.3: KHARCHA ki entry (malik 24 Dec, driver ki chat: "harcha kahta ma laga do :") ----------
+  //   Likhai se: khata (naam ya 001 wala number) · raqam · tafseel. Jo na ho wohi poochho. "ok" ke baghair kuch nahi lagta. AI nahi.
+  const HR_W = '(?:(?:kh|h|k)arch[aeiy]*|kh?rch[aeiy]*|a?khrajaa?t|expenses?)', KT_W = '(?:khata|khaata|khate|khatay|khatey|kahta|kahata|kahte|khta|khatta|account|acount|akount|accnt)';
+  const LG_W = '(?:l+a?g+a+\\s*(?:do|do+|dain|dein|den|de|dena|dijiye|dy|dyn)?|l+a?ga+o+|la?gwa\\s*do|da+l\\s*(?:do|dain|dein|de|dena)|da+lo+|dl\\s*do|da+l?do|likh\\s*(?:do|dain|dein|lo|de|dena)|likho|likhdo|(?:jama|add|entry|entri|intry)\\s*(?:kar|kr)\\s*(?:do|dain|dein)|(?:jama|add|entry|entri|intry)\\s*(?:kardo|krdo))';
+  const W_HR = new RegExp('\\b' + HR_W + '\\b', 'i'), W_KT = new RegExp('\\b' + KT_W + '\\b', 'i'), W_LG = new RegExp('\\b' + LG_W + '\\b', 'i');
+  const W_RD = /\b(kitn[aie]|kitney|bata+o*|btao|batado|btado|dikhao?|dikhado|dekhao|pdf|tasveer|tasvir|tasweer|photo|foto|pics?|picture|baqaya|baqiya|balance|statement|ledger|print|bhe?jo|bhej|bhejdo|bhjdo|bjho|bjo|bhjo|bhijwao|bhijwa)\b/i;
+  const EDGE = new Set('ka ki ke ko se sy say mein me ma main mai mn par pr pe hai ha hain hn hy aur or and rs rupay rupaye rupees rupee rupy raqam amount ye yeh wo woh is us please plz pls aaj aj abhi ab bhai yar jo to kar karo kr kro do dein dain wala wali wale mera meri mere khud bhi bi entry entri intry'.split(' '));
+  const isKh = p => !!p && (!!p.kharcha || W_HR.test(String(p.name || '')));
+  const codeMap = () => { const ag = AG(); try { return (ag && ag.codes && ag.codes()) || {}; } catch { return {}; } };
+  const codeId = c => { const M = codeMap(), n = Number(c); return Object.keys(M).find(id => Number(M[id]) === n) || ''; };
+  // likhai -> { body (raqam aur "laga do" hata kar), vals: [raqamein] }
+  function khAmt(x, only) {   // only = sirf yeh raqam hatao (baqi hindse tafseel mein rahein)
+    let B = String(x || '').replace(/\brs\.?\s*(?=\d)/ig, ' ').replace(/(\d)\s*\/-/g, '$1 ').replace(/(\d)([a-z])/ig, '$1 $2').replace(/=/g, ' ');
+    const A = amtOf(B.toLowerCase()).filter(a => a.v > 0 && a.v < 5e7 && B.slice(a.a, a.b).replace(/\D/g, '').length < 9);
+    for (const a of A.slice().reverse()) if (only == null || a.v === only) B = B.slice(0, a.a) + ' ' + B.slice(a.b);
+    return { body: B.replace(/\s+/g, ' ').trim(), vals: [...new Set(A.map(a => a.v))] };
+  }
+  function khParse(t) {
+    const T = String(t || '').replace(/\s+/g, ' ').trim(); if (!T) return null;
+    const cm = /^(\d{3})(?!\d)[\s:.\-]+(?=\S)/.exec(T), pid = cm ? codeId(cm[1]) : '', X = khAmt(pid ? T.slice(cm[0].length) : T);
+    const hr = W_HR.test(X.body), lg = W_LG.test(X.body);
+    if (W_RD.test(X.body) && !lg) return null;
+    if (!(pid && X.vals.length) && !(hr && (lg || X.vals.length)) && !(lg && (X.vals.length || W_KT.test(X.body)))) return null;
+    const cl = v => v.replace(new RegExp('\\b' + LG_W + '\\b', 'ig'), ' ').replace(/\s*[:：]\s*$/, '').replace(/\s+/g, ' ').trim();
+    return { pid, amt: X.vals.length === 1 ? X.vals[0] : 0, many: X.vals.length > 1 ? X.vals : null, hr, raw: cl(X.body), rawF: X.vals.length > 1 ? cl(pid ? T.slice(cm[0].length) : T) : '' };
+  }
+  const lev1 = (a, b) => { if (a === b) return true; const m = a.length, n = b.length; if (Math.abs(m - n) > 1) return false; let i = 0, j = 0, d = 0;
+    while (i < m && j < n) { if (a[i] === b[j]) { i++; j++; continue; } if (++d > 1) return false; if (m > n) i++; else if (n > m) j++; else { i++; j++; } } return d + (m - i) + (n - j) <= 1; };
+  const wordsOf = x => String(x || '').split(/\s+/).map(o => ({ o, l: o.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]/g, '') })).filter(w => w.l);
+  const isGen = l => W_HR.test(l) || W_KT.test(l) || /^(ka|ki|ke|wala|wali|wale|the|of)$/.test(l);
+  const same = (D, a, b) => { const x = D.k2(a), y = D.k2(b); return x === y || (Math.min(x.length, y.length) >= 5 && lev1(x, y)); };
+  async function khKhate() {
+    const L = (await partiesOk()).filter(isKh), M = codeMap();
+    return L.sort((a, b) => (Number(M[a.id]) || 9999) - (Number(M[b.id]) || 9999) || String(a.name).localeCompare(String(b.name)));
+  }
+  // likhai mein kis kharcha khate ka naam: { one, some:[kai / adhoore] }
+  function khPick(D, L, raw) {
+    const W = wordsOf(raw), hit = [];
+    for (const p of L) {
+      const sg = D.words(String(p.name || '')).filter(w => !isGen(w)); if (!sg.length) continue;
+      const at = sg.map(g => W.findIndex(w => !isGen(w.l) && same(D, w.l, g))), n = at.filter(i => i >= 0).length;
+      if (n) hit.push({ p, n, full: n === sg.length, at: at.filter(i => i >= 0) });
+    }
+    let F = hit.filter(h => h.full); const mx = Math.max(0, ...F.map(h => h.n)); F = F.filter(h => h.n === mx);
+    if (F.length > 1) {   // do khaton ke naam likhe hon ("ghar ka saman dukan kharcha") = jo "kharcha / khata" ke saath juda ho
+      const near = F.filter(h => h.at.some(i => { let k = i + 1; while (W[k] && /^(ka|ki|ke|wala|wali|wale)$/.test(W[k].l)) k++; return W[k] && (W_HR.test(W[k].l) || W_KT.test(W[k].l)); }));
+      if (near.length === 1) F = near;
+    }
+    return F.length === 1 ? { one: F[0].p, some: [] } : { one: null, some: (F.length ? F : hit).map(h => h.p) };
+  }
+  function khNote(D, raw, p) {
+    const sg = p ? D.words(String(p.name || '')).filter(w => !isGen(w)) : [];
+    let W = wordsOf(raw).filter(w => !W_HR.test(w.l) && !W_KT.test(w.l) && !sg.some(g => same(D, w.l, g)));
+    while (W.length && EDGE.has(W[0].l)) W.shift();
+    while (W.length && EDGE.has(W[W.length - 1].l)) W.pop();
+    const n = W.map(w => w.o).join(' ').replace(/^[\s\-:,.]+|[\s\-:,]+$/g, '').slice(0, 160);
+    return /[a-z\u0600-\u06ff]{2}/i.test(n) ? n : '';
+  }
+  const kAsk = (d, st) => { d.st = st; d.at = Date.now(); keep(); };
+  async function kNext(jid, d, say) {   // jo baqi ho wohi poochho, warna pakka
+    const D = await dh(), PT = await AG().parties(), P = d.pid ? PT.get(d.pid) : null, am = d.amt ? ' · *' + rs(d.amt) + '*' : '';
+    if (d.pid && !(P && AG().okParty(P))) { KS.delete(jid); keep(); await say('🧾 Yeh khata nahi mila / band hai — entry nahi lagi. Dobara likhein.'); return; }
+    if (!P) {
+      const L = await khKhate(); if (!L.length) { KS.delete(jid); keep(); await say('🧾 Koi kharcha khata nahi mila (app: Naya account → 🧾 Kharcha).'); return; }
+      const some = (d.some || []).filter(id => L.some(p => p.id === id)), Z = (some.length > 1 ? L.filter(p => some.includes(p.id)) : L).slice(0, 30);
+      d.la = Z.map(p => p.id); kAsk(d, 'k');
+      await say(`🧾 *Kharcha*${am} — kis khate mein?\n${Z.map((p, i) => `${i + 1}. ${String(p.name).trim()}`).join('\n')}\n\nSirf number bhejein, jaise:  1    (0 = chhoro)` + (d.hr ? '' : '\n(gahak / party ke khate mein lagana ho to Business number par us ka naam likhein)'));
+      return;
+    }
+    if (!d.note) d.note = khNote(D, d.raw, P);
+    const nm = `🧾 *${String(P.name).trim()}*`;
+    if (!d.amt) { kAsk(d, 'a'); await say(`${nm} — kitni raqam${d.note ? '' : ', aur kis cheez ka'}?` + (d.many ? `\n(likhai mein ${d.many.slice(0, 4).map(v => rs(v)).join(' aur ')} hain — sirf asal raqam bhejein)` : '') + `\nJaise:  ${d.note ? '14850' : '14850 diesel'}    (0 = chhoro)`); return; }
+    if (!d.note) { kAsk(d, 'n'); await say(`${nm}${am}\nKis cheez ka kharcha? Likh dein, jaise:  diesel    (0 = chhoro)`); return; }
+    let dup = ''; try { if (AG().sameToday && await AG().sameToday(P.id, Math.round(d.amt * 100))) dup = '\n⚠️ Aaj isi khate mein itni hi raqam pehle bhi lagi hai'; } catch (e) { log('🧾 agent dohri jaanch: ' + String(e.message || e).slice(0, 80)); }
+    kAsk(d, 'ok');
+    await say(`🧾 *Kharcha pakka karein?*\n*${String(P.name).trim()}*${am}\nTafseel: ${d.note}${dup}\n\n*ok* = lagao    *0* = chhoro`);
+  }
+  async function kStart(K, jid, w, say) {
+    const D = await dh(), L = await khKhate(), pk = K.pid ? { one: L.find(p => p.id === K.pid) || null, some: [] } : khPick(D, L, K.raw);
+    const d = { st: '', pid: pk.one ? pk.one.id : '', some: pk.some.map(p => p.id), amt: K.amt, many: K.many, raw: K.raw, rawF: K.rawF || '', note: '', hr: K.hr || !!K.pid, w: okWa(w) || ('t' + Date.now()), at: Date.now(), busy: 0 };
+    PEND.delete(jid); KS.set(jid, d); log(`🧾 agent: kharcha ka hukum — khata ${pk.one ? '✓' : pk.some.length + ' milte'} · raqam ${K.amt ? '✓' : K.many ? 'kai' : '✕'}`);
+    await kNext(jid, d, say);
+  }
+  const AM1 = /^(?:rs\.?\s*)?\d[\d,]*(?:\.\d+)?\s*(?:lakh|laakh|lac|lak|hazar|hazaar|hzar|hajar|k)?\s*(?:\/-)?(?:\s+\S.*)?$/i, HARF = /[a-z\u0600-\u06ff]{2}/i;
+  // bina ":" wala paigham kya hamare sawal ka jawab lagta hai? (tang — warna gahak se aam baat chheri jayegi)
+  function kPlain(jid, x) {
+    const d = KS.get(jid); if (!d || !['k', 'a', 'n', 'ok'].includes(d.st) || Date.now() - d.at > PLAIN_MS) return false;
+    if (/\n/.test(x) || x.length > 140 || SENT_TX.includes(x) || !/^[A-Za-z0-9\u0600-\u06ff]/.test(x) || /\?\s*$/.test(x)) return false;
+    if (/^0$/.test(x)) return true;
+    const num = /^\d{1,2}$/.test(x), amt = !d.amt && AM1.test(x) && khAmt(x).vals.some(v => v >= 10), okw = OK_RE.test(x);
+    if (d.st === 'k' && (num || amt || (/^\d{1,2}\s+\S/.test(x) && khAmt(x.replace(/^\d{1,2}\s+/, '')).vals.length))) return true;
+    if (d.st === 'a' && amt) return true;
+    if (d.st === 'n' && HARF.test(x) && !okw && !NO_RE.test(x)) return true;
+    if (d.st === 'ok' && (okw || NO_RE.test(x))) return true;
+    return d.busy > 0 && (num || amt || okw || (!d.note && HARF.test(x)));   // pichhla jawab abhi chal raha hai ("1" ke foran baad "14850")
+  }
+  // true = kharcha ka jawab tha
+  async function kStep(jid, t, say) {
+    const d = KS.get(jid); if (!d) return false;
+    if (Date.now() - d.at > PEND_MS) { KS.delete(jid); keep(); return false; }
+    const x = String(t || '').trim(), ag = AG();
+    if (d.st === 'done') {
+      if (!UNDO_RE.test(x) || (TR && TR.st === 'done' && TR.at > d.at)) return false;
+      KS.delete(jid); keep(); await say(ag.undoKh ? await ag.undoKh(d.id) : '↩ Wapas ka raasta PC mein nahi — app mein entry delete karein.'); return true;
+    }
+    if (/^0$/.test(x) || (d.st === 'ok' && NO_RE.test(x))) { KS.delete(jid); keep(); await say('🧾 Chhor diya — koi entry nahi lagi.'); return true; }
+    if (d.st === 'k') {
+      const n = /^(\d{1,2})(?:\s+(.+))?$/.exec(x), r = n && n[2] ? khAmt(n[2]) : null;
+      if (n && (!n[2] || r.vals.length || HARF.test(n[2]))) {
+        const id = (d.la || [])[Number(n[1]) - 1]; if (!id) { d.at = Date.now(); await say(`🧾 Is number ka khata list mein nahi — 1 se ${(d.la || []).length} tak bhejein.`); return true; }
+        d.pid = id; if (r) { if (r.vals.length === 1) { d.amt = r.vals[0]; d.many = null; } if (HARF.test(r.body)) d.raw = (d.raw + ' ' + r.body).trim(); }
+        await kNext(jid, d, say); return true;
+      }
+      if (!d.amt && AM1.test(x)) { const a = khAmt(x); if (a.vals.length === 1) { d.amt = a.vals[0]; d.many = null; if (HARF.test(a.body)) d.raw = (d.raw + ' ' + a.body).trim(); await kNext(jid, d, say); return true; } }
+      if (HARF.test(x) && x.split(/\s+/).length <= 4) { const pk = khPick(await dh(), await khKhate(), x); if (pk.one) { d.pid = pk.one.id; await kNext(jid, d, say); return true; } }
+      return false;
+    }
+    if (d.st === 'a') {
+      const a = khAmt(x); if (!AM1.test(x) || !a.vals.length) return false;
+      if (a.vals.length > 1) { d.at = Date.now(); await say('🧾 Sirf EK raqam bhejein, jaise:  14850'); return true; }
+      d.amt = a.vals[0]; if (d.many && d.rawF) { d.raw = khAmt(d.rawF, d.amt).body; d.note = ''; } d.many = null; if (HARF.test(a.body)) { d.raw = (d.raw + ' ' + a.body).trim(); d.note = ''; }
+      await kNext(jid, d, say); return true;
+    }
+    if (d.st === 'n') {
+      if (!HARF.test(x) || OK_RE.test(x)) return false;
+      d.note = khNote(await dh(), x, null) || x.slice(0, 160); await kNext(jid, d, say); return true;
+    }
+    if (d.st === 'ok' && /^\d{1,2}$/.test(x)) { d.at = Date.now(); await say('🧾 Kharcha abhi pakka nahi hua —  *ok* = lagao    *0* = chhoro'); return true; }
+    if (d.st === 'ok' && OK_RE.test(x)) {
+      const P = (await ag.parties()).get(d.pid);
+      if (!P || !ag.okParty(P) || !isKh(P)) { KS.delete(jid); keep(); await say('🧾 Khata nahi mila / band hai — entry nahi lagi.'); return true; }
+      if (!ag.mkKhar) { await say('🧾 PC ka kharcha wala hissa purana hai — entry nahi lagi.'); return true; }
+      d.st = 'lag'; keep();   // beech mein doosra "ok" = dohra nahi (id bhi pakki: wk<paigham>)
+      try {
+        const id = await ag.mkKhar(P, d.amt, d.note, d.w, H.me() || 'malik', 'Malik (madadgar)');
+        d.st = 'done'; d.id = id; d.at = Date.now(); keep(); log(`🧾 agent: kharcha laga ${P.name} ${rs(d.amt)}`);
+        await say(`✅ *${String(P.name).trim()}* · *${rs(d.amt)}* lag gaya\nTafseel: ${d.note}\n(Daily Sale ke Akhrajat mein bhi)\n\n↩ Ghalat ho to 10 minute tak:  *: cancel*`);
+      } catch (e) {
+        const dup = /ALREADY_EXISTS|already exists/i.test(String(e.message || e)); log('🧾 agent: kharcha nahi laga — ' + String(e.message || e).slice(0, 100));
+        if (dup) { KS.delete(jid); keep(); } else kAsk(d, 'ok');
+        await say(dup ? '🧾 Yeh kharcha pehle hi lag chuka hai (dohra nahi lagaya).' : '🧾 Entry NAHI lagi: ' + String(e.message || e).slice(0, 100) + '\nDobara koshish:  ok');
+      }
+      return true;
+    }
+    return false;
+  }
+
   // ---------- 🤖 paigham ----------
   function cmdOf(m) {
     const c = (H.norm && H.norm(m.message)) || m.message || {};
@@ -358,22 +514,45 @@ a = jis khate SE paisa jayega (naam bilkul jaise likha), b = jis khate KO jayega
     const rest = mm[1].trim(); if (!rest || (rest.length < 2 && !/^\d$/.test(rest)) || !/^[A-Za-z0-9\u0600-\u06ff]/.test(rest)) return null;   // ":)" / ":D" / ":-)" nahi · ": 1" (list ka jawab) haan
     return rest.slice(0, 300);
   }
-  async function take(m, s) {
+  const txtOf = m => { const c = (H.norm && H.norm(m.message)) || m.message || {}; return String(c.conversation || (c.extendedTextMessage && c.extendedTextMessage.text) || '').trim(); };
+  // ek paigham do dafa aata hai (wa-parchi intake + handleMsg) — jawab EK hi dafa
+  const TAKES = new Map(), CH = new Map();
+  function take(m, s) {
+    const wid = m && m.key && m.key.id; if (!wid) return Promise.resolve(false);
+    if (TAKES.has(wid)) return TAKES.get(wid);
+    const p = take0(m, s); TAKES.set(wid, p); if (TAKES.size > 400) TAKES.delete(TAKES.keys().next().value); return p;
+  }
+  async function take0(m, s) {
     try {
       if (!m || !m.key || !m.key.fromMe || !m.message || !on) return false;
       const jid = m.key.remoteJid || ''; if (!jid || (H.badJid && H.badJid(jid)) || /@g\.us$|@broadcast$|@newsletter$/.test(jid)) return false;
       const wid = m.key.id || ''; if (!wid || SENT.has(wid)) return false;
-      const t = cmdOf(m); if (t == null) return false;
+      const ts = H.ts(m), old = !!ts && Date.now() - ts > MAX_AGE;
+      let t = cmdOf(m), plain = false;
+      if (t == null) {   // v1.3: bina ":" — SIRF agar agent ne abhi (3 min) isi chat mein poocha ho aur jawab jaisa lage
+        const x = txtOf(m); if (!x || old || seenHas(wid)) return false;
+        const pd = PEND.get(jid), pn = /^\d{1,2}$/.test(x) && pd && Date.now() - pd.at < PLAIN_MS && !!pd.L[Number(x) - 1];
+        if (!kPlain(jid, x) && !pn) {
+          if (!TR || !['a', 'b', 'ok'].includes(TR.st) || Date.now() - TR.at > PLAIN_MS || SENT_TX.includes(x) || !(TR.st === 'ok' ? OK_RE.test(x) || /^0$/.test(x) : /^\d{1,2}$/.test(x))) return false;
+          const me = H.me(); if (!me || await H.chatPh(m, s) !== me) return false;   // ⇄ transfer ka jawab: sirf apni chat
+        }
+        t = x; plain = true;
+      }
       if (seenHas(wid)) return true;
-      const ts = H.ts(m); if (ts && Date.now() - ts > MAX_AGE) { seenAdd(wid); return true; }   // purana (PC dobara chala) — chup
+      if (old) { seenAdd(wid); return true; }   // purana (PC dobara chala) — chup
       seenAdd(wid);
       if (!AG()) { log('🤖 agent: kh-wa ka hissa nahi mila'); return true; }
       if (!hourOk()) { log('🤖 agent: ghante ki hadd (' + HOUR_MAX + ') poori — jawab nahi'); return true; }
-      run(m, s, jid, t).catch(e => log('🤖 agent: ' + String(e.message || e).slice(0, 120)));   // peeche — WhatsApp ki qatar na ruke
+      const go = () => run(m, s, jid, t, plain).catch(e => log('🤖 agent: ' + String(e.message || e).slice(0, 120)));   // peeche — WhatsApp ki qatar na ruke
+      const d = KS.get(jid);
+      if ((d && d.st !== 'done') || khParse(t)) {   // 🧾 ek chat ke kharcha jawab TARTEEB se ("1" phir foran "14850")
+        if (d) d.busy = (d.busy || 0) + 1;
+        const p = (CH.get(jid) || Promise.resolve()).then(go).then(() => { if (d) d.busy = Math.max(0, d.busy - 1); if (CH.get(jid) === p) CH.delete(jid); }); CH.set(jid, p);
+      } else go();
       return true;
     } catch (e) { log('🤖 agent: ' + String(e.message || e).slice(0, 120)); return false; }
   }
-  async function run(m, s, jid, t) {
+  async function run(m, s, jid, t, plain) {
     const t0 = Date.now(), me = H.me(), ch = await H.chatPh(m, s), mine = !!me && ch === me, q = m;
     const priv = async (txt, extra) => { await send(jid, { text: txt, ...(extra || {}) }, q); };   // v1.1: usi chat mein (malik ke ":" paigham ka jawab)
     // ⇄ v1.2: transfer — pakka / jawab SIRF malik ki APNI chat mein; gahak ki chat mein sirf 📩 (doosre ka naam / raqam gahak ko kabhi nahi)
@@ -381,10 +560,17 @@ a = jis khate SE paisa jayega (naam bilkul jaise likha), b = jis khate KO jayega
     const sendMe = async txt => { if (!meJ) { await priv('⚠️ Apni chat ka number PC ko maloom nahi — yeh kaam apni "Message yourself" chat mein likhein.'); return; } await send(meJ, { text: txt }, meJ === jid ? q : null); };
     const react = async () => { if (mine) return; try { await send(jid, { react: { text: '📩', key: m.key } }); } catch (e) { log('⇄ agent 📩: ' + String(e.message || e).slice(0, 60)); } };
     { const pdK = PEND.get(jid), hasPend = !!(pdK && Date.now() - pdK.at < PEND_MS);
+      // 🧾 v1.3: kharcha ka jawab pehle (jab sawal isi chat mein baad mein poocha gaya ho)
+      const kd = KS.get(jid), kFirst = kd && (!TR || !mine || kd.at >= TR.at) && !(hasPend && pdK.at > kd.at && /^\d{1,2}$/.test(t));
+      if (kFirst && await kStep(jid, t, priv)) return;
+      if (plain && !mine && !(hasPend && /^\d{1,2}$/.test(t))) return;   // bina ":" = sirf jawab, naya hukum kabhi nahi
       if (await trStep(t, sendMe, hasPend)) { await react(); return; }
+      if (plain && !(hasPend && /^\d{1,2}$/.test(t))) return;
       const TP = trParse(t);
       if (TP) { await react(); let from = ''; if (!mine) { try { const cp = await byPhone(ch); from = (cp[0] ? cp[0].name : (ch || 'dusri')) + ' ki chat se likha'; } catch {} }
-        await trStart(TP, t, sendMe, m.key && m.key.id, from); return; } }
+        await trStart(TP, t, sendMe, m.key && m.key.id, from); return; }
+      const KP = plain ? null : khParse(t);   // 🧾 v1.3
+      if (KP) { await kStart(KP, jid, m.key && m.key.id, priv); return; } }
     // pending list ka jawab: ": 2"
     const pkey = jid, pd = PEND.get(pkey), pn = /^\s*(\d{1,2})\s*$/.exec(t);
     let I;
@@ -406,8 +592,14 @@ a = jis khate SE paisa jayega (naam bilkul jaise likha), b = jis khate KO jayega
     }
     if (!P) {
       if (!L.length) { await priv(I.q ? `📒 "${I.q}" naam ka khata nahi mila. Naam thora badal kar likhein, jaise:\n: Hafiz karahi ka baqaya` : mine ? '📒 Kis ka khata? Naam likhein, jaise:\n: Hafiz karahi ka baqaya' : '📒 Is chat ka number kisi khate mein nahi mila (ya kai khaton mein hai). Naam likhein, jaise:\n: Hamza ka khata bhejo'); return; }
-      PEND.set(pkey, { t: I.t, L, at: Date.now() });
-      await priv(`📒 Kaun sa khata?\n${L.map((p, i) => `${i + 1}. ${p.name}`).join('\n')}\n\nNumber bhejein (shuru mein ":"), jaise:  : 1`); return;
+      PEND.set(pkey, { t: I.t, L, at: Date.now() });   // v1.3: 3 min tak sirf "1" bhi chalta hai
+      await priv(`📒 Kaun sa khata?\n${L.map((p, i) => `${i + 1}. ${p.name}`).join('\n')}\n\nSirf number bhejein, jaise:  1`); return;
+    }
+    if (!mine && isKh(P)) {   // v1.3: kharcha khate ki tasveer / baqaya doosre ki chat mein KABHI nahi — apni chat mein
+      if (!meJ) { await priv('⚠️ Kharcha khate ka hisaab sirf apni "Message yourself" chat mein bhejta hoon — wahan likhein.'); return; }
+      await react(); const K = await khataOf(P);
+      if (I.t === 'baqaya') await send(meJ, { text: `📒 *${P.name}*\nBaqaya: *${rsP(Math.abs(K.bal))}* ${side(K.bal, false)}` }, null); else await sendKhata(meJ, K, false, null, I.t === 'pdf');
+      log('🤖 agent: kharcha khata — doosri chat se poocha, apni chat mein bheja'); return;
     }
     // v1.1: jawab usi chat mein · gahak wali zubaan sirf jab khata usi chat ke number ka ho
     const gh = !mine && !!phOf(P.phone) && phOf(P.phone) === ch, dest = jid;
@@ -422,7 +614,7 @@ a = jis khate SE paisa jayega (naam bilkul jaise likha), b = jis khate KO jayega
     log(`🤖 agent: khata gaya ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   }
   setTimeout(() => { if (AG()) partiesOk().then(() => dh()).then(() => log('🤖 agent: khate yaad (tez jawab)')).catch(e => log('🤖 agent prewarm: ' + String(e.message || e).slice(0, 80))); }, 15000);   // v1.1: pehle jawab ka intezar nahi
-  log(`🤖 Madadgar (":" wala agent) v${VER} tayyar — malik ka ":" (shuru / aakhir) wala paigham · jawab usi chat mein`);
-  return { take, ver: VER };
+  log(`🤖 Madadgar (":" wala agent) v${VER} tayyar — malik ka ":" (shuru / aakhir) wala paigham · 🧾 kharcha · jawab usi chat mein`);
+  return { take, ver: VER, _t: { khParse, khPick, khNote, kPlain, KS } };
 }
 module.exports = make;
