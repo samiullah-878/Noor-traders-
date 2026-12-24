@@ -1,10 +1,13 @@
+// was-awaz.js v1.1 (app v2.567.0, 24 Dec 2026, malik: '3-6 second jitna bhi time ho band karni ho to band kar sake · save nahi ho rahi') — bara laal GOL = ⏹ Stop button (kisi bhi second par ruk kar save).
+//   Khirki ab kabhi nahi atakti: mic beech mein kat jaye (call / doosri app) = jitni awaz aayi khud save · mic 5 s mein na khule = 'Bina awaz save' nazar aata (ijazat baad mein mile to recording phir bhi shuru) ·
+//   recorder 'stop' ka jawab na de = 3 s baad jo tukre aa chuke un se save. Pehle teeno mein khirki hamesha ke liye atak jati thi (naqli mic test).
 // was-awaz.js v1.0 (app v2.565.0, rules 2.140) — 🎤 WASOOLI PAR AWAZ (10 second)
 // Malik 24 Dec 2026: plan (Save dabate hi awaz · 10 s · mulazim ke liye zaroori · malik "Bina awaz save" · list mein 🎤 dabao = suno · purani par baad mein) + 'Awaz only wasooli me laga gi'.
 //   SIRF nayi Wasooli (kind 'collection') jo haath se likhi jaye: khate ka "Paisa wasool kiya" form + Daily ka Wasooli khana. Transfer / HBL khud / WhatsApp / POS wali par NAHI.
 //   Entry par sirf nishan `vn`: 1-10 = kitne second ki awaz · -1 = mulazim ne bina awaz save ki (mic nahi / band) → laal "awaz nahi". Malik "Bina awaz" = koi nishan nahi.
 //   Awaz entryVoice/<entry id> {b Bytes, mt, s, by, at} (~30-40 KB) — sirf sunte waqt utarti hai. Parchi / POS / WhatsApp par asar NAHI. AI NAHI.
 //   Net / rules der se lagein to awaz phone ki line (localStorage sam-wz-q) mein — khud dobara jati hai. Entry awaz ki wajah se kabhi nahi rukti.
-const MAX = 10, MT = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'], QK = 'sam-wz-q';
+const MAX = 10, OPEN_MS = 5000, STOP_MS = 3000, MT = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'], QK = 'sam-wz-q';
 let C = {}, D = null, spent = [], last = null, qBusy = false, qSaid = false;
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,23 +29,24 @@ const why = e => { const n = String(e?.name || ''); return n === 'NotAllowedErro
 const TXT = {
   perm: ['Mic ki ijazat band hai', 'Upar 🔒 (ya phone ki Settings → Apps → Chrome → Permissions) se Microphone "Allow" karein, phir 🔄 Dobara.'],
   busy: ['Mic nahi khula', 'Kisi call ya doosri app mein chal raha ho to band karein, phir 🔄 Dobara.'],
+  slow: ['Mic abhi tak nahi khula', 'Phone ijazat maange to Allow dabayein — warna 🔄 Dobara.'],
   none: ['Is device mein mic nahi mila', 'Entry bina awaz ke save ho sakti hai.'],
   quiet: ['Awaz sunai nahi di', 'Phone munh ke qareeb rakh kar 🔄 Dobara bolein.'],
 };
 function shell() {
   const o = D.o, B = own();
   D.el.innerHTML = `<div class="wz-c"><div class="wz-t"><b>🎤 ${o.later ? 'Awaz lagao' : 'Bol kar batayein'}</b><small>${esc(o.name || 'Wasooli')}${o.amount ? ' · ' + esc(o.amount) : ''}</small></div>
-<div class="wz-ring" id="wzRing"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle class="p" id="wzP" cx="60" cy="60" r="54" pathLength="100"/></svg><i class="wz-lv" id="wzLv"></i><span class="wz-n" id="wzN">${MAX}</span></div>
+<button type="button" class="wz-ring" id="wzRing" data-wz="st" aria-label="Band karo aur save"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle class="p" id="wzP" cx="60" cy="60" r="54" pathLength="100"/></svg><i class="wz-lv" id="wzLv"></i><span class="wz-n" id="wzN">${MAX}</span><i class="wz-sq"></i></button>
 <p class="wz-m" id="wzM" role="status"></p><p class="wz-h" id="wzH"></p>
-<div class="wz-a"><button type="button" class="wz-ok" data-wz="ok">✓ ${o.later ? 'Awaz lagao' : 'Save karo'}</button><button type="button" class="wz-re" data-wz="re">🔄 Dobara</button></div>
+<div class="wz-a"><button type="button" class="wz-ok" data-wz="ok">⏹ Band karo + ${o.later ? 'Lagao' : 'Save'}</button><button type="button" class="wz-re" data-wz="re">🔄 Dobara</button></div>
 <div class="wz-b"><button type="button" class="wz-x" data-wz="x">‹ Wapas</button>${!o.later ? `<button type="button" class="wz-no-v" data-wz="no"${B ? '' : ' hidden'}>Bina awaz save</button>` : ''}</div></div>`;
 }
 function paint() {
   if (!D) return; const st = D.st, el = D.el; el.dataset.st = st;
-  const m = $('wzM'), h = $('wzH'), ok = el.querySelector('[data-wz="ok"]'), no = el.querySelector('[data-wz="no"]'), t = TXT[st];
+  const m = $('wzM'), h = $('wzH'), ok = el.querySelector('[data-wz="ok"]'), no = el.querySelector('[data-wz="no"]'), rg = $('wzRing'), t = TXT[st]; if (rg) rg.disabled = st !== 'rec';
   if (m) m.textContent = t ? t[0] : st === 'wait' ? '⏳ Mic khul raha hai…' : st === 'rec' ? 'Bolein — record ho raha hai' : '⏳ Save ho raha hai…';
-  if (h) h.textContent = t ? t[1] : D.o.later ? '10 second tak · khud ruk jayega' : 'Kis ne diye, kitne diye, kis cheez ke · 10 second par khud save';
-  if (ok) { ok.hidden = !!t && (st !== 'quiet' || !!D.o.later); ok.disabled = st !== 'rec' && st !== 'quiet'; if (st === 'quiet') ok.textContent = 'Bina awaz save'; else ok.textContent = D.o.later ? '✓ Awaz lagao' : '✓ Save karo'; }
+  if (h) h.textContent = t ? t[1] : D.o.later ? 'Bol kar laal gol dabayein · 10 second par khud ruk jayega' : 'Kis ne diye, kis cheez ke — bol kar laal gol dabayein · 10 second par khud save';
+  if (ok) { ok.hidden = !!t && (st !== 'quiet' || !!D.o.later); ok.disabled = st !== 'rec' && st !== 'quiet'; if (st === 'quiet') ok.textContent = 'Bina awaz save'; else ok.textContent = '⏹ Band karo + ' + (D.o.later ? 'Lagao' : 'Save'); }
   if (no) no.hidden = st === 'quiet' || !(own() || t);   // mulazim: sirf jab mic hi na chale
 }
 function tick() {
@@ -54,22 +58,29 @@ function tick() {
 function free(R) { if (!R) return; clearInterval(R.tm); try { R.st.getTracks().forEach(t => t.stop()); } catch {} try { R.ac && R.ac.state !== 'closed' && R.ac.close(); } catch {} }
 async function start() {
   const d = D; if (!d) return; const gen = ++d.gen; drop(); d.st = 'wait'; paint(); { const n = $('wzN'), p = $('wzP'); if (n) n.textContent = String(MAX); if (p) p.style.strokeDashoffset = '0'; }
-  let st = null; try { if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw Object.assign(Error('mic'), { name: 'nomic' }); st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { if (D !== d || d.gen !== gen) return; fail(why(e)); return; }
+  const slow = setTimeout(() => { if (D === d && d.gen === gen && d.st === 'wait') { d.st = 'slow'; paint(); } }, OPEN_MS);
+  let st = null; try { if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw Object.assign(Error('mic'), { name: 'nomic' }); st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { clearTimeout(slow); if (D !== d || d.gen !== gen) return; fail(why(e)); return; }
+  clearTimeout(slow);
   const off = () => { try { st.getTracks().forEach(t => t.stop()); } catch {} }; if (D !== d || d.gen !== gen) { off(); return; }
   const mt = mtOf(), R = { st, ch: [], peak: 0, heard: false, t0: 0, tm: 0, keep: false };
   try { R.mr = new MediaRecorder(st, mt ? { mimeType: mt, audioBitsPerSecond: 24000 } : {}); } catch { off(); fail('busy'); return; }
   try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { R.ac = new AC(); R.an = R.ac.createAnalyser(); R.an.fftSize = 1024; R.buf = new Uint8Array(1024); R.ac.createMediaStreamSource(st).connect(R.an); R.ac.resume?.().catch(() => {}); } } catch { R.an = null; }
   R.mr.ondataavailable = e => { if (e.data && e.data.size) R.ch.push(e.data); };
-  R.mr.onerror = () => { if (D === d && d.r === R) { drop(); fail('busy'); } };
-  R.mr.onstop = async () => { free(R); if (D !== d || d.r !== R) return; d.r = null; if (!R.keep) return;
-    const sec = Math.max(1, Math.min(MAX, Math.round((R.t1 - R.t0) / 1000))); let u8 = null; try { u8 = new Uint8Array(await new Blob(R.ch).arrayBuffer()); } catch {} if (D !== d) return;
-    if (!u8 || u8.length < 200) { fail('quiet'); return; } const v = { u8, mt: String(R.mr.mimeType || mt || 'audio/webm').slice(0, 60), s: sec };
-    if (R.an && R.heard && R.peak <= 3) { fail('quiet'); return; } done(v); };
+  R.mr.onerror = () => setTimeout(() => R.end(), 300);
+  R.end = async () => {   // recorder ruk gaya (⏹ / 10 s / mic khud kata) ya STOP_MS guzar gaye — ek hi dafa
+    if (R.fin) return; R.fin = true; clearTimeout(R.wd); free(R); if (D !== d || d.r !== R) return; d.r = null;
+    const cut = !R.keep; if (cut) R.t1 = performance.now();
+    if (cut && R.t1 - R.t0 < 900) { fail('busy'); return; }
+    if (d.st !== 'end') { d.st = 'end'; paint(); }
+    const sec = Math.max(1, Math.min(MAX, Math.round((R.t1 - R.t0) / 1000))); let u8 = null; try { u8 = new Uint8Array(await new Blob(R.ch).arrayBuffer()); } catch {} if (D !== d || d.gen !== gen) return;
+    if (!u8 || u8.length < 200) { fail(cut || !R.ch.length ? 'busy' : 'quiet'); return; } const v = { u8, mt: String(R.mr.mimeType || mt || 'audio/webm').slice(0, 60), s: sec };
+    if (R.an && R.heard && R.peak <= 3) { fail('quiet'); return; } done(v); if (cut) setTimeout(() => say('🎤 Mic beech mein band hua — ' + sec + ' second ki awaz save hui'), 1500); };
+  R.mr.onstop = () => R.end();
   try { R.mr.start(1000); } catch { off(); fail('busy'); return; }
   R.t0 = performance.now(); d.r = R; d.st = 'rec'; paint(); R.tm = setInterval(tick, 90);
 }
 function fail(k) { if (!D) return; D.st = k; paint(); if (k === 'none' && !D.o.later) { setTimeout(() => say('🎤 Is device mein mic nahi — wasooli bina awaz ke likhi gayi'), 1500); done(null); } }
-function stop(keep) { const R = D?.r; if (!R) return; if (keep && performance.now() - R.t0 < 900) { const m = $('wzM'); if (m) m.textContent = 'Pehle bolein — phir ✓'; return; } R.keep = !!keep; R.t1 = performance.now(); clearInterval(R.tm); if (keep) { D.st = 'end'; paint(); } try { if (R.mr.state !== 'inactive') R.mr.stop(); else R.mr.onstop(); } catch { free(R); if (D) { D.r = null; fail('busy'); } } }
+function stop(keep) { const R = D?.r; if (!R) return; if (keep && performance.now() - R.t0 < 900) { const m = $('wzM'); if (m) m.textContent = 'Pehle bolein — phir ⏹'; return; } R.keep = !!keep; R.t1 = performance.now(); clearInterval(R.tm); if (keep) { D.st = 'end'; paint(); } R.wd = setTimeout(() => R.end(), STOP_MS); try { if (R.mr.state !== 'inactive') R.mr.stop(); else R.end(); } catch { R.end(); } }
 function drop() { const R = D?.r; if (!R) return; D.r = null; try { R.mr.state !== 'inactive' && R.mr.stop(); } catch {} free(R); }
 function done(res) { const d = D; if (!d) return; drop(); D = null; spent.push({ a: d.t0, ms: Date.now() - d.t0 }); spent = spent.slice(-6); try { d.el.close(); } catch {} d.el.remove(); d.ok(res); }   // {u8,mt,s} | null (bina awaz) | false (wapas)
 function ask(o) {
@@ -78,7 +89,7 @@ function ask(o) {
     el.addEventListener('cancel', e => { e.preventDefault(); done(false); });
     el.addEventListener('close', () => { if (D && D.el === el) done(false); });
     el.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.target.closest?.('button')) return; e.preventDefault(); if (e.repeat || !D || Date.now() - D.t0 < 600) return; if (D.st === 'rec') stop(true); });
-    el.addEventListener('click', e => { const b = e.target.closest('[data-wz]'); if (!b || !D) return; const k = b.dataset.wz; if (k === 'x') done(false); else if (k === 'no') done(null); else if (k === 're') start(); else if (k === 'ok') { if (D.st === 'quiet') done(null); else if (D.st === 'rec') stop(true); } });
+    el.addEventListener('click', e => { const b = e.target.closest('[data-wz]'); if (!b || !D) return; const k = b.dataset.wz; if (k === 'x') done(false); else if (k === 'no') done(null); else if (k === 're') start(); else if (k === 'st') { if (D.st === 'rec') stop(true); } else if (k === 'ok') { if (D.st === 'quiet') done(null); else if (D.st === 'rec') stop(true); } });
     try { el.showModal(); } catch { el.setAttribute('open', ''); } try { el.focus({ preventScroll: true }); } catch {} start(); });
 }
 

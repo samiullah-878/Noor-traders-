@@ -10451,7 +10451,8 @@ html.dk body #dialogBody .itx-old span{background:rgba(139,92,246,.18);color:#d9
 #wzDlg::backdrop{background:rgba(8,15,30,.62)}
 #wzDlg .wz-c{background:linear-gradient(180deg,#fff,#f6f8fc);border:1px solid rgba(255,255,255,.7);border-radius:24px;padding:16px 16px 14px;text-align:center;box-shadow:0 24px 60px rgba(2,8,23,.45)}
 #wzDlg .wz-t b{display:block;font-size:18px;font-weight:800;color:#0f172a}#wzDlg .wz-t small{display:block;margin-top:2px;font-size:14px;color:#475569;overflow-wrap:anywhere}
-#wzDlg .wz-ring{position:relative;width:132px;height:132px;margin:14px auto 8px;display:grid;place-items:center}
+html body #wzDlg button.wz-ring{position:relative;appearance:none;width:140px!important;height:140px!important;min-width:0!important;min-height:0!important;margin:14px auto 8px!important;padding:0!important;border:0!important;border-radius:50%!important;background:none!important;box-shadow:none!important;display:grid!important;align-content:center;justify-items:center;gap:7px;cursor:pointer;opacity:1!important;-webkit-tap-highlight-color:transparent}
+html body #wzDlg button.wz-ring:active .wz-lv{filter:brightness(.86)}#wzDlg .wz-sq{position:relative;width:19px;height:19px;border-radius:4px;background:#fff}#wzDlg:not([data-st="rec"]) .wz-sq{display:none}
 #wzDlg .wz-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 #wzDlg .wz-ring circle{fill:none;stroke:#e2e8f0;stroke-width:7}#wzDlg .wz-ring circle.p{stroke:#dc2626;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:0}
 #wzDlg .wz-lv{position:absolute;inset:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ef4444,#b91c1c);transition:transform .09s linear;box-shadow:0 6px 18px rgba(220,38,38,.35)}
@@ -10463,7 +10464,7 @@ html.dk body #dialogBody .itx-old span{background:rgba(139,92,246,.18);color:#d9
 html body #wzDlg button{min-height:40px!important;margin:0!important;padding:0 16px!important;border-radius:999px!important;font-size:14.5px!important;font-weight:700!important;white-space:nowrap;border:1px solid #d5dce9!important;background:linear-gradient(180deg,#fff,#eef2f9)!important;color:#1e293b!important;box-shadow:none!important}
 html body #wzDlg button[hidden]{display:none!important}
 html body #wzDlg button.wz-ok{flex:1 1 auto;min-height:48px!important;font-size:16.5px!important;border-color:#15803d!important;background:linear-gradient(180deg,#22c55e,#15803d)!important;color:#fff!important}html body #wzDlg button.wz-ok:disabled{opacity:.5}
-html body #wzDlg button.wz-re{min-height:48px!important}html body #wzDlg .wz-b button{min-height:36px!important;font-size:13.5px!important;color:#475569!important}
+html body #wzDlg button.wz-re{min-height:48px!important;padding:0 13px!important}html body #wzDlg .wz-b button{min-height:36px!important;font-size:13.5px!important;color:#475569!important}
 html body button.wz-p,html body button.wz-add{display:inline-flex!important;align-items:center;justify-content:center;gap:4px;width:auto!important;margin:0!important;white-space:nowrap;border-radius:999px!important;font-weight:800!important;line-height:1!important;box-shadow:none!important}
 html body button.wz-p,html body .dy-e.is-in .dy-ex>button.wz-p{min-height:34px!important;padding:0 13px!important;font-size:13px!important;border:1px solid #0f766e!important;background:linear-gradient(180deg,#14b8a6,#0f766e)!important;color:#fff!important}
 html body button.wz-p.is-in,html body .dy-e.is-in .dy-ex>button.wz-p.is-in{border-color:#b91c1c!important;background:linear-gradient(180deg,#ef4444,#b91c1c)!important}

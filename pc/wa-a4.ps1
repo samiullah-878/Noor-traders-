@@ -1,5 +1,6 @@
 # =========================================================
 #  wa-a4.ps1  v1.3 (2026-11-09) - wa-parchi.js ka A4 PACKING page (System.Drawing) + chhoti tasveer (thumb)
+#    v1.12 (24 Dec 2026): -Mode pur mein wholesale % carton aur piece ALAG (wls = upar ke dabbe; row wc / wp / wcm / wpm = item ke neeche) - pur-wa v1.6
 #    v1.11 (22 Dec 2026): -Mode gate mein TRANSFER NOTE bhi (th tn = neela, bina gahak / bina 1-2), b = chhoti goli (godam mein baqi / pehle diya), p = packet size line, wr = laal warning - gate-pic v1.1
 #    v1.10 (22 Dec 2026): -Mode gate -Spec <json> -Out <prefix> -> GATE PASS Urdu mein (bara Urdu naam, English neeche, tadad ka laal dabba, 1 / 2) <prefix>-N.jpg - gate-pic v1.0
 #    v1.9 (22 Dec 2026): -Mode ws ki qatar mein h = sar-khi patti (BILL #..), red 1 = laal qatar (wapsi wali item) - rt-wa v1.0
@@ -216,13 +217,14 @@ try {
     $sfC.Trimming = [System.Drawing.StringTrimming]::EllipsisCharacter; $sfC.FormatFlags = [System.Drawing.StringFormatFlags]::NoWrap
     $mb = New-Object System.Drawing.Bitmap(16, 16); $gm = [System.Drawing.Graphics]::FromImage($mb)
     $gm.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
-    $M = 28; $HB = 118; $TH = 40; $RH = 66; $EX = 28; $KB = 72
+    $M = 28; $HB = 118; $TH = 40; $RH = 66; $EX = 28; $KB = 72; $WRH = 36
     $wNo = 40; $wK = 144; $wB = 144; $wZ = 116; $wA = 132
     $xA = $W - $M - $wA; $xZ = $xA - $wZ; $xB = $xZ - $wB; $xK = $xB - $wK; $xN = $M + $wNo + 6; $wN = $xK - $xN - 10
     $pages = @($o.pages); $np = $pages.Count
     if ($np -eq 0) { Write-Output 'ERR:khali'; exit 1 }
     $info = [string]$o.info; $wl = [string]$o.wl; $farq = [string]$o.farq
     $ch = @(); if ($o.ch) { $ch = @($o.ch) }
+    $wls = @(); if ($o.wls) { $wls = @($o.wls) }
     $dh = @(); if ($o.dh) { $dh = @($o.dh) }
     $chH = 0; if ($ch.Count -gt 0) { $chH = 44 + 30 * $ch.Count }
     $dhH = 0; if ($dh.Count -gt 0) { $dhH = 44 + 30 * $dh.Count }
@@ -245,7 +247,7 @@ try {
       if ($first -and $wl) { $H += 58 }
       if ($first -and $chH -gt 0) { $H += $chH + 14 }
       $H += $TH
-      for ($i = 0; $i -lt $rows.Count; $i++) { $H += $RH; if ($L2[$i]) { $H += $EX } }
+      for ($i = 0; $i -lt $rows.Count; $i++) { $H += $RH; if ($L2[$i]) { $H += $EX }; if ([string]$rows[$i].wc -or [string]$rows[$i].wp) { $H += $WRH } }
       $H += 12
       if ($last) { if ($farq) { $H += 34 }; $H += $KB + 14; if ($dhH -gt 0) { $H += $dhH + 14 } }
       $H += 46
@@ -268,7 +270,22 @@ try {
       $g.DrawString($sub, $fS, $bSub, (PRect ($M + 2) 70 ($W - 2 * $M) 36), $sfL)
       $y = $HB + 14
       if ($info) { $g.DrawString($info, $fInf, $bGrey, (PRect $M $y ($W - 2 * $M) 28), $sfR); $y += 32 }
-      if ($first -and $wl) {
+      if ($first -and $wls.Count -gt 0) {
+        # v1.12: WHOLESALE | Carton +2% | Piece +3% - har ek ka apna dabba
+        $lbW = $gm.MeasureString('WHOLESALE', $fWl).Width + 14; $tot = $lbW; $cw = @()
+        foreach ($s in $wls) { $z1 = $gm.MeasureString([string]$s, $fWl).Width + 40; $cw += $z1; $tot += $z1 + 12 }
+        $sc = 1.0; if ($tot -gt ($W - 2 * $M)) { $sc = ($W - 2 * $M) / $tot }
+        $wfn = $fWl; if ($sc -lt 1.0) { $wfn = PFont (26 * $sc * 0.97) $true }
+        $x1 = ($W - $tot * $sc) / 2
+        $g.DrawString('WHOLESALE', $wfn, $bNavy, (PRect $x1 $y ($lbW * $sc) 46), $sfL); $x1 += $lbW * $sc
+        for ($i = 0; $i -lt $wls.Count; $i++) {
+          $pp = PRound $x1 $y ($cw[$i] * $sc) 46 23
+          $g.FillPath($bWlBg, $pp); $g.DrawPath($pWl, $pp)
+          $g.DrawString([string]$wls[$i], $wfn, $bNavy, (PRect $x1 $y ($cw[$i] * $sc) 46), $sfC)
+          $x1 += ($cw[$i] + 12) * $sc
+        }
+        $y += 58
+      } elseif ($first -and $wl) {
         $ww = $gm.MeasureString($wl, $fWl).Width + 40; if ($ww -gt ($W - 2 * $M)) { $ww = $W - 2 * $M }
         $pp = PRound (($W - $ww) / 2) $y $ww 46 23
         $g.FillPath($bWlBg, $pp); $g.DrawPath($pWl, $pp)
@@ -293,12 +310,23 @@ try {
       $y += $TH
       for ($i = 0; $i -lt $rows.Count; $i++) {
         $l = $rows[$i]; $rh2 = $RH; if ($L2[$i]) { $rh2 += $EX }
+        $wc = [string]$l.wc; $wp = [string]$l.wp; if ($wc -or $wp) { $rh2 += $WRH }
         if ($i % 2 -eq 1) { $g.FillRectangle($bZebra, (PRect $M $y ($W - 2 * $M) $rh2)) }
         $g.DrawString([string]$l.no, $fNo, $bGrey, (PRect $M $y $wNo $rh2), $sfC)
         $g.DrawString([string]$L1[$i], $fNm, $bInk, (PRect $xN ($y + 6) $wN 30), $sfL)
         $qy = $y + 36
         if ($L2[$i]) { $g.DrawString([string]$L2[$i], $fNm, $bInk, (PRect $xN ($y + 34) $wN 30), $sfL); $qy += $EX }
         $g.DrawString([string]$l.q, $fQ, $bGrey, (PRect $xN $qy $wN 24), $sfL)
+        # v1.12: wholesale % - carton aur piece alag (khareed se kam = laal)
+        $px1 = $xN; $py1 = $y + $rh2 - $WRH - 2
+        foreach ($pr in @(@($wc, [int]$l.wcm), @($wp, [int]$l.wpm))) {
+          $wt = [string]$pr[0]; if (-not $wt) { continue }
+          if ($px1 -eq $xN) { $g.DrawString('W', $fRt, $bNavy, (PRect $px1 $py1 28 30), $sfL); $px1 += 28 }
+          $w1 = $gm.MeasureString($wt, $fRt).Width + 16
+          $wbg = $bWlBg; $wfg = $bNavy; if ($pr[1] -eq 1) { $wbg = $zBg['gh']; $wfg = $zFg['gh'] }
+          $g.FillPath($wbg, (PRound $px1 $py1 $w1 30 15)); $g.DrawString($wt, $fRt, $wfg, (PRect $px1 $py1 $w1 30), $sfC)
+          $px1 += $w1 + 8
+        }
         # v1.7: carton item = upar BARA 1 pc rate, neeche chhota ctn rate (sirf piece wala item pehle jaisa)
         if ([string]$l.ap) {
           $g.DrawString(('1 pc ' + [string]$l.ap), $fPr, $bInk, (PRect $xK ($y + 5) ($wK - 8) 32), $sfR)

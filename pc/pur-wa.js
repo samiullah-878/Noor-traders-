@@ -1,4 +1,5 @@
 // =========================================================
+//  pur-wa.js  v1.6 (2026-12-24): rangeen tasveer mein WHOLESALE = do dabbe (Carton % | Piece %) + har item ke neeche us ka apna 'W Ctn % · Pc %' (khareed se kam = laal, na laga = nahi). kulOf mein '0 ctn +' nahi.
 //  pur-wa.js  v1.5 (2026-12-14, malik: 'yeh tasveer rangeen aaye jaise pehle thi · us mein items ka khareed bechna nahi likha hota tha, percentage bhi nahi'):
 //    malik ki tasveer ab RANGEEN table (wa-a4.ps1 -Mode pur, purSpec): har item ka Khareed + Bechna (carton par neeche 1 pc) + Nafa % ka chip
 //    (hara theek · narangi KAM · laal GHAATA) + Raqam; upar WHOLESALE %, badla bill = peela TABDEELI dabba, neeche NET + laal DHYAN. 24 qatar fi tasveer.
@@ -22,13 +23,13 @@
 // =========================================================
 const PL = require('./pdf-lines.js');
 const fs = require('fs'), path = require('path'), { execFile } = require('child_process');
-const VER = '1.5', DIR = __dirname, PS1 = path.join(DIR, 'wa-a4.ps1'), TMP = path.join(DIR, 'wa-tmp');
+const VER = '1.6', DIR = __dirname, PS1 = path.join(DIR, 'wa-a4.ps1'), TMP = path.join(DIR, 'wa-tmp');
 const grpOk = g => /^[0-9]{6,30}(-[0-9]{6,20})?@g\.us$/.test(String(g || ''));
 const dayOf = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function kulOf(bill, PP) {   // purchase-parchi jaisa: poore ctn + khule pcs
   let ctn = 0, loose = 0;
   for (const l of bill.lines) { const pk = Number(l.pack) || 0; if (pk > 1) { const c = Math.floor(l.qtyPcs / pk + 1e-9); ctn += c; loose += Math.round((l.qtyPcs - c * pk) * 1000) / 1000; } else loose += Number(l.qtyPcs) || 0; }
-  return `${PP.nf(ctn)} ctn${loose ? ' + ' + PP.nf(loose) + ' pcs' : ''}`;
+  return [ctn || !loose ? PP.nf(ctn) + ' ctn' : '', loose ? PP.nf(loose) + ' pcs' : ''].filter(Boolean).join(' + ');
 }
 function pdfOf(bill, kind, n, rows, rt, PP, changes) {
   const cols = rt
@@ -88,11 +89,12 @@ async function imgsOf(spec, tag, log, mode = 'bill') {   // JPEG Buffer[] | [] (
 function purSpec(bill, kind, n, PP, o = {}) {
   const minNafa = Number(o.minNafa) >= 0 ? Number(o.minNafa) : 3, warn = PP.analyse(bill, minNafa), rows = PP.itemRows(bill, minNafa);
   const no = String(bill.no || '').replace(/^0+/, '') || bill.id, L = bill.lines, PER = Math.ceil(L.length / Math.ceil(L.length / 24)), pages = [];
+  const wT = l => { if (!PP.wOf) return {}; const w = PP.wOf(l), t = (k, nm) => k in w ? nm + ' ' + (w[k] == null ? 'nahi' : PP.wF(w[k])) : '', o2 = { wc: t('c', 'Ctn'), wp: t('p', 'Pc') }; return { ...o2, wcm: w.c != null && w.c < 0 ? 1 : 0, wpm: w.p != null && w.p < 0 ? 1 : 0 }; }, wA = PP.wParts ? PP.wParts(bill) : {};
   const row = (l, r, i) => {
     const nf = Number(l.nafa), has = l.nafa != null && isFinite(nf), zc = !has ? 'na' : nf < 0 ? 'gh' : nf < minNafa ? 'kam' : 'ok';
     const z = !has ? (l.saleU > 0 ? '' : 'bechna ?') : `${nf}%${zc === 'kam' ? ' KAM' : ''}`;
     return { no: String(i + 1), n: String(r.n || l.name || '').slice(0, 90), q: String(r.b || qShort(l, PP)).slice(0, 60), a: String(r.a || '-'), ap: r.p && r.p !== '-' ? String(r.p) : '',
-      s: String(r.s || '-'), sp: r.q && r.q !== '-' ? String(r.q) : '', z, zc, r: Math.round(Number(l.amount) || 0).toLocaleString('en-PK') };
+      s: String(r.s || '-'), sp: r.q && r.q !== '-' ? String(r.q) : '', z, zc, ...wT(l), r: Math.round(Number(l.amount) || 0).toLocaleString('en-PK') };
   };
   for (let i = 0; i < L.length; i += PER) pages.push({ rows: L.slice(i, i + PER).map((l, k) => row(l, rows[i + k] || {}, i + k)) });
   const gods = [...new Set(L.map(l => String(l.godam || '').trim()).filter(Boolean))];
@@ -105,7 +107,7 @@ function purSpec(bill, kind, n, PP, o = {}) {
   const gross = L.reduce((t, l) => t + (Number(l.amount) || 0), 0);
   const farq = bill.discount || bill.tax ? [`Items Rs ${PP.money(gross)}`, bill.discount ? `Discount -${PP.money(bill.discount)}` : '', bill.tax ? `Tax +${PP.money(bill.tax)}` : ''].filter(Boolean).join('   |   ') : '';
   return { W: 900, fonts: { la: 'Segoe UI,Arial,Tahoma' }, title: `PURCHASE #${no}`, kind: kind === 'badla' ? `BADLA (${n})` : kind === 'dobara' ? 'DOBARA' : 'NAYA',
-    sub: `${String(bill.party || '-').slice(0, 34)}   |   ${PP.stampOf(bill.date)}`, info, wl: PP.wLine ? String(PP.wLine(bill) || '') : '',
+    sub: `${String(bill.party || '-').slice(0, 34)}   |   ${PP.stampOf(bill.date)}`, info, wl: PP.wLine ? String(PP.wLine(bill) || '') : '', wls: [wA.c ? 'Carton  ' + wA.c : '', wA.p ? 'Piece  ' + wA.p : ''].filter(Boolean),
     ch: kind === 'badla' && Array.isArray(o.changes) ? o.changes.slice(0, 8).map(c => String(c).slice(0, 70)) : [],
     cnt: `${L.length} item${L.length === 1 ? '' : 's'} - ${kulOf(bill, PP)}`, tot: `NET:  Rs ${PP.money(bill.net)}`, farq, dh: dh.slice(0, 4).map(x => x.slice(0, 74)), thanks: 'Blue Khata - POS purchase', pages };
 }

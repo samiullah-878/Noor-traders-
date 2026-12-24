@@ -1,3 +1,4 @@
+// v4.25 (2026-12-24, malik: 'wholesale ki percentage carton aur pieces ki alag alag'): purchase-parchi v1.8 + pur-wa v1.6 + wa-a4.ps1 v1.12 (yeh file dobara shuru ke liye chhui).
 // v4.24 (2026-12-22, malik: 'Transfer notes ki bhi picture bana do same aisi' · 'Dono tick khatam'): tn-wa v1.2 + gate-pic v1.1 — note bante hi WhatsApp par URDU TASVEER (sirf khabar), reply 1 / 2 aur dono tick khatam (yeh file dobara shuru ke liye chhui).
 // v4.23 (2026-12-16, malik: 'carton rate chhota kar do, piece rate bara'): th-drv v1.8 — purchase parchi mein carton item par upar bara '1 pc', neeche chhota 'ctn' (yeh file dobara shuru ke liye chhui).
 // v4.22 (2026-12-16): vpost.js v2.2 — 🔒 udhaar limit se zyada bill Voucher posting par hold (yeh file dobara shuru ke liye chhui).

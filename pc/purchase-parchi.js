@@ -1,4 +1,7 @@
 // =========================================================
+//  purchase-parchi.js  v1.8 (2026-12-24, malik: 'wholesale ki percentage carton aur pieces ki alag alag aati hai, us ko sahi karo, upar bhi alag alag likhi ho'):
+//     pehle % sirf SaleRate3 (W CTN ÷ pack) se banta tha. Ab wOf / wParts / wLine: Carton = SaleRate3 · Piece = SaleRateSize (na ho to SaleRate3), dono ÷ khareed fi piece.
+//     42 harf se lambi ho to parchi par 3 moti lines. 'Kul' mein '0 ctn +' nahi.
 //  purchase-parchi.js  v1.7 (2026-12-14, malik: 'purchase bill parchi jaisa ho jo WhatsApp par aa raha hai'): parchiText(bill, {wa: 1}) = wohi parchi bina
 //     'Maal gina / Check kiya / Print' wali neeche ki lines (pur-wa malik ki WhatsApp tasveer / PDF — th-drv renderOut). Thermal parchi bilkul wahi.
 //  purchase-parchi.js  v1.6 (2026-12-14, malik: 'wholesale ka rate upar · ya upar likha ho 2 percent · kitna percent laga ho'): parchi ke upar moti line
@@ -67,14 +70,27 @@ function analyse(bill, minNafa) {
 }
 // v1.4: 🛒 har item ki qatar — {n naam, b tadad · godam, a khareed (ctn / pcs ka), s bechna, z nafa} (thermal table + WhatsApp PDF dono yahi)
 function nafaTxt(l, minNafa) { if (l.nafa == null) return l.saleU > 0 ? '' : 'bechna ?'; return l.nafa < 0 ? `!! GHAATA ${l.nafa}%` : l.nafa < minNafa ? `nafa ${l.nafa}% !! KAM` : `nafa ${l.nafa}%`; }
-// v1.6: 🏷 wholesale % (sab items ka) — plain likhai (ESC nahi)
+// v1.8: 🏷 wholesale % — CARTON (W CTN ÷ pack) aur PIECE (W PCS) alag alag; khareed fi piece par
+const wPct = (w, c) => Number(c) > 0 && Number(w) > 0 ? Math.round((Number(w) - Number(c)) / Number(c) * 1000) / 10 : null;
+const wF = x => { const k = Math.abs(x - Math.round(x)) < 0.05 ? String(Math.round(x)) : x.toFixed(1); return (x >= 0 ? '+' : '') + k + '%'; };
+function wOf(l) {   // {c, p} = ek item ka % (null = laga nahi · carton na ho to c nahi)
+  const pc = wPct(Number(l.wPiece) || l.wPcs, l.ratePcs);
+  return Number(l.pack) > 1 ? { c: wPct(l.wPcs, l.ratePcs), p: pc } : { p: pc };
+}
+function wParts(bill) {   // sab items ka: {c: '+2%' | '+2% - +5%', p: '…'} ('' = kisi par nahi)
+  const L = (bill && bill.lines) || [], out = {};
+  for (const k of ['c', 'p']) {
+    const A = L.map(wOf).filter(x => k in x), P = A.map(x => x[k]).filter(x => x != null), no = A.length - P.length;
+    if (!A.length) continue;
+    if (!P.length) { out[k] = 'nahi laga'; continue; }
+    const lo = Math.min(...P), hi = Math.max(...P);
+    out[k] = (hi - lo < 0.05 ? wF(lo) : wF(lo) + ' - ' + wF(hi)) + (no ? ` (${no} par nahi)` : '');
+  }
+  return out;
+}
 function wLine(bill) {
-  const L = (bill && bill.lines) || [], P = []; let no = 0;
-  for (const l of L) { const c = Number(l.ratePcs) || 0, w = Number(l.wPcs) || 0; if (c > 0 && w > 0) P.push(Math.round((w - c) / c * 1000) / 10); else no++; }
-  if (!P.length) return L.length ? 'WHOLESALE: nahi laga' : '';
-  const f = x => { const k = Math.abs(x - Math.round(x)) < 0.15 ? String(Math.round(x)) : x.toFixed(1); return (x >= 0 ? '+' : '') + k + '%'; };
-  const lo = Math.min(...P), hi = Math.max(...P);
-  return 'WHOLESALE: ' + (hi - lo < 0.15 ? f(lo) : f(lo) + ' - ' + f(hi)) + (no ? ` (${no} item par nahi)` : '');
+  const w = wParts(bill), a = [w.c ? 'Carton ' + w.c : '', w.p ? 'Piece ' + w.p : ''].filter(Boolean);
+  return a.length ? 'WHOLESALE: ' + a.join(' | ') : '';
 }
 function itemRows(bill, minNafa = 3) {
   return bill.lines.map(l => {
@@ -104,7 +120,7 @@ function parchiText(bill, o = {}) {
   if (bill.who) out.push(('Daala: ' + ascii(bill.who)).slice(0, W));
   const gods = [...new Set(bill.lines.map(l => ascii(l.godam)))], oneGodam = false;   // v1.2: har item ke saath godam (malik: "har item kis godam mein gayi")
   if (gods.length === 1 && gods[0]) out.push(('Maal aaya: ' + gods[0]).slice(0, W));
-  { const wl = wLine(bill); if (wl) out.push(ESC + 'a' + '\x01' + ESC + '!' + '\x18' + wl.slice(0, W) + ESC + '!' + '\x00' + ESC + 'a' + '\x00'); }   // v1.6: 🏷 moti (bold + double oonchi), beech mein
+  { const wl = wLine(bill), w2 = wParts(bill), ws = !wl ? [] : wl.length <= W ? [wl] : ['WHOLESALE', w2.c ? 'Carton ' + w2.c : '', w2.p ? 'Piece ' + w2.p : ''].filter(Boolean); if (ws.length) out.push(ESC + 'a' + '\x01' + ESC + '!' + '\x18' + ws.map(x => x.slice(0, W)).join('\r\n') + ESC + '!' + '\x00' + ESC + 'a' + '\x00'); }   // v1.6: 🏷 moti (bold + double oonchi), beech mein
   out.push('-'.repeat(W));
   if (kind === 'badla' && o.changes && o.changes.length) {
     out.push(ESC + '!' + '\x08' + 'TABDEELI (pichli parchi se):' + ESC + '!' + '\x00');
@@ -117,7 +133,7 @@ function parchiText(bill, o = {}) {
   else for (const r of rowsT) out.push(...plainRow(r));
   if (!T) out.push('-'.repeat(W));   // table ki apni moti lakeer
   let ctn = 0, loose = 0; for (const l of bill.lines) { const pk = Number(l.pack) || 0; if (pk > 1) { const c = Math.floor(l.qtyPcs / pk + 1e-9); ctn += c; loose += r3(l.qtyPcs - c * pk); } else loose += Number(l.qtyPcs) || 0; }
-  out.push(`Kul: ${bill.lines.length} item - ${nf(ctn)} ctn${loose ? ' + ' + nf(loose) + ' pcs' : ''}`.slice(0, W));
+  out.push(`Kul: ${bill.lines.length} item - ${[ctn || !loose ? nf(ctn) + ' ctn' : '', loose ? nf(loose) + ' pcs' : ''].filter(Boolean).join(' + ')}`.slice(0, W));
   const gross = bill.lines.reduce((s, l) => s + (Number(l.amount) || 0), 0);
   if (bill.discount || bill.tax) out.push(line('Items ki raqam:', money(gross)));
   if (bill.discount) out.push(line('Discount:', '-' + money(bill.discount)));
@@ -190,7 +206,8 @@ const Q_STOCK = `SELECT ISNULL((SELECT CurrStock FROM dbo.ItemBranchRate WHERE I
   ISNULL((SELECT SUM(CurrStock) FROM dbo.ItemBranchRate WHERE ItemID = @i), 0) AS T,
   (SELECT TOP 1 ISNULL(NULLIF(r.SaleRate, 0), i.SaleRate) FROM dbo.Items i LEFT JOIN dbo.ItemBranchRate r ON r.ItemID = i.ItemID AND r.BranchID = 1 WHERE i.ItemID = @i) AS SR,
   (SELECT TOP 1 ISNULL(NULLIF(r.SaleRate2, 0), i.SaleRate2) FROM dbo.Items i LEFT JOIN dbo.ItemBranchRate r ON r.ItemID = i.ItemID AND r.BranchID = 1 WHERE i.ItemID = @i) AS SR2,
-  (SELECT TOP 1 ISNULL(NULLIF(r.SaleRate3, 0), i.SaleRate3) FROM dbo.Items i LEFT JOIN dbo.ItemBranchRate r ON r.ItemID = i.ItemID AND r.BranchID = 1 WHERE i.ItemID = @i) AS SR3`;   // v1.6: wholesale fi piece
+  (SELECT TOP 1 ISNULL(NULLIF(r.SaleRate3, 0), i.SaleRate3) FROM dbo.Items i LEFT JOIN dbo.ItemBranchRate r ON r.ItemID = i.ItemID AND r.BranchID = 1 WHERE i.ItemID = @i) AS SR3,
+  (SELECT TOP 1 ISNULL(NULLIF(r.SaleRateSize, 0), i.SaleRateSize) FROM dbo.Items i LEFT JOIN dbo.ItemBranchRate r ON r.ItemID = i.ItemID AND r.BranchID = 1 WHERE i.ItemID = @i) AS SRS`;   // v1.6: wholesale fi piece
 const Q_PREV = `SELECT TOP 1 d.Rate, p.PurchaseDate FROM dbo.PurchaseDetail d JOIN dbo.Purchase p ON p.PurchaseID = d.PurchaseID
   WHERE d.ItemID = @i AND d.PurchaseID < @id AND ISNULL(p.DocStatusID, 0) <> 3 ORDER BY d.PurchaseID DESC, d.PurchaseDetailID DESC`;
 const Q_S30 = `SELECT ISNULL(SUM(d.Qty), 0) AS Q FROM dbo.SaleDetail d JOIN dbo.Sale s ON s.SaleID = d.SaleID LEFT JOIN dbo.Party pt ON pt.PartyID = s.PartyID
@@ -208,10 +225,10 @@ async function readBill(p, sql, id, names = {}, getWho) {
     const pack = Number(l.ItemPackQty) || 0, qtyPcs = Number(pick(l, ['Qty', 'Quantity']) ?? 0), ratePcs = Number(pick(l, ['Rate', 'PreRate']) ?? 0);
     const bonus = Number(pick(l, ['Bonus', 'BonusQty']) ?? 0) || 0, amt = pick(l, ['Amount', 'NetAmount', 'TotalAmount', 'LineTotal']);
     const gid = Number(pick(l, ['GBranchID', 'BranchID'])) || headBranch;
-    const lr = Number(pick(l, ['SaleRate'])) || 0, lr2 = Number(pick(l, ['SaleRate2'])) || 0, lw = Number(pick(l, ['SaleRate3'])) || 0;
+    const lr = Number(pick(l, ['SaleRate'])) || 0, lr2 = Number(pick(l, ['SaleRate2'])) || 0, lw = Number(pick(l, ['SaleRate3'])) || 0, lws = Number(pick(l, ['SaleRateSize'])) || 0;
     const L = { itemId: Number(l.ItemID), name: String(l.ItemName || '').trim(), pack, cName: String(l.PackQtyName || 'Ctn').trim(), uName: String(l.QtyName || 'Pcs').trim(),
       qtyPcs: r3(qtyPcs), ratePcs: Math.round(ratePcs * 10000) / 10000, bonus: r3(bonus), amount: r2(amt != null ? Number(amt) : qtyPcs * ratePcs),
-      godamId: gid, godam: names[gid] || ('Branch ' + gid), _lr: lr, _lr2: lr2, _lw: lw };
+      godamId: gid, godam: names[gid] || ('Branch ' + gid), _lr: lr, _lr2: lr2, _lw: lw, _lws: lws };
     const k = L.itemId + '@' + gid; qtyAt[k] = (qtyAt[k] || 0) + qtyPcs + bonus;
     // v1.1: ek hi item (wohi godam, wohi rate) kai lines mein = ek line (POS alag entries banata hai) — stock / DHYAN ek dafa
     const same = lines.find(x => x.itemId === L.itemId && x.godamId === gid && Math.abs(x.ratePcs - L.ratePcs) < 0.00005);
@@ -229,12 +246,12 @@ async function readBill(p, sql, id, names = {}, getWho) {
       // bechne ka rate (fi piece): bill ki line ka (POS purchase screen R.CTN ÷ pack), warna item ka maujooda
       L.salePcs = (L.pack > 1 ? (L._lr || Number(st.SR)) : (L._lr2 || L._lr || Number(st.SR2) || Number(st.SR))) || 0;
       L.salePiece = L.pack > 1 ? (L._lr2 || Number(st.SR2) || 0) : 0;
-      L.wPcs = L._lw || Number(st.SR3) || 0;   // v1.6: wholesale fi piece (bill ki line ka, warna item ka)   // v1.1: POS "Peice Rate" (khula piece bechna) — carton wale item par alag line
+      L.wPcs = L._lw || Number(st.SR3) || 0; L.wPiece = L._lws || Number(st.SRS) || 0;   // v1.6: wholesale fi piece (bill ki line ka, warna item ka)   // v1.1: POS "Peice Rate" (khula piece bechna) — carton wale item par alag line
       const pr = (await p.request().input('i', sql.Int, L.itemId).input('id', sql.Int, id).query(Q_PREV)).recordset[0];
       L.prevRate = pr ? Number(pr.Rate) || 0 : 0;
       L.s30 = Number((await p.request().input('i', sql.Int, L.itemId).query(Q_S30)).recordset[0]?.Q) || 0;
     } catch (e) { L.err = e.message; }
-    delete L._lr; delete L._lr2; delete L._lw;
+    delete L._lr; delete L._lr2; delete L._lw; delete L._lws;
   }
   const tax = r2(h.TaxAmount), discount = r2(h.DiscountAmt);
   const bill = { id: Number(h.PurchaseID), no: String(h.PurchaseNo || '').trim() || ('#' + h.PurchaseID), date: h.PurchaseDate, party: String(h.PartyName || '').trim(),
@@ -369,4 +386,4 @@ function createWatcher(o) {
   };
 }
 
-module.exports = { wLine, parchiText, goneText, changesOf, linesSnap, readBill, stampRows, createWatcher, qtyStr, W, itemRows, analyse, money, nf, stampOf };
+module.exports = { wLine, wParts, wOf, wF, parchiText, goneText, changesOf, linesSnap, readBill, stampRows, createWatcher, qtyStr, W, itemRows, analyse, money, nf, stampOf };
