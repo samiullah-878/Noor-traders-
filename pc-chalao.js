@@ -1,4 +1,4 @@
-// pc-chalao.js v1.0 (app v2.563.0, 23 Dec 2026) — 🖥 PC CHALAO (malik: "any desk ke ilawa hum PC ko apps ke andar se control bhi kar sakein" -> "Any desk jaisa")
+// pc-chalao.js v1.1 (app v2.568.0, 24 Dec 2026) — 🖥 PC CHALAO (malik: "any desk ke ilawa hum PC ko apps ke andar se control bhi kar sakein" -> "Any desk jaisa")
 //   ☰ → 🖥 PC chalao (sirf malik): PC chunein → malik ka pakka code → PC ki poori screen, tap = click. 4G par bhi (🔁 relay — live camera wala pass).
 //   RAASTA: yeh khirki <-- WebRTC DataChannel --> PC ka pc-remote.js <-- PC ke andar --> TightVNC service. Screen dikhana / likhna = noVNC (vendor/novnc-1.7.0.js, MPL-2.0).
 //   Do channel: 'ctl' (JSON: code, dhadkan, khabar) · 'rfb' (screen). Code sirf 'ctl' se PC ko jata hai — Firestore mein KABHI nahi. VNC ka password app ko milta hi nahi.
@@ -128,9 +128,10 @@ async function viaOf(pc) {
     if (!p) return ''; const a = st.get(p.localCandidateId), b = st.get(p.remoteCandidateId); return (a && a.candidateType === 'relay') || (b && b.candidateType === 'relay') ? 'relay' : 'seedha'; } catch { return ''; }
 }
 function openPc(h) {
-  drop(); const x = U.pcs?.m?.[h] || {};
+  drop(true); const x = U.pcs?.m?.[h] || {};
   const s = U.s = { h, nm: x.nm || h, id: 'pcr-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), msg: '⏳ PC se jur raha hai…', cls: 'wr', code: '', hi: false, on: false, act: 0, last: Date.now(), clip: '', rtt: 0, via: '' };
-  U.v = 'code'; paintCode(); link(s).catch(e => stat(s, '✕ Shuru nahi hua: ' + (e?.message || e), 'er', true));
+  U.v = 'code'; paintCode(); full(true, false).then(() => { const c = $('cd'); if (U?.s !== s || U.v !== 'code' || !c) return; try { c.focus(); navigator.virtualKeyboard?.show?.(); } catch {} });
+  link(s).catch(e => stat(s, '✕ Shuru nahi hua: ' + (e?.message || e), 'er', true));
 }
 const reOk = h => RE[h] && RE[h].till > Date.now();
 function paintCode() {
@@ -190,16 +191,16 @@ function onMsg(s, m) {
 }
 function gone(s, why) {   // rabta khatam (PC ne / net ne)
   if (!U || U.s !== s || s.over) return; s.over = true; const live = s.on; if (s.on && reOk(s.h)) RE[s.h].till = Date.now() + 9 * 60000;
-  kill(s); U.v = 'code'; s.end = true; paintCode(); stat(s, (live ? '⏹ ' : '✕ ') + why, live ? 'wr' : 'er', true);
+  kill(s, true); U.v = 'code'; s.end = true; paintCode(); stat(s, (live ? '⏹ ' : '✕ ') + why, live ? 'wr' : 'er', true);
 }
-function kill(s) {
+function kill(s, keep) {   // keep = full screen rehne do (dobara jorna hai)
   if (!s) return; clearTimeout(s.to); clearInterval(s.pi); clearInterval(s.fw); try { s.un && s.un(); } catch {}
   ctl(s, { t: 'bye' }); const r = s.rfb, p = s.pc; s.rfb = null; s.on = false;
   try { if (r) { s.quiet = true; r.disconnect(); } } catch {} setTimeout(() => { try { p && p.close(); } catch {} }, 250);
   try { s.wl && s.wl.release(); } catch {} s.wl = null; try { s.vv && s.vv(); } catch {}
-  try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch {}
+  try { if (document.fullscreenElement) { if (keep) screen.orientation?.unlock?.(); else document.exitFullscreen().catch(() => {}); } } catch {}
 }
-function drop() { const s = U && U.s; if (!s) return; U.s = null; s.over = true; kill(s); }
+function drop(keep) { const s = U && U.s; if (!s) return; U.s = null; s.over = true; kill(s, keep); }
 
 // ================= PC ki screen =================
 const T = { s: 1, x: 0, y: 0, fit: 1 }, P = { x: 0, y: 0 };   // T = dikhane ka zoom / jagah · P = PC par teer
@@ -226,9 +227,19 @@ function goLive(s) {
   try { navigator.wakeLock?.request('screen').then(w => { if (U?.s === s && s.on) s.wl = w; else w.release(); }).catch(() => {}); } catch {}
 }
 function qSet(q) { const r = U?.s?.rfb; if (!r) return; r.qualityLevel = Q[q][0]; r.compressionLevel = Q[q][1]; try { localStorage.setItem('sam-pcr-q', q); } catch {} }
-async function full(on) {   // poori screen + phone leta hua (Android). iPhone / na ho sake = waise hi
+// POORI SCREEN (Android). Chrome apna paigham 'to exit full screen…' full screen hote hi dikhata hai — app usay mita nahi sakti. Is liye full screen 'Kholo' par hi
+//   (code wali screen, phone khara), aur PC khulne par sirf phone leta hota hai: PC ki screen ke upar paigham nahi. Leti screen sirf full screen mein milti hai
+//   (manifest portrait) — is liye full screen hatana mat. iPhone / na ho sake = waise hi.
+let fsP = null;
+async function full(on, side = true) {
   const f = $('fl'); if (!f) return;
-  try { if (on && !document.fullscreenElement && f.requestFullscreen && matchMedia('(pointer:coarse)').matches) { await f.requestFullscreen({ navigationUI: 'hide' }); try { await screen.orientation?.lock?.('landscape'); } catch {} } else if (!on && document.fullscreenElement) await document.exitFullscreen(); } catch {}
+  try {
+    if (!on) { if (document.fullscreenElement) await document.exitFullscreen(); return; }
+    if (!matchMedia('(pointer:coarse)').matches) return;
+    if (fsP) await fsP;
+    if (!document.fullscreenElement && f.requestFullscreen) { fsP = f.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); await fsP; fsP = null; }
+    if (side && document.fullscreenElement && U?.v === 'live') await screen.orientation?.lock?.('landscape');
+  } catch {}
 }
 function size(s, fresh) { const r = s.rfb, w = r && r._fbWidth, h = r && r._fbHeight; if (!w || !h) return; s.fw0 = w; s.fh0 = h; const c = $('sc'); c.style.width = w + 'px'; c.style.height = h + 'px'; if (fresh) { T.s = 0; if (!P.x && !P.y) { P.x = w / 2; P.y = h / 2; } } lay(s); }
 function lay(s) {   // keyboard khule to sirf upar ka hissa; chaura phone = patti daayein
@@ -302,6 +313,16 @@ function bindTouch(s) {
   ov.addEventListener('pointerup', up); ov.addEventListener('pointercancel', up);
   ov.addEventListener('wheel', e => { e.preventDefault(); if (!s.fw0) return; const p = loc(e); if (e.ctrlKey) { zoomAt(s, p.x, p.y, T.s * (e.deltaY < 0 ? 1.12 : 1 / 1.12)); return; } rem(p); s.wa = (s.wa || 0) + (e.deltaMode ? e.deltaY * 33 : e.deltaY); while (Math.abs(s.wa) >= 50) { wheel(s, s.wa < 0); s.wa += s.wa > 0 ? -50 : 50; if (Math.abs(s.wa) > 600) s.wa = 0; } }, { passive: false });
 }
+// PC ke shortcut: insaan ki ungli jaisa — ek key daba kar thora rukna, phir doosri, phir ulti tarteeb mein chhorna (sab ek hi pal mein bhejo to Windows chhor sakta hai).
+//   ⊞ Start = Ctrl + Esc (har Windows / har VNC par Start kholta hai; Win key kuch VNC par nahi pohanchti).
+const COMBO = { win: ['ctrl', 'esc'], atab: ['alt', 'tab'], tm: ['ctrl', 'shift', 'esc'], cad: ['ctrl', 'alt', 'del'] };
+function combo(s, k) {
+  const L = COMBO[k]; if (!L || !s) return; busy(s); const wait = ms => new Promise(z => setTimeout(z, ms));
+  s.cq = (s.cq || Promise.resolve()).then(async () => {
+    const dn = []; try { for (const m of L) { if (!s.rfb) break; s.rfb.sendKey(KS[m], null, true); dn.push(m); await wait(50); } await wait(40); } catch {}
+    for (const m of dn.reverse()) { try { s.rfb?.sendKey(KS[m], null, false); } catch {} await wait(30); }
+  });
+}
 function key(s, k) { busy(s); mods(s, () => s.rfb?.sendKey(k, null)); }
 function bindKb(s) {
   const kb = $('kb'); let last = PAD; kb.value = PAD;
@@ -313,9 +334,10 @@ function bindKb(s) {
 }
 const pan = html => { const p = $('pn'); if (!p) return; if (!html) { p.classList.remove('is-in'); p.innerHTML = ''; return; } p.innerHTML = '<div>' + html + '</div>'; p.classList.add('is-in'); };
 function menu(s) {
-  const q = qGet(); pan(`<h3>🖥 ${esc(s.nm)} <span style="font-weight:500;color:#b9c8e8;font-size:13.5px">${s.rtt ? '· ' + s.rtt + ' ms' : ''}${s.via ? ' · ' + (s.via === 'relay' ? '🔁 relay' : 'seedha') : ''}</span></h3>
+  const q = qGet(), zm = T.s > T.fit * 1.02, fl = !!document.fullscreenElement || !$('fl')?.requestFullscreen || !matchMedia('(pointer:coarse)').matches;   // jo button abhi kuch na kare wo dikhao hi nahi
+  pan(`<h3>🖥 ${esc(s.nm)} <span style="font-weight:500;color:#b9c8e8;font-size:13.5px">${s.rtt ? '· ' + s.rtt + ' ms' : ''}${s.via ? ' · ' + (s.via === 'relay' ? '🔁 relay' : 'seedha') : ''}</span></h3>
     <div class="chips"><button data-p="cad">Ctrl + Alt + Del</button><button data-p="win">⊞ Start</button><button data-p="atab">Alt + Tab</button><button data-p="tm">Task Manager</button></div>
-    <div class="chips"><button data-p="fit">🔍 Poori screen</button><button data-p="fs">⛶ Full screen</button></div>
+    ${zm || !fl ? `<div class="chips">${zm ? '<button data-p="fit">🔍 Zoom wapas</button>' : ''}${!fl ? '<button data-p="fs">⛶ Full screen</button>' : ''}</div>` : ''}
     <p>Tasveer</p><div class="chips">${[['tez', '⚡ Tez (kam net)'], ['aam', 'Aam'], ['saaf', '✨ Saaf']].map(([k, t]) => `<button data-p="q" data-q="${k}" class="${k === q ? 'is-in' : ''}">${t}</button>`).join('')}</div>
     <p>Tap = click · daba kar rakhein ya 2 ungli = right click · 2 ungli khiskayein = scroll · chutki = zoom · tap kar ke pakar kar khiskayein = drag</p><div class="chips"><button data-p="pc0">Theek hai</button></div>`);
 }
@@ -336,26 +358,24 @@ async function onClick(e) {
   const b = e.composedPath().find(x => x.dataset && (x.dataset.p || x.dataset.k)), s = U?.s;
   if (!b) { if (e.composedPath()[0]?.id === 'pn') pan(''); return; }
   const k = b.dataset.p;
-  if (b.dataset.k && s?.rfb) { const m = b.dataset.k; if (MODS.includes(m) && m !== 'win') { s.mod[m] = !s.mod[m]; b.classList.toggle('is-in', !!s.mod[m]); } else key(s, KS[m]); return; }
+  if (b.dataset.k && s?.rfb) { const m = b.dataset.k; if (MODS.includes(m) && m !== 'win') { s.mod[m] = !s.mod[m]; b.classList.toggle('is-in', !!s.mod[m]); } else if (m === 'win') combo(s, 'win'); else key(s, KS[m]); return; }
   if (k === 'back') { stepBack() || close(); return; }
   if (k === 'open') { openPc(b.dataset.h); return; }
   if (k === 'inst') { askInstall(b.dataset.h); return; }
   if (!s || !s.rfb) return;
   if (k === 'x') { home(); return; }
   if (k === 'kb') { const f = $('kb'); if (s.kbOn) f.blur(); else f.focus({ preventScroll: true }); return; }
-  if (k === 'ms') { s.mouse = !s.mouse; b.classList.toggle('is-in', s.mouse); try { localStorage.setItem('sam-pcr-m', s.mouse ? 'mouse' : ''); } catch {} say(s.mouse ? '🖱 Teer wala mode — ungli se teer chalayein, tap = click' : '👆 Jahan tap, wahin click'); keep($('ov').clientWidth, $('ov').clientHeight); put(s); return; }
+  if (k === 'ms') { s.mouse = !s.mouse; b.classList.toggle('is-in', s.mouse); try { localStorage.setItem('sam-pcr-m', s.mouse ? 'mouse' : ''); } catch {} keep($('ov').clientWidth, $('ov').clientHeight); put(s); return; }
   if (k === 'mn') { menu(s); return; } if (k === 'cp') { clipBox(s); return; } if (k === 'pc0') { pan(''); return; }
-  if (k === 'cad') { pan(''); busy(s); s.rfb.sendCtrlAltDel(); return; } if (k === 'win') { pan(''); key(s, KS.win); return; }
-  if (k === 'atab') { pan(''); busy(s); s.rfb.sendKey(KS.alt, null, true); s.rfb.sendKey(KS.tab, null); s.rfb.sendKey(KS.alt, null, false); return; }
-  if (k === 'tm') { pan(''); busy(s); s.rfb.sendKey(KS.ctrl, null, true); s.rfb.sendKey(KS.shift, null, true); s.rfb.sendKey(KS.esc, null); s.rfb.sendKey(KS.shift, null, false); s.rfb.sendKey(KS.ctrl, null, false); return; }
-  if (k === 'fit') { pan(''); T.s = T.fit; put(s); return; } if (k === 'fs') { pan(''); full(!document.fullscreenElement); return; }
+  if (COMBO[k]) { pan(''); combo(s, k); return; }
+  if (k === 'fit') { pan(''); T.s = T.fit; put(s); return; } if (k === 'fs') { pan(''); full(true); return; }
   if (k === 'q') { qSet(b.dataset.q); menu(s); return; }
   if (k === 'cpr') { try { $('ct').value = await navigator.clipboard.readText(); } catch { say('Phone ne clipboard nahi diya — khane mein daba kar "Paste" karein', 4000); } return; }
   if (k === 'cps') { pasteTo(s, $('ct').value); return; }
   if (k === 'cpg') { try { await navigator.clipboard.writeText(s.clip); say('✅ Phone par copy ho gaya'); pan(''); } catch { say('✕ Copy nahi hua'); } }
 }
 function home() { drop(); U.v = 'home'; U.html = ''; const w = $('w'); w.style.height = ''; w.style.top = ''; paintHome(); }
-function stepBack() { if (!U) return false; if ($('pn')?.classList.contains('is-in')) { pan(''); return true; } if (U.v !== 'home') { home(); return true; } return false; }
+function stepBack() { if (!U) return false; U.bk = Date.now(); if ($('pn')?.classList.contains('is-in')) { pan(''); return true; } if (U.v !== 'home') { home(); return true; } return false; }
 function close() { if (!U) return; drop(); try { U.un && U.un(); } catch {} clearInterval(U.t); U = null; const d = D; D = R = null; try { d.close(); } catch {} d?.remove(); window.ntPcrClose = null; }
 
 export function open(ctx) {
@@ -367,7 +387,9 @@ export function open(ctx) {
   U = { v: 'home', s: null, pcs: null, got: false, ask: {} };
   R.addEventListener('click', onClick); R.addEventListener('pointerdown', e => { if (e.composedPath().some(x => x.dataset && (x.dataset.k || x.id === 'bk'))) e.preventDefault(); });   // keys dabane se keyboard band na ho
   R.addEventListener('mousedown', e => { if (e.composedPath().some(x => x.dataset && (x.dataset.k || x.id === 'bk'))) e.preventDefault(); });
-  d.addEventListener('cancel', e => { if (!U) return; e.preventDefault(); if (!stepBack()) close(); });
+  d.addEventListener('cancel', e => { if (!U) return; e.preventDefault(); if (Date.now() - (U.fb || 0) < 500) return; if (!stepBack()) close(); });
+  const fc = () => { if (D !== d || !U) { document.removeEventListener('fullscreenchange', fc); return; } if (document.fullscreenElement) { U.fs = 1; return; } const was = U.fs; U.fs = 0; if (was && U.v === 'code' && Date.now() - (U.bk || 0) > 500) { stepBack(); U.fb = Date.now(); } };
+  document.addEventListener('fullscreenchange', fc);
   d.addEventListener('close', () => { if (!U || D !== d || d.open) return; if (stepBack()) { try { d.showModal(); } catch {} } else close(); });
   window.ntPcrClose = () => { if (!U) return false; if (!stepBack()) close(); return true; };
   paintHome(); try { d.showModal(); } catch { d.setAttribute('open', ''); }
