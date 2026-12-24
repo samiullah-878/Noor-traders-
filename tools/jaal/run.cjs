@@ -102,7 +102,7 @@ function manifest(){const bad=[];let m;try{m=JSON.parse(rd('pc/manifest.json'))}
 
 /* (d) '//' comment line ke BEECH: us ke baad ka code comment ban jata hai aur node --check chup rehta hai (CLAUDE.md: 5 dafa ho chuka).
    Sirf BADLI hui lines (git diff: jo abhi push nahi hui) dekhte hain: jo pehle CODE tha aur ab '//' ke baad hai = ❌ · sirf code jaisi likhai = ⚠️ dekh lo. */
-function cutAt(line){let q='';for(let i=0;i<line.length-1;i++){const c=line[i];if(q){if(c==='\\'){i++;continue}if(c===q)q='';continue}if(c==='"'||c==="'"||c==='`'){q=c;continue}if(c==='/'&&line[i+1]==='/'&&line[i-1]!==':'&&line[i-1]!=='\\')return i}return -1}
+function cutAt(line){let q='';for(let i=0;i<line.length-1;i++){const c=line[i];if(q){if(c==='\\'){i++;continue}if(c===q)q='';continue}if(c==='"'||c==="'"||c==='`'){q=c;continue}if(c==='/'&&line[i+1]==='*'){const e=line.indexOf('*/',i+2);if(e<0)return -1;i=e+1;continue}if(c==='/'&&line[i+1]==='/'&&line[i-1]!==':'&&line[i-1]!=='\\')return i}return -1}
 const CODEY=/;\s*[A-Za-z_$][\w$.]*\s*(\(|=[^=]|\.[a-zA-Z_$]+\()|\)\s*[;{]\s*[A-Za-z_$]|\}\s*\)\s*;|=>\s*\{/;
 async function midComment(){const G=['-C',R],F=['--','*.js','*.cjs','*.mjs'];const [mc,mb]=await sh('git',[...G,'merge-base','HEAD','origin/main']),base=mc===0&&mb.trim()?mb.trim():'HEAD';   /* sirf MERI tabdeeli: jo abhi push nahi hui + jo abhi likhi */
  let [code,o]=await sh('git',[...G,'diff',base,'--unified=0','--no-color',...F]);if(code!==0)[code,o]=await sh('git',[...G,'diff','HEAD','--unified=0','--no-color',...F]);

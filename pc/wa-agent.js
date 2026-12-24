@@ -1,5 +1,5 @@
 // =========================================================
-//  wa-agent.js  v1.3 (2026-12-24) — 🤖 MALIK KA WHATSAPP MADADGAR (":" wala agent). wa-parchi.js (malik ka apna WhatsApp) isay chalata hai.
+//  wa-agent.js  v1.4 (2026-12-25) — 🤖 MALIK KA WHATSAPP MADADGAR (":" wala agent). wa-parchi.js (malik ka apna WhatsApp) isay chalata hai.
 //  Malik (21 Dec 2026): "kisi bhi chat mein ':' likhun to agent usi chat mein kaam samjhe · ':' na ho to agent bilkul chup ·
 //    'Hamza ka account ki picture bhejo' · 'Hafiz karahi ka baqaya kitna hai'" + plan par "Bana do".
 //  Qaida:
@@ -22,15 +22,19 @@
 //      khud) · ": cancel" 10 min. AI bilkul nahi. SIRF kharcha khate (gahak / party mein payment nahi).
 //      Agent ke APNE sawal ka jawab ":" ke BAGHAIR bhi (sirf usi chat, 3 min) — baqi har bina-":" paigham par pehle jaisa chup.
 //      "laga do / dal do / likh do" = entry, khate ki tasveer kabhi nahi · kharcha khate ki tasveer / baqaya doosre ki chat mein nahi (apni chat mein).
+//    * 🧠 v1.4 (25 Dec, malik: "ajent itna intelligent ho ke khud tumhare jaisa kaam kare, har cheez samajh sake" + plan ka Qadam 1 "Ha bana do"): DIMAGH = wa-dimagh.js.
+//      Saada sawal (aaj ki sale · X ka baqaya · ghee ka stock · bill 151626) pehle jaisa FORAN, bina AI (`fast`). Baqi har ':' wala sawal -> dimagh: AI khud chunta hai kaun
+//      sa data chahiye, PC laata hai, jawab. SIRF parhna; kharcha / transfer wohi purane raaste. Pichhli baat 15 min yaad. Reply kiye paigham ki likhai bhi samajhta hai.
+//      Doosre ki chat mein nafa / khareed / sale / list ka jawab malik ki APNI chat mein (📩). AI na chale = purana tareeqa + wajah. Band karna: blueAccess/waAgent.dm = false.
 // =========================================================
 const fs = require('fs'), path = require('path');
-const VER = '1.3';
+const VER = '1.4';
 const MAX_AGE = 3 * 60000, HOUR_MAX = 90, DAYS = 30, PEND_MS = 10 * 60000, PLAIN_MS = 3 * 60000;
 
 function make({ biz, log = () => {}, KHW, H }) {
   const BA = biz.collection('blueAccess'), SEEN_F = path.join(__dirname, 'wa-agent.json');
-  let on = true;
-  try { BA.doc('waAgent').onSnapshot(s => { const d = (s.exists && s.data()) || {}; on = d.on !== false; }, e => log('🤖 agent setting: ' + e.message)); } catch {}
+  let on = true, dmOn = true;
+  try { BA.doc('waAgent').onSnapshot(s => { const d = (s.exists && s.data()) || {}; on = d.on !== false; dmOn = d.dm !== false; }, e => log('🤖 agent setting: ' + e.message)); } catch {}
   const KS = new Map();   // 🧾 v1.3: chat -> kharcha ka adhoora hukum { st: 'k'|'a'|'n'|'ok'|'done', pid, amt, raw, note, la, w, at, id }
   let seen = []; try { const f = JSON.parse(fs.readFileSync(SEEN_F, 'utf8')); seen = f.s || []; for (const [j, d] of (f.k || [])) if (d && Date.now() - Number(d.at) < PEND_MS) KS.set(j, { ...d, busy: 0 }); } catch {}
   const keep = () => { try { fs.writeFileSync(SEEN_F, JSON.stringify({ s: seen, k: [...KS].filter(x => Date.now() - x[1].at < PEND_MS) })); } catch {} };
@@ -196,7 +200,8 @@ Raqam / hisaab KHUD mat banao.`;
     if (STK && Date.now() - stkAt < 3 * 60000) return STK;
     const sn = await biz.collection('posStock').get(), M = new Map();
     for (const d of sn.docs) { const x = d.data() || {}; if (!Array.isArray(x.items) || x.meta) continue; const bn = String(x.name || ('Branch ' + x.branch));
-      for (const it of x.items) { if (!it || !it.id) continue; const o = M.get(it.id) || { id: it.id, name: String(it.name || ''), pack: Number(it.pack) || 0, c: String(it.cName || 'Ctn'), u: String(it.uName || 'Pcs'), per: [] };
+      for (const it of x.items) { if (!it || !it.id) continue; const o = M.get(it.id) || { id: it.id, name: String(it.name || ''), pack: Number(it.pack) || 0, c: String(it.cName || 'Ctn'), u: String(it.uName || 'Pcs'), per: [], rt: null };
+        if (!o.rt || (/noor/i.test(bn) && !/godam/i.test(bn))) o.rt = { rate: Number(it.rate) || 0, rate2: Number(it.rate2) || 0, wrate: Number(it.wrate) || 0, ws: Number(it.ws) || 0, prate: Number(it.prate) || 0 };   // v1.4: dukan ke rate
         o.per.push([Number(x.branch) || 0, bn, Number(it.stock) || 0]); M.set(it.id, o); } }
     STK = [...M.values()]; stkAt = Date.now(); return STK;
   }
@@ -228,7 +233,7 @@ Raqam / hisaab KHUD mat banao.`;
     if (content.text && /^\s*:/.test(content.text)) content.text = '🤖 ' + content.text;   // apna jawab dobara na pakre
     if (content.caption && /^\s*:/.test(content.caption)) content.caption = '🤖 ' + content.caption;
     if (content.text) { SENT_TX.push(content.text); if (SENT_TX.length > 40) SENT_TX.shift(); }
-    HOUR.push(Date.now()); await new Promise(r => setTimeout(r, 250 + Math.floor(Math.random() * 350)));   // v1.1: tez (pehle 0.7-1.6 s)
+    if (!content.react) { HOUR.push(Date.now()); await new Promise(r => setTimeout(r, 250 + Math.floor(Math.random() * 350))); }   // v1.1: tez (pehle 0.7-1.6 s)
     const r = await H.send(jid, content, q); try { if (r && r.key && r.key.id) { SENT.add(r.key.id); if (SENT.size > 300) SENT.delete(SENT.values().next().value); } } catch {}
     return r;
   }
@@ -501,6 +506,23 @@ a = jis khate SE paisa jayega (naam bilkul jaise likha), b = jis khate KO jayega
     return false;
   }
 
+  // ---------- 🧠 v1.4: DIMAGH (wa-dimagh.js) — har woh sawal jo saada nahi ----------
+  let DM = null; try { DM = require('./wa-dimagh.js')({ biz, log, H, X: { AG, partiesOk, byName, isKh, stockAll, qty, dh, dayOf, asc } }); } catch (e) { log('⚠️ wa-dimagh.js nahi chala (purana tareeqa): ' + e.message); }
+  const PICK = new Map();   // chat -> { n, at }: dimagh ne numbered list de kar poocha (3 min bina ":" bhi)
+  // saada sawal? (purana foran raasta, bina AI) — mushkil lafz ho ya kuch faltu bacha ho = dimagh
+  const HARD = /\b(kis|kiske|kisne|kisko|kin|kaun|kon|kaunsa|kaunsi|kaunse|konsa|konsi|konse|jin|jis|jo|kab|kabhi|kyun|kyu|kiyu|kiun|kahan|kidhar|sabse|zyada|ziada|zada|kam|top|average|ausat|compare|muqabla|farq|behtar|hafta|hafte|haftay|haftey|mahina|mahine|mahinay|mahiney|month|week|saal|sal|din|dino|dinon|roz|rozana|pichla|pichle|pichli|pichhla|pichhle|pichhli|guzra|guzre|guzri|last|aakhri|akhri|agla|agle|nahi|nhi|nai|list|aur|or|lekin|magar|agar|se|sy|tak|nafa|munafa|profit|rate|rates|qeemat|price|percent|jor|jama|bika|biki|bike|bikta|aaya|aya|aayi|gaya|gya|diya|dia|liya|lia|chahiye|chahie|wholesale|udhaar|udhar|cash|larka|larke|larkon|hazri|kharcha|harcha|limit|sasta|mehnga|khatam|minus|counter|suppliers|customers|gahak)\b|%/i;
+  async function fast(t, I, mine, ch) {
+    if (!I || ['tr', 'khar'].includes(I.t)) return true;
+    const L = t.toLowerCase().replace(/[?!.,،]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (I.t === 'bill') return L.replace(W_BILL, ' ').split(' ').filter(w => w && !FILL.has(w) && !/^(ki|tafseel|detail|items?)$/.test(w)).length === 0;
+    if (HARD.test(L)) return false;
+    if (I.t === 'sale') return L.replace(new RegExp(W_SALE.source, 'g'), ' ').split(' ').filter(w => w && !FILL.has(w) && !/^(kl|parsoon|parso|yesterday|today|sari|saari|ab)$/.test(w) && !/^\d{1,2}([-\/]\d{1,2})?$/.test(w) && !MON.some(m => w.startsWith(m))).length === 0;
+    if (I.t === 'stock') { if (!I.q) return true; const r = (await dh()).smartFind(await stockAll(), I.q, o => o.name, o => o.id, 5); return r.hits.length > 0; }
+    if (!I.q) return mine ? !(DM && DM.hist('' + ch)) : (await byPhone(ch)).length > 0;
+    return (await byName(I.q)).length > 0;
+  }
+  const quotedOf = m => { try { const c = (H.norm && H.norm(m.message)) || m.message || {}, x = c.extendedTextMessage && c.extendedTextMessage.contextInfo, qm = x && x.quotedMessage; if (!qm) return ''; const k = (H.norm && H.norm(qm)) || qm; return String(k.conversation || (k.extendedTextMessage && k.extendedTextMessage.text) || (k.imageMessage && k.imageMessage.caption) || '').trim().slice(0, 700); } catch { return ''; } };
+
   // ---------- 🤖 paigham ----------
   function cmdOf(m) {
     const c = (H.norm && H.norm(m.message)) || m.message || {};
@@ -512,7 +534,7 @@ a = jis khate SE paisa jayega (naam bilkul jaise likha), b = jis khate KO jayega
       return r0;
     }
     const rest = mm[1].trim(); if (!rest || (rest.length < 2 && !/^\d$/.test(rest)) || !/^[A-Za-z0-9\u0600-\u06ff]/.test(rest)) return null;   // ":)" / ":D" / ":-)" nahi · ": 1" (list ka jawab) haan
-    return rest.slice(0, 300);
+    return rest.slice(0, 700);
   }
   const txtOf = m => { const c = (H.norm && H.norm(m.message)) || m.message || {}; return String(c.conversation || (c.extendedTextMessage && c.extendedTextMessage.text) || '').trim(); };
   // ek paigham do dafa aata hai (wa-parchi intake + handleMsg) — jawab EK hi dafa
@@ -531,8 +553,8 @@ a = jis khate SE paisa jayega (naam bilkul jaise likha), b = jis khate KO jayega
       let t = cmdOf(m), plain = false;
       if (t == null) {   // v1.3: bina ":" — SIRF agar agent ne abhi (3 min) isi chat mein poocha ho aur jawab jaisa lage
         const x = txtOf(m); if (!x || old || seenHas(wid)) return false;
-        const pd = PEND.get(jid), pn = /^\d{1,2}$/.test(x) && pd && Date.now() - pd.at < PLAIN_MS && !!pd.L[Number(x) - 1];
-        if (!kPlain(jid, x) && !pn) {
+        const pd = PEND.get(jid), pn = /^\d{1,2}$/.test(x) && pd && Date.now() - pd.at < PLAIN_MS && !!pd.L[Number(x) - 1], pk2 = PICK.get(jid), pq = /^\d{1,2}$/.test(x) && pk2 && Date.now() - pk2.at < PLAIN_MS && Number(x) >= 1 && Number(x) <= pk2.n;
+        if (!kPlain(jid, x) && !pn && !pq) {
           if (!TR || !['a', 'b', 'ok'].includes(TR.st) || Date.now() - TR.at > PLAIN_MS || SENT_TX.includes(x) || !(TR.st === 'ok' ? OK_RE.test(x) || /^0$/.test(x) : /^\d{1,2}$/.test(x))) return false;
           const me = H.me(); if (!me || await H.chatPh(m, s) !== me) return false;   // ⇄ transfer ka jawab: sirf apni chat
         }
@@ -563,6 +585,8 @@ a = jis khate SE paisa jayega (naam bilkul jaise likha), b = jis khate KO jayega
       // 🧾 v1.3: kharcha ka jawab pehle (jab sawal isi chat mein baad mein poocha gaya ho)
       const kd = KS.get(jid), kFirst = kd && (!TR || !mine || kd.at >= TR.at) && !(hasPend && pdK.at > kd.at && /^\d{1,2}$/.test(t));
       if (kFirst && await kStep(jid, t, priv)) return;
+      const pkD = PICK.get(jid), hasPick = !!(pkD && Date.now() - pkD.at < PEND_MS && /^\d{1,2}$/.test(t) && Number(t) >= 1 && Number(t) <= pkD.n && !(hasPend && pdK.at > pkD.at) && !(TR && mine && TR.at > pkD.at));   // 🧠 v1.4: dimagh ki list ka jawab
+      if (hasPick) { PICK.delete(jid); await brain(m, s, jid, `${t} number wala (tumhari pichhli list mein se)`, mine, ch, q, t0, react, meJ); return; }
       if (plain && !mine && !(hasPend && /^\d{1,2}$/.test(t))) return;   // bina ":" = sirf jawab, naya hukum kabhi nahi
       if (await trStep(t, sendMe, hasPend)) { await react(); return; }
       if (plain && !(hasPend && /^\d{1,2}$/.test(t))) return;
@@ -575,7 +599,12 @@ a = jis khate SE paisa jayega (naam bilkul jaise likha), b = jis khate KO jayega
     const pkey = jid, pd = PEND.get(pkey), pn = /^\s*(\d{1,2})\s*$/.exec(t);
     let I;
     if (pn && pd && Date.now() - pd.at < PEND_MS) { const p = pd.L[Number(pn[1]) - 1]; if (!p) { await priv('Is number ka khata list mein nahi. 1 se ' + pd.L.length + ' tak.'); return; } PEND.delete(pkey); I = { t: pd.t, pid: p.id }; }
-    else I = await understand(t);
+    else {
+      I = rules(t);
+      const go = DM && dmOn && DM.ready();
+      if (go && !(I && await fast(t, I, mine, mine ? jid : ch))) { if (!await brain(m, s, jid, t, mine, ch, q, t0, react, meJ)) await priv('🤖 AI abhi jawab nahi de raha (' + String(DM.last() || 'net').replace(/^gemini[^:]*: /, 'Google: ').slice(0, 70) + ').\n1-2 minute baad dobara likhein.\n\nYeh AI ke baghair chalte hain:\n: aaj ki sale  ·  : Hamza ka baqaya  ·  : ghee ka stock  ·  : bill 151626'); return; }
+      else if (!I) I = await understand(t);
+    }
     log(`🤖 agent: ${I.t}${I.q ? ' "' + I.q.slice(0, 30) + '"' : ''}${I.ai ? ' (AI)' : ''}${mine ? ' · apni chat' : ' · dusri chat'}`);
     if (I.t === 'madad') { await priv(MADAD + (I.why ? '\n\n⚠️ ' + String(I.why).slice(0, 80) : '')); return; }
     if (I.t === 'sale') { await priv(await saleTxt(I.d || dayOf())); return; }
@@ -613,8 +642,22 @@ a = jis khate SE paisa jayega (naam bilkul jaise likha), b = jis khate KO jayega
     await sendKhata(dest, K, gh, q, I.t === 'pdf');
     log(`🤖 agent: khata gaya ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   }
+  // 🧠 true = jawab ho gaya · false = AI nahi chala (purana tareeqa)
+  async function brain(m, s, jid, t, mine, ch, q, t0, react, meJ) {
+    let on1 = Promise.resolve(); const mark = e => (on1 = on1.then(() => send(jid, { react: { text: e, key: m.key } })).catch(() => {}));
+    mark('⏳');   // foran ishara (intezar nahi)
+    try {
+      const cp = mine ? [] : await byPhone(ch), quoted = quotedOf(m);
+      const r = await DM.ask(t, { jid, mine, party: cp.length === 1 ? cp[0] : null, quoted, sendKhata: async (p, pdf, hid) => { const to = hid && !mine ? meJ : jid; if (!to) throw Error('apni chat maloom nahi'); const K = await khataOf(p), gh = !mine && !hid && !!phOf(p.phone) && phOf(p.phone) === ch; await sendKhata(to, K, gh, to === jid ? q : null, pdf); } });
+      const own = r.priv && !mine;
+      if (own && !meJ) { await send(jid, { text: '⚠️ Yeh jawab sirf aap ki apni "Message yourself" chat mein bhejta hoon — sawal wahan likhein.' }, q); return true; }
+      await send(own ? meJ : jid, { text: r.text }, own ? null : q); if (r.pick > 1 && !own) PICK.set(jid, { n: r.pick, at: Date.now() }); else PICK.delete(jid);
+      await on1; if (own) await react(); else await mark('');
+      return true;
+    } catch (e) { log('🧠 dimagh nahi chala: ' + String(e.message || e).slice(0, 120)); await mark(''); return false; }
+  }
   setTimeout(() => { if (AG()) partiesOk().then(() => dh()).then(() => log('🤖 agent: khate yaad (tez jawab)')).catch(e => log('🤖 agent prewarm: ' + String(e.message || e).slice(0, 80))); }, 15000);   // v1.1: pehle jawab ka intezar nahi
-  log(`🤖 Madadgar (":" wala agent) v${VER} tayyar — malik ka ":" (shuru / aakhir) wala paigham · 🧾 kharcha · jawab usi chat mein`);
-  return { take, ver: VER, _t: { khParse, khPick, khNote, kPlain, KS } };
+  log(`🤖 Madadgar (":" wala agent) v${VER} tayyar — malik ka ":" (shuru / aakhir) wala paigham · 🧾 kharcha · jawab usi chat mein${DM ? ' · 🧠 dimagh v' + DM.ver : ''}`);
+  return { take, ver: VER, _t: { khParse, khPick, khNote, kPlain, KS, fast, DM, rules } };
 }
 module.exports = make;

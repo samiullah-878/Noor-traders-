@@ -27,14 +27,14 @@ export function waiOpen(view) {
   unlisten(); D = { cfg: null }; DR = null; OPEN = ''; SV = { st: '', t: '' }; V = view || 'all';
   C.modal('🤖 WhatsApp AI', `<div class="wxa" data-wxa-root="1">${html()}</div>`, true);
   const cl = C.cloud, on = (fn, k) => { if (!cl?.[fn]) return; try { stops.push(cl[fn](d => { if (!root()) return; D[k] = d || {}; paint(k); })); } catch {} };
-  on('listenWaAi', 'cfg'); on('listenWaAiLog', 'log'); on('listenWaAiSk', 'sk'); on('listenWaAiDone', 'done'); on('listenWaLink', 'link');
+  on('listenWaAi', 'cfg'); on('listenWaAiLog', 'log'); on('listenWaAiSk', 'sk'); on('listenWaAiDone', 'done'); on('listenWaLink', 'link'); on('listenWaAgentSt', 'ast'); on('listenWaAgent', 'ag');
   try { document.getElementById('dialog')?.addEventListener('close', unlisten, { once: true }); } catch {}
 }
 function editing() { const a = document.activeElement, r = root(); return !!(r && a && r.contains(a) && /^(TEXTAREA|INPUT)$/.test(a.tagName)); }
 function paint(k) {
   const r = root(); if (!r) return;
   if (k === 'cfg' && DR && !SV.st) DR = null;   // server ki nayi setting = draft khatam (save ke beech nahi)
-  if (editing()) { const h = r.querySelector('[data-wxa-head]'); if (h) h.innerHTML = headHTML(); if (V !== 'set') { const b = r.querySelector('[data-wxa-body]'); if (b) b.innerHTML = bodyHTML(); } return; }
+  if (editing()) { const h = r.querySelector('[data-wxa-head]'); if (h) h.innerHTML = headHTML(); if (V !== 'set' && V !== 'md') { const b = r.querySelector('[data-wxa-body]'); if (b) b.innerHTML = bodyHTML(); } return; }
   r.innerHTML = html();
 }
 const cur = () => DR || cfgOf(D.cfg);
@@ -52,17 +52,19 @@ function headHTML() {
   else if (!pcOk) { s = '🟡 PC chup — aakhri haal ' + ago(pcAt); cl = 'w'; }
   else s = '🟢 Chal raha · ' + esc(ph(lk.me || L.me || ''));
   const skN = jp(D.sk && D.sk.j).filter(x => !doneMap()[wkey(x.w)]).length;
-  return `<div class="wxa-st ${cl}">${s}</div>
-  <div class="wxa-kp"><span title="Aaj AI ko gaye paigham">📥 <b>${Number(st.n) || 0}</b> aaj</span><span>💬 ${c.jw ? '<b>' + (Number(st.j) || 0) + '</b> jawab' : 'Jawab band'}</span><span title="Andaza — Gemini Flash rate">~Rs <b>${rs}</b></span>${skN ? `<span class="bad">📣 <b>${skN}</b> baqi</span>` : ''}</div>
+  return `${V === 'md' ? '' : `<div class="wxa-st ${cl}">${s}</div>
+  <div class="wxa-kp"><span title="Aaj AI ko gaye paigham">📥 <b>${Number(st.n) || 0}</b> aaj</span><span>💬 ${c.jw ? '<b>' + (Number(st.j) || 0) + '</b> jawab' : 'Jawab band'}</span><span title="Andaza — Gemini Flash rate">~Rs <b>${rs}</b></span>${skN ? `<span class="bad">📣 <b>${skN}</b> baqi</span>` : ''}</div>`}
   <div class="wxa-vs" data-mn-sheet="1">
     <button type="button" class="wxa-v${V === 'all' ? ' is-in' : ''}" data-wxa-v="all" data-mn="wxa.all" data-mn-i="📜" data-mn-t="Sab paigham" data-mn-s="AI ne jo dekha — aakhri 80" data-mn-g="${G}">📜 Sab</button>
     <button type="button" class="wxa-v${V === 'sk' ? ' is-in' : ''}" data-wxa-v="sk" data-mn="wxa.sk" data-mn-i="📣" data-mn-t="Shikayatein" data-mn-s="Gahak ki shikayatein — ✓ hal" data-mn-g="${G}">📣 Shikayatein${skN ? ' (' + skN + ')' : ''}</button>
     <button type="button" class="wxa-v${V === 'set' ? ' is-in' : ''}" data-wxa-v="set" data-mn="wxa.set" data-mn-i="⚙️" data-mn-t="AI ki setting" data-mn-s="Chalu / band · jawab · hadd · chhoro list · dukan ki maloomat" data-mn-g="${G}">⚙️ Setting</button>
+    <button type="button" class="wxa-v${V === 'md' ? ' is-in' : ''}" data-wxa-v="md" data-mn="wxa.md" data-mn-i="🧠" data-mn-t="Madadgar ka dimagh" data-mn-s="':' wala agent — haal · muft Google / Claude key" data-mn-g="${G}">🧠 Madadgar</button>
   </div>`;
 }
 function html() { return `<div data-wxa-head>${headHTML()}</div><div data-wxa-body>${bodyHTML()}</div>`; }
 function bodyHTML() {
   if (V === 'set') return setHTML();
+  if (V === 'md') return mdHTML();
   const dm = doneMap();
   if (V === 'sk') {
     const L = jp(D.sk && D.sk.j); if (!L.length) return '<p class="wxa-mut">Abhi koi shikayat nahi. Gahak shikayat bheje to yahan aur aap + Mubeen ke WhatsApp par aayegi.</p>';
@@ -122,6 +124,31 @@ function setHTML() {
   <div class="wxa-add"><input id="wxaAdd" inputmode="tel" placeholder="03xx-xxxxxxx" maxlength="20"><button type="button" class="wxa-b" data-wxa-add="1">➕ Jodo</button></div>
   <small class="wxa-mut">💵 Kharcha (andaza): ek paigham ~1,500 token · roz 300 = ~Rs 200–400. Muft AI key par Google data apne AI ke liye istemal kar sakta hai — paid billing behtar.</small>`;
 }
+// 🧠 v2.569.0: ":" wale madadgar ka dimagh (pc/wa-dimagh.js) — PC ka haal, ON / band, Claude ki key. Key sirf likhi jati hai (blueAccess/claudePrivate), app wapas nahi parhti — PC aakhri 4 harf batata hai.
+let KS = { st: '', t: '' };
+function mdHTML() {
+  if (D.ast === undefined || D.ag === undefined) return '<p class="wxa-mut">⏳ Haal aa raha hai…</p>';
+  const a = D.ast || {}, on = (D.ag || {}).dm !== false, at = tms(a.at), cl = !!a.k4, bad = String(a.last || '');
+  let s, c = 'ok';
+  if (!on) { s = '⚪ Dimagh BAND — sirf saade sawal chalte hain'; c = 'w'; }
+  else if (!at) { s = '⏳ PC ne abhi shuru nahi kiya — PC on ho to 3–5 min'; c = 'w'; }
+  else if (cl && a.t && a.t !== 'ok') { s = '🔴 Claude ki key nahi chali: ' + esc(a.t) + ' — tab tak muft Google'; c = 'bad'; }
+  else if (cl) s = '🟢 Claude chal raha · key …' + esc(a.k4);
+  else { s = '🟢 Muft Google AI chal raha'; }
+  const usd = Number(a.usd) || 0, kv = KS.st === '⏳' ? '<p class="wxa-sv">⏳ Key ja rahi hai…</p>' : KS.st === '✕' ? `<p class="wxa-sv bad">✕ ${esc(KS.t)}</p>` : KS.st === '✅' ? `<p class="wxa-sv ok">✅ ${esc(KS.t)}</p>` : '';
+  return `<div class="wxa-st ${c}">${s}</div>${on && bad && at ? `<small class="wxa-mut">Aakhri masla: ${esc(bad.slice(0, 120))}</small>` : ''}
+  <div class="wxa-kp"><span>💬 is mahine <b>${Number(a.n) || 0}</b> sawal</span>${usd ? `<span>Claude <b>$${usd.toFixed(2)}</b> / $${Number(a.cap) || 40} hadd</span>` : ''}</div>
+  <div class="wxa-tgs"><button type="button" class="wxa-tg${on ? ' is-in' : ''}" data-wxa-dm="${on ? 0 : 1}"><b>${on ? '☑' : '☐'} 🧠 Dimagh chalu</b><small>Har ":" wala sawal samjhe aur dukan ka data dekh kar jawab de. SIRF dekhta hai — entry nahi lagata.</small></button></div>
+  <h4 class="wxa-h">✍️ Aise poochhein (aap ke WhatsApp par, ":" laga kar)</h4>
+  <p class="wxa-mut">: kis kis ne 30 din se paisa nahi diya<br>: pichhle hafte ki sale aur nafa<br>: shafee ghee kitna para hai, kis rate par khareeda<br>: aaj kaun late aaya</p>
+  <h4 class="wxa-h">🔑 Claude ki key (marzi ho to)</h4>
+  <div class="wxa-add"><input id="wxaCk" type="password" autocomplete="off" placeholder="${cl ? 'lagi hui: …' + esc(a.k4) : 'sk-ant-…'}" maxlength="320"><button type="button" class="wxa-b ok" data-wxa-ck="1">💾 Lagao</button>${cl ? '<button type="button" class="wxa-b" data-wxa-ck="0">✕ Hatao</button>' : ''}</div>${kv}
+  <small class="wxa-mut">Key kisi chat mein na bhejein — sirf yahan. Key ho to Claude, warna muft Google. Claude Max / Ultra plan mein har mahine API credit shamil hota hai (claude.ai → Settings → Billing → API credits). Muft Google par khaton ke naam nahi jate, magar raqam jati hai aur rush mein der hoti hai.</small>`;
+}
+function ckSet(k) {
+  KS = { st: '⏳', t: '' }; paint();
+  C.cloud.setClaudeKey(k).then(() => { KS = { st: '✅', t: k ? 'Key PC ko gayi — 1 minute mein upar 🟢 / 🔴' : 'Key hata di' }; }).catch(e => { KS = { st: '✕', t: String(e?.message || e).slice(0, 120) }; }).finally(paint);
+}
 function save(p, quiet) {
   DR = { ...cur(), ...p }; SV = { st: '⏳', t: '' }; paint();
   C.cloud.setWaAi(DR).then(() => { SV = { st: '✅', t: '' }; }).catch(e => { SV = { st: '✕', t: String(e?.message || e).slice(0, 120) }; })
@@ -130,10 +157,12 @@ function save(p, quiet) {
 }
 function onClick(e) {
   const r = root(), t = e.target; if (!r || !t?.closest || !r.contains(t)) return;
-  const b = t.closest('[data-wxa-v],[data-wxa-tg],[data-wxa-n],[data-wxa-ilm],[data-wxa-add],[data-wxa-unskip],[data-wxa-skip],[data-wxa-done]');
+  const b = t.closest('[data-wxa-v],[data-wxa-tg],[data-wxa-n],[data-wxa-ilm],[data-wxa-add],[data-wxa-unskip],[data-wxa-skip],[data-wxa-done],[data-wxa-dm],[data-wxa-ck]');
   if (b) {
     const d = b.dataset;
-    if (d.wxaV) { V = d.wxaV; OPEN = ''; paint(); return; }
+    if (d.wxaV) { V = d.wxaV; OPEN = ''; KS = { st: '', t: '' }; paint(); return; }
+    if (d.wxaDm) { const v = d.wxaDm === '1'; D.ag = { ...(D.ag || {}), dm: v }; paint(); C.cloud.setWaAgentDm(v).catch(er => { D.ag = { ...(D.ag || {}), dm: !v }; paint(); C.notice('✕ Save nahi hua: ' + (er?.message || er)); }); return; }
+    if (d.wxaCk) { if (d.wxaCk === '0') { if (confirm('Claude ki key hata dein? Phir muft Google AI chalega.')) ckSet(''); return; } const v = (document.getElementById('wxaCk')?.value || '').trim(); if (!v) { C.notice('Pehle key likhein / paste karein'); return; } document.activeElement?.blur?.(); ckSet(v); return; }
     if (d.wxaTg) {
       const k = d.wxaTg, v = !cur()[k];
       if (k === 'jw' && v && !confirm('💬 Jawab ON karein?\n\nAI aap ke apne WhatsApp number se jawab dega — sirf dukan ki maloomat wale sawal + shikayat ki rasid + order ka haal, 6–18 sec ruk kar, "auto jawab" likh kar. Aap ne khud jawab de diya to AI chup.\n\nNumber band hone ka thora khatra hai (WhatsApp ka sarkari raasta nahi).')) return;
@@ -154,4 +183,4 @@ function onClick(e) {
   if (t.closest('a,button,input,textarea')) return;
   const o = t.closest('[data-wxa-o]'); if (o) { OPEN = OPEN === o.dataset.wxaO ? '' : o.dataset.wxaO; paint(); }
 }
-export const _t = { cfgOf, normPh, wkey, row, detail, headHTML };
+export const _t = { mdHTML, setD: d => { D = d; }, cfgOf, normPh, wkey, row, detail, headHTML };
