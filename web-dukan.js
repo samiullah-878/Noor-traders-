@@ -14,10 +14,10 @@
 //     photo → ph_rp_<pid> (≤1600px) · racks.rp[pid] = {k: rack, o, w, h, s: JSON [[x,y,w,h,itemId] | [x,y,w,h,'',aiLabel]]} (0–1000) ·
 //     🤖 AI (Gemini, box_2d) har cheez ka dabba + label → malik tap / ☑ kai dabbe → item (POS list, AI label se mashwara) — same label wale khud.
 //     racks.nmOn = customer ko photo par naam. Website: photo bay + tap wali jagah + rate ki parchi (rate POS se).
-import { kindOf, KHK, KH_NAME, KH_ON, netQuery, szW, rackCols, rackRowsOf, trimUrl, dherN, dherHTML, RK_RA, RK_ROWS, RK_K, rkImgU, sizeOf, itemU, rackLayoutU, imgAr, wxOf, qLab, optQs, pkPick } from './dukan/khula.js?v=2.565.0';
-import { roman2ur } from './dukan/urdu.js?v=2.565.0';   // v2.524.0: rack ka Urdu naam khud (PC urdu-names ki HUBAHU copy, bina AI)
-import { smartFind } from './dukan/dhoond.js?v=2.565.0';   // v2.160.0: 🔍 smart dhoondo (website ke saath EK qaida)
-import { makeMalik } from './web-malik.js?v=2.565.0';
+import { kindOf, KHK, KH_NAME, KH_ON, netQuery, szW, rackCols, rackRowsOf, trimUrl, dherN, dherHTML, RK_RA, RK_ROWS, RK_K, rkImgU, sizeOf, itemU, rackLayoutU, imgAr, wxOf, qLab, optQs, pkPick } from './dukan/khula.js?v=2.566.0';
+import { roman2ur } from './dukan/urdu.js?v=2.566.0';   // v2.524.0: rack ka Urdu naam khud (PC urdu-names ki HUBAHU copy, bina AI)
+import { smartFind } from './dukan/dhoond.js?v=2.566.0';   // v2.160.0: 🔍 smart dhoondo (website ke saath EK qaida)
+import { makeMalik } from './web-malik.js?v=2.566.0';
 // v2.528.0 (malik 17 Dec: "Malik ki bhi aisi screen banao same [website jaisi] · yahan par hi sara kaam · pehle wali setting nahi samajh aati, us ki ab zaroorat bhi nahi"):
 //   🧑‍💼 MALIK KI ITEM SCREEN (web-malik.js, view 'mk') = Online Dukan ka GHAR. Purani list + us ka ⋮ menu MITAYE NAHI — nazar se hataye (W.home):
 //   MK_ON false = purani list hi ghar · MK_OLD false = ⋮ ki aakhri line "🗒 Purani list wali screen" bhi gayab. Naya data: sirf racks.ds[id] = item ki tafseel (website par).

@@ -1,6 +1,6 @@
 {
- "version": "2026-12-24.1",
-  "note": "bugs 7-12: bank-parchi v2.9 (naam alag = jurwan nahi) + post-farq v21 (farq bill ke baad dobara ginti = naya bill) + wa-parchi v2.84 (bina-reply tasveer ghalat gahak ko nahi)",
+ "version": "2026-12-24.2",
+  "note": "hz-card v1.15: calendar se hazri bharose wala mulazim bhi (sf 1 = naam ki jaanch) + wa-out v1.70 (sirf dobara shuru)",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "42fffa9ccae7e6ff99c524018dbc7565911f1d1904824715e4c9876636b87d19",
@@ -67,7 +67,7 @@
   "report-auto.bat": "867f58bc2fee20409d1682975ebaa305d5cf287a3dad6e1cd3e4f08708130af8",
   "kh-wa.js": "02779de83f4546005231ab1a047165ea7e83e2d40be6ff57b36ca22dba9d6de2",
   "hz-wa.js": "fb1a3823a174c479c0368631fde5bc1049091bf75533c57a5160e76fbff87695",
-  "hz-card.js": "a878e47aabb39e3701f444979cb639827d02aa3ae5df920f4198ac1c6a44478b",
+  "hz-card.js": "335bb825f5f0f0dfb7382be8a42d68a4d96357b4f2687a39204f812fa415332d",
   "hz-bahar.js": "12322581d21bfb9a00cf8636ead43c11b91fdeb5ad590a7675641dc92302cffa",
   "net-mode.js": "5c74f0d0f9228707319e5d4a461e454212c1c779b736947eced4bc2b5e64511b",
   "zinda.js": "1dcba0e483f4de6399913bb619938cdd98c933c0aa1f7bd1669aa88a212f2baa",
@@ -115,7 +115,7 @@
   "pos-close-jaanch.js": "3e27a613a81b05c36cb54fcc91bf0e0c609d19b2baf330361beb72180969af7b",
   "rate-change.js": "a15a043d716fc4d910f350ec59ed10f4f3beace2ffa94cc1842107f232cb6dec",
   "rate-change-auto.bat": "d7200a332dba717aaceb9126e0d03b70efddc262832bd4e6f1ae57070c0b40f9",
-  "wa-out.js": "baf556867cccfbe77c8b25730cb204a0c4fb1d7269077eed28dbcc0e4583e453",
+  "wa-out.js": "6cb3b34158c07478515d37d0d71071751ad3b40a05652fc50313b3f442ba30b8",
   "wa-out-auto.bat": "0e360898f98b844136dbe917ab27295ac020c0e79d59a2ec40e39c5e5aefde66",
   "bill-clip.js": "1432022dd42f9f7ab5578decd06d742d22a34d33f0d2c3cb6980721dc0946a50",
   "bill-clip-auto.bat": "c6fa1db0ce55a1617105ee4fb3bc63978dd6741cbbf79694b720d8bf6265e8ce",

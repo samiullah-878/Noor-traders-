@@ -3,6 +3,8 @@
 //   chhuttiyan peeli, na aane wala din laal, aadha din neela · khate ki PDF ke andar bhi calendar · neeche calendar ke days count · malik + Full mulazim dekh sakein".
 // Data: hzMon/<ym> (PC pc/hz-card.js hazri app ke bluein 'month' se likhta hai — code + naam + har din ka harf, phone number NAHI) · rt = roti se late ke din.
 // Khata: party.hzc = larke ka code. Purana mahina nahi aaya = hzCmd 'mon' (PC laata hai). AI nahi.
+// v2.566.0 (24 Dec 2026, malik: 'mulazim khata se Mubeen kisi ki bhi hazri edit kar sake'): din ki patti ab bharose wale Full mulazim ko bhi (edCan: hzDay.hb =
+//   Hazri ⋮ ⏰ Duty + qaide ka ✅ Scanner; na likha ho = Mubeen) — us ka hukum 'sf: 1' ke saath jata hai (rules 2.141 sirf isi shakal ki ijazat deti hain), PC hz-card v1.15 naam jaanchta hai.
 // v2.444.0 (5 Dec 2026, malik: 'ek chip — time par — us din ki hazri aane jane ke time par lag jaye'): patti mein '⏰ Time par' = duty ka waqt (larke ki apni / Juma wali) bhar kar seedha Save; aaj duty khatam na hui ho = sirf Aaya. Khanon ke saath am / pm ki likhai.
 // v2.443.0 (5 Dec 2026, malik: 'yahan par click kar ke hum hazri laga sakein — waqt ke saath, kab aaya kab gaya'): din par tap = neeche patti (sirf malik, ctx.own):
 //   Hazir · Aadha din · Chhutti · Nahi aaya + Aaya / Gaya ka waqt -> hzCmd 'att' {c, d, st, i, o} -> PC hz-card -> hazri bluein att (asal hazri app mein) -> ⏳ / ✅ / ✕.
@@ -37,7 +39,7 @@ const cntChips = (c, roti) => [['🟢', 'aaya', c.aaya, 'g'], ['⏰', 'late', c.
   .concat(roti ? [['🍽', 'roti late', roti, roti > ROTI_MAX ? 'r' : 'y']] : []);
 
 // ---------- khate ke andar (screen) ----------
-const S = { ym: ymNow(), code: 0, cache: {}, subs: {}, asked: {}, sel: 0, ed: null, cmd: null, ctx: null, min: (() => { try { return localStorage.getItem('sam-hzcal-min') === '1'; } catch { return false; } })() };
+const S = { ym: ymNow(), code: 0, cache: {}, subs: {}, asked: {}, sel: 0, ed: null, cmd: null, ctx: null, hb: undefined, hbUn: null, min: (() => { try { return localStorage.getItem('sam-hzcal-min') === '1'; } catch { return false; } })() };
 function sub(ym) {
   if (S.subs[ym] || !S.ctx?.cloud?.listenHzMon) return;
   S.subs[ym] = S.ctx.cloud.listenHzMon(ym, (d, e) => {
@@ -56,7 +58,7 @@ function repaint() { const el = document.querySelector('[data-hz-cal]'); if (el)
 export function mount(el, ctx) {
   if (!el) return; S.ctx = ctx || S.ctx;
   const code = Number(el.dataset.hzCal) || 0; if (code !== S.code) { S.code = code; S.sel = 0; S.ed = null; S.cmd = null; }
-  sub(S.ym); paint(el);
+  sub(S.ym); hbSub(); paint(el);
 }
 export function paint(el) {
   const code = S.code || Number(el.dataset.hzCal) || 0, M = S.cache[S.ym], row = M && M.r ? M.r[String(code)] : null;
@@ -86,7 +88,16 @@ export function paint(el) {
   el.onclick = onClick;
   el.oninput = el.onchange = e => { const t = e.target; if (t && t.dataset && t.dataset.hzcT && S.ed) { S.ed[t.dataset.hzcT] = String(t.value || '').slice(0, 5); const a = el.querySelector(`[data-hzc-ap="${t.dataset.hzcT}"]`); if (a) a.textContent = ap(S.ed[t.dataset.hzcT]); } };
 }
-// ---------- v2.443.0: din ki hazri lagana (sirf malik) ----------
+// ---------- v2.443.0: din ki hazri lagana (malik) · v2.566.0: bharose wala Full mulazim bhi ----------
+// Kaun: malik, ya Full mulazim jis ka login naam aaj ki hzDay.hb (PC likhta hai: ✅ Scanner list) mein ho; list na likhi ho = naam mein 'mubeen'. Asal faisla PC karta hai.
+function edCan() {
+  const C = S.ctx; if (!C) return false; if (C.own) return true; if (!C.full) return false;
+  const b = String(C.by || '').toLowerCase().trim(); return !!b && (Array.isArray(S.hb) ? S.hb.includes(b) : /mubeen/.test(b));
+}
+function hbSub() {
+  const C = S.ctx; if (!C || C.own || !C.full || S.hbUn || !C.cloud?.listenHzDay) return;
+  try { S.hbUn = C.cloud.listenHzDay(todayS(), (d, e) => { if (e) return; const was = edCan(); S.hb = d && Array.isArray(d.hb) ? d.hb.map(x => String(x).toLowerCase().trim()) : null; if (was !== edCan()) repaint(); }); } catch { S.hbUn = null; }
+}
 const todayS = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
 const dateOf = i => `${S.ym}-${pad2(i)}`;
 const ST = [['in', '🟢 Hazir'], ['half', '🔵 Aadha din'], ['leave', '🟡 Chhutti'], ['abs', '🔴 Nahi aaya']];
@@ -109,7 +120,7 @@ function edTime(now) {
 }
 function edInit(ch, x) { S.ed = { day: S.sel, st: ch === 'H' ? 'half' : ch === 'C' ? 'leave' : ch === 'A' ? 'abs' : 'in', i: x && x[1] ? String(x[1]).slice(0, 5) : '', o: x && x[2] ? String(x[2]).slice(0, 5) : '' }; }
 function edHTML(ch, x) {
-  if (!S.ctx?.own || !S.sel || !S.ctx.cloud?.hzCmdAdd) return '';
+  if (!edCan() || !S.sel || !S.ctx.cloud?.hzCmdAdd) return '';
   if (dateOf(S.sel) > todayS()) return '<div class="hzc-ed"><span class="hzc-em">Aane wale din ki hazri nahi lagti.</span></div>';
   if (!S.ed || S.ed.day !== S.sel) edInit(ch, x);
   const f = S.ed, tm = f.st === 'in' || f.st === 'half', c = S.cmd && S.cmd.day === S.sel ? S.cmd : null, busy = c && c.st === 'new';
@@ -119,14 +130,16 @@ function edHTML(ch, x) {
     ${c ? `<div class="hzc-cs ${c.st === 'ok' ? 'ok' : c.st === 'x' ? 'al' : ''}">${c.st === 'new' ? '⏳ PC hazri app mein laga raha hai…' : esc(c.r || (c.st === 'ok' ? '✅ Lag gayi' : '✕ Nahi hua'))}</div>` : ''}</div>`;
 }
 async function edSave() {
-  const f = S.ed, C = S.ctx; if (!f || !C?.own) return;
+  const f = S.ed, C = S.ctx; if (!f || !edCan()) return;
   const tm = f.st === 'in' || f.st === 'half';
   if (tm && !/^\d\d:\d\d$/.test(f.i)) { S.cmd = { day: f.day, st: 'x', r: '✕ Aane ka waqt likhein' }; repaint(); return; }
+  if (tm && f.o && !/^\d\d:\d\d$/.test(f.o)) { S.cmd = { day: f.day, st: 'x', r: '✕ Jane ka waqt sahi likhein' }; repaint(); return; }
   if (tm && f.o && f.o <= f.i) { S.cmd = { day: f.day, st: 'x', r: '✕ Jane ka waqt aane se pehle hai — AM / PM dekhein' }; repaint(); return; }
   const me = S.cmd = { day: f.day, st: 'new', r: '' }; repaint();
   let id = '';
-  try { id = await C.cloud.hzCmdAdd('att', { c: S.code, d: dateOf(f.day), st: f.st, i: tm ? f.i : '', o: tm ? f.o : '' }, C.by || 'Malik'); }
-  catch (e) { me.st = 'x'; me.r = '✕ ' + (/permission/i.test(String(e?.message || e)) ? 'Ijazat nahi (rules abhi lag rahi hain — 5 min baad dobara)' : (e?.message || e)); repaint(); return; }
+  const body = { c: Number(S.code) || 0, d: dateOf(f.day), st: f.st, i: tm ? f.i : '', o: tm ? f.o : '' }; if (!C.own) body.sf = 1;   // sf = mulazim ka hukum (rules sirf isi shakal par ijazat deti hain)
+  try { id = await C.cloud.hzCmdAdd('att', body, C.by || 'Malik'); }
+  catch (e) { me.st = 'x'; me.r = '✕ ' + (/permission/i.test(String(e?.message || e)) ? (C.own ? 'Ijazat nahi (rules abhi lag rahi hain — 5 min baad dobara)' : 'Ijazat nahi — rules abhi lag rahi hain (5 min baad dobara), ya aap Full mulazim nahi') : (e?.message || e)); repaint(); return; }
   let un = null; const stop = () => { try { un && un(); } catch {} un = null; clearTimeout(tmr); };
   const tmr = setTimeout(() => { if (me.st === 'new') { me.st = 'x'; me.r = '⚠️ PC ne 60 s mein jawab nahi diya — server PC on hai? Phir dobara Save.'; stop(); repaint(); } }, 60000);
   un = C.cloud.listenHzCmd(id, d => { if (!d || d.st === 'new' || me.st !== 'new') return; me.st = d.st === 'ok' ? 'ok' : 'x'; me.r = String(d.r || ''); stop(); repaint(); });
