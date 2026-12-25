@@ -21,7 +21,7 @@ module.exports.seed=function seed(now,opt){opt=opt||{};const S={},put=(c,id,d)=>
  put('blueKhata','p-b1',{id:'p-b1',type:'party',name:'HBL Namoona Bank',phone:'',category:'',dasti:false,opening:35000000,asOf:dago(60),bank:true,...st(now-80*DAY)});
  put('blueKhata','p-k1',{id:'p-k1',type:'party',name:'Bijli ka bill',phone:'',category:'Customer',dasti:false,opening:0,asOf:dago(60),kharcha:true,posSync:true,...st(now-50*DAY)});
  put('blueKhata','p-k2',{id:'p-k2',type:'party',name:'Chai pani',phone:'',category:'Customer',dasti:false,opening:0,asOf:dago(60),kharcha:true,posSync:true,...st(now-49*DAY)});
- put('blueKhata','p-m1',{id:'p-m1',type:'party',name:'Namoona Larka Ek',phone:'0320-0000001',category:'Customer',dasti:false,opening:0,asOf:dago(30),hzc:1,...st(now-30*DAY)});
+ put('blueKhata','p-m1',{id:'p-m1',type:'party',name:'Namoona Larka Ek',phone:'0320-0000001',category:'Customer',dasti:false,opening:5000000,asOf:dago(30),hzc:1,...st(now-30*DAY)});
 
  /* ---------- ENTRIES ---------- */
  let n=0;const E=(partyId,kind,rs,ago,note,x)=>{const at=now-ago*DAY-(n%9)*3600e3-(n*7%50)*60e3;const id='e-'+(++n);const pc={collection:'CRV',payment:'CPV',credit:'SJV',borrow:'PJV'}[kind]||'JV';put('blueKhata',id,{id,type:'entry',partyId,kind,amount:Math.round(rs*100),date:dayOf(at),note:note||'',posCode:pc+'-'+(4000+n),...st(at),...(x||{})})};
@@ -76,6 +76,10 @@ module.exports.seed=function seed(now,opt){opt=opt||{};const S={},put=(c,id,d)=>
 
  /* ---------- HAZRI (hzDay: PC hz-card ki shakal — number NAHI) ---------- */
  put('hzDay',today,{d:today,at:now-60000,hb:['mubeen'],rows:[{c:1,n:'Namoona Larka Ek',r:'Counter',i:'09:02'},{c:2,n:'Namoona Larka Do',r:'Godam 1',i:'09:10',out:'Khana',ot:now-12*60000},{c:3,n:'Namoona Larka Teen',r:'Godam 2',i:'09:31',l:21},{c:4,n:'Namoona Larka Chaar',r:'Delivery'},{c:5,n:'Namoona Larka Paanch',r:'Counter',off:1},{c:6,n:'Namoona Larka Chhe',r:'Packing',i:'08:58',o:'18:05'}]});
+
+ /* 💰 Tankhwah + larke ke khate ka calendar (hzMon: PC hz-card ki shakal) */
+ put('hzMon',today.slice(0,7),{d:today,at:now-300000,j:JSON.stringify({days:31,cfg:{s:'09:00',e:'19:00'},r:{1:{n:'Namoona Larka Ek',d:'PPLPPPPPPPPPPHAHPPAPPPP--------',t:[]}}})});
+ put('hzPay','1',{r:100000,at:now,by:UID,p:{s1:{at:now-7*DAY,by:'Malik',ds:[today.slice(0,8)+'01',today.slice(0,8)+'02',today.slice(0,8)+'03'],hd:[],r:100000,n:3,ex:0,xm:today.slice(0,7),t:300000,cut:0,cash:0,tid:'t1',eid:'e1',kp:'k1',b0:0,b1:0}}});
 
  /* ---------- MULAZIM (login ka naqli record: jaal ka 👦 mulazim inhi se banta hai) ---------- */
  put('blueStaffSessions','jaal-staff',{credentialId:'jaal-key',at:now-DAY});

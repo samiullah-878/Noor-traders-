@@ -54,7 +54,10 @@ async function ask(ym, force) {
   S.asked[ym] = Date.now();
   try { await S.ctx.cloud.hzCmdAdd('mon', { ym }, S.ctx.by || ''); } catch { S.asked[ym] = 0; }
 }
-function repaint() { const el = document.querySelector('[data-hz-cal]'); if (el) paint(el); }
+const HOOK = new Set();   // v2.572.0: 💰 Tankhwah (salary.js) isi data se — naya listener nahi
+export const onData = f => { HOOK.add(f); };
+export function data(ym, ctx) { if (!S.ctx) S.ctx = ctx; sub(ym); return S.cache[ym] || null; }
+function repaint() { const el = document.querySelector('[data-hz-cal]'); if (el) paint(el); for (const f of HOOK) { try { f(); } catch {} } }
 export function mount(el, ctx) {
   if (!el) return; S.ctx = ctx || S.ctx;
   const code = Number(el.dataset.hzCal) || 0; if (code !== S.code) { S.code = code; S.sel = 0; S.ed = null; S.cmd = null; }

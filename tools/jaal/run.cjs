@@ -31,6 +31,7 @@ const quiet=p=>p.evaluate(()=>{const c=document.getElementById('snCard');try{c&&
 const SCREENS=[
  {k:'khata',t:'Khata list',go:async()=>{},want:'.party',pc:1},
  {k:'khata1',t:'Ek khata (entries)',go:click('.party[data-party="p-c1"]'),want:/Ahmed Kiryana/,pc:1},
+ {k:'tankh',t:'Larke ka khata → 💰 Tankhwah',go:async p=>{await p.evaluate(()=>window.ntPartyOpen('p-m1'));await p.waitForTimeout(1500);await seq('#summary [data-tkh-open]','[data-tkh-pre="m"]')(p)},want:'#tkhDlg[open] .tkh-d.yl',who:'owner'},
  {k:'entry',t:'Khate mein nayi entry',go:seq('.party[data-party="p-c1"]','#actions button:last-of-type'),want:'dialog[open]'},
  {k:'naya',t:'Naya account form',go:click('#actions button'),want:'dialog[open]'},
  {k:'daily',t:'Daily Sale',nav:'dailyNav',want:/Wasooli/,pc:1},

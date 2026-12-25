@@ -7,7 +7,7 @@
 //   ② 🎁 CHHOOT: juri hui cash bill se kam ho to bacha farq = ⇄ transfer 'Chhoot / Discount' khate → supplier (WAHI commitAccountTransfer, kh-zero wala khata) → PC khud JV. ↩ = wohi transfer delete.
 //      Nishan cash entry ke posDiffOk mein: 'chh:<transferId>' = chhoot · true = 'baqi dena hai'. Khud KABHI nahi lagti.
 // AI NAHI.
-import { cashHasBill, cashNearBill, CASH_LINK_FROM, CASH_ALWAYS_FROM } from './model.js?v=2.571.0';
+import { cashHasBill, cashNearBill, CASH_LINK_FROM, CASH_ALWAYS_FROM } from './model.js?v=2.572.0';
 export const VER = '1.0';
 export const CH_TAG = '🎁 Chhoot';
 let A = null;
