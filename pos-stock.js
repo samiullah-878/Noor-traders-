@@ -1,8 +1,8 @@
 // pos-stock.js — POS ka stock (posStock collection) app mein dikhata hai
 // Data sirf padha jata hai. Likhne ka kaam PC par chalne wala sync-stock.js karta hai.
 
-import { smartSearch, setAliases, aliasOf, noteHit, voiceSearch, hlName, smartHit, fold, topItems } from './smart-search.js?v=2.569.0';
-import { liveLabelsHTML } from './barcode.js?v=2.569.0';   // v2.97: 🖨 label live + ✕ cancel (wahi module jo app.js — ek hi nusqha)
+import { smartSearch, setAliases, aliasOf, noteHit, voiceSearch, hlName, smartHit, fold, topItems } from './smart-search.js?v=2.570.0';
+import { liveLabelsHTML } from './barcode.js?v=2.570.0';   // v2.97: 🖨 label live + ✕ cancel (wahi module jo app.js — ek hi nusqha)
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -20,7 +20,8 @@ let branch = null, sort = 'name', filter = 'all', bills = [];
 let godamAll = false;   // v1.97: godam par 'Sab' khud chuna ho tabhi sab items   // v1.67: shuru mein SAB items
 let postReq = null, postQ = null;
 let hidden = {};   // item id -> true (Band kiye hue items, sab branches mein chhupe)
-let bandDone = { items: {}, fail: {} };   // v2.103.55: PC post-farq ka jawab (stockCount/_bandDone) — kis band item ka POS kaam ho gaya / fail
+let bandWho = {};   // v2.570.0: _hidden.who[id] {n, at, on} — kis ne / kab band ya chalu kiya
+let bandDone = { items: {}, fail: {}, on: {} };   // v2.103.55: PC post-farq ka jawab (stockCount/_bandDone) — kis band item ka POS kaam ho gaya / fail
 let counts = new Map(), round = '', stopCount = null, isOwner = () => false;
 // v2.101.1: 📋 GINTI KHUD POS MEIN (malik: "physical likhein, Save — PC bill saath saath banata rahe, dobara gino to edit") —
 //   stockCount/_auto {on}: round = aaj ka din (YYYY-MM-DD) khud; har count doc {auto, sys0, pfAt, pfAdj, pfQ, del} — PC ginti-post.js
@@ -205,8 +206,8 @@ function start(withCounts = true) {
       lateRuleOn = list.find(r => r.id === '_late')?.on === true;
       autoOn = !!list.find(r => r.id === '_auto')?.on; postedMap = new Map(list.filter(r => String(r.id).startsWith('_posted-')).map(r => [r.id, r])); roundNow();
       postReq = list.find(r => r.id === '_post') || null; postQ = list.find(r => r.id === '_postQ') || null;   // v2.109.0: 📋 ek click theek ki line
-      hidden = list.find(r => r.id === '_hidden')?.items || {};
-      { const bd = list.find(r => r.id === '_bandDone'); bandDone = { items: bd?.items || {}, fail: bd?.fail || {} }; }
+      { const hd = list.find(r => r.id === '_hidden'); hidden = hd?.items || {}; bandWho = hd?.who || {}; }
+      { const bd = list.find(r => r.id === '_bandDone'); bandDone = { items: bd?.items || {}, fail: bd?.fail || {}, on: bd?.on || {} }; }
       flags = list.find(r => r.id === '_flags')?.items || {};
       countOff = !!list.find(r => r.id === '_lock')?.off;
       bills = list.filter(r => String(r.id).startsWith('_bill-')).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
@@ -444,7 +445,15 @@ function bdNmPut(id, n, c) { if (!n) return; const M = bdNmGet(), k = String(id)
 function bdIndex() { if (bdIx && bdIxKey === rows) return bdIx; const M = new Map(), sy = new Map();   // id → [{b, stock}] har godam se + godam ka aakhri sync
   for (const r of rows) { if (r.meta) { sy.set(r.branch, Number(r.syncedAt) || 0); continue; } if (!Array.isArray(r.items)) continue; for (const it of r.items) { if (!it || it.id == null) continue; const k = String(it.id); if (!M.has(k)) M.set(k, []); M.get(k).push({ b: r.branch, stock: Number(it.stock) || 0, it }); } }
   bdIx = { M, sy }; bdIxKey = rows; return bdIx; }
-function bandNameOf(id) { const k = String(id), x = bdIndex().M.get(k)?.[0]?.it; return x?.name || bandDone.items[k]?.name || ro?.rows?.find(r => String(r.i) === k)?.n || bdNmGet()[k]?.n || ('Item #' + k); }
+function bandNameOf(id) { const k = String(id), x = bdIndex().M.get(k)?.[0]?.it; return x?.name || bandDone.items[k]?.name || bandDone.on?.[k]?.name || ro?.rows?.find(r => String(r.i) === k)?.n || bdNmGet()[k]?.n || ('Item #' + k); }
+// v2.570.0: kis ne / kab (app khud likhti hai; 25 Dec 2026 se pehle ka record nahi)
+const bandWhoHTML = (id, on) => { const w = bandWho[String(id)]; if (!w?.at || !!Number(w.on) !== !!on) return ''; return `<span class="bd-who">${on ? '⛔' : '↩️'} <b>${esc(w.n || 'Naam nahi')}</b> · ${esc(stampText(Number(w.at)))}</span>`; };
+// ↩️ haal hi mein chalu hui (30 din): app ka nishan + PC ka jawab (_bandDone.on: pos 1 = POS mein khola, 2 = pehle se khuli, 0 = nahi hua)
+function bandBack() {
+  const from = Date.now() - 30 * 864e5, M = bdIndex().M, ids = new Set([...Object.keys(bandWho).filter(id => !Number(bandWho[id]?.on) && Number(bandWho[id]?.at) > from), ...Object.keys(bandDone.on || {}).filter(id => Number(bandDone.on[id]?.at) > from)]);
+  return [...ids].filter(id => !hidden[id]).map(id => { const p = bandDone.on?.[id], live = !!M.get(id)?.length;
+    return { id, name: bandNameOf(id), code: M.get(id)?.[0]?.it?.code || p?.code || bdNmGet()[id]?.c || '', at: Number(bandWho[id]?.at) || Number(p?.at) || 0, p, live, st: live || p?.pos ? 'live' : p ? 'fail' : 'wait' }; }).sort((a, b) => b.at - a.at);
+}
 const BD_ORD = { fail: 0, wait: 1, live: 2, done: 3 };
 function bandAll() {
   const ids = Object.keys(hidden).filter(id => hidden[id]); if (!ids.length) return [];
@@ -475,13 +484,16 @@ function bdPaint() {
     : b.st === 'fail' ? `❌ PC nahi kar saka${bandWhy(b.id) ? ' — ' + esc(bandWhy(b.id).slice(0, 110)) : ''}`
     : b.st === 'live' ? `🟢 POS mein chalu hai — app mein abhi band${stk(b) ? ' · ' + stk(b) : ''}`
     : b.d?.note === 'purana' ? '✓ Pehle se band (purana)' : b.d?.note ? '✓ ' + esc(b.d.note) : `✓ POS mein deactive${(b.d?.bills || []).length ? ' · bill ' + esc(b.d.bills.slice(0, 3).join(', ')) : ''}${b.d?.at ? ' · ' + esc(stampText(b.d.at)) : ''}`;
-  const row = b => `<div class="bd-row ${b.st}"><div class="bd-m"><b>${esc(b.name)}</b><small>${b.code ? esc(b.code) + ' · ' : ''}${line(b)}</small></div><div class="bd-a">${b.st === 'fail' && isOwner() ? `<button type="button" class="bd-re" data-ro-bretry="${esc(b.id)}">🔁 Dobara</button>` : ''}${canBand() ? `<button type="button" class="bd-on" data-band-on="${esc(b.id)}">↩️ Chalu</button>` : ''}</div></div>`;
+  const row = b => `<div class="bd-row ${b.st}"><div class="bd-m"><b>${esc(b.name)}</b><small>${b.code ? esc(b.code) + ' · ' : ''}${line(b)}</small>${bandWhoHTML(b.id, true)}</div><div class="bd-a">${b.st === 'fail' && isOwner() ? `<button type="button" class="bd-re" data-ro-bretry="${esc(b.id)}">🔁 Dobara</button>` : ''}${canBand() ? `<button type="button" class="bd-on" data-band-on="${esc(b.id)}">↩️ Chalu</button>` : ''}</div></div>`;
   const grp = (k, t, cap) => { const g = L.filter(b => b.st === k); if (!g.length) return ''; const sh = cap && !bdMore && !q ? g.slice(0, cap) : g; return `<div class="bd-g"><h4>${t} <i>${num(g.length)}</i></h4>${sh.map(row).join('')}${sh.length < g.length ? `<button type="button" class="bd-more" data-bd-more="1">Aur ${num(g.length - sh.length)} dikhao</button>` : ''}</div>`; };
+  const bkA = bandBack(), bk = q ? bkA.filter(b => norm(b.name).includes(q) || fold(b.name).includes(fold(q)) || (b.code && String(b.code).toLowerCase().includes(q))) : bkA, bkS = bdMore || q ? bk : bk.slice(0, 5);
+  const bkLine = b => b.p?.pos === 1 ? '✓ POS mein bhi khul gayi' : b.p?.pos === 2 ? '✓ POS mein pehle se khuli thi' : b.live ? '✓ POS mein chalu hai' : b.p ? `❌ POS mein nahi khuli${b.p.why ? ' — ' + esc(String(b.p.why).slice(0, 110)) : ''}` : '⏳ PC baqi — POS on hote hi wahan bhi khulegi';
+  const bkHTML = bk.length ? `<div class="bd-g"><h4>↩️ Haal hi mein chalu hui <i>${num(bk.length)}</i></h4>${bkS.map(b => `<div class="bd-row ${b.st}"><div class="bd-m"><b>${esc(b.name)}</b><small>${b.code ? esc(b.code) + ' · ' : ''}${bkLine(b)}</small>${bandWhoHTML(b.id, false)}</div></div>`).join('')}${bkS.length < bk.length ? `<button type="button" class="bd-more" data-bd-more="1">Aur ${num(bk.length - bkS.length)} dikhao</button>` : ''}</div>` : '';
   el.innerHTML = all.length ? `<div class="bd-kpis">${kpi('wait', '⏳', 'PC baqi')}${kpi('fail', '❌', 'Nahi hua')}${kpi('live', '🟢', 'POS chalu')}${kpi('done', '✓', 'Deactive')}</div>
     <p class="bd-note">⛔ <b>Band</b> = POS mein stock 0 (stock fraq ka bill) + item <b>INACTIVE</b>. Server PC on hote hi <b>khud</b> hota hai — koi click nahi. Dukan band ho to PC on hone par.</p>
-    ${grp('fail', '❌ PC nahi kar saka')}${grp('wait', '⏳ PC baqi')}${grp('live', '🟢 POS mein dobara chalu')}${grp('done', '✓ POS mein deactive', 40)}${q && !L.length ? '<p class="bd-note">Is naam ka koi band item nahi</p>' : ''}
-    <p class="bd-foot">Naya band: Stock list mein item par ☐ <b>Band</b>, ya Rack bharo / Mangwao mein ⛔ — password ke saath. ↩️ Chalu = app + POS dono mein wapas (stock 0 hi rahega). POS mein khud chalu kiya ho to yahan 🟢 aayega.</p>`
-    : '<p class="bd-note">✓ Koi item band nahi</p>';
+    ${grp('fail', '❌ PC nahi kar saka')}${grp('wait', '⏳ PC baqi')}${grp('live', '🟢 POS mein dobara chalu')}${bkHTML}${grp('done', '✓ POS mein deactive', 40)}${q && !L.length && !bk.length ? '<p class="bd-note">Is naam ka koi band item nahi</p>' : ''}
+    <p class="bd-foot">Naya band: Stock list mein item par ☐ <b>Band</b>, ya Rack bharo / Mangwao mein ⛔ — password ke saath. ↩️ Chalu = app + POS dono mein wapas (stock wahi rehta hai). POS mein khud chalu kiya ho to yahan 🟢 aayega. Kis ne band / chalu kiya: 25 Dec 2026 se likha jata hai, us se pehle ka record nahi.</p>`
+    : '<p class="bd-note">✓ Koi item band nahi</p>' + bkHTML;
 }
 document.addEventListener('input', e => { if (e.target?.matches?.('[data-bd-q]')) { bdQ = e.target.value || ''; bdPaint(); } });
 document.addEventListener('click', e => { const t = e.target.closest?.('[data-band-on],[data-bd-more]'); if (!t) return; e.preventDefault();
@@ -736,13 +748,13 @@ export function stockRozChip() {
 export async function stockRozOpen(k) {
   if (!cloud) return; start();
   if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  if (isOwner() && !k) { try { (await import('./roz.js?v=2.569.0')).rozDash(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } return; }
+  if (isOwner() && !k) { try { (await import('./roz.js?v=2.570.0')).rozDash(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } return; }
   const L = rozLocs().filter(rozCan);
   if (!rozCfg().on) { notice('📋 Roz ki ginti malik ne band rakhi hai'); return; }
   if (!L.length) { notice('🔒 Roz ki ginti ki ijazat nahi (malik: Settings → Mulazim → 📋 Roz ki ginti)'); return; }
   const go = x => { try { window.ntRecentOpen?.({ open: { kind: 'stock', screen: 'roz', k: x } }); } catch { rozEnter(x); } };
   if (k || L.length === 1) { go(k || L[0].k); return; }
-  try { (await import('./roz.js?v=2.569.0')).rozPick(stockRozApi(), go); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); }
+  try { (await import('./roz.js?v=2.570.0')).rozPick(stockRozApi(), go); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); }
 }
 // roz.js ke liye andar ka saman (sirf parhna + wahi kaam jo buttons karte hain)
 export function stockRozApi() {
@@ -766,7 +778,7 @@ export function stockRozApi() {
 let farqMod = null;
 const farqCan = () => seeStock() && (isOwner() || can('stock.farq'));
 async function farqOpenNow() { if (!farqCan()) { notice('⚖️ Stock farq — ijazat nahi (malik se kahein)'); return; } start(true); if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  try { farqMod = farqMod || await import('./farq.js?v=2.569.0'); recentPush({ key: 'farq', icon: '⚖️', label: 'Stock farq', open: { kind: 'stock', screen: 'farq' } }); farqMod.farqOpen(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
+  try { farqMod = farqMod || await import('./farq.js?v=2.570.0'); recentPush({ key: 'farq', icon: '⚖️', label: 'Stock farq', open: { kind: 'stock', screen: 'farq' } }); farqMod.farqOpen(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
 // sab jagah (jo gini) ka asal farq — is round ki ginti
 function oxNet(id) { let net = 0, k = false, z = false, n = 0, pr = 0; for (const b of brInfo().branches) { const it = itemAt(b, id); if (!it) continue; const c = countOf(b, it); if (!c) continue; const f = r3(countedPcs(c) - Number(sysOf(c, it))); net += f; n++; if (f < -0.001) k = true; if (f > 0.001) z = true; pr = Number(it.prate) || pr; } return n ? { net: r3(net), rs: net * pr, both: k && z, n } : null; }
 const oxCan = (r, c, diff) => !!c && farqCan() && pickedBranch !== JAMA && Math.abs(Number(diff) || 0) >= 0.001 && brInfo().branches.some(b => { if (b === pickedBranch) return false; const it = itemAt(b, String(r.id)); return !!it && !isHidden(it); });
@@ -819,7 +831,7 @@ function qtrGinti(b, id) {
     return Math.abs(f) > 0.0005 ? { f: r3(f), round } : null; } catch { return null; }
 }
 async function qtrGo(o) { if (!qtrCan()) { notice('⇄ Transfer — ijazat nahi (malik se kahein)'); return; } start(true); if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  try { qtrMod = qtrMod || await import('./qtr.js?v=2.569.0'); qtrMod.qtrOpen(qtrApi(), o); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
+  try { qtrMod = qtrMod || await import('./qtr.js?v=2.570.0'); qtrMod.qtrOpen(qtrApi(), o); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
 // jagah badli: sab se bara KAM (yahan maal kam = POS zyada) → sab se bari ZYADTI, tadad = dono mein chhoti
 function oxPair(id) {
   let k = null, z = null; for (const b of brInfo().branches) { const it = itemAt(b, id); if (!it) continue; const c = countOf(b, it); if (!c) continue; const f = r3(countedPcs(c) - Number(sysOf(c, it)));
@@ -3324,7 +3336,7 @@ export function bandPwReset() { bandPwCache = null; }
 async function bandPwCheck(msg) { const got = prompt(msg); if (got === null) return null; if (isOwner()) { const want = await bandPwWant(); if (got !== want) { notice('❌ Password ghalat'); return null; } } return got; }
 // v2.105.9: sirf TABDEELI bhejo {id: true/false} — poori list nahi (merge:true mein hataya hua item reh jata tha = ↩️ Chalu nahi hota tha)
 const bandApply = (h, ch) => { const n = { ...h }; for (const [k, on] of Object.entries(ch || {})) { if (on) n[k] = true; else delete n[k]; } return n; };
-async function bandSend(ch, pw) { if (cloud.setBand) await cloud.setBand(ch, pw); else await cloud.setStockHidden(bandApply(hidden, ch), null, pw); }
+async function bandSend(ch, pw) { if (cloud.setBand) { const n = whoName(); await cloud.setBand(ch, pw, n); const at = Date.now(), w = { ...bandWho }; for (const [k, on] of Object.entries(ch || {})) w[k] = { n, at, on: on ? 1 : 0 }; bandWho = w; } else await cloud.setStockHidden(bandApply(hidden, ch), null, pw); }
 async function bandWrite(ch, pw) { try { await bandSend(ch, isOwner() ? null : pw); return true; } catch (e) { notice(/permission|insufficient/i.test(String(e?.code || e?.message || e)) ? '❌ Password ghalat (ya malik ne rules 2.66 upload nahi kiye)' : '⚠️ ' + (e?.message || e)); return false; } }
 async function toggleHidden(id, on, box, pw) {
   if (!cloud?.setStockHidden || !canBand()) { box.checked = !on; return; }
@@ -3333,7 +3345,7 @@ async function toggleHidden(id, on, box, pw) {
   const stk = item ? `\nAbhi stock: ${num(item.stock)} ${item.uName || 'Pcs'}` : '';
   const msg = on
     ? `"${nm}" BAND karein?${stk}\n\nServer PC on hote hi KHUD: POS mein stock 0 (stock fraq ka bill) + item INACTIVE.\nStock screen par "⛔ Band items" mein nazar aayega.`
-    : `"${nm}" ko wapas chalu karein?\n\nPOS mein item dobara ACTIVE ho jayega (stock 0 hi rahega).`;
+    : `"${nm}" ko wapas chalu karein?\n\nPOS mein item dobara ACTIVE ho jayega (stock jitna POS mein hai wahi rahega).`;
   if (on && item) bdNmPut(id, item.name, item.code);
   if (!confirm(msg)) { box.checked = !on; return; }
   const next = { ...hidden };
@@ -4568,7 +4580,7 @@ function rackLocalRows() {
 const rackSrc = () => rackAt ? rackRows : rackLocalRows();
 setInterval(() => { const el = document.getElementById('rkAge'); if (!el || !rackAt) return; const a = Math.round((Date.now() - rackAt) / 60000); el.textContent = a < 1 ? 'abhi' : a + ' min pehle'; el.style.color = a > 5 ? '#fca5a5' : ''; }, 20000);   // v2.103.75: "x min pehle" khud taza
 let bandStop = null;   // v2.103.55: rack/mangwao window mein band + PC jawab live (stock screen khule baghair)
-function bandWatch() { if (bandStop || !cloud?.listenBand) return; bandStop = cloud.listenBand((k, v) => { if (k === 'h') hidden = v || {}; else bandDone = { items: v?.items || {}, fail: v?.fail || {} }; if (rk) rkPaint(); if ($('bdList')) try { bdPaint(); } catch {} }); }
+function bandWatch() { if (bandStop || !cloud?.listenBand) return; bandStop = cloud.listenBand((k, v, w) => { if (k === 'h') { hidden = v || {}; bandWho = w || {}; } else bandDone = { items: v?.items || {}, fail: v?.fail || {}, on: v?.on || {} }; if (rk) rkPaint(); if ($('bdList')) try { bdPaint(); } catch {} }); }
 function rackWatch() { if (!rackAt && !irStop) setTimeout(() => { if (!rackAt) rackLocalWatch(); }, 20000); bandWatch(); if (rackStop || !cloud?.listenRack) return; rackStop = cloud.listenRack(d => { rackRows = Array.isArray(d?.rows) ? d.rows : []; rackPk = Array.isArray(d?.pk) ? d.pk : []; rackZero = Array.isArray(d?.z) ? d.z : []; rackAt = Number(d?.at) || 0; if (!rk) { const tl = document.querySelector('.th-root [data-th="rack"] small'); if (tl) { const n = rackDue().length + pkDue().length; tl.textContent = n ? `${n} items godam se lane` : 'Sab rack bhare ✓'; } } if (rk && $('rkBody')) rkPaint(); }); }   // v2.103.88: ⚡ 3-mahine report (bhari) sirf jab PC rack data 20 s mein na aaye; Transfer screen poori dobara nahi — sirf tile ka number
 const rackCfg = id => itemCfg?.rack?.[String(id)] || null;
 // v2.105.3: malik — "rack bharo 100 percent sab mobiles par by default": 🔒 100% lock ab mulazim bhi lagaye / hataye → stockConfig.rackB {id: pcs}
@@ -5493,8 +5505,8 @@ document.addEventListener('click', e => { if (e.target.closest?.('#wdDlg') || (e
   if (k === 'bc' || k === 'irep' || k === 'larka') { try { window.ntFromTransfer?.(k === 'bc' ? 'barcode' : k); } catch {} return; }   // v2.111.0: ‹ wapas = Transfer
   if (k === 'pk') { try { window.ntPkOpen?.(); } catch {} return; }   // v2.132.0: 📦 Godam 2 packet report
   if (k === 'gate') { try { window.ntGateOpen?.(); } catch {} return; }   // v2.164.0: 🚪 gate pass ka record
-  if (k === 'pack') { import('./pack-report.js?v=2.569.0').then(m => m.pkrOpen({ cloud, notice, owner: isOwner, can, name: nameOf, godams: stockGodams, notes: stockPackNotes, pdf: regPdfOf })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.487.0: 📦 Packing report
-  if (k === 'tnwa') { import('./tnwa.js?v=2.569.0').then(m => m.tnwOpen({ cloud, notice, owner: isOwner, brInfo })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.429.0: 📦📲 transfer note WhatsApp ki setting (sirf malik)
+  if (k === 'pack') { import('./pack-report.js?v=2.570.0').then(m => m.pkrOpen({ cloud, notice, owner: isOwner, can, name: nameOf, godams: stockGodams, notes: stockPackNotes, pdf: regPdfOf })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.487.0: 📦 Packing report
+  if (k === 'tnwa') { import('./tnwa.js?v=2.570.0').then(m => m.tnwOpen({ cloud, notice, owner: isOwner, brInfo })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.429.0: 📦📲 transfer note WhatsApp ki setting (sirf malik)
   if (k === 'rack') { rackOpen(); return; }   // v2.103.14
   if (k === 'g2m') { gmOpen(); return; }   // v2.103.26
   if (k === 'new') { if (trEdit) { trEdit = null; trLines = []; } openTransfer(); } else if (k === 'tc') openTransferCheck(); else openRegister(); });
@@ -5632,8 +5644,8 @@ export const stockCanItem = () => ({ edit: canEditItem(), add: canNewItem() });
 // v2.103.47: 🧩 AGENT ACTIONS — malik: "agent ko poori app ka access: har chip, har qaida; likh kar kaam". Har action WAHI function jo button
 //   chalata hai (sab purane check khud). read = foran; baqi = card → ✓ (agent.js). Naya feature = yahan uska action bhi (CLAUDE.md qaida).
 // ============================================================================================================
-import { agentRegister } from './agent.js?v=2.569.0';
-import { recentPush } from './recent.js?v=2.569.0';   // v2.103.61: 🕘 haal hi ki khirkiyan
+import { agentRegister } from './agent.js?v=2.570.0';
+import { recentPush } from './recent.js?v=2.570.0';   // v2.103.61: 🕘 haal hi ki khirkiyan
 const RK_TABN = { lane: 'Lane wale', pend: 'Rack bhara?', pct: 'Packet %', ro: 'Mangwao' };
 function rkRecent() { if (!rk) return; recentPush({ key: 'rack', icon: '🧺', label: 'Rack · ' + (RK_TABN[rk.tab] || rk.tab) + (rk.g ? ' · ' + branchName(rk.g, collect().names) : ''), open: { kind: 'stock', screen: 'rack', g: rk.g || 0, tab: rk.tab } }); }
 // v2.103.61: 🕘 recent chip se khirki wapas (app.js window.ntRecentOpen → yahan)

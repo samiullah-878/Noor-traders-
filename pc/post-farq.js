@@ -1,3 +1,6 @@
+// v22 (2026-12-25): ⛔ PURANE band items (feature / naye server se pehle wale) par app ka '↩️ Chalu' ab POS mein bhi ACTIVE karta hai (pehle sirf app khulti thi — naya server lagne par sab 144 'purane' maan liye gaye the).
+//   Kis ne band / chalu kiya = _hidden.who[id] {n, at, on} (app likhe) → log mein naam · haal ke chalu app ko _bandDone.on[id] {at, name, code, pos 1 POS mein khola | 2 pehle se khula, by, why}.
+//   Hifazat: _hidden doc na mile = kuch nahi khulta · ek saath 15 se zyada gayab hon to sirf wo khulein jin par app ka 'chalu' nishan (who.on 0) ho.
 // v21 (2026-12-24): 🔁 farq bill ke BAAD dobara ginti — naya farq poora naye bill mein (pehle pichhla bill minus ho kar naya bill banta hi nahi tha / adhoora banta tha). _posted doc mein `at` {key: bill ka waqt}.
 // 2026-12-02: th-drv v1.2 (transfer note ki table qatar) + urdu-names v1.9 + nt-parchi v1.4 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // 2026-12-02 (v2.430.0): th-drv v1.3 (purchase parchi ki table qatar PRow) + urdu-names v2.0 + nt-parchi v1.5 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
@@ -711,21 +714,23 @@ const PARTY_SQL_TEXT = `SELECT PartyID, PartyName, AccountID FROM dbo.Party
 const readBand = () => { try { return JSON.parse(fs.readFileSync(BAND_STATE, 'utf8')); } catch { return null; } };
 const writeBand = v => fs.writeFileSync(BAND_STATE, JSON.stringify(v, null, 1));
 let bandDoneLast = '';
+const whoTxt = id => { const w = bandWho[String(id)]; return w && w.n ? ' · ' + String(w.n).slice(0, 40) : ''; };   // v22: kis ne
 async function pushBandDone(st) {   // v17: app ko batao kis ka kaam ho gaya (purane = feature se pehle ke, unhe bhi "done" gino)
   const items = {}; for (const id of st.old || []) { const o = (st.oldNm || {})[id]; items[id] = { at: 0, note: 'purana', ...(o && o.n ? { name: String(o.n).slice(0, 80), code: String(o.c || '').slice(0, 40) } : {}) }; }   // v17.4: naam bhi
   for (const [id, d] of Object.entries(st.done || {})) items[id] = { at: Number(d.at) || 0, code: String(d.code || ''), name: String(d.name || '').slice(0, 80), bills: (d.bills || []).slice(0, 5).map(String), ...(d.note ? { note: String(d.note) } : {}) };
   const fail = {}; for (const [id, n] of Object.entries(st.fail || {})) fail[id] = { n: Number(n) || 0, why: String(st.why?.[id] || '').slice(0, 160) };
-  const j = JSON.stringify({ items, fail }); if (j === bandDoneLast) return; bandDoneLast = j;
-  try { await countCol.doc('_bandDone').set({ items, fail, updatedAt: Date.now() }); } catch (e) { bandDoneLast = ''; log('_bandDone likhne mein masla: ' + e.message); }
+  const on = {}; for (const [id, d] of Object.entries(st.on || {})) on[id] = { at: Number(d.at) || 0, pos: Number(d.pos) || 0, name: String(d.name || '').slice(0, 80), code: String(d.code || '').slice(0, 40), ...(d.by ? { by: String(d.by).slice(0, 40) } : {}), ...(d.why ? { why: String(d.why).slice(0, 160) } : {}) };   // v22: haal ke chalu
+  const j = JSON.stringify({ items, fail, on }); if (j === bandDoneLast) return; bandDoneLast = j;
+  try { await countCol.doc('_bandDone').set({ items, fail, on, updatedAt: Date.now() }); } catch (e) { bandDoneLast = ''; log('_bandDone likhne mein masla: ' + e.message); }
 }
 const bandDay = () => { const x = new Date(), q = n => String(n).padStart(2, '0'); return `${x.getFullYear()}-${q(x.getMonth() + 1)}-${q(x.getDate())}`; };
 const hiddenIds = d => { const m = d.exists ? d.data().items || {} : {}; return new Set(Object.keys(m).filter(k => m[k])); };
-let bandHidden = null, bandRetry = {};
+let bandHidden = null, bandRetry = {}, bandWho = {}, bandNoDoc = false, bandBigAt = 0;
 let hasActiveCol = null;
 
 function watchBand() {
   countCol.doc('_hidden').onSnapshot(d => {
-    bandHidden = hiddenIds(d); bandRetry = (d.exists && d.data().retry) || {};
+    bandHidden = hiddenIds(d); bandRetry = (d.exists && d.data().retry) || {}; bandWho = (d.exists && d.data().who) || {}; bandNoDoc = !d.exists;
     if (d.exists && d.data().pw) countCol.doc('_hidden').update({ pw: FieldValue.delete() }).catch(() => {});   // v17.2: mulazim ka password field foran mitao (doosre parh na sakein)
     if (!readBand()) {
       writeBand({ old: [...bandHidden], done: {}, fail: {} });
@@ -846,7 +851,7 @@ async function bandProcess(pool, ids, st) {
       st.done[id] = { at: Date.now(), code: it.code, name: it.name, wasActive: it.active, bills: bills[it.id] || [] };
       delete st.fail[id]; if (st.why) delete st.why[id];
       st.old = (st.old || []).filter(x => x !== id);
-      log(`Band: ${it.code} ${it.name} - POS mein inactive`);
+      log(`Band: ${it.code} ${it.name} - POS mein inactive${whoTxt(id)}`); if (st.on) delete st.on[id];
     } catch (e) {
       st.fail[id] = (st.fail[id] || 0) + 1; st.why = st.why || {}; st.why[id] = 'inactive: ' + e.message;
       log(`Band: ${it.code} inactive NAHI HUA - ${e.message}`);
@@ -854,14 +859,45 @@ async function bandProcess(pool, ids, st) {
   }
 }
 
+// v22: app mein "↩️ Chalu" = POS mein bhi ACTIVE. ids = band list se nikle hue (purane + is feature se band hue). Stock nahi badalta.
+async function bandOpen(pool, ids, st) {
+  st.on = st.on || {}; st.onFail = st.onFail || {};
+  const rows = new Map((await bandRows(pool, ids)).map(it => [String(it.id), it])), can = await activeCol(pool);
+  for (const id of ids) {
+    const it = rows.get(id), d = st.done[id] || {}, o = (st.oldNm || {})[id] || {};
+    const name = it?.name || d.name || o.n || '', code = it?.code || d.code || o.c || '', w = bandWho[id], by = w && Number(w.on) === 0 && w.n ? String(w.n) : '';
+    const put = x => { st.on[id] = { at: Date.now(), name, code, ...(by ? { by } : {}), ...x }; delete st.done[id]; delete st.onFail[id]; st.old = (st.old || []).filter(k => k !== id); };
+    try {
+      if (!it) { put({ pos: 0, why: 'POS mein item nahi mila' }); log(`Band hataya: ${code || id} ${name} - POS mein item nahi mila${by ? ' · ' + by : ''}`); continue; }
+      if (it.active || !can) { put({ pos: 2 }); log(`Band hataya: ${code || id} ${name} - POS mein pehle se chalu tha${by ? ' · ' + by : ''}`); continue; }
+      await pool.request().input('id', sql.Int, Number(id)).query('UPDATE dbo.Items SET IsActive = 1 WHERE ItemID = @id');
+      const now = (await bandRows(pool, [id]))[0];
+      if (!now || !now.active) throw Error('POS mein active nahi hua');
+      put({ pos: 1 });
+      log(`Band hataya: ${code || id} ${name} - POS mein dobara active (stock wahi)${by ? ' · ' + by : ''}`);
+    } catch (e) {
+      st.onFail[id] = (st.onFail[id] || 0) + 1;
+      log(`Band hataya: ${code || id} ${name} active NAHI HUA (${st.onFail[id]}/3) - ${e.message}`);
+      if (st.onFail[id] >= 3) put({ pos: 0, why: e.message });
+    }
+  }
+  const keep = Object.entries(st.on).sort((x, y) => (y[1].at || 0) - (x[1].at || 0)).slice(0, 40);
+  st.on = Object.fromEntries(keep);
+}
+
 async function bandOnce() {
   if (!bandHidden) return;
+  if (bandNoDoc) return;   // v22: _hidden hi na mile = sab "chalu" mat samjho
   const st = readBand();
   if (!st) return;
-  st.done = st.done || {}; st.fail = st.fail || {};
+  st.done = st.done || {}; st.fail = st.fail || {}; st.old = st.old || [];
   const before = JSON.stringify(st);
-  st.old = (st.old || []).filter(id => bandHidden.has(id));         // tick hata to "purana" nahi raha
-  const back = Object.keys(st.done).filter(id => !bandHidden.has(id));
+  let back = [...new Set([...st.old, ...Object.keys(st.done)])].filter(id => !bandHidden.has(id));   // v22: purane bhi (pehle sirf done)
+  if (back.length > 15) {
+    const said = back.filter(id => Number(bandWho[id]?.on) === 0 && bandWho[id]?.at);
+    if (said.length < back.length && Date.now() - bandBigAt > 3600e3) { bandBigAt = Date.now(); log(`⚠️ Band list se ${back.length} items ek saath gayab — sirf ${said.length} par app ka "chalu" nishan, baqi POS mein nahi khole`); }
+    back = said;
+  }
   for (const id of Object.keys(st.fail)) if (!bandHidden.has(id)) delete st.fail[id];
   st.retried = st.retried || {}; for (const [id, ts] of Object.entries(bandRetry)) { if (Number(ts) > (st.retried[id] || 0)) { st.retried[id] = Number(ts); if (st.fail[id]) { delete st.fail[id]; log(`Band: ${id} app se dobara koshish`); } } }   // v17.1
   const old = new Set(st.old);
@@ -870,16 +906,7 @@ async function bandOnce() {
   if (!fresh.length && !back.length) { if (JSON.stringify(st) !== before) writeBand(st); await pushBandDone(st); return; }
   const pool = await sql.connect(SQL_CONFIG);
   try {
-    for (const id of back) {
-      const d = st.done[id];
-      try {
-        if (d.wasActive !== false && Number(id) > 0 && await activeCol(pool)) {
-          await pool.request().input('id', sql.Int, Number(id)).query('UPDATE dbo.Items SET IsActive = 1 WHERE ItemID = @id');
-          log(`Band hataya: ${d.code || id} ${d.name || ''} - POS mein dobara active (stock 0 hi rahega)`);
-        }
-        delete st.done[id];
-      } catch (e) { log(`Band hataya: ${id} active NAHI HUA - ${e.message}`); }
-    }
+    if (back.length) await bandOpen(pool, back, st);
     if (fresh.length) await bandProcess(pool, fresh.slice(0, BAND_MAX_PER_TURN), st);
   } finally {
     writeBand(st);
@@ -998,7 +1025,7 @@ async function adjOnce(deps = {}) {
 }
 
 async function autoLoop() {
-  log(`post-farq v18 --auto chal raha hai. App ka hukam listener se (foran), SQL kaam har ${POLL_SECONDS} second. Band: Ctrl+C`);
+  log(`post-farq v22 --auto chal raha hai. App ka hukam listener se (foran), SQL kaam har ${POLL_SECONDS} second. Band: Ctrl+C`);
   let busy = false, again = false, timer = null;
   const tick = async () => {
     if (busy) { again = true; return; }

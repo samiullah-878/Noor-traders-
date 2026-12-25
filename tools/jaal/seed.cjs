@@ -53,6 +53,9 @@ module.exports.seed=function seed(now,opt){opt=opt||{};const S={},put=(c,id,d)=>
  put('stockCount','_auto',{on:true});put('stockCount','_round',{round:today});
  its.slice(0,5).forEach((x,i)=>{const T=[137,-4,121,55,12][i],at=now-3*3600e3;put('stockCount','c-1-'+x.id,{round:today,total:T,ctn:Math.floor(T/x.pack),pcs:T%x.pack,sys:x.stock,sysPos:x.stock,sysPosAt:at,at,byName:'Namoona Larka',history:[{at,ctn:Math.floor(T/x.pack),pcs:T%x.pack,total:T,sys:x.stock,n:'Namoona Larka'}]})});
  put('blueAccess','urduNames',{});
+ /* ⛔ band items: _hidden (app) + _bandDone (PC post-farq v22) */
+ put('stockCount','_hidden',{items:{'900':true,'901':true,'124':true},who:{'900':{n:'Namoona Larka',at:now-26*3600e3,on:1},'902':{n:'Malik',at:now-3600e3,on:0},'903':{n:'Namoona Larka',at:now-60000,on:0},'105':{n:'Malik',at:now-50*3600e3,on:0}},updatedAt:now});
+ put('stockCount','_bandDone',{items:{'900':{at:now-26*3600e3,code:'8961111111111',name:'Namoona Shampoo Purana 200ml',bills:['148001']},'901':{at:0,note:'purana',name:'Namoona Kheer Mix 310g',code:'8962222222222'},'124':{at:0,note:'purana',name:'Surkh Mirch Pisi',code:''}},fail:{},on:{'902':{at:now-3600e3,pos:1,name:'Namoona Wipes 72pcs',code:'8963333333333',by:'Malik'}},updatedAt:now});
 
  /* ---------- AAJ KE POS BILL (posSales: PC pos-sales-dekho ki shakal) ---------- */
  const bills=[];let tot=0,cash=0;for(let i=0;i<28;i++){const tm=now-(28-i)*12*60000,t=Math.round((1800+i*731)%9400+350),cr=i%9===4?1:0,x=i===11?1:0,ps=i<22?2:1;if(!x){tot+=t;if(!cr)cash+=t}

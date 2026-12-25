@@ -4887,6 +4887,9 @@ html body #dialogBody .bd-row.live{border-left-color:#10B981}
 html body #dialogBody .bd-m{flex:1;min-width:0;display:grid;gap:2px}
 html body #dialogBody .bd-m b{font-size:14px;font-weight:800;overflow-wrap:anywhere}
 html body #dialogBody .bd-m small{font-size:11.5px;line-height:1.4;opacity:.85}
+html body #dialogBody .bd-who{font-size:12.5px;line-height:1.35;color:#1E3768;overflow-wrap:anywhere}
+html body #dialogBody .bd-who b{font-size:12.5px;font-weight:800}
+html.dk body #dialogBody .bd-who{color:#BFD3FF}
 html body #dialogBody .bd-a{display:flex;flex-direction:column;gap:5px;flex:none}
 html body #dialogBody .bd-a button,html body #dialogBody .bd-more{min-height:34px!important;width:auto!important;padding:0 12px!important;border-radius:999px!important;font-size:12.5px!important;font-weight:800!important;box-shadow:none!important;margin:0!important;white-space:nowrap}
 html body #dialogBody .bd-a .bd-on{background:#fff!important;border:1px solid #CBD5E1!important;color:#1E3768!important}

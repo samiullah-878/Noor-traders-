@@ -41,6 +41,7 @@ const SCREENS=[
  {k:'wsale',t:'WhatsApp Parchi Sale',nav:'wsaleNav'},
  {k:'stock',t:'Stock',nav:'stockNav',want:'.stock-row',pc:1},
  {k:'stock1',t:'Stock (item khula)',go:seq('#stockNav','[data-sk-tap]'),want:'[data-sk-tap][aria-expanded="true"]'},
+ {k:'band',t:'Band items (kis ne band / chalu kiya)',go:seq('#stockNav','[data-stock-band]'),want:/Haal hi mein chalu hui/},
  {k:'transfer',t:'Transfer',nav:'transferNav',want:/TN-00501/,pc:1},
  {k:'trnew',t:'Naya transfer note',go:seq('#transferNav','#actions button'),want:'dialog[open]'},
  {k:'notes',t:'Reminder',nav:'notesNav',want:/Ahmed Kiryana/},
