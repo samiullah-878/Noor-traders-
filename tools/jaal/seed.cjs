@@ -42,6 +42,10 @@ module.exports.seed=function seed(now,opt){opt=opt||{};const S={},put=(c,id,d)=>
  [['pos-9001','p-s1',486500,0,2],['pos-9002','p-s2',128750,0,1],['pos-9003','p-s5',912000,0,1],['pos-9004','p-s3',64200,1,2],['pos-9005','p-s6',23800,1,2]].forEach(([id,pid,rs,ago,ps],i)=>{const at=now-ago*DAY-(i+1)*1800e3;
   put('blueKhata',id,{id,type:'entry',partyId:pid,kind:'borrow',amount:rs*100,date:dayOf(at),note:'POS Purchase 0000'+id.slice(4),purchase:true,posStatus:ps,by:'pos-sync',updatedBy:'pos-sync',createdAt:at,updatedAt:at,rev:1})});
 
+ /* 💵 cash purchase (v2.571.0): purani (25 Dec se pehle) bina jor — aik pakka bill · do bill · koi bill nahi; aaj ki — bill se 2% kam (khud juregi) · bina bill (phir bhi khate mein gini) */
+ [['pos-9011','p-s4',150000,6],['pos-9012','p-s6',50000,5],['pos-9013','p-s6',49800,4]].forEach(([id,pid,rs,ago])=>{const at=now-ago*DAY;put('blueKhata',id,{id,type:'entry',partyId:pid,kind:'borrow',amount:rs*100,date:dayOf(at),note:'POS Purchase 0000'+id.slice(4),purchase:true,posStatus:1,by:'pos-sync',updatedBy:'pos-sync',createdAt:at,updatedAt:at,rev:1})});
+ [['cp-1','p-s4',147000,7],['cp-2','p-s6',49000,5],['cp-3','p-s2',33000,8],['cp-4','p-s5',893760,0],['cp-5','p-s2',31000,0]].forEach(([id,pid,rs,ago],i)=>{const at=now-ago*DAY-(i+1)*600e3;put('blueKhata',id,{id,type:'entry',partyId:pid,kind:'purchaseCash',purchase:true,amount:rs*100,date:dayOf(at),note:i%2?'':'maal',...st(at)})});
+
  /* ---------- STOCK (posStock: PC sync-stock ki shakal) ---------- */
  const nm=['Mujahid Tea 950gm','Mujahid Chai 190gm','Mujeeb Ghee Pouch 1kg','Lux Soap Rose 150gm','Surf Excel 1kg','Rafhan Corn Oil 5L','Dalda Banaspati 5kg','Sufi Cooking Oil 1L','Capri Jumbo 3in1','Tapal Danedar 900gm','Lipton Yellow 430gm','Sensodyne 100gm','Colgate 150gm','Sunsilk 360ml','Dettol Soap 115gm','National Salt 800gm','Shan Biryani 50gm','Rio Biscuit HR','Prince Biscuit','Tuc Biscuit','Cheeni Khuli','Daal Chana','Chawal Super Kernel','Atta Chakki 10kg','Surkh Mirch Pisi'];
  const cost=[512.81,140,118,45,310,2350,2180,455,70,1180,640,212,175,610,98,52,68,33,22,30,148,265,310,1180,620];

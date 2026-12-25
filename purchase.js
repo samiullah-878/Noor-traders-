@@ -41,9 +41,9 @@
 // banata hai (POS ke apne procedures, DocStatusID 1 — baqi bills jaisa) aur naye rates POS items par lagata hai.
 // POS mein Qty = PIECES, Rate = FI PIECE khareed. Yahan sab RUPAY (paisa nahi).
 
-import { stockNewItemOpen, saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.570.0';
-import { smartSearch, noteHit, voiceSearch, notePartyPick, aliasOf, fold, smartHit } from './smart-search.js?v=2.570.0';
-import { blurScore, blurText } from './pic-check.js?v=2.570.0';   // v2.103.43: 📷 dhundli check
+import { stockNewItemOpen, saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.571.0';
+import { smartSearch, noteHit, voiceSearch, notePartyPick, aliasOf, fold, smartHit } from './smart-search.js?v=2.571.0';
+import { blurScore, blurText } from './pic-check.js?v=2.571.0';   // v2.103.43: 📷 dhundli check
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2756,6 +2756,10 @@ async function save(opt = {}) {
     if (dup.length && !(viaOn() && !auto) && !confirm('Dhyan: isi supplier ki photo wali purchase pehle se maujood hai:\n\n' +
       dup.map(x => `${x.date} · Rs ${num(x.rs)}${x.note ? ' · ' + x.note : ''}`).join('\n') +
       '\n\nAgar yeh WAHI kharid hai to POS bill aate hi woh khud jur jayegi (do dafa nahi ginti) — warna "Milao" se jorein.\n\nBill bhejein?')) return;
+  }
+  if (!edit && gallaRs() > 0) {   // v2.571.0: cash purchase ab bill se pehle hi khate mein payment gini jati hai — galle se dobara paisa na jaye
+    const cd = (cashDupesOf(p.id, pay) || []).slice(0, 3);
+    if (cd.length && (auto || !confirm('⚠️ Is supplier ko cash pehle se diya likha hai (khate mein payment gin chuki):\n\n' + cd.map(x => `${x.date} · Rs ${num(x.rs)}`).join('\n') + `\n\nPhir bhi galle se Rs ${num(gallaRs())} aur dein?`))) return;
   }
   let via = null;   // v2.104.0: 🚚 gaari / 📦 supply + larke ki entry — malik: "bill save karte waqt hi chunein, supply ho to larke ki entry saath jor do"
   const FE = !edit && fromEntry && fromEntry.partyId === String(p.id) ? fromEntry : null;   // v2.128.0: 📎 entry ke card se aaye = poochna nahi, wahi entry jurti hai

@@ -10,7 +10,7 @@
               (c) pc/manifest.json ka har hash = asal file (warna shop PC update nahi uthata)
    QADAM 2 — asal app, naqli data: asal index.html + asal app.js / cloud.js headless Chrome mein (phone 390x844, PC 1366x768);
               Firebase ki jagah tools/jaal/fb-*.js (yaad wala naqli database), data tools/jaal/seed.cjs (sab farzi). Internet / asal data NAHI.
-              Ghari pakki (23 Dec 2026, 3:30 pm) — tasveerein har dafa ek jaisi.
+              Ghari pakki (26 Dec 2026, 3:30 pm) — tasveerein har dafa ek jaisi.
               Har screen: koi JS ghalti nahi (pageerror + console ki TypeError jaisi line) · screen / khirki khuli aur khali nahi ·
               'want' wali cheez nazar aayi · screen side par nahi khiskti · tasveer + bareek likhai ki ginti (11px se chhoti).
    Nateeja:   ✅ / ❌ har line + exit code: 0 = sab theek · 1 = koi ❌ (PUSH MAT KARO) · 2 = jaal khud na chal saka.
@@ -20,7 +20,7 @@ const fs=require('fs'),path=require('path'),http=require('http'),os=require('os'
 const R=path.resolve(__dirname,'..','..'),J=__dirname+path.sep;
 const A=process.argv.slice(2),arg=k=>{const i=A.indexOf('--'+k);return i<0?'':(A[i+1]&&!A[i+1].startsWith('--')?A[i+1]:'1')};
 const OUT=path.resolve(arg('out')||path.join(os.tmpdir(),'jaal-out')),ONLY=arg('only')?arg('only').split(','):null,WHO=arg('who')||'all',PAR=Math.max(1,Math.min(6,Number(arg('par'))||4)),DBG=arg('debug');
-const FIXED=Date.UTC(2026,11,23,10,30,0);   // 23 Dec 2026, 3:30 pm Pakistan — app ki ghari yahin se chalti hai
+const FIXED=Date.UTC(2026,11,26,10,30,0);   // 26 Dec 2026, 3:30 pm Pakistan (25 Dec se cash purchase ka naya qaida — v2.571.0) — app ki ghari yahin se chalti hai
 const rd=f=>fs.readFileSync(path.join(R,f),'utf8');
 
 /* ---- screens: k = chhota naam · t = likha naam · nav = ☰ ka button · go = khud kholna · want = yeh nazar aana chahiye (selector ya /lafz/) · who = sirf is login mein · pc = PC ke naap par bhi ---- */
@@ -35,6 +35,8 @@ const SCREENS=[
  {k:'naya',t:'Naya account form',go:click('#actions button'),want:'dialog[open]'},
  {k:'daily',t:'Daily Sale',nav:'dailyNav',want:/Wasooli/,pc:1},
  {k:'purchase',t:'Purchase list',nav:'purchaseNav',want:/Madina Oil Mills/,pc:1},
+ {k:'cashold',t:'Purani cash purchase',go:seq('#purchaseNav','#summary [data-cpl-open]'),want:/Qureshi Rice Dealer[\s\S]*2 bill milte hain/,who:'owner',pc:1},
+ {k:'cashkh',t:'Supplier khata (cash purchase)',go:click('.party[data-party="p-s5"]'),want:/893,760/,pc:1},
  {k:'ppnew',t:'POS Purchase (naya bill)',go:seq('#purchaseNav','#actions button'),want:/Supplier/i,pc:1},
  {k:'sale',t:'Sale',nav:'saleNav',pc:1},
  {k:'bills',t:'Bills (aaj ke bill)',go:seq('#saleNav','[data-sale-today]'),want:/#1500\d\d/,pc:1},

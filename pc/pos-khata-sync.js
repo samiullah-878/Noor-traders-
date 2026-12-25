@@ -1,3 +1,6 @@
+// 2026-12-25 (al): 💵 CASH PURCHASE = FORAN CPV (app v2.571.0, malik: 'cash purchase ka jaise hi voucher bane, supplier ke khate mein bhi lag jaye · bill na chadhe to khate mein farq nazar aaye')
+//   — 25 Dec (CASH_ALWAYS_FROM) se har larke ki cash purchase bill ka intezar kiye baghair POS mein CPV (tez raasta, seconds) + khate mein payment. Is se pehle ki: sirf juri hui (pehle jaisi).
+//   Parchi: cash purchase ki EK hi parchi (PURCHASE - CASH, tasveeron ke saath, voucher number bhi) — CPV ki alag parchi nahi; purani entry jore to kuch nahi chhapta. Cash se udhaar badla = CPV khud hat-ta. AI nahi.
 // 2026-12-22 (ak): 📈 mandi ki khabar ab Urdu harf mein — reply 'print' (txtSlip) par Urdu line = Urdu tasveer (pehle Urdu gum ho kar sirf hindse chhapte). AI nahi.
 // 2026-12-20 (aj): 📋 WHOLESALE QR PARCHI (app v2.541.0, ws-qr.js) — server PC wala counter: wsQr where h == is PC ka naam -> claim (st new -> wk, 3 min purana = old)
 //   -> wsqrSlip (NOOR TRADERS · WHOLESALE RATE LIST · QR = nt-parchi qrRaster · scan karein + Urdu · Bill # + tareekh) -> printReceipt (aage) -> st ok / err. AI nahi.
@@ -499,7 +502,11 @@ function wrap(t, W) {
 }
 // 2026-10-02: larke ki CASH purchase jo POS ke purchase bill se juri ho = us bill ki CASH ADAYGI (app mein payment jaisi, POS mein CPV)
 const CASH_LINK_FROM = '2026-09-20';
-const cashPays = e => e.kind === 'purchaseCash' && !e.deleted && String(e.date || '') >= CASH_LINK_FROM && ((Array.isArray(e.posBillIds) && e.posBillIds.length > 0) || !!e.posBill);
+const CASH_ALWAYS_FROM = '2026-12-25';   // (al) is din se har cash purchase = payment, bill juri ho ya na ho (app model.js jaisa — ek badlo to dono + kh-wa / hz-card / raat-report)
+const cashHasBill = e => (Array.isArray(e.posBillIds) && e.posBillIds.length > 0) || !!e.posBill;
+const cashPays = e => e.kind === 'purchaseCash' && !e.deleted && (String(e.date || '') >= CASH_ALWAYS_FROM || (String(e.date || '') >= CASH_LINK_FROM && cashHasBill(e)));
+// (al) cash purchase -> POS ka CPV: note aakhir mein pakka (bill baad mein jure to voucher dobara na likha jaye)
+const cashBase = e => ({ ...e, kind: 'payment', note: (String(e.note || '').trim() ? String(e.note).trim() + ' · ' : '') + (String(e.date || '') >= CASH_ALWAYS_FROM ? 'Cash purchase' : 'Cash purchase (POS bill)') });
 function appBalance(partyId, skip) {   // 2026-10-09: skip = in entries ke baghair (parchi ka "Sabqa baqaya")
   const p = app.get(partyId);
   let b = p?.opening || 0;
@@ -882,7 +889,7 @@ async function reprintVoucher(code, copies = 1, fromJob = false) {
     const rem = String(rows[0].VoucherRemarks || ''), bank = /^HBL (aaye|gaye)/.test(rem.trim()) ? { dir: /^HBL gaye/.test(rem.trim()) ? 'out' : 'in' } : null;   // 2026-10-12: HBL design
     // 2026-10-17: 💵 CPV dobara = COPY-PAYMENT NAHI; sirf cash purchase jis ki pehli parchi chhapi hi nahi thi = PAYMENT DE DO
     const e0 = [...app.values()].find(e => e.type === 'entry' && !e.deleted && String(e.posCode || '').trim() === String(code).trim());
-    const pay = type !== 'CPV' ? '' : e0 && e0.kind === 'purchaseCash' && !e0.posPrintedAt ? 'do' : 'copy';
+    const pay = type !== 'CPV' ? '' : e0 && e0.kind === 'purchaseCash' && !e0.posPrintedAt && e0.date === todayPk() ? 'do' : 'copy';
     let ok = false;
     // 2026-10-20: udhar sale ka dobara print "TRANSFER VOUCHER" likhta tha · 2026-10-21: 🐞 us din ka comment "code / date" ko bhi comment bana gaya
     //   (dobara print par voucher number / barcode / tareekh nahi aati thi) — wapas · 📷 entry ki tasveer bhi (entry-photo.js)
@@ -1141,6 +1148,7 @@ const amtOf = e => (['credit', 'payment'].includes(e.kind) || cashPays(e)) ? Num
 const dayGap = (a, b) => { const x = Date.parse(a), y = Date.parse(b); return isNaN(x) || isNaN(y) ? 999 : Math.abs(x - y) / 86400000; };
 const sendElig = e => !/^pos-/.test(String(e.id)) && !e.purchase && !String(e.posCode || '').trim() && e.posNo !== true && ['payment', 'collection', 'credit', 'borrow'].includes(e.kind)
   && !(e.transferId && (String(e.transferId).startsWith('posv') || String(e.posVoucher || '').trim()));
+const cashElig = e => e.kind === 'purchaseCash' && !e.transferId && cashPays(e) && !String(e.posCode || '').trim() && e.posNo !== true;   // (al) @balance mein shamil ho to baad mein CPV na bane
 function milanDiffPc(appId, L, prePos) {
   const p = app.get(appId) || {};
   const pos = L.map(x => ({ ...x, used: false }));
@@ -1430,7 +1438,7 @@ async function milanBalance(pool, acct, acctIds, j, say, purAc, jid) {
   // (w6) 2026-11-17 malik: "pos mein aik hi voucher bana kar pos ko apps jaisa — sab entries nahi": transfer bhi ALAG voucher se NAHI jata (pehle milanSendOne).
   //   Is khate ki har app-only entry (transfer ki dono taraf bhi) par posNo + balFix — baad mein khud POS mein na jaye (warna farq dobara); doosra khata apne ⚖️ se.
   const tOk = e => e.transferId && !String(e.transferId).startsWith('posv') && !String(e.posVoucher || '').trim() && !String(e.posCode || '').trim() && e.posNo !== true;
-  const markIds = () => { const s = new Set(); for (const a of D.appOnly) { const e = a.e; if (e.transferId ? !tOk(e) : !sendElig(e)) continue; if (e.transferId) { for (const id of [`transfer-${e.transferId}-out`, `transfer-${e.transferId}-in`]) if (app.get(id)) s.add(id); } else s.add(String(e.id)); } return [...s]; };
+  const markIds = () => { const s = new Set(); for (const a of D.appOnly) { const e = a.e; if (e.transferId ? !tOk(e) : !sendElig(e) && !cashElig(e)) continue; if (e.transferId) { for (const id of [`transfer-${e.transferId}-out`, `transfer-${e.transferId}-in`]) if (app.get(id)) s.add(id); } else s.add(String(e.id)); } return [...s]; };
   const fix = D.appBal - D.posBal, nT = new Set(D.appOnly.filter(a => a.e.transferId).map(a => String(a.e.transferId))).size;
   if (dry) {
     say(`JAANCH ${p.name}: app ${sideRs(D.appBal)} · POS ${sideRs(D.posBal)} · farq Rs ${rsTxt(Math.abs(fix))} · POS mein sirf EK JV (khata ↔ Equity) · koi entry / transfer alag nahi jayega · app mein kuch nahi banega${D.appOnly.length ? ` · ${D.appOnly.length} app wali entries (${nT} transfer) is JV mein shamil` : ''} (kuch likha nahi)`);
@@ -1615,7 +1623,8 @@ async function syncEntries(pool, acct) {
     if (done.has(key)) continue;
     done.add(key);
     const fromPos = String(e.id).startsWith('posv-') || String(e.transferId || '').startsWith('posv');
-    if ((e.purchase && e.kind !== 'purchaseCash') || String(e.id).startsWith('pos-')) continue;          // sync.js wali purchase / sabqa (cash purchase neeche)
+    const lkC = links.get(key), cashGone = e.purchase === true && e.kind === 'borrow' && !!lkC && !!lkC.voucherId && !lkC.deleted;   // (al) cash purchase thi (CPV bana), larke ne udhaar kar di -> CPV hatao
+    if ((e.purchase && e.kind !== 'purchaseCash' && !cashGone) || String(e.id).startsWith('pos-')) continue;          // sync.js wali purchase / sabqa (cash purchase neeche)
     if (e.posNo === true) continue;   // 2026-10-12: HBL se bill (GEPCO) — bank se kharcha, POS mein voucher nahi (galla / cash ka nahi)
     let base = e;
     if (isTransfer) {
@@ -1624,9 +1633,9 @@ async function syncEntries(pool, acct) {
         await noteSkip(e, base, true, notInPos(!acct.has(base.fromPartyId) ? base.fromPartyId : base.toPartyId)); continue;
       }
     } else {
-      if (e.kind === 'purchaseCash') {   // 2026-10-02: POS bill se juri cash purchase -> POS mein CPV (bill cash mein ada)
+      if (e.kind === 'purchaseCash' || cashGone) {   // 2026-10-02: cash purchase -> POS mein CPV · (al) 25 Dec se bill juri na ho tab bhi
         const lk = links.get(key);
-        if (cashPays(e)) base = { ...e, kind: 'payment', note: (String(e.note || '').trim() ? String(e.note).trim() + ' · ' : '') + 'Cash purchase (POS bill)' };
+        if (cashPays(e)) base = cashBase(e);
         else if (lk && lk.voucherId && !lk.deleted) base = { ...e, kind: 'payment', deleted: true };   // jor toota -> CPV hatao
         else continue;
       } else if (!['payment', 'collection', 'credit'].includes(e.kind)
@@ -1661,6 +1670,7 @@ async function syncEntries(pool, acct) {
         if (!DRY && vid) await posDeleteVoucher(pool, vid);
         vouchers.delete(vid);
         await setLink(key, { appHash: h, voucherId: 0, deleted: true });
+        if (!e.deleted && !isTransfer && String(e.posCode || '').trim()) await markApp([e.id], { posCode: '' });   // (al) entry zinda, voucher hata = purana number app par na rahe
         continue;
       }
       if (fromPos) {                                               // POS se aayi entry app mein badli
@@ -1679,10 +1689,10 @@ async function syncEntries(pool, acct) {
       if (DRY) continue;
       const r = await posWriteVoucher(pool, { voucherId: vid, type: spec.type, date: base.date, remarks: spec.remarks,
         marker: isTransfer ? 't-' + e.transferId : e.id, lines: spec.lines });
-      await setLink(key, { appHash: h, voucherId: r.voucherId, code: r.code, posHash: null });
+      await setLink(key, { appHash: h, voucherId: r.voucherId, code: r.code, posHash: null, ...(link && link.deleted ? { deleted: false } : {}) });
       const docIds = isTransfer ? [`transfer-${e.transferId}-out`, `transfer-${e.transferId}-in`] : [e.id];
       await markApp(docIds, { posCode: r.code, posError: null });
-      if (!vid) {                                                   // sirf nayi entry par rasid
+      if (!vid && !(e.kind === 'purchaseCash' && e.purchase === true)) {   // sirf nayi entry par rasid · (al) cash purchase ki parchi = purchaseSlip (ek hi, tasveeron ke saath), CPV ki alag nahi
         const T = { CPV: VTITLE.CPV, CRV: VTITLE.CRV, JV: isTransfer ? VTITLE.JV : base.kind === 'borrow' ? 'UDHAR PURCHASE VOUCHER' : 'UDHAR SALE VOUCHER' }[spec.type] || spec.type;
         const amt = rupees(base.amount);
         const plines = isTransfer
@@ -1691,7 +1701,7 @@ async function syncEntries(pool, acct) {
           : [{ pid: base.partyId, name: acct.get(base.partyId).name, label: base.kind === 'payment' ? 'Diye' : base.kind === 'collection' ? 'Wasool kiye' : base.kind === 'borrow' ? 'Maal liya (udhar)' : 'Udhar', amount: amt,
                after: rupees(appBalance(base.partyId)), before: rupees(appBalance(base.partyId, new Set(docIds))) }];   // 2026-10-09: sabqa = is voucher ke baghair
         const bank = bankSlip(base, isTransfer);   // 2026-10-12: HBL wali entry = HBL parchi
-        const printed = await printReceipt(await epTxt(receipt({ title: T, code: r.code, date: base.date, lines: plines, note: String(base.note || '').trim(), bank, pay: e.kind !== 'purchaseCash' ? '' : e.posPrintedAt ? 'copy' : 'do' }), isTransfer ? null : e), true);   // (q) nayi entry = printer mein aage · 2026-10-21: 📷 entry ki tasveer   // 2026-10-17: 💵 juri cash purchase ka CPV — purchase parchi pehle chhap chuki to COPY (do dafa paise nahi)
+        const printed = await printReceipt(await epTxt(receipt({ title: T, code: r.code, date: base.date, lines: plines, note: String(base.note || '').trim(), bank, pay: e.kind === 'purchaseCash' ? 'do' : '' }), isTransfer ? null : e), true);   // (q) nayi entry = printer mein aage · 2026-10-21: 📷 entry ki tasveer
         if (printed) await markApp(docIds, { posPrintedAt: Date.now(), posPrintErr: '' });
         else await markApp(docIds, { posPrintErr: (lastPrintErr || 'print nahi hua').slice(0, 160), posPrintTry: Date.now() });
         await logPrint({ code: r.code, name, amt, ok: printed, bank: !!bank });
@@ -1859,8 +1869,9 @@ async function goodsPhoto(e, key) {
 }
 async function purchaseSlip(e, copy) {
   const p = app.get(e.partyId), cash = e.kind === 'purchaseCash';
-  const pay = !cash ? '' : copy && e.posPrintedAt ? 'copy' : 'do';   // 2026-10-17: 💵 pehli = payment de do, dobara = copy
-  const txt = receipt({ title: cash ? 'PURCHASE - CASH' : 'PURCHASE - UDHAR', code: 'PU-' + String(e.id).replace(/[^A-Za-z0-9]/g, '').slice(-8).toUpperCase(), date: e.date,
+  const pay = !cash ? '' : copy && (e.posPrintedAt || e.date !== todayPk()) ? 'copy' : 'do';   // (al) purani cash purchase dobara chhape = COPY (galle se dobara paisa na jaye)
+    // 2026-10-17: 💵 pehli = payment de do, dobara = copy
+  const txt = receipt({ title: cash ? 'PURCHASE - CASH' : 'PURCHASE - UDHAR', code: (cash && String(e.posCode || '').trim()) || 'PU-' + String(e.id).replace(/[^A-Za-z0-9]/g, '').slice(-8).toUpperCase(), date: e.date,
     lines: [{ pid: e.partyId, name: (p && p.name) || 'Supplier', label: cash ? 'Cash diya (maal liya)' : 'Udhar maal liya', amount: rupees(e.amount),
       before: e.partyId ? rupees(appBalance(e.partyId, new Set([e.id]))) : null, after: e.partyId ? rupees(appBalance(e.partyId)) : null }],
     note: String(e.note || '').trim(), copy, pay });
@@ -1873,12 +1884,14 @@ async function purchaseSlip(e, copy) {
   const cut = '\x1dV\x42\x00', k = txt.lastIndexOf(cut);
   return { text: k >= 0 ? txt.slice(0, k) + add + txt.slice(k) : txt + add, photo: !!photo, bill: !!bill };
 }
+let puWait = null;
 async function printPurchases() {
   if (DRY || !AUTO_PRINT) return;
   const day = todayPk();
   for (const e of [...app.values()]) {
     if (e.type !== 'entry' || e.purchase !== true || !['purchaseCash', 'borrow'].includes(e.kind) || e.deleted || e.date !== day || e.posPrintedAt || e.posPrintErr) continue;
     const age = Date.now() - tsOf(e.createdAt); if (age > 20 * 3600000) continue;
+    if (age < 12000 && cashElig(e) && lastAcct && lastAcct.has(e.partyId)) { if (!puWait) puWait = setTimeout(() => { puWait = null; pRun(); }, 3000); continue; }   // (al) CPV ka number chand second mein aata hai — parchi par wohi chhape
     const sl = await purchaseSlip(e);
     if (!sl.photo && (Number(e.pn && e.pn.goodsPhotos) || 0) > 0 && age < 3 * 60000) continue;
     if (!sl.bill && (Number(e.pn && e.pn.billPhotos) || 0) > 0 && age < 3 * 60000) continue;   // (w7) bill ki tasveer abhi aa rahi hai   // tasveer abhi aa rahi hai (2026-10-21: pn object hai — pehle Number(e.pn) = NaN, kabhi nahi rukta tha)
@@ -1967,7 +1980,7 @@ async function quickEntries() {
   if (DRY || !lastAcct || !fresh.size) return;
   const ids = [...fresh]; fresh.clear();
   const quickBorrow = e => e.kind === 'borrow' && !app.get(e.partyId)?.bank && !/sabqa baqaya/i.test(String(e.note || '')) && ms(e.createdAt) >= BORROW_FROM;   // 2026-10-27: 📦 Saman liya bhi tez (malik: "instant voucher")
-  const okBase = e => e && e.type === 'entry' && !e.deleted && !e.transferId && !e.purchase && e.posNo !== true && (['payment', 'collection', 'credit'].includes(e.kind) || quickBorrow(e))
+  const okBase = e => e && e.type === 'entry' && !e.deleted && !e.transferId && (!e.purchase || cashElig(e)) && e.posNo !== true && (['payment', 'collection', 'credit'].includes(e.kind) || (e.purchase === true && cashElig(e)) || quickBorrow(e))   // (al) 💵 cash purchase bhi tez
     && !/^(pos|cashpay-)/.test(String(e.id)) && !links.has('entry:' + e.id) && ms(e.createdAt) >= ENABLED_AT && Date.now() - ms(e.createdAt) < 30 * 60000;
   const all = ids.map(id => app.get(id)).filter(okBase);
   for (const e of all) if (!lastAcct.has(e.partyId)) { const p = app.get(e.partyId); if (p && (p.posSync === true || /^pos-party-/.test(String(p.id)))) waitAcct.set(e.id, Date.now()); }   // (q) naya khata — POS account bante hi (once)
@@ -1979,23 +1992,24 @@ async function quickEntries() {
     if (links.has(key) || inFlight.has(key)) continue;
     inFlight.add(key);
     try {
-      const isB = e.kind === 'borrow', purAc = isB ? await purchaseAccount(pool) : 0;
+      const isB = e.kind === 'borrow', isC = e.kind === 'purchaseCash', purAc = isB ? await purchaseAccount(pool) : 0, vb = isC ? cashBase(e) : e;
       if (isB && !purAc) continue;   // purchase account na mile = poora sync dekhega
-      const spec = isB ? borrowToVoucher(e, lastAcct, purAc) : appEntryToVoucher(e, lastAcct); if (!spec) continue;
+      const spec = isB ? borrowToVoucher(e, lastAcct, purAc) : appEntryToVoucher(vb, lastAcct); if (!spec) continue;
       const ex = (await pool.request().input('m', sql.VarChar(120), '%[[]app:' + e.id + ']%').query('SELECT TOP 1 VoucherID FROM dbo.Voucher WHERE SystemNote LIKE @m')).recordset[0];
       if (ex) continue;   // pehle ban chuka — poora sync jorega
       const name = lastAcct.get(e.partyId).name;
       const r = await posWriteVoucher(pool, { voucherId: 0, type: spec.type, date: e.date, remarks: spec.remarks, marker: e.id, lines: spec.lines });
-      await setLink(key, { appHash: appHashEntry(e), voucherId: r.voucherId, code: r.code, posHash: null });
+      await setLink(key, { appHash: appHashEntry(vb), voucherId: r.voucherId, code: r.code, posHash: null });
       await markApp([e.id], { posCode: r.code, posError: null });
       const ct = ctOf.get(e.id) || 0, sec = ct ? (Date.now() - ct) / 1000 : 0;
       log(`⚡ POS mein bana (tez): ${spec.type} · ${name} · Rs ${rupees(e.amount)} · ${r.code} (${((Date.now() - t0) / 1000).toFixed(1)} s${ct ? ' · entry se ' + sec.toFixed(1) + ' s' : ''})`);
+      if (isC) { pRun(); continue; }   // (al) parchi = purchaseSlip (printPurchases), CPV ki alag nahi · gahak wala WhatsApp bhi nahi
       const T = isB ? 'UDHAR PURCHASE VOUCHER' : { CPV: VTITLE.CPV, CRV: VTITLE.CRV, JV: 'UDHAR SALE VOUCHER' }[spec.type] || spec.type, amt = rupees(e.amount), docIds = [e.id];
       const plines = [{ pid: e.partyId, name, label: isB ? 'Maal liya (udhar)' : e.kind === 'payment' ? 'Diye' : e.kind === 'collection' ? 'Wasool kiye' : 'Udhar', amount: amt, after: rupees(appBalance(e.partyId)), before: rupees(appBalance(e.partyId, new Set(docIds))) }];
       const bank = bankSlip(e, false);
       // (q) parchi ALAG (await nahi) — agla voucher is print ka intezar nahi karta; printer mein sab se aage (hi)
       (async () => {
-        const printed = await printReceipt(await epTxt(receipt({ title: T, code: r.code, date: e.date, lines: plines, note: String(e.note || '').trim(), bank, pay: e.kind !== 'purchaseCash' ? '' : e.posPrintedAt ? 'copy' : 'do' }), e), true);   // 2026-10-17: 💵 · 2026-10-21: 📷
+        const printed = await printReceipt(await epTxt(receipt({ title: T, code: r.code, date: e.date, lines: plines, note: String(e.note || '').trim(), bank, pay: '' }), e), true);   // 2026-10-21: 📷
         if (printed) await markApp(docIds, { posPrintedAt: Date.now(), posPrintErr: '' });
         else await markApp(docIds, { posPrintErr: (lastPrintErr || 'print nahi hua').slice(0, 160), posPrintTry: Date.now() });
         const ps = ct ? (Date.now() - ct) / 1000 : 0; if (ct) log(`🖨 parchi ${r.code}: entry se ${ps.toFixed(1)} s`);

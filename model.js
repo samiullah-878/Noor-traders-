@@ -12,4 +12,12 @@ export const inDaily = e => !(['collection','payment','expense'].includes(e.kind
 
 // 2026-10-02 (v2.48): larke ki CASH purchase jo POS bill se juri ho = us bill ki cash adaygi (payment jaisi). PC pos-khata-sync bhi yahi hadd.
 export const CASH_LINK_FROM='2026-09-20';
-export function cashPaysBill(e){return e?.kind==='purchaseCash'&&!e.deleted&&String(e.date||'')>=CASH_LINK_FROM&&((Array.isArray(e.posBillIds)&&e.posBillIds.length>0)||!!e.posBill)}
+// 2026-12-25 (v2.571.0, malik: 'cash purchase ka jaise hi voucher bane, wo supplier ke khate mein bhi lag jaye · bill na chadhe to khate mein farq nazar aaye'):
+//   is din se HAR cash purchase khate mein FORAN payment (POS mein CPV bhi) — bill se juri ho ya na ho. Is se pehle ki: sirf juri hui (purana hisaab nahi badalta).
+//   Yehi hadd PC par bhi: pos-khata-sync · kh-wa · hz-card · raat-report — ek badlo to sab.
+export const CASH_ALWAYS_FROM='2026-12-25';
+export function cashHasBill(e){return !!e&&((Array.isArray(e.posBillIds)&&e.posBillIds.length>0)||!!e.posBill)}
+export function cashPaysBill(e){return e?.kind==='purchaseCash'&&!e.deleted&&(String(e.date||'')>=CASH_ALWAYS_FROM||(String(e.date||'')>=CASH_LINK_FROM&&cashHasBill(e)))}
+// cash bill se 2.5% tak KAM (supplier ki chhoot) — khud jorne ki hadd (malik ka OK, 25 Dec 2026)
+export const CASH_LESS_MAX=0.025;
+export function cashNearBill(cash,bill){const b=Number(bill)||0,d=b-(Number(cash)||0);return b>0&&d>=0&&d<=Math.max(100,Math.round(b*CASH_LESS_MAX))}

@@ -26,7 +26,7 @@ const path = require('path');
 // v3.8 (22 Dec 2026, malik: 'jo daily ka SMS aata hai wo band karo — larkon ki hazri wala, reports wala'): reportConfig.rz — 1 = roz khud bhejo, na ho = BAND (default).
 //   Band = roz ki Daily / Larka / Profit / Hazri / Udhaar / har-ghante ki tasveer / phone notification KHUD nahi; 'reports', 'hazri', 'Abhi bhejo' pehle jaise. App ke andar wali report waise hi banti hai (chup).
 const rzOn = c => !!c && (c.rz === 1 || c.rz === true);
-const VER = '4.0';   // v4.0 (22 Dec; '3.10' NAHI — app likhai se milati hai: '3.10' < '3.3'): 📦 transfer note 'check nahi hue' / farq HATA — tick system khatam   // v3.9 (22 Dec): mandi-wa v1.2 — 📈 mandi ki khabar khud NAHI (rz 1 = phir), 'reports' -> 10 par
+const VER = '4.1';   // v4.1 (25 Dec): 💵 udhaar report — cash purchase 25 Dec se hamesha payment (app jaisa) · v4.0 (22 Dec; '3.10' NAHI — app likhai se milati hai: '3.10' < '3.3'): 📦 transfer note 'check nahi hue' / farq HATA — tick system khatam   // v3.9 (22 Dec): mandi-wa v1.2 — 📈 mandi ki khabar khud NAHI (rz 1 = phir), 'reports' -> 10 par
 const VER_37 = '3.7';   // 2026-12-20 (v3.7, malik: 'mandi ki khabar WhatsApp par · din mein do dafa'): 📈 mandi-wa.js — Claude ki scheduled report (C:\\khata-sync\\mandi\\out) SIRF malik ko waOut rp-mk-* (mandi-wa v1.1: .txt bhi) · AI yahan nahi
 const VER_36 = '3.6';   // 2026-12-19 (v3.6, malik: 'larka-wise mein wholesale ki sale add nahi honi chahiye' + 'Bana do'): 👦 Larka-wise — 'whole sale' party ke bill larkon ki Sale / Bill / KUL se bahar, KUL ke neeche alag line 'Wholesale (alag)' (`larkaWs`); godam ka minus pehle jaisa · sirf SELECT · AI nahi
 const VER_35 = '3.5';   // 2026-12-16 (v3.5, malik: 'khata ma profit wala ma stock fraq ki total raqam bi Kam honi chahie'): 💰 Profit khata — har din POS ke 'stock fraq' khate ke bill (Sale = kami, Return = zyada; post-farq khareed rate par banata hai) profitBook.d.<din> {f (paisa, + = nuqsan), fk, fz, fn} · ek dafa sab 62 din dobara · sirf SELECT · AI nahi
@@ -400,8 +400,8 @@ function makeReporter({ getPool, sql, biz, log = () => {}, pcNames = () => PC_DE
   // ---------- 🧾 v2.0: UDHAAR REPORT (malik 15 Nov 2026: "un ka paigham hamein WhatsApp par aana chahiye rozana subah · 1 month se koi wasooli nahi aati") ----------
   //   Roz subah (udTime, default 10:00 — PC der se on ho to usi din jab bhi) malik ko: jin khaton se LENA hai aur udDays (30) din se wasooli nahi aayi.
   //   Baqaya = app jaisa hisaab (kh-wa balOf ki copy — ek badlo to doosra). Sirf malik ko (waOut id rp-…-u-… = reply 'print' bhi chale); gahak ko KABHI kuch nahi. AI nahi.
-  const UD_CASH_FROM = '2026-09-20', udBill = e => (Array.isArray(e.posBillIds) && e.posBillIds.length > 0) || !!e.posBill;
-  const udSgn = e => (['credit', 'payment'].includes(e.kind) || (e.kind === 'purchaseCash' && String(e.date || '') >= UD_CASH_FROM && udBill(e))) ? 1 : ['borrow', 'collection'].includes(e.kind) ? -1 : 0;
+  const UD_CASH_FROM = '2026-09-20', UD_CASH_ALWAYS = '2026-12-25', udBill = e => (Array.isArray(e.posBillIds) && e.posBillIds.length > 0) || !!e.posBill;
+  const udSgn = e => (['credit', 'payment'].includes(e.kind) || (e.kind === 'purchaseCash' && (String(e.date || '') >= UD_CASH_ALWAYS || (String(e.date || '') >= UD_CASH_FROM && udBill(e))))) ? 1 : ['borrow', 'collection'].includes(e.kind) ? -1 : 0;
   const udSkip = (e, id) => e.purchase === true && e.kind === 'borrow' && !String(id || '').startsWith('pos-') && udBill(e);
   function udCalc(docs, N, today) {
     const P = new Map(), A = new Map();

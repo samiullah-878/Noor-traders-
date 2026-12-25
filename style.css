@@ -10478,3 +10478,30 @@ html body #list .kt-d .wz-p.mini{min-height:17px!important;height:17px!important
 html body button.wz-add{min-height:34px!important;padding:0 13px!important;font-size:13px!important;border:1px dashed #0f766e!important;background:rgba(20,184,166,.1)!important;color:#0f766e!important}
 html body .wz-none{display:inline-block;padding:1px 7px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-size:11px;font-style:normal;font-weight:800;line-height:1.35;white-space:nowrap}
 html.dk body button.wz-add{color:#5eead4!important;border-color:#2dd4bf!important}
+/* v2.571.0: 💵 PURANI CASH PURCHASE (cash-link.js) + 🎁 chhoot / baqi buttons — qatar patli, likhai bari (malik ki nazar) */
+.cpl{display:flex;flex-direction:column;gap:8px;min-width:0}
+.cpl-n{margin:0;font-size:14px;line-height:1.4;color:var(--ink2,#41536f)}
+html body #dialogBody .cpl-s{margin:0;min-width:0}
+html body #dialogBody .cpl-s input{width:100%;box-sizing:border-box;min-height:42px;font-size:16px;border-radius:12px;margin:0}
+.cpl [data-cpl-list]{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cpl-r{display:flex;gap:10px;align-items:flex-start;min-width:0;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line,#d5dcea);background:var(--surf,#fff);color:var(--ink,#13213f)}
+.cpl-r[role=button]{cursor:pointer}
+.cpl-r.is-in{border-color:#5b7cc4;background:rgba(91,124,196,.12)}.cpl-r.ok{border-color:#8fd0aa;background:rgba(22,101,52,.1)}.cpl-r.x{border-color:#f0a3a3}
+.cpl-ck{flex:none;width:24px;height:24px;margin-top:1px;box-sizing:border-box;border-radius:7px;border:2px solid #7a889e;font-size:15px;font-weight:800;line-height:20px;text-align:center;color:#fff}
+.cpl-r.is-in .cpl-ck{background:#1f3b73;border-color:#1f3b73}.cpl-r.ok .cpl-ck{background:#14653d;border-color:#14653d}.cpl-r.x .cpl-ck{background:#b3261e;border-color:#b3261e}.cpl-r.wk .cpl-ck{background:#7a889e}
+.cpl-m{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cpl-m>b{font-size:15.5px;line-height:1.25;overflow-wrap:anywhere}.cpl-m>span{font-size:14px;line-height:1.35}
+.cpl-m i{font-style:normal;font-weight:800}.cpl-m i.c{color:#b3261e}.cpl-m i.b{color:#166534}
+.cpl-m em{font-style:normal;font-size:13.5px;font-weight:700;color:#8a4b00}.cpl-r.ok .cpl-m em{color:#14653d}.cpl-m em.w{color:#b3261e}
+.cpl-bs{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+html body #dialogBody button.cpl-b{min-height:36px!important;padding:4px 11px!important;margin:0!important;width:auto!important;border-radius:11px!important;border:1.5px solid #d9b65a!important;background:var(--surf,#fff)!important;color:var(--ink,#13213f)!important;font-size:13.5px!important;font-weight:700;white-space:nowrap}
+html body #dialogBody button.cpl-b.is-in{border-color:#14653d!important;background:#14653d!important;color:#fff!important}
+.cpl-d summary{cursor:pointer;padding:9px 4px;font-size:14px;font-weight:700}.cpl-d .cpl-r{margin-bottom:6px}
+.cpl [data-cpl-foot]{position:sticky;bottom:0;z-index:2;padding:8px 0 4px;background:var(--dlg,#fff)}
+.cpl-ft{display:flex;gap:8px;min-width:0}
+html body #dialogBody button.cpl-go{flex:1 1 auto;min-width:0;min-height:46px!important;margin:0!important;border:0!important;border-radius:12px!important;background:linear-gradient(135deg,#15803d,#14653d)!important;color:#fff!important;font-size:16px!important;font-weight:800}
+html body #dialogBody button.cpl-go:disabled{background:#5f6f88!important;opacity:1}
+html body #dialogBody button.cpl-all{flex:none;min-height:46px!important;width:auto!important;margin:0!important;padding:0 14px!important;border-radius:12px!important;border:1.5px solid #aab6cb!important;background:var(--surf,#fff)!important;color:var(--ink,#13213f)!important;font-size:14.5px!important;font-weight:700;white-space:nowrap}
+.link-diff .grn{color:#17703c}
+html.dk .cpl-m i.c,html.dk .cpl-m em.w{color:#fca5a5}html.dk .cpl-m i.b,html.dk .cpl-r.ok .cpl-m em,html.dk .link-diff .grn{color:#86efac}html.dk .cpl-m em{color:#fcd34d}
+html body #list .cash-link button{display:inline-block;width:auto!important;min-height:32px!important;margin:4px 0 0!important;padding:3px 12px!important;border-radius:10px!important;font-size:13px!important;font-weight:700}

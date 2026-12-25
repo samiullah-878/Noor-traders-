@@ -12,7 +12,7 @@ export function kzSetup(d) { D = d; }
 const nk = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
 export function chhootOf(list) { return (list || []).find(p => p && p.chhoot && !p.deleted) || (list || []).find(p => p && !p.deleted && nk(p.name) === nk(CH_NAME)) || null; }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function ensureChhoot() {
+export async function ensureChhoot() {   // v2.571.0: cash-link.js (🎁 bill ki chhoot) bhi isi khate mein
   const c = chhootOf(D.parties()); if (c) return c.id;
   const band = chhootOf(D.bandParties());
   if (band) throw Error(`"${band.name}" khata BAND hai — pehle Khata → Band khate se chalu karein`);
