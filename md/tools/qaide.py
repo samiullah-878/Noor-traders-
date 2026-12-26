@@ -325,10 +325,38 @@ COMBO = [
 # v150 (26 Dec 2026, malik: reminder wala pop 'is ko chaura kar do, poori screen par aaye' + plan par 'Bana do'): chaurai 50% -> 96% (v121 ka 'left par, chhoti chaurai' is se MANSOOKH).
 #   Naya identifier 'ntFalW' + updateLocation True + x 0.5: malik ne purana dabba ungli se khiska rakha tha (x ~22%) — MacroDroid khiskai hui jagah yaad rakhta hai, 96% chaura dabba wahan se screen ke bahar jata.
 #   moveOption 1 = sirf lamba dabane par khiske (tap = band; pehle ungli zara hilne par band hone ke bajaye khisak jata tha).
-FLOAT = {"m_classType": "FloatingTextAction", "m_SIGUID": 0, "option": 0, "identifier": "ntFalW", "textToDisplay": "{v=skM}",
-         "bgColor": -1, "textColor": -16777216, "alpha": 96, "updateLocation": True, "xPosition": 0.5, "yPosition": 0.3, "padding": 12, "textSize": 13,
-         "corners": 14, "alignment": 1, "moveOption": 1, "variableWidth": False, "widthPercentage": 96, "showOverStatusBar": False, "enableShadow": False,   # v122: saaya band (harf dhundle the)
+# v151 (26 Dec 2026, malik ki photo: 'ya full screen nahi ho sakti kaiya · fonts barha kar do'): POORI SCREEN (forceFullScreen, peecha 100% safed — neeche ki likhai jhalakti thi)
+#   + likhai BARI. FZJ = sab se bara size jis mein saare reminder + qoul EK screen par aa jayein (dabba scroll nahi hota) -> lv fz -> us size ka FLOAT.
+#   Naap malik ki photo se: 13 sp par ek line ~51 harf, poori screen ~ 495 / size lines. Tap ya 15 s = band. Naya identifier (purani jagah / shakal yaad na aaye).
+FSZ = ("28", "26", "24", "22", "21", "20", "19", "18", "17", "16", "15", "14", "13", "12")
+FZJ = '\n'.join(['try {',
+    '  String t = magicText.evaluateString("{" + "v=rmT}"); if (t == null) t = "";',
+    '  String q = magicText.evaluateString("{" + "lv=qs}"); if (q == null) q = "";',
+    '  String[] a = t.split("\\n"); String[] z = "%s".split(" ");' % " ".join(FSZ),
+    '  String u = q.split("<br>")[0].replaceAll("<[^>]*>", "").trim();',
+    '  for (int k = 0; k < z.length; k++) {',
+    '    int s = Integer.parseInt(z[k]); int cpl = 640 / s; double ln = 0; int n = 0;',
+    '    for (int i = 0; i <= a.length; i++) {',
+    '      String r = i < a.length ? a[i].trim() : u; if (r.length() == 0) continue;',
+    '      if (i < a.length) r = "• " + r;',
+    '      String[] w = r.split(" "); int c = 0; int m = 1;',
+    '      for (int j = 0; j < w.length; j++) {',
+    '        int g = w[j].length(); if (g == 0) continue;',
+    '        if (c == 0) c = g; else if (c + 1 + g <= cpl) c = c + 1 + g; else { m++; c = g; }',
+    '        while (c > cpl) { m++; c = c - cpl; }',
+    '      }',
+    '      if (i < a.length) { ln = ln + m; n++; } else ln = ln + m * 1.55 + 1;',
+    '    }',
+    '    if (n > 0) ln = ln + 1 + (u.length() > 0 ? 1 : 0);',
+    '    if (ln * s <= 480) return z[k];',
+    '  }',
+    '  return z[z.length - 1];',
+    '} catch (Throwable e) { return ""; }'])
+def FLOAT(sz): return {"m_classType": "FloatingTextAction", "m_SIGUID": 0, "option": 0, "identifier": "ntFalF", "textToDisplay": "{v=skM}",
+         "bgColor": -1, "textColor": -16777216, "alpha": 100, "updateLocation": True, "xPosition": 0.5, "yPosition": 0.5, "padding": 18, "textSize": sz,
+         "corners": 0, "alignment": 1, "moveOption": 2, "variableWidth": False, "widthPercentage": 100, "forceFullScreen": True, "showOverStatusBar": False, "enableShadow": False,   # v122: saaya band (harf dhundle the)
          "autoHideAfterDelay": True, "autoHideSeconds": 15, "htmlFormattingEnabled": True, "hideOnClick": True}
+FLOATS = [RM.java(FZJ, "fz")] + sum([[iff([streq("fz", z, True)]), FLOAT(int(z)), END] for z in FSZ], []) + [iff([streq("fz", "", True)]), FLOAT(16), END]   # "" = Java ruk gaya, phir bhi dikhao
 LOCKED = {"m_classType": "DeviceLockedConstraint", "m_SIGUID": 0, "m_locked": True}
 acts = [lexpr("go", "1"),
         iff([trig(T_SCR, "Screen on"), LOCKED]), lexpr("go", "0"), END,
@@ -341,7 +369,7 @@ acts = [lexpr("go", "1"),
           *([iff([llt("pLeft", 121), tod(*PWIN), gbool("breakOn", False)]), lexpr("pz", "1"), END] if PAANI_ON else []),
           iff([leq("pz", 0)]),
             *([RM.sstr("sj", ""), JAVA, RM.java(SKL, "sj"),          # v121: qoul (lv qs) PEHLE, phir SKL usay reminder ke neeche jorta hai -> skM
-               iff([cstrne("skM", "")]), FLOAT, END] if FL_ON else
+               iff([cstrne("skM", "")]), *FLOATS, END] if FL_ON else
               [RM.sstr("sj", ""), RM.java(SKL, "sj"), RM.java(NEEDJ, "nd"),
                iff([streq("nd", "1", True)]), *COMBO, ELSE, *GATE, END]),
           END,
@@ -351,14 +379,14 @@ acts = [lexpr("go", "1"),
         END]
 out = {"macroExportVersion": 1, "macro": {
     "m_name": "🧠 Falsafa",
-    "m_description": "Unlock par LEFT kinare chhoti rangeen tairti likhai (v121, chaurai 50%%): 📝 reminder + 🧠 mashhoor falsafi ka karobari qoul (Urdu + naam, har dafa AGLA). 15 s ya tap = band, koi button nahi. 😴 Sona hai / ☀️ Jaag gaya ab Blue Khata app se (webhook nt_rem rmR). 💧 Paani ka popup khula / 2 min mein aane wala ho (dopahar 12 – raat 9) = is dafa nahi. Screen ON par bhi (phone lock na ho).",
+    "m_description": "Unlock par POORI SCREEN ki rangeen likhai (v151, size khud: jitna bara ek screen par aaye): 📝 reminder + 🧠 mashhoor falsafi ka karobari qoul (Urdu + naam, har dafa AGLA). 15 s ya tap = band, koi button nahi. 😴 Sona hai / ☀️ Jaag gaya ab Blue Khata app se (webhook nt_rem rmR). 💧 Paani ka popup khula / 2 min mein aane wala ho (dopahar 12 – raat 9) = is dafa nahi. Screen ON par bhi (phone lock na ho).",
     "m_enabled": True, "m_completed": True, "m_GUID": 0, "aiGenerated": 1, "m_category": "Claude",
     "localVariables": [lint("pLeft"), lint("pShow"), lint("kShow"), lint("qi"), {"m_name": "qs", "m_type": 2, "isLocalVar": True, "m_stringValue": ""},
                        {"m_name": "never", "m_type": 0, "isLocalVar": True, "m_booleanValue": False}, {"m_name": "mk", "m_type": 2, "isLocalVar": True, "m_stringValue": ""},
                        lint("ag"), lint("oA"), lint("oS"), lint("dt"), lint("dd"), {"m_name": "rj", "m_type": 2, "isLocalVar": True, "m_stringValue": ""},
                        {"m_name": "rk", "m_type": 2, "isLocalVar": True, "m_stringValue": ""}, {"m_name": "rc", "m_type": 2, "isLocalVar": True, "m_stringValue": ""},
                        {"m_name": "ra", "m_type": 4, "isLocalVar": True, "m_stringValue": ""},
-                       {"m_name": "sj", "m_type": 2, "isLocalVar": True, "m_stringValue": ""}, {"m_name": "nd", "m_type": 2, "isLocalVar": True, "m_stringValue": ""},
+                       {"m_name": "sj", "m_type": 2, "isLocalVar": True, "m_stringValue": ""}, {"m_name": "nd", "m_type": 2, "isLocalVar": True, "m_stringValue": ""}, {"m_name": "fz", "m_type": 2, "isLocalVar": True, "m_stringValue": ""},
                        {"m_name": "sk", "m_type": 2, "isLocalVar": True, "m_stringValue": ""}, lint("hc"), lint("go"), lint("pz"),
                        {"m_name": "cq", "m_type": 2, "isLocalVar": True, "m_stringValue": ""}] + RM.PUSH_LV,
     "m_triggerList": [{"m_classType": "DeviceUnlockedTrigger", "m_SIGUID": T_UNL}, {"m_classType": "ScreenOnOffTrigger", "m_SIGUID": T_SCR, "m_screenOn": True}],

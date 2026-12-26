@@ -165,7 +165,8 @@ mbv, vbv = fix(json.loads(json.dumps(BLM.BV)), h64('claude|bolkar'), '🎤 Bol k
 # v149: 2 naye (🔕 ulta, 🎤 bol kar) + badle hue (⏰ waqt par: tareekh bhi · 📝 Reminder: kab bajega dikhata hai · 👆 Kinare ki patti: 🎤 bhi · 📞 WhatsApp khaas ghanti: naam ki list ka bug).
 #   Phone ki taza report (v148, 23 Dec raat) dekh kar: in mein se koi malik ne phone par band nahi kiya. Baqi macro nahi chhue.
 # v150 (26 Dec 2026, malik: 'pop ko chaura karo, poori screen par aaye' + 'Bana do'): SIRF 🧠 Falsafa (unlock wala reminder pop 50% -> 96% chaura).
-ONLY = {'148': [mlt, mpr], '149': [mrw, mrm, mbv, muv, mpt, mkw], '150': [mq]}
+# v151 (26 Dec 2026, malik ki photo: 'full screen nahi ho sakti kaiya · fonts barha kar do'): SIRF 🧠 Falsafa (poori screen + bari likhai).
+ONLY = {'148': [mlt, mpr], '149': [mrw, mrm, mbv, muv, mpt, mkw], '150': [mq], '151': [mq]}
 vars_, seen = [], set()
 # 🏦 Bank mode (chat link, phone par) ke globals — link import banata nahi (7 Nov: "Variable does not exist (bkSave)")
 def _gv(n, t, **kw):
@@ -175,7 +176,7 @@ for v in vp + vk + vt + vq + vf + vb + va + vcb + vsb + vbr + vrt + vrc + vjg + 
     if v['m_name'] not in seen: seen.add(v['m_name']); vars_.append(v)
 ver = sys.argv[1]
 pkg = {"v": ver,
-       "note": "v150: 📝 phone kholne par reminder ka dabba ab poori screen jitna chaura.",
+       "note": "v151: 📝 phone kholne par reminder ab POORI SCREEN par, bari likhai. Tap = band.",
        # v102 (29 Nov, malik: 'Koi bhi site aur Claude break band kiye the, agli update phir on kar deti hai — permanent band'): pkg mein hi m_enabled False
        "macros": [ma, mr, mt, mq, mf, ms, mb, mh, mbg, mcb, mhs, mrt, mgh, mhb, man, mrc, mjg, mnb, mal, mwa, mws, mcn, mak, mcl, mrm, mkw, mkw2, mql, msh, mcp, mcc, mpt, mdl, mra, mp, mch, mhw, mw1, mw2, mhs2, mpr, mhl, mhf, mtj, mfd, mpn, mbt, mrw, msd, mlt, muv, mbv] + ONCE.get(ver, []),   # v139 (13 Dec raat): mrb (🌙 Raat 12-11 band) list se BAHAR — malik ne 12:20 am phone par khud band kiya; update usay wapas ON na kare (phone ki haalat wahi rehti hai). Wapas list mein sirf malik ke kehne par.   # v128: mhf 🧹 History saaf   # v109: mp 💧 Paani wapas CHALU (malik: 'paani wala on kar do', dopahar 12 – raat 9)   # v107: mra 📝 Reminder · app se   # v93: mcp / mcc 📋 Clipboard   # v90: msh 📸 Screenshot diary   # v87: mql 🧠 Qoul laao   # v85: mkw / mkw2 WhatsApp khaas contacts   # v80: mrm 📝 Reminder   # v79: mcl 📞 Call diary   # v77: mcn 📇 Naya number save   # v76 (25 Nov): mwa 💬 WhatsApp bina save + mws 🌐 Koi bhi site (naye)   # v75 (25 Nov): mst (📱 Screen time) RUKA — malik ka OK (Paani band, har 1 min faltu)   # v71 (23 Nov raat): msl RUKA — malik: 'wo paani wala droid band kar do abhi'   # v69 (22 Nov raat): msl wapas CHALU (8 baje hisaab) — malik: 'us ko on kar do'   # v68 (22 Nov): msl RUKA — malik: 'wo off kar do paani coffee wala'   # v63 (21 Nov raat): msl wapas CHALU — malik: 'paani wala on kar do'   # v62 (21 Nov): msl (📸 Sehat lock) RUKA — malik: 'abhi pause kar do, shop par nahi hoon' (dobara chalu = msl wapas yahan + off se hatao)   # v56: msl = 📸 Sehat lock   # v36: mq (🧠 Falsafa) wapas — v35 mein ghalti se band hua tha
        "patch": [{"nm": "Falcon km", "cls": "TimeOfDayConstraint", "set": {"m_startHour": 21, "m_startMinute": 0}},
