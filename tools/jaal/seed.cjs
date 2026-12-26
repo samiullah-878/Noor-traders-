@@ -82,7 +82,7 @@ module.exports.seed=function seed(now,opt){opt=opt||{};const S={},put=(c,id,d)=>
 
  /* 💰 Tankhwah + larke ke khate ka calendar (hzMon: PC hz-card ki shakal) */
  put('hzMon',today.slice(0,7),{d:today,at:now-300000,j:JSON.stringify({days:31,cfg:{s:'09:00',e:'19:00'},r:{1:{n:'Namoona Larka Ek',d:'PPLPPPPPPPPPPHAHPPAPPPP--------',t:[]}}})});
- put('hzPay','1',{r:100000,at:now,by:UID,p:{s1:{at:now-7*DAY,by:'Malik',ds:[today.slice(0,8)+'01',today.slice(0,8)+'02',today.slice(0,8)+'03'],hd:[],r:100000,n:3,ex:0,xm:today.slice(0,7),t:300000,cut:0,cash:0,tid:'t1',eid:'e1',kp:'k1',b0:0,b1:0}}});
+ put('hzPay','1',{r:100000,k:500000,at:now,by:UID,p:{s1:{at:now-7*DAY,by:'Malik',ds:[today.slice(0,8)+'01',today.slice(0,8)+'02',today.slice(0,8)+'03'],hd:[],r:100000,n:3,ex:0,xm:today.slice(0,7),t:300000,cut:0,cash:0,tid:'t1',eid:'e1',kp:'k1',b0:0,b1:0}}});
 
  /* ---------- MULAZIM (login ka naqli record: jaal ka 👦 mulazim inhi se banta hai) ---------- */
  put('blueStaffSessions','jaal-staff',{credentialId:'jaal-key',at:now-DAY});

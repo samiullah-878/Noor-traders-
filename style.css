@@ -10533,6 +10533,13 @@ html body dialog.tkh-dlg button.tkh-c:disabled{opacity:.35}
 .tkh-f{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:#44566f;margin:0}.tkh-f i{font-style:normal;color:#0f7a43}
 html body dialog.tkh-dlg input[data-tkh-in]{width:84px;height:36px!important;min-height:0!important;padding:0 9px!important;margin:0;border:1px solid #c9d5ee!important;border-radius:10px!important;background:#fff!important;color:#1b2b4b!important;font-size:16px!important;font-weight:800;text-align:right;box-shadow:none!important}
 .tkh-xs{font-size:12px;color:#8a6400;font-weight:700}
+/* v2.579.0: ✂️ har dafa kaatna — upar ka chip, likhne ka khana, kaatne ke neeche ki line · mahine ki qatar ek line mein */
+html body dialog.tkh-dlg button.tkh-k.has{border-color:#e08a2e!important;background:linear-gradient(180deg,#fff3e2,#ffdcae)!important;color:#6b3700!important}
+html body dialog.tkh-dlg button.tkh-k b{font-size:15px;font-weight:900}
+.tkh-kb{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;padding:8px 9px;border:1px solid #f0c48a;border-radius:12px;background:#fff8ee}.tkh-kb>small{flex:1 1 100%;font-size:12.5px;font-weight:600;color:#6b3700}
+.tkh-kn{font-size:12.5px;font-weight:700;color:#7a4300;text-align:right;line-height:1.35}.tkh-kn:empty{display:none}
+html body dialog.tkh-dlg .tkh-kn button.tkh-c{height:28px!important;padding:0 9px!important;margin-left:4px}
+.tkh-cr{gap:4px}html body dialog.tkh-dlg .tkh-cr button.tkh-c{padding:0 8px!important;font-size:12.5px}
 .tkh-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
 .tkh-wd{text-align:center;font-size:11.5px;font-weight:800;color:#6b7c93}
 html body dialog.tkh-dlg button.tkh-d{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;width:auto;height:44px!important;min-height:0!important;padding:0!important;border-radius:9px!important;border:1px solid #dfe6f3!important;background:#fff!important;color:#1b2b4b!important;line-height:1.1;box-shadow:none!important}

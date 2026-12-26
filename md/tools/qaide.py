@@ -322,9 +322,12 @@ COMBO = [
 #       chalta hai, magar sirf jab phone LOCK NAHI (lock ho to asal unlock ka intezar — wohi trigger aayega). (2) Purana 20 s ka tala popup
 #       BAND hone ke 20 s baad tak rokta tha — ab sirf tab rokta hai jab popup abhi khula ho (rmAt popup ke baad 0).
 # v121: LEFT kinare ki tairti likhai (FL_ON) — safed dabba, rang skM ke HTML se, 15 s ya tap = band. widthPercentage = chaurai (variableWidth False = pakki).
-FLOAT = {"m_classType": "FloatingTextAction", "m_SIGUID": 0, "option": 0, "identifier": "ntFal", "textToDisplay": "{v=skM}",
-         "bgColor": -1, "textColor": -16777216, "alpha": 96, "updateLocation": False, "xPosition": 0.02, "yPosition": 0.3, "padding": 10, "textSize": 13,
-         "corners": 14, "alignment": 1, "moveOption": 0, "variableWidth": False, "widthPercentage": 50, "showOverStatusBar": False, "enableShadow": False,   # v122: saaya band (harf dhundle the)
+# v150 (26 Dec 2026, malik: reminder wala pop 'is ko chaura kar do, poori screen par aaye' + plan par 'Bana do'): chaurai 50% -> 96% (v121 ka 'left par, chhoti chaurai' is se MANSOOKH).
+#   Naya identifier 'ntFalW' + updateLocation True + x 0.5: malik ne purana dabba ungli se khiska rakha tha (x ~22%) — MacroDroid khiskai hui jagah yaad rakhta hai, 96% chaura dabba wahan se screen ke bahar jata.
+#   moveOption 1 = sirf lamba dabane par khiske (tap = band; pehle ungli zara hilne par band hone ke bajaye khisak jata tha).
+FLOAT = {"m_classType": "FloatingTextAction", "m_SIGUID": 0, "option": 0, "identifier": "ntFalW", "textToDisplay": "{v=skM}",
+         "bgColor": -1, "textColor": -16777216, "alpha": 96, "updateLocation": True, "xPosition": 0.5, "yPosition": 0.3, "padding": 12, "textSize": 13,
+         "corners": 14, "alignment": 1, "moveOption": 1, "variableWidth": False, "widthPercentage": 96, "showOverStatusBar": False, "enableShadow": False,   # v122: saaya band (harf dhundle the)
          "autoHideAfterDelay": True, "autoHideSeconds": 15, "htmlFormattingEnabled": True, "hideOnClick": True}
 LOCKED = {"m_classType": "DeviceLockedConstraint", "m_SIGUID": 0, "m_locked": True}
 acts = [lexpr("go", "1"),
