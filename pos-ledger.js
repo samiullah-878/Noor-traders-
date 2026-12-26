@@ -5,8 +5,8 @@
 //  Data: businesses/noor-traders/posLedger
 // ============================================================
 
-import { partyScore, smartHit } from './smart-search.js?v=2.573.0';
-import { money } from './model.js?v=2.573.0';
+import { partyScore, smartHit } from './smart-search.js?v=2.574.0';
+import { money } from './model.js?v=2.574.0';
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c =>

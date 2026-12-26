@@ -4,9 +4,9 @@
 // Counter = R rate (COUNTER SALE, cash) · Wholesale = W rate ("whole sale" party, udhaar + cash ka CRV)
 // Malik rate badal sakta hai; mulazim ka rate fix (PC bhi mulazim ki sale POS ke rate se hi banata hai).
 
-import { saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload } from './pos-stock.js?v=2.573.0';
-import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.573.0';
-import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.573.0';   // v2.180.0: 👦 larka (POS SP Man) chip
+import { saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload } from './pos-stock.js?v=2.574.0';
+import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.574.0';
+import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.574.0';   // v2.180.0: 👦 larka (POS SP Man) chip
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1057,7 +1057,8 @@ function mountItemBills(box) {
   box.classList.add('nb-wrap', 'nb-chipv', 'nb-ib');
   box.innerHTML = `<div class="nb-ctop"><button type="button" class="ib-back" data-ib-back="1">‹ Bills</button><button type="button" class="ib-pickbtn" data-ib-pick="1">📋 Items chuno <i></i></button><button type="button" class="nb-more" data-nb-more="1" title="Aur (⋮)">⋮</button><button type="button" class="rk-pill nb-pill" data-mn-sheet="1" hidden></button><input type="date" class="nb-date nb-date-x" tabindex="-1" aria-label="Tareekh"></div>
     <div class="nb-copt"><div class="bc-seg nb-nseg" data-mn-seg="ib.n" data-mn-i="🔢" data-mn-t="Kitne bill (chips)" data-mn-g="🔎 Item wale bills"></div>
-      <span class="nb-day"><button type="button" data-nb-day="-1" data-mn="ib.prev" data-mn-i="‹" data-mn-t="Pichhla din" data-mn-g="🔎 Item wale bills">‹ Pichhla din</button><button type="button" data-nb-day="1" data-mn="ib.next" data-mn-i="›" data-mn-t="Agla din" data-mn-g="🔎 Item wale bills">Agla din ›</button><button type="button" data-nb-cal="1" data-mn="ib.cal" data-mn-i="📅" data-mn-t="Tareekh chunein" data-mn-g="🔎 Item wale bills">📅 Tareekh</button></span><small class="nb-sync"></small></div>
+      <span class="nb-day"><button type="button" data-nb-day="-1" data-mn="ib.prev" data-mn-i="‹" data-mn-t="Pichhla din" data-mn-g="🔎 Item wale bills">‹ Pichhla din</button><button type="button" data-nb-day="1" data-mn="ib.next" data-mn-i="›" data-mn-t="Agla din" data-mn-g="🔎 Item wale bills">Agla din ›</button><button type="button" data-nb-cal="1" data-mn="ib.cal" data-mn-i="📅" data-mn-t="Tareekh chunein" data-mn-g="🔎 Item wale bills">📅 Tareekh</button></span>
+      <span class="nb-day"><button type="button" data-ib-rep="pdf" data-mn="ib.rep" data-mn-i="📄" data-mn-t="Item report (PDF)" data-mn-s="har item · tadad · waqt · PC" data-mn-g="🔎 Item wale bills">📄 Item report</button><button type="button" data-ib-rep="th" data-mn="ib.rth" data-mn-i="🖨" data-mn-t="Item report thermal" data-mn-g="🔎 Item wale bills">🖨 Item report thermal</button></span><small class="nb-sync"></small></div>
     <div class="ib-sel"></div><div class="ib-picker" hidden><label class="nb-qchip ib-q"><span>🔍</span><input type="search" data-ib-q="1" placeholder="Item ka naam / code" autocomplete="off"></label><div class="ib-plist"></div><button type="button" class="ib-done" data-ib-done="1">✓ Ho gaya</button></div>
     <div class="ib-note"></div><div class="nb-list"></div>`;
   const nseg = box.querySelector('.nb-nseg'), pill = box.querySelector('.nb-pill'), dateIn = box.querySelector('.nb-date'), list = box.querySelector('.nb-list'), syncEl = box.querySelector('.nb-sync');
@@ -1099,6 +1100,7 @@ function mountItemBills(box) {
   dateIn.addEventListener('change', () => goDay(dateIn.value));
   box.addEventListener('click', async e => {
     if (e.target.closest('[data-ib-back]')) { openToday(); return; }
+    const rp = e.target.closest('[data-ib-rep]'); if (rp) { box.classList.remove('nb-open'); if (rp.dataset.ibRep === 'th') ibRepThermal(rp); else ibRepPdf(rp); return; }
     if (e.target.closest('[data-ib-pick]')) { pick = !pick; pickDirty = true; paint(); if (pick) setTimeout(() => { try { pq.focus(); } catch {} }, 30); return; }
     if (e.target.closest('[data-ib-done]')) { pick = false; pq.value = ''; paint(); return; }
     const rm = e.target.closest('[data-ib-rm]'); if (rm) { ibSel = ibSel.filter(x => x.i !== rm.dataset.ibRm); ibKeep(); pickDirty = true; paint(); return; }
@@ -1111,6 +1113,65 @@ function mountItemBills(box) {
     open = open === c.dataset.nb ? '' : c.dataset.nb; paint();
   });
   const m = { box, paint }; mounts.add(m); paint();
+}
+// ---------- 📄 ITEM REPORT (v2.574.0) — malik 26 Dec: "report jis mein item ka naam aur tadad upar, us ke against jitna bhi bika un ki report,
+//   time aur system name ke saath". Isi 🔎 Item wale bills ki CHUNI items + CHUNA din: har item = upar naam + kul tadad, neeche har bill ki qatar
+//   (waqt · bill no · tadad · PC · posted / un-posted). Cancel / stock farq bill bahar; bill ke andar minus line = laal minus. Data WAHI billsData + lines.
+//   PDF (salePdf = kholo + bhejo) + thermal (khataPrints k 'txt', sirf ASCII). AI nahi.
+const ibPcOf = b => String(b.where || '').replace(/^💻 /, '').replace(/^📱 App · /, 'App ') || 'POS';
+const ibTm = b => b.createdAt ? new Date(b.createdAt).toLocaleTimeString('en-PK', { hour: 'numeric', minute: '2-digit' }) : '—';
+let ibRepBusy = false;
+async function ibRepData() {
+  const day = viewDay();
+  if (cloud?.listPosSaleLines) { try { const all = await cloud.listPosSaleLines(day); all.forEach(d => { if (d.id && Array.isArray(d.lines) && d.lines.length) lineCache.set(Number(d.id), d.lines); }); } catch {} }
+  const bills = billsData().filter(b => !b.cancelled && !b.farq);
+  for (const b of bills.slice(0, 400)) if (b.posId && !lineCache.has(b.posId)) { lineTried.delete(b.posId); await billLines(b); }
+  const S = new Map(ibSel.map(x => [x.i, x.n])), M = new Map([...S].map(([i, n]) => [i, { i, n, q: 0, rows: [] }]));
+  let miss = 0;
+  for (const b of [...bills].sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0))) {
+    const L = ibLines(b); if (!L) { miss++; continue; }
+    for (const l of L) { const e = M.get(String(l.i)); if (!e) continue; const q = r3(Number(l.q) || 0); if (!q) continue;
+      if (!e.n && l.n) e.n = String(l.n); e.q = r3(e.q + q);
+      e.rows.push({ tm: ibTm(b), no: b.saleNo ? String(b.saleNo).replace(/^0+(?=\d{4})/, '') : (b.credit ? 'Wholesale' : 'Counter'), q, pc: ibPcOf(b), by: b.by || '', st: b.ps === 2 ? 'Posted' : b.ps === 1 ? 'Un-posted' : 'Intezar' }); }
+  }
+  return { day, items: [...M.values()], miss, n: bills.length };
+}
+async function ibRepGo(btn, fn) {
+  if (!ibSel.length) { notice('📋 Pehle items chunein'); return; }
+  if (ibRepBusy) return; ibRepBusy = true; const t0 = btn?.textContent; if (btn) { btn.disabled = true; btn.textContent = '⏳ Ban rahi hai…'; }
+  try { await fn(await ibRepData()); } catch (er) { notice('❌ Report nahi bani: ' + (er?.message || er)); }
+  finally { ibRepBusy = false; if (btn) { btn.disabled = false; btn.textContent = t0; } }
+}
+const ibDayTxt = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+function ibRepPdf(btn) {
+  ibRepGo(btn, R => {
+    const html = `<h1>NOOR TRADERS</h1><p><b>📄 Item report — ${esc(ibDayTxt(R.day))}</b> · ${R.items.length} items · ${esc(new Date().toLocaleTimeString('en-PK', { hour: 'numeric', minute: '2-digit' }))}${R.miss ? ` · ⚠ ${R.miss} bills ke items abhi nahi aaye` : ''}</p>
+      ${R.items.map(e => `<h2>${esc(e.n)} — Kul tadad ${num(e.q)} · ${e.rows.length} bill</h2>
+      <table class="iv-tbl"><thead><tr><th>#</th><th>Waqt</th><th>Bill</th><th>Tadad</th><th>PC (system)</th><th>Haal</th></tr></thead><tbody>${e.rows.length ? e.rows.map((r, k) => `<tr><td>${k + 1}</td><td>${esc(r.tm)}</td><td>${esc(r.no)}</td><td class="iv-n"${r.q < 0 ? ' style="color:#c62828;font-weight:700"' : ''}>${num(r.q)}</td><td>${esc(r.pc)}${r.by ? ' · ' + esc(r.by) : ''}</td><td>${esc(r.st)}</td></tr>`).join('') : '<tr><td colspan="6">Is din yeh item kisi bill mein nahi</td></tr>'}
+      <tr><td colspan="3"><b>KUL</b></td><td class="iv-n"><b>${num(e.q)}</b></td><td colspan="2"></td></tr></tbody></table>`).join('')}`;
+    if (salePdf) salePdf(html, 'Item report ' + R.day); else notice('Report nahi khul saki');
+  });
+}
+function ibRepThermal(btn) {
+  if (!cloud?.requestKhataPrint) { notice('🖨 Print ka raasta nahi mila'); return; }
+  ibRepGo(btn, async R => {
+    const rows = R.items.reduce((n, e) => n + e.rows.length, 0);
+    if (!confirm(`Dukan ke thermal printer par Item report chhapein? (${R.items.length} items · ${rows} qatar)${rows > 60 ? '\nKaghaz zyada lagega.' : ''}`)) return;
+    const asc = x => String(x || '').replace(/[^\x20-\x7E]/g, '').replace(/\s+/g, ' ').trim();
+    const pad = (x, w) => { x = asc(x); return x.length >= w ? x.slice(0, w) : x + ' '.repeat(w - x.length); };
+    const out = [`Din: ${asc(ibDayTxt(R.day))}`, ''];
+    for (const e of R.items) {
+      out.push(asc(e.n).slice(0, 42), `KUL TADAD: ${num(e.q)}  (${e.rows.length} bill)`, '-'.repeat(42));
+      for (const r of e.rows) out.push(pad(r.tm, 9) + pad('#' + r.no, 10) + pad(num(r.q), 8) + pad(r.pc, 15), ...(r.st === 'Posted' ? [] : [`   (${r.st})`]));
+      if (!e.rows.length) out.push('Is din kisi bill mein nahi');
+      out.push('');
+    }
+    if (R.miss) out.push(`! ${R.miss} bills ke items abhi nahi aaye`);
+    const id = await cloud.requestKhataPrint({ j: JSON.stringify({ k: 'txt', t: 'ITEM REPORT', x: out.filter((x, k, a) => x !== '' || a[k - 1] !== '').join('\n') }), name: 'Item report ' + R.day, byName: nameOf() });
+    let done = false; const un = cloud.watchKhataPrint?.(id, x => { const st = x?.status; if (!st || st === 'new' || done) return; done = true; try { un?.(); } catch {} notice(st === 'done' ? '🖨 Item report chhap gayi' : '✕ Nahi chhapi: ' + (x.err || st)); });
+    setTimeout(() => { if (done) return; done = true; try { un?.(); } catch {} notice('⚠️ 45 s mein PC ka jawab nahi aaya — shop PC chal raha hai?'); }, 45000);
+    notice('🖨 Item report printer ko bheji');
+  });
 }
 setSaleBillsHook(box => { if (!can('sale.bills')) { box.innerHTML = ''; return; } mountBills(box); });   // PC scan screen ka baayan hissa
 // v2.96.2: raat 12 ke baad screen khuli rahe to bhi naya din khud (pehle refresh tak kal ki list rehti thi)
