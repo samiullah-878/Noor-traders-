@@ -1,3 +1,6 @@
+// 2026-12-26 (am): 🔒 PURCHASE KI DOBARA PARCHI SIRF MALIK (app v2.573.0) — printJobs 'PUR:' / cash purchase ka CPV = dobara-ok.js jaanch (malik, ya app.purredo ka tick), warna 'malik ko call karein'.
+//   + bill EDIT par chhoti PURCHASE - CASH / UDHAR parchi dobara nahi: sync.js har edit par entry poori dobara likhta tha = posPrintedAt mit jata tha = yahan 'nayi' lagti (malik). Ab nishan bachta hai
+//   (sync.js v8) aur PC par bhi yaad (pu-slip.json, 3 din). Gahak ki payment / wasooli / kharcha ka dobara print pehle jaisa. AI nahi.
 // 2026-12-25 (al): 💵 CASH PURCHASE = FORAN CPV (app v2.571.0, malik: 'cash purchase ka jaise hi voucher bane, supplier ke khate mein bhi lag jaye · bill na chadhe to khate mein farq nazar aaye')
 //   — 25 Dec (CASH_ALWAYS_FROM) se har larke ki cash purchase bill ka intezar kiye baghair POS mein CPV (tez raasta, seconds) + khate mein payment. Is se pehle ki: sirf juri hui (pehle jaisi).
 //   Parchi: cash purchase ki EK hi parchi (PURCHASE - CASH, tasveeron ke saath, voucher number bhi) — CPV ki alag parchi nahi; purani entry jore to kuch nahi chhapta. Cash se udhaar badla = CPV khud hat-ta. AI nahi.
@@ -1884,18 +1887,28 @@ async function purchaseSlip(e, copy) {
   const cut = '\x1dV\x42\x00', k = txt.lastIndexOf(cut);
   return { text: k >= 0 ? txt.slice(0, k) + add + txt.slice(k) : txt + add, photo: !!photo, bill: !!bill };
 }
+// (am) 2026-12-26: jis purchase ki chhoti parchi ek dafa nikal gayi us ka nishan PC par bhi — khate se nishan mit jaye (bill edit) tab bhi dobara khud KABHI nahi
+const PU_FILE = path.join(DIR, 'pu-slip.json'); let puDone = null;
+const puLoad = () => { if (!puDone) { try { puDone = JSON.parse(fs.readFileSync(PU_FILE, 'utf8')) || {}; } catch { puDone = {}; } } return puDone; };
+function puMark(id) {
+  const d = puLoad(), cut = Date.now() - 3 * 864e5; d[id] = Date.now();
+  for (const k of Object.keys(d)) if (!(d[k] > cut)) delete d[k];
+  try { fs.writeFileSync(PU_FILE, JSON.stringify(d)); } catch (e) { log('pu-slip.json nahi likha: ' + e.message); }
+}
 let puWait = null;
 async function printPurchases() {
   if (DRY || !AUTO_PRINT) return;
   const day = todayPk();
   for (const e of [...app.values()]) {
     if (e.type !== 'entry' || e.purchase !== true || !['purchaseCash', 'borrow'].includes(e.kind) || e.deleted || e.date !== day || e.posPrintedAt || e.posPrintErr) continue;
+    if (puLoad()[e.id]) { await markApp([e.id], { posPrintedAt: puDone[e.id], posPrintErr: '' }); log('🧾 purchase parchi pehle nikal chuki (bill edit) — dobara nahi'); continue; }   // (am)
     const age = Date.now() - tsOf(e.createdAt); if (age > 20 * 3600000) continue;
     if (age < 12000 && cashElig(e) && lastAcct && lastAcct.has(e.partyId)) { if (!puWait) puWait = setTimeout(() => { puWait = null; pRun(); }, 3000); continue; }   // (al) CPV ka number chand second mein aata hai — parchi par wohi chhape
     const sl = await purchaseSlip(e);
     if (!sl.photo && (Number(e.pn && e.pn.goodsPhotos) || 0) > 0 && age < 3 * 60000) continue;
     if (!sl.bill && (Number(e.pn && e.pn.billPhotos) || 0) > 0 && age < 3 * 60000) continue;   // (w7) bill ki tasveer abhi aa rahi hai   // tasveer abhi aa rahi hai (2026-10-21: pn object hai — pehle Number(e.pn) = NaN, kabhi nahi rukta tha)
     const ok = await printReceipt(sl.text, true);   // (q) nayi entry = printer mein aage
+    if (ok) puMark(e.id);
     if (ok) await markApp([e.id], { posPrintedAt: Date.now(), posPrintErr: '' });
     else await markApp([e.id], { posPrintErr: (lastPrintErr || 'print nahi hua').slice(0, 160), posPrintTry: Date.now() });
     const p = app.get(e.partyId); await logPrint({ code: 'Purchase', name: (p && p.name) || 'Purchase', amt: rupees(e.amount), ok });
@@ -1904,6 +1917,7 @@ async function printPurchases() {
 
 // ---------- 🖨 "Dobara print" hukum (app -> printJobs kind 'voucher') — tick ke andar, SQL pool ek waqt ek ----------
 const vJobs = new Map();
+let DOB = null; try { DOB = require('./dobara-ok.js')(biz); } catch (e) { log('dobara-ok.js nahi mili — purchase ki dobara parchi band: ' + e.message); }   // (am)
 function listenVoucherJobs() {
   biz.collection('printJobs').where('kind', '==', 'voucher').where('status', '==', 'new').onSnapshot(s => {
     for (const c of s.docChanges()) if (c.type !== 'removed') vJobs.set(c.doc.id, c.doc.data());
@@ -1918,10 +1932,13 @@ async function runVoucherJobs() {
       const mine = await db.runTransaction(async tx => { const s = await tx.get(ref); if (!s.exists || s.data().status !== 'new') return false; tx.update(ref, { status: 'printing', startedAt: Date.now() }); return true; });
       if (!mine) continue;
       log(`🖨 Dobara print: ${j.id} (${j.byName || ''})`);
+      const isPur = String(j.id).startsWith('PUR:') || [...app.values()].some(e => e.type === 'entry' && e.purchase === true && !!e.posCode && String(e.posCode).trim() === String(j.id).trim());
+      if (isPur && !(DOB && await DOB.ok(j.by))) throw new Error(DOB ? DOB.MSG : 'Dobara parchi ki jaanch nahi hui');   // (am) 🔒 purchase ki dobara parchi sirf malik
       let ok;
       if (String(j.id).startsWith('PUR:')) {   // purchase parchi dobara (tasveer ke saath)
         const e = app.get(String(j.id).slice(4)); if (!e) throw new Error('Purchase entry nahi mili');
         ok = false; for (let i = 0; i < Math.min(3, Math.max(1, Number(j.copies) || 1)); i++) ok = await printReceipt((await purchaseSlip(e, true)).text);
+        if (ok) puMark(e.id);
         if (ok) await markApp([e.id], { posPrintedAt: Date.now(), posPrintErr: '' });
         const p = app.get(e.partyId); await logPrint({ code: 'Purchase', name: (p && p.name) || 'Purchase', amt: rupees(e.amount), ok, again: true });
       } else if (String(j.id).startsWith('EXP:')) {   // kharcha parchi dobara

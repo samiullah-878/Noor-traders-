@@ -46,14 +46,14 @@ function rowHTML(e) {
 // ---------- 🖨 v1.3 (2026-12-09, app v2.467.0, malik: 'yahan par all bills jo un-check hon print karne ka option — aik click par POS se print bill'):
 //   search ke andar daayein gol 🖨 (ginti = list ke un-check bill) -> ek confirm -> har bill WAHI printJobs {kind 'purchase', id 'pos-<id>'} (bill khirki ke 🖨 Print jaisa:
 //   PC transfer-sync -> purchase-parchi 'DOBARA PRINT' tafseeli parchi) — EK KE BAAD EK: pichhla done / failed ho tab agla (tarteeb + PC par bojh nahi).
-//   Button par ⏳ n/N · ✅ · ⚠️ wajah (atak jaye = ruk jata, dobara dabao = sirf baqi). CAP pur.bcprint (default ON). Rules / PC nahi badle. AI nahi.
+//   Button par ⏳ n/N · ✅ · ⚠️ wajah (atak jaye = ruk jata, dobara dabao = sirf baqi). v2.573.0: 🔒 dobara parchi SIRF malik (CAP app.purredo, shuru mein sab ka band) — baqi dabayein = 'malik ko call karein', PC bhi mana. AI nahi.
 const P = { on: false, stop: false, ids: [], i: 0, n: 0, msg: '', kind: '', at: 0, done: new Set() };
 const PR_WAIT = 120000;
-const prCan = () => !!(C && C.can('pur.bcprint') && C.cloud && C.cloud.requestPrint && C.cloud.watchPrint);
+const prCan = () => !!(C && C.cloud && C.cloud.requestPrint && C.cloud.watchPrint);
 function prBtnHTML(L) {
   if (!prCan()) return '';
   if (!P.on && !P.msg && (st.tab !== 'baqi' || !L.length)) return '';
-  const lab = P.on ? `⏳ <i>${P.i + 1}/${P.n}</i>` : P.msg && Date.now() - P.at < 20000 ? `${P.kind === 'ok' ? '✅' : '⚠️'}` : `🖨<i>${L.length}</i>`;
+  const lab = P.on ? `⏳ <i>${P.i + 1}/${P.n}</i>` : P.msg && Date.now() - P.at < 20000 ? `${P.kind === 'ok' ? '✅' : '⚠️'}` : `${C.can('app.purredo') ? '🖨' : '🔒'}<i>${L.length}</i>`;
   return `<button type="button" class="bc-prt${P.on ? ' run' : ''}${!P.on && P.kind === 'bad' && Date.now() - P.at < 20000 ? ' bad' : ''}" data-bc-prall="1" title="${esc(P.on ? 'Print chal raha — dabao = rok do' : P.msg || 'Sab un-check bill print')}">${lab}</button>`;
 }
 function prPaint() {
@@ -94,6 +94,7 @@ async function prRun(L) {
   }
 }
 async function prClick() {
+  if (!C.can('app.purredo')) { C.notice('🔒 Dobara parchi sirf malik nikal sakta hai — malik ko call karein'); return; }
   if (P.on) { if (confirm(`Print chal raha hai (${P.i + 1}/${P.n}).\nBaqi bill rok dein? (jo PC ko ja chuka wo chhap jayega)`)) { P.stop = true; C.notice('⏹ Agla bill nahi jayega'); } return; }
   const all = list();
   if (st.tab !== 'baqi' || !all.length) { C.notice('Print ke liye koi un-check bill nahi'); return; }

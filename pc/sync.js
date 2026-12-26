@@ -1,5 +1,7 @@
 // ============================================================
-//  Noor Traders - POS se Blue Khata sync  (version 7)
+//  Noor Traders - POS se Blue Khata sync  (version 8)
+//  v8 (2026-12-26): 🖨 bill EDIT par khate ki entry poori dobara likhi jati thi = 'parchi chhap chuki' ka nishan (posPrintedAt) mit jata tha aur pos-khata-sync chhoti
+//     PURCHASE - CASH / UDHAR parchi phir nikal deta tha (malik: 'edit ke baad wo print bhi na nikle'). Ab nishan bachta hai. AI nahi.
 //  v7 (2026-12-23): 📅 bill ki tareekh POS ki ghari se (dateStr UTC wale khane) — shaam 7 baje ke baad bana / badla bill khate mein AGLE din ka lagta tha
 //     (mssql POS ka waqt UTC samajh kar deta hai, PC +5 par din nikalta tha). Sirf aage ke naye / badle bill; purani entries nahi chheri. last-sync wahi.
 //  v6 (2026-12-23): ⚡ FORAN — app se bill bante / edit hote hi sync-bills.js isay `node sync.js --foran` se chalati hai (khata seconds mein, pehle 5 min tak ruk-ta:
@@ -277,7 +279,9 @@ async function main() {
     };
 
     if (snap.exists) {
-      await ref.set({ ...base, by: snap.data().by || WRITER,
+      const c = snap.data(), keep = {};
+      for (const f of ['posPrintedAt', 'posPrintErr', 'posPrintTry']) if (c[f] != null) keep[f] = c[f];   // v8: 🖨 parchi ka nishan bill edit par bhi wahi — warna chhoti parchi dobara nikalti thi
+      await ref.set({ ...base, ...keep, by: snap.data().by || WRITER,
         createdAt: snap.data().createdAt || now(),
         rev: (snap.data().rev || 1) + 1 });
     } else {

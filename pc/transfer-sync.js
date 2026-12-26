@@ -1,3 +1,4 @@
+// v4.26 (2026-12-26, malik: 'dobara print ka option purchase par sirf malik — baqi sab ke liye band, wo bolein to malik ko call karo'): printJobs kind 'purchase' = dobara-ok.js se jaanch (malik, ya mulazim jis par app.purredo ka tick) — warna 'failed' + 'malik ko call karein'. Naye / badle bill ki khud wali parchi wahi. AI nahi.
 // v4.25 (2026-12-24, malik: 'wholesale ki percentage carton aur pieces ki alag alag'): purchase-parchi v1.8 + pur-wa v1.6 + wa-a4.ps1 v1.12 (yeh file dobara shuru ke liye chhui).
 // v4.24 (2026-12-22, malik: 'Transfer notes ki bhi picture bana do same aisi' · 'Dono tick khatam'): tn-wa v1.2 + gate-pic v1.1 — note bante hi WhatsApp par URDU TASVEER (sirf khabar), reply 1 / 2 aur dono tick khatam (yeh file dobara shuru ke liye chhui).
 // v4.23 (2026-12-16, malik: 'carton rate chhota kar do, piece rate bara'): th-drv v1.8 — purchase parchi mein carton item par upar bara '1 pc', neeche chhota 'ctn' (yeh file dobara shuru ke liye chhui).
@@ -89,6 +90,7 @@ const UR = require('./urdu-names.js'); UR.watch(db, BUSINESS_ID, m => { try { lo
 let TNW = null; try { TNW = require('./tn-wa.js')({ biz: db.collection('businesses').doc(BUSINESS_ID), log: (...a) => console.log(`[${new Date().toLocaleTimeString()}]`, ...a), FieldValue }); } catch (e) { console.log('tn-wa.js nahi chala: ' + e.message); }   // v4.16: 📦 TN WhatsApp par
 let PARCHI = null; const getParchi = () => PARCHI || (PARCHI = require('./nt-parchi.js').make({ dir: DIR, width: PRINT_WIDTH, dots: 512 }));
 const biz = db.collection('businesses').doc(BUSINESS_ID);
+let DOB = null; try { DOB = require('./dobara-ok.js')(biz); } catch (e) { log('dobara-ok.js nahi mili — purchase ki dobara parchi band: ' + e.message); }   // v4.26
 const trCol = biz.collection('transferJobs'), prCol = biz.collection('printJobs'), poCol = biz.collection('postJobs');
 const khataCol = biz.collection('blueKhata'), linksCol = biz.collection('posLinks'), billsCol = biz.collection('posBills');
 
@@ -396,6 +398,7 @@ async function handlePrint(doc) {
     try {
       let text = null;
       if (j.kind === 'purchase') {
+        if (!DOB || !(await DOB.ok(j.by))) throw new Error(DOB ? DOB.MSG : 'Dobara parchi ki jaanch nahi hui — PC dobara chalayein');   // v4.26: 🔒 sirf malik (ya jise malik ne tick diya)
         const bill = (await biz.collection('posBills').doc(String(j.id)).get()).data();
         if (bill && Number(bill.purchaseId) > 0 && PW) {   // v4: tafseeli parchi (stock / rate / nafa)
           try {
