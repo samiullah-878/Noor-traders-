@@ -66,6 +66,9 @@ module.exports.seed=function seed(now,opt){opt=opt||{};const S={},put=(c,id,d)=>
   bills.push({id:150000+i,ct:tm+40000,no:'00'+(150000+i),t,c:cr?0:t,cr,x,p:cr?'Chaudhry Traders':'Counter Sale',n:2+i%6,tm,app:'',ps:x?3:ps,pt:ps===2?tm+90000:0,ft:tm,lt:tm+30000,pc:i%3?'COUNTER1':'COUNTER2',by:i%2?'ali':'umar'})}
  put('posSales',today,{day:today,at:now-30000,bills,pm:{q:40,w:120,e:150,f:0},sum:{amt:Math.round(tot*100),n:27,cx:1,cxRs:bills[11].t,fq:0,fqRs:0,ws:0,wsRs:0,wsCash:0,rt:0,rtRs:0,rtU:0,rtL:0,rtA:0,rtd:'[]',auto:true,g:tot,gc:cash,gu:tot-cash,un:tot-cash,fl:1,ca:Math.round(cash*100)}});
 
+ /* bill ki items (posSaleLines): item 105 har teesre bill mein — bill 150003 mein 3 alag line (report mein EK qatar), 150009 mein 1 wapas */
+ bills.forEach((b,i)=>{const x=its[5],o=its[(i%4)+1],L=[{i:o.id,n:o.name,q:1+i%3,r:200+i,g:1}];if(i%3===0)L.push({i:x.id,n:x.name,q:4+i%5,r:2600,g:1});if(i===3)L.push({i:x.id,n:x.name,q:1,r:2600,g:1},{i:x.id,n:x.name,q:1,r:2600,g:1});if(i===9)L.push({i:x.id,n:x.name,q:-1,r:2600,g:1});put('posSaleLines',String(b.id),{day:today,no:b.no,at:now,lines:L})});
+
  /* ---------- TRANSFER NOTES (posTransfers: PC transfer-dekho ki shakal) ---------- */
  [[501,2,1,0.5],[502,3,1,2],[503,2,1,5],[504,1,3,26],[505,2,1,30]].forEach(([tid,from,to,hrs],i)=>{const at=now-hrs*3600e3;put('posTransfers','T'+tid,{sig:'s'+tid,transferId:tid,transferNo:'TN-00'+tid,from,to,at,day:new Date(at).toISOString().slice(0,10),createdOn:at,app:i%2===0,note:i===3?'wapsi':'',
   lines:its.slice(i*3,i*3+4).map((x,j)=>({itemId:String(x.id),name:x.name,qty:x.pack>1?x.pack*(j+1):5*(j+1),pack:x.pack,rate:x.prate})),syncedAt:now-60000})});

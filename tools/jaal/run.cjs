@@ -41,6 +41,8 @@ const SCREENS=[
  {k:'ppnew',t:'POS Purchase (naya bill)',go:seq('#purchaseNav','#actions button'),want:/Supplier/i,pc:1},
  {k:'sale',t:'Sale',nav:'saleNav',pc:1},
  {k:'bills',t:'Bills (aaj ke bill)',go:seq('#saleNav','[data-sale-today]'),want:/#1500\d\d/,pc:1},
+ {k:'ibills',t:'Item wale bills (raqam)',go:seq('#saleNav','[data-sale-today]','[data-nb-ib]','[data-ib-it="105"]','[data-ib-done]'),want:/Rafhan Corn Oil 5L · \d+ · Rs [\d,]+/,who:'owner',pc:1},
+ {k:'ibrep',t:'Item report (PDF preview)',go:seq('#saleNav','[data-sale-today]','[data-nb-ib]','[data-ib-it="105"]','[data-ib-rep="pdf"]'),want:/150003[\s\S]*Bill kul|Bill kul[\s\S]*150003/,who:'owner',pc:1},
  {k:'wsale',t:'WhatsApp Parchi Sale',nav:'wsaleNav'},
  {k:'stock',t:'Stock',nav:'stockNav',want:'.stock-row',pc:1},
  {k:'stock1',t:'Stock (item khula)',go:seq('#stockNav','[data-sk-tap]'),want:'[data-sk-tap][aria-expanded="true"]'},

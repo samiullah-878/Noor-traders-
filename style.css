@@ -6607,6 +6607,7 @@ html body #dialogBody .nb-ib .ib-grid{display:grid;grid-template-columns:repeat(
 @media (min-width:700px){html body #dialogBody .nb-ib .ib-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}}
 html body #dialogBody .nb-ib .ib-chip .ib-items{display:block;width:100%;font-size:13px;line-height:1.35;color:#1d2433;padding-bottom:4px;margin-bottom:2px;border-bottom:1px dashed rgba(0,0,0,.12);white-space:normal}
 html body #dialogBody .nb-ib .ib-chip .ib-items b{font-weight:900}
+html body #dialogBody .nb-ib .ib-chip .ib-items .ib-rs{white-space:nowrap;color:#14662f}
 html body #dialogBody .nb-ib .nb-chip.ib-un{border-color:#9cbcf0!important;background:linear-gradient(180deg,#fff,#eaf2ff)!important}
 html body #dialogBody .nb-ib .nb-chip.ib-un :is(.nb-cno,.nb-camt,.nb-cst){color:#1e44b0}
 html body #dialogBody .nb-ib .nb-cdet{grid-column:1/-1}

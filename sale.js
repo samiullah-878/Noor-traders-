@@ -4,9 +4,9 @@
 // Counter = R rate (COUNTER SALE, cash) · Wholesale = W rate ("whole sale" party, udhaar + cash ka CRV)
 // Malik rate badal sakta hai; mulazim ka rate fix (PC bhi mulazim ki sale POS ke rate se hi banata hai).
 
-import { saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload } from './pos-stock.js?v=2.574.0';
-import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.574.0';
-import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.574.0';   // v2.180.0: 👦 larka (POS SP Man) chip
+import { saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload } from './pos-stock.js?v=2.575.0';
+import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.575.0';
+import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.575.0';   // v2.180.0: 👦 larka (POS SP Man) chip
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1031,7 +1031,7 @@ async function ibFetch(list) {   // naya bill: PC pehle bill likhta hai, lines b
   if (need.length) { ibBusy = true; try { for (const b of need.slice(0, 25)) { ibTry.set(b.posId, Date.now()); lineTried.delete(b.posId); await billLines(b); } } finally { ibBusy = false; billsRepaint(); } }
   if (!ibT && list.some(b => b.posId && !lineCache.has(b.posId) && now - (b.createdAt || 0) < 600000)) ibT = setTimeout(() => { ibT = 0; billsRepaint(); }, 6000);
 }
-const ibLines = b => (b.posId && lineCache.get(b.posId)) || (b.src === 'app' ? (b.lines || []).map(l => ({ i: l.id, n: l.name, q: Number(l.qty) || 0 })) : null);
+const ibLines = b => (b.posId && lineCache.get(b.posId)) || (b.src === 'app' ? (b.lines || []).map(l => ({ i: l.id, n: l.name, q: Number(l.qty) || 0, r: Number(l.rate) || 0 })) : null);
 function ibItems() {   // [{i, n, sold}] — stock ke saare items + aaj ke bills ki lines
   const m = new Map();
   try { const s = saleStock(); for (const br of s.branches || []) for (const r of s.itemsFor(br) || []) if (!m.has(String(r.id))) m.set(String(r.id), { i: String(r.id), n: String(r.name || ''), code: String(r.code || ''), sold: 0 }); } catch {}
@@ -1058,7 +1058,7 @@ function mountItemBills(box) {
   box.innerHTML = `<div class="nb-ctop"><button type="button" class="ib-back" data-ib-back="1">‹ Bills</button><button type="button" class="ib-pickbtn" data-ib-pick="1">📋 Items chuno <i></i></button><button type="button" class="nb-more" data-nb-more="1" title="Aur (⋮)">⋮</button><button type="button" class="rk-pill nb-pill" data-mn-sheet="1" hidden></button><input type="date" class="nb-date nb-date-x" tabindex="-1" aria-label="Tareekh"></div>
     <div class="nb-copt"><div class="bc-seg nb-nseg" data-mn-seg="ib.n" data-mn-i="🔢" data-mn-t="Kitne bill (chips)" data-mn-g="🔎 Item wale bills"></div>
       <span class="nb-day"><button type="button" data-nb-day="-1" data-mn="ib.prev" data-mn-i="‹" data-mn-t="Pichhla din" data-mn-g="🔎 Item wale bills">‹ Pichhla din</button><button type="button" data-nb-day="1" data-mn="ib.next" data-mn-i="›" data-mn-t="Agla din" data-mn-g="🔎 Item wale bills">Agla din ›</button><button type="button" data-nb-cal="1" data-mn="ib.cal" data-mn-i="📅" data-mn-t="Tareekh chunein" data-mn-g="🔎 Item wale bills">📅 Tareekh</button></span>
-      <span class="nb-day"><button type="button" data-ib-rep="pdf" data-mn="ib.rep" data-mn-i="📄" data-mn-t="Item report (PDF)" data-mn-s="har item · tadad · waqt · PC" data-mn-g="🔎 Item wale bills">📄 Item report</button><button type="button" data-ib-rep="th" data-mn="ib.rth" data-mn-i="🖨" data-mn-t="Item report thermal" data-mn-g="🔎 Item wale bills">🖨 Item report thermal</button></span><small class="nb-sync"></small></div>
+      <span class="nb-day"><button type="button" data-ib-rep="pdf" data-mn="ib.rep" data-mn-i="📄" data-mn-t="Item report (PDF)" data-mn-s="har item · tadad · raqam · waqt · PC" data-mn-g="🔎 Item wale bills">📄 Item report</button><button type="button" data-ib-rep="th" data-mn="ib.rth" data-mn-i="🖨" data-mn-t="Item report thermal" data-mn-g="🔎 Item wale bills">🖨 Item report thermal</button></span><small class="nb-sync"></small></div>
     <div class="ib-sel"></div><div class="ib-picker" hidden><label class="nb-qchip ib-q"><span>🔍</span><input type="search" data-ib-q="1" placeholder="Item ka naam / code" autocomplete="off"></label><div class="ib-plist"></div><button type="button" class="ib-done" data-ib-done="1">✓ Ho gaya</button></div>
     <div class="ib-note"></div><div class="nb-list"></div>`;
   const nseg = box.querySelector('.nb-nseg'), pill = box.querySelector('.nb-pill'), dateIn = box.querySelector('.nb-date'), list = box.querySelector('.nb-list'), syncEl = box.querySelector('.nb-sync');
@@ -1074,20 +1074,22 @@ function mountItemBills(box) {
     syncEl.innerHTML = posSyncAt ? `🔄 PC sync ${ago(posSyncAt)}` : '';
     pickBtn.querySelector('i').textContent = ibSel.length ? String(ibSel.length) : '';
     pickBtn.classList.toggle('is-in', pick);
-    selEl.innerHTML = ibSel.map(x => `<button type="button" class="ib-sc" data-ib-rm="${esc(x.i)}">${esc(x.n)} <i>✕</i></button>`).join('');
+    const selPaint = J => { selEl.innerHTML = ibSel.map(x => { const j = J?.get(x.i); return `<button type="button" class="ib-sc" data-ib-rm="${esc(x.i)}">${esc(x.n)}${j ? ` · ${num(r3(j.q))} · Rs ${num(r2(j.a))}` : ''} <i>✕</i></button>`; }).join(''); };
     picker.hidden = !pick; if (pick && pickDirty) { pickDirty = false; paintPick(); }
     ibLoadDay(vd);
     const all = billsData(), S = new Map(ibSel.map(x => [x.i, x.n]));
-    if (!S.size) { note.innerHTML = '<p class="stat-note">📋 Pehle upar se items chunein — phir sirf un items wale bills yahan aayenge</p>'; list.innerHTML = ''; return; }
+    if (!S.size) { selPaint(null); note.innerHTML = '<p class="stat-note">📋 Pehle upar se items chunein — phir sirf un items wale bills yahan aayenge</p>'; list.innerHTML = ''; return; }
     ibFetch(all.filter(b => !b.cancelled));
     const top = b => !b.cancelled && !b.farq && (b.ps === 1 || b.status === 'new' || b.status === 'posting' || b.status === 'failed' || (!b.ps && b.src === 'app'));
     const pw = b => b.ps === 2 && b.pt ? b.pt : (b.createdAt || 0);
-    const hitOf = b => { const L = ibLines(b); if (!L) return null; const m = new Map(); for (const l of L) { const k = String(l.i); if (!S.has(k)) continue; const e = m.get(k) || { n: S.get(k) || l.n, q: 0 }; e.q += Number(l.q) || 0; m.set(k, e); } return [...m.values()]; };
+    const hitOf = b => { const L = ibLines(b); if (!L) return null; const m = new Map(); for (const l of L) { const k = String(l.i); if (!S.has(k)) continue; const e = m.get(k) || { i: k, n: S.get(k) || l.n, q: 0, a: 0 }; e.q += Number(l.q) || 0; e.a += (Number(l.q) || 0) * (Number(l.r) || 0); m.set(k, e); } return [...m.values()]; };
     const rows = [], miss = all.filter(b => !b.cancelled && !ibLines(b)).length;
     for (const b of all) { if (b.cancelled) continue; const h = hitOf(b); if (h && h.length) rows.push({ b, h }); }
+    const J = new Map(); let sumA = 0; for (const { b, h } of rows) { if (b.farq) continue; for (const x of h) { const j = J.get(x.i) || { q: 0, a: 0 }; j.q += x.q; j.a += x.a; J.set(x.i, j); sumA += x.a; } }
+    selPaint(J);
     const ord = [...rows.filter(r => top(r.b)), ...rows.filter(r => !top(r.b)).sort((x, y) => pw(y.b) - pw(x.b))], shown = ord.slice(0, nbN);
-    note.innerHTML = `<p class="ib-sum">${num(rows.length)} bills mein chuni items${miss ? ` · <span>⏳ ${num(miss)} bills ke items aa rahe hain</span>` : ''}</p>`;
-    list.innerHTML = shown.length ? `<div class="nb-grid ib-grid">${shown.map(({ b, h }) => { const items = `<span class="ib-items">${h.map(x => `<b>${esc(x.n)}</b> ×${num(r3(x.q))}`).join(' · ')}</span>`;
+    note.innerHTML = `<p class="ib-sum">${num(rows.length)} bills mein chuni items · <b>Rs ${num(r2(sumA))}</b>${miss ? ` · <span>⏳ ${num(miss)} bills ke items aa rahe hain</span>` : ''}</p>`;
+    list.innerHTML = shown.length ? `<div class="nb-grid ib-grid">${shown.map(({ b, h }) => { const items = `<span class="ib-items">${h.map(x => `<b>${esc(x.n)}</b> ×${num(r3(x.q))} · <b class="ib-rs">Rs ${num(r2(x.a))}</b>`).join('<br>')}</span>`;
       const chip = nbChipHTML(b, open, vd, yd).replace('><span class="nb-cno">', '>' + items + '<span class="nb-cno">'), cls = top(b) ? ' ib-un' : '';
       return chip.replace('class="nb-chip ', `class="nb-chip ib-chip${cls} `) + (open === b.id ? `<div class="nb-cdet">${nbDetHTML(b, 'all')}</div>` : ''); }).join('')}</div>`
       : `<p class="stat-note">${miss ? '⏳ Bills ke items aa rahe hain…' : 'Is din chuni items wala koi bill nahi'}</p>`;
@@ -1118,6 +1120,7 @@ function mountItemBills(box) {
 //   time aur system name ke saath". Isi 🔎 Item wale bills ki CHUNI items + CHUNA din: har item = upar naam + kul tadad, neeche har bill ki qatar
 //   (waqt · bill no · tadad · PC · posted / un-posted). Cancel / stock farq bill bahar; bill ke andar minus line = laal minus. Data WAHI billsData + lines.
 //   PDF (salePdf = kholo + bhejo) + thermal (khataPrints k 'txt', sirf ASCII). AI nahi.
+// v2.575.0 (malik ki report ki photo: "bill ki amount nahi hai"): har bill ki EK qatar (wohi item ek bill mein kai dafa scan = jama) + Raqam (tadad x rate) + Bill ka kul; screen ke chip / chuni item par bhi raqam.
 const ibPcOf = b => String(b.where || '').replace(/^💻 /, '').replace(/^📱 App · /, 'App ') || 'POS';
 const ibTm = b => b.createdAt ? new Date(b.createdAt).toLocaleTimeString('en-PK', { hour: 'numeric', minute: '2-digit' }) : '—';
 let ibRepBusy = false;
@@ -1126,13 +1129,16 @@ async function ibRepData() {
   if (cloud?.listPosSaleLines) { try { const all = await cloud.listPosSaleLines(day); all.forEach(d => { if (d.id && Array.isArray(d.lines) && d.lines.length) lineCache.set(Number(d.id), d.lines); }); } catch {} }
   const bills = billsData().filter(b => !b.cancelled && !b.farq);
   for (const b of bills.slice(0, 400)) if (b.posId && !lineCache.has(b.posId)) { lineTried.delete(b.posId); await billLines(b); }
-  const S = new Map(ibSel.map(x => [x.i, x.n])), M = new Map([...S].map(([i, n]) => [i, { i, n, q: 0, rows: [] }]));
+  const S = new Map(ibSel.map(x => [x.i, x.n])), M = new Map([...S].map(([i, n]) => [i, { i, n, q: 0, a: 0, rows: [] }]));
   let miss = 0;
   for (const b of [...bills].sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0))) {
     const L = ibLines(b); if (!L) { miss++; continue; }
+    const per = new Map();
     for (const l of L) { const e = M.get(String(l.i)); if (!e) continue; const q = r3(Number(l.q) || 0); if (!q) continue;
-      if (!e.n && l.n) e.n = String(l.n); e.q = r3(e.q + q);
-      e.rows.push({ tm: ibTm(b), no: b.saleNo ? String(b.saleNo).replace(/^0+(?=\d{4})/, '') : (b.credit ? 'Wholesale' : 'Counter'), q, pc: ibPcOf(b), by: b.by || '', st: b.ps === 2 ? 'Posted' : b.ps === 1 ? 'Un-posted' : 'Intezar' }); }
+      if (!e.n && l.n) e.n = String(l.n);
+      const x = per.get(e.i) || { q: 0, a: 0, mq: 0 }; x.q += q; x.a += q * (Number(l.r) || 0); if (q < 0) x.mq += q; per.set(e.i, x); }
+    for (const [i, x] of per) { const e = M.get(i); e.q = r3(e.q + x.q); e.a = r2(e.a + x.a);
+      e.rows.push({ tm: ibTm(b), no: b.saleNo ? String(b.saleNo).replace(/^0+(?=\d{4})/, '') : (b.credit ? 'Wholesale' : 'Counter'), q: r3(x.q), a: r2(x.a), mq: r3(x.mq), tot: r2(b.total), pc: ibPcOf(b), by: b.by || '', un: b.ps !== 2 }); }
   }
   return { day, items: [...M.values()], miss, n: bills.length };
 }
@@ -1146,9 +1152,9 @@ const ibDayTxt = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { da
 function ibRepPdf(btn) {
   ibRepGo(btn, R => {
     const html = `<h1>NOOR TRADERS</h1><p><b>📄 Item report — ${esc(ibDayTxt(R.day))}</b> · ${R.items.length} items · ${esc(new Date().toLocaleTimeString('en-PK', { hour: 'numeric', minute: '2-digit' }))}${R.miss ? ` · ⚠ ${R.miss} bills ke items abhi nahi aaye` : ''}</p>
-      ${R.items.map(e => `<h2>${esc(e.n)} — Kul tadad ${num(e.q)} · ${e.rows.length} bill</h2>
-      <table class="iv-tbl"><thead><tr><th>#</th><th>Waqt</th><th>Bill</th><th>Tadad</th><th>PC (system)</th><th>Haal</th></tr></thead><tbody>${e.rows.length ? e.rows.map((r, k) => `<tr><td>${k + 1}</td><td>${esc(r.tm)}</td><td>${esc(r.no)}</td><td class="iv-n"${r.q < 0 ? ' style="color:#c62828;font-weight:700"' : ''}>${num(r.q)}</td><td>${esc(r.pc)}${r.by ? ' · ' + esc(r.by) : ''}</td><td>${esc(r.st)}</td></tr>`).join('') : '<tr><td colspan="6">Is din yeh item kisi bill mein nahi</td></tr>'}
-      <tr><td colspan="3"><b>KUL</b></td><td class="iv-n"><b>${num(e.q)}</b></td><td colspan="2"></td></tr></tbody></table>`).join('')}`;
+      ${R.items.map(e => `<h2>${esc(e.n)} — Kul tadad ${num(e.q)} · Rs ${num(e.a)} · ${e.rows.length} bill</h2>
+      <table class="iv-tbl"><thead><tr><th>#</th><th>Waqt</th><th>Bill</th><th>Tadad</th><th>Raqam</th><th>Bill kul</th><th>PC (system)</th></tr></thead><tbody>${e.rows.length ? e.rows.map((r, k) => { const red = r.q < 0 || r.mq < 0 ? 'color:#c62828;' : ''; return `<tr><td>${k + 1}</td><td>${esc(r.tm)}</td><td>${esc(r.no)}</td><td style="${red}text-align:right"><b>${num(r.q)}</b></td><td style="${red}text-align:right"><b>${num(r.a)}</b></td><td style="text-align:right">${num(r.tot)}</td><td>${esc(r.pc)}${r.by ? ' · ' + esc(r.by) : ''}${r.mq < 0 ? ` · wapas ${num(-r.mq)}` : ''}${r.un ? ' · un-posted' : ''}</td></tr>`; }).join('') : '<tr><td colspan="7">Is din yeh item kisi bill mein nahi</td></tr>'}
+      <tr><td colspan="3"><b>KUL</b></td><td style="text-align:right"><b>${num(e.q)}</b></td><td style="text-align:right"><b>${num(e.a)}</b></td><td colspan="2"></td></tr></tbody></table>`).join('')}`;
     if (salePdf) salePdf(html, 'Item report ' + R.day); else notice('Report nahi khul saki');
   });
 }
@@ -1159,10 +1165,12 @@ function ibRepThermal(btn) {
     if (!confirm(`Dukan ke thermal printer par Item report chhapein? (${R.items.length} items · ${rows} qatar)${rows > 60 ? '\nKaghaz zyada lagega.' : ''}`)) return;
     const asc = x => String(x || '').replace(/[^\x20-\x7E]/g, '').replace(/\s+/g, ' ').trim();
     const pad = (x, w) => { x = asc(x); return x.length >= w ? x.slice(0, w) : x + ' '.repeat(w - x.length); };
+    const rt = (x, w) => String(x).padStart(w);
     const out = [`Din: ${asc(ibDayTxt(R.day))}`, ''];
     for (const e of R.items) {
-      out.push(asc(e.n).slice(0, 42), `KUL TADAD: ${num(e.q)}  (${e.rows.length} bill)`, '-'.repeat(42));
-      for (const r of e.rows) out.push(pad(r.tm, 9) + pad('#' + r.no, 10) + pad(num(r.q), 8) + pad(r.pc, 15), ...(r.st === 'Posted' ? [] : [`   (${r.st})`]));
+      out.push(asc(e.n).slice(0, 42), `KUL TADAD: ${num(e.q)}  (${e.rows.length} bill)`, `KUL RAQAM: Rs ${num(e.a)}`, '-'.repeat(42), 'Waqt   Bill    Tad   Raqam Bill kul PC', '-'.repeat(42));
+      for (const r of e.rows) { const L = `${pad(r.tm.replace(/\s*([ap])\.?m\.?$/i, '$1'), 6)} ${pad(r.no, 6)}${r.un ? '*' : ' '} ${rt(num(r.q), 3)} ${rt(num(Math.round(r.a)), 7)} ${rt(num(Math.round(r.tot)), 7)} `; out.push((L + asc(r.pc)).slice(0, Math.max(42, L.length))); }
+      if (e.rows.some(r => r.un)) out.push('* = abhi un-posted');
       if (!e.rows.length) out.push('Is din kisi bill mein nahi');
       out.push('');
     }
