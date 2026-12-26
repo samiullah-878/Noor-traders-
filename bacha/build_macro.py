@@ -15,7 +15,7 @@ import json, os, sys, hashlib
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..', 'md', 'tools'))
 from full import to_full
-VER = 13   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchanta hai
+VER = 14   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchanta hai
 # v9 (malik 7 Dec 2026: "kuch games par rok nahi — Abdurehman ke phone par time khatam ke baad game chal rahi"): rok sirf 'app khuli' + har 60 s
 #   par tiki thi. Ab (1) time khatam / Aaj band + screen on = EK loop har 3 s saamne ki app dekhta hai (gt = dhadkan, ek waqt ek loop);
 #   (2) Home ke 2 s baad wohi app saamne = intent wala Home + phir accessibility Home + log '!F~pkg' (minute mein ek dafa) → app card par laal;
@@ -34,6 +34,10 @@ VER = 13   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchant
 #   20 s mein 2 dafa khule (rapid: 4 s ke andar dobara = wohi khulna, nahi gina — T_APP + loop ek hi khulna do dafa na ginein) = lock5:
 #   video pause + Home + phone LOCK + kw = 5 min; is dauran phone khule / app khule / har minute = foran dobara lock (call ke dauran nahi), log Z.
 #   📺 ⑥p ab har minute + phone khulte hi bhi (pehle sirf app khulne par).
+# v14 (malik 26 Dec 2026, bache ke card ki photo: 'TikTok Facebook ka time add karne ka chip bana do, YouTube ka bhi · YouTube Shorts on / off ka bhi' + OK 1):
+#   har bache ke apne qaide (bachaCfg, sirf jab axv = '1'): tkL fbL ytL — '0' = ⚙️ qaide wali list (purana), '1' = band, 5+ = roz ke minute (999 = kul time jitna) ·
+#   tkX fbX ytX + xU = sirf aaj zyada · shO '1' = Shorts khule. Apna time kul time (cap) ke ANDAR ginta hai; ek app ka poora = sirf wohi app band (log T).
+#   Limit wali app ⛔ list mein ho tab bhi khulti hai. Loop sirf us 1 (Usage access) par — andaze se kabhi kisi doosri app par Home nahi.
 PAGES = 'https://samiullah-878.github.io/Noor-traders-/bacha/'
 UDIR = '/storage/emulated/0/MacroDroid/NT'
 PROJ = 'note-traders-khata-7ccc1'
@@ -56,6 +60,10 @@ BLOCK = ['com.zhiliaoapp.musically', 'com.ss.android.ugc.trill', 'com.zhiliaoapp
          'com.android.settings', 'com.miui.securitycenter', 'com.arlosoft.macrodroid',
          'com.google.android.packageinstaller', 'com.android.packageinstaller', 'com.miui.packageinstaller', 'com.samsung.android.packageinstaller']
 LIM = 80   # 1 ghanta 20 minute
+# v14: apne time wali apps (bacha.js AMI_APPS jaisi — Messenger is mein nahi)
+OWN = [('tk', 'TikTok', ['com.zhiliaoapp.musically', 'com.ss.android.ugc.trill', 'com.zhiliaoapp.musically.go', 'com.ss.android.ugc.aweme']),
+       ('fb', 'Facebook', ['com.facebook.katana', 'com.facebook.lite']), ('yt', 'YouTube', ['com.google.android.youtube'])]
+OWNL = {k: ',' + ','.join(ps) + ',' for k, _, ps in OWN}
 
 T_MIN, T_APP, T_SHORTS, T_UNI, T_START = 112233445566771, 112233445566772, 112233445566773, 112233445566774, 112233445566775
 T_PS = 112233445566777   # Play Store mein MacroDroid (Ami ka T_MDS 776)
@@ -105,7 +113,7 @@ def http_get():
         'saveReturnCodeToVariable': True, 'returnCodeVariableName': 'rc', 'saveResponseType': 1, 'responseVariableName': 'resp'}}
 def http_post():
     body = ('{"fields":{"k":{"stringValue":"{lv=code}"},"d":{"stringValue":"{lv=day}"},'
-            '"p":{"stringValue":"v1|t={system_time}|u={lv=used}|c={lv=cap}|b={battery_int}|mv={lv=mv}|ug={lv=ur}|{lv=log}"}}}')
+            '"p":{"stringValue":"v1|t={system_time}|u={lv=used}|c={lv=cap}|b={battery_int}|mv={lv=mv}|ug={lv=ur}|tk={lv=tk}|fb={lv=fb}|yt={lv=yt}|{lv=log}"}}}')
     return {'m_classType': 'HttpRequestAction', 'm_SIGUID': 0, 'requestConfig': {
         'requestType': 1, 'urlToOpen': BASE + '/bachaUse?key=' + API, 'requestTimeOutSeconds': 25, 'contentType': 'application/json',
         'contentBodySource': 0, 'contentBodyText': body, 'blockNextAction': True, 'saveReturnCodeToVariable': True, 'returnCodeVariableName': 'rc2'}}
@@ -121,7 +129,7 @@ def http_live(p):
 def live_acts(p):   # screen on = saamne ki app (v10: fgset — T_MIN par pehle hi bana), band = khali · hh = accessibility haal
     return [*acc_acts(),
             iff(SCR_ON), setS('so', '1'), iff(trig(T_MIN, True)), *fgset(), END, setS('ap', '{lv=fg}'), ELSE, setS('so', '0'), setS('ap', ''), END, http_live(p)]
-LIVE_P = 'v2|t={system_time}|u={lv=used}|c={lv=cap}|b={battery_int}|mv={lv=mv}|ug={lv=ur}|s={lv=so}|a={lv=ap}|h={lv=hh}|{lv=log}'
+LIVE_P = 'v2|t={system_time}|u={lv=used}|c={lv=cap}|b={battery_int}|mv={lv=mv}|ug={lv=ur}|s={lv=so}|a={lv=ap}|h={lv=hh}|tk={lv=tk}|fb={lv=fb}|yt={lv=yt}|{lv=log}'
 PS_TRIG = {'m_classType': 'ScreenContentTrigger', 'm_SIGUID': T_PS, 'textToMatch': 'MacroDroid', 'enableRegex': False, 'ignoreCase': True, 'matchOption': 0,
            'packageNameList': ['com.android.vending'], 'appNameList': ['Google Play Store']}
 def ps_guard(sayA, popA):   # Play Store mein MacroDroid ka safha + uninstall / disable = bahar
@@ -520,13 +528,14 @@ NOASK = ',com.android.systemui,android,' + MD_PK + ','
 def prompt(msg): return dict(PROMPT, m_userPromptMessage=msg)
 def pin_ask(sayX, popX, ask, sayW):   # Home ho chuka; sirf T_APP (bacha khud khole) par sawal — har minute / loop par purana (band + recheck)
     # pq = 'r' → aakhir mein EK recheck (har shaakh mein alag recheck = macro do guna bara ho jata tha); sahi PIN = pq khali
+    A0 = [sayX] if sayX else []   # v14: None = awaz bulane wala khud bolta hai
     return [setS('pq', 'r'),
             iff(trig(T_APP), seq('pinH', '', False), has(NOASK, ',{lv=pk},', False)),
               expr('pb', '{lv=pinB}-{system_time}'), expr('pa', '{lv=pinA}-{system_time}'),
-              iff(igt('pb', 0)), sayX, pop('⏳ PIN 5 dafa ghalat — 10 minute baad'),
+              iff(igt('pb', 0)), *A0, pop('⏳ PIN 5 dafa ghalat — 10 minute baad'),
               elif_(igt('pa', 0)),   # sawal pehle se khula (doosri app kholi) = sirf band
               ELSE,
-                setS('po', '{lv=pk}'), sayX, expr('pinA', '{system_time}+120'), pause(1), prompt(ask),
+                setS('po', '{lv=pk}'), *A0, expr('pinA', '{system_time}+120'), pause(1), prompt(ask),
                 {'m_classType': 'JavaAction', 'm_SIGUID': 0, 'scriptText': PIN_J, 'blockNextAction': True, 'responseVariableName': 'pinR', 'runInBackgroundThread': True},
                 setS('pinIn', ''), setI('pinA', 0),
                 iff(seq('pinR', '1')),
@@ -538,7 +547,7 @@ def pin_ask(sayX, popX, ask, sayW):   # Home ho chuka; sirf T_APP (bacha khud kh
                   iff(igt('pinX', 4)), expr('pinB', '{system_time}+600'), setI('pinX', 0), END,
                 END,
               END,
-            ELSE, sayX, popX, END,
+            ELSE, *A0, popX, END,
             iff(seq('pq', 'r')), *recheck(), END]
 
 # ---------- 🔒 v13: jaldi jaldi kholna = 5 minute lock ----------
@@ -558,9 +567,24 @@ def lock5():   # fp = jo app kholi · video pause + Home + 5 minute ka lock (kw)
             *stopx(), HOME, say('बार बार खोला। फ़ोन पाँच मिनट के लिए बंद।'), pop('🔒 Baar baar khola — phone 5 minute ke liye band'), pause(2),
             *lockit()]
 
+# ---------- ⏱ v14: TikTok / Facebook / YouTube ka apna time ----------
+def own_left():   # kR = us app ka bacha (sirf jab kL 5+) · oz = koi apna time poora ho gaya · xU guzra = aaj wala zyada khatam
+    a = [expr('xq', '{lv=xU}-{system_time}'), setI('oz', 0), iff(ilt('xq', 1)), *[setI(k + 'X', 0) for k, _, _p in OWN], END]
+    for k, _, _p in OWN:
+        a += [expr(k + 'R', '{lv=' + k + 'L}+{lv=' + k + 'X}-{lv=' + k + '}'), iff(igt(k + 'L', 4), ilt(k + 'R', 1)), setI('oz', 1), END]
+    return a
+def own_of(p, ov, nm):   # p wali app: ov 0 = purana qaida · 1 = apna time baqi · 2 = band · 3 = apna time poora · nm = naam
+    a = [setI(ov, 0), setS(nm, '')]
+    for i, (k, n, _p) in enumerate(OWN):
+        a += [(iff if i == 0 else elif_)(has(OWNL[k], ',{lv=' + p + '},')), setS(nm, n),
+              iff(ieq(k + 'L', 1)), setI(ov, 2), elif_(igt(k + 'L', 4), ilt(k + 'R', 1)), setI(ov, 3), elif_(igt(k + 'L', 4)), setI(ov, 1), END]
+    return a + [END]
+SAY_OWN = say('इस ऐप का आज का टाइम पूरा हो गया।')
+
 # ---------- 🔄 khud update (bachon + Ami dono) ----------
 NOKEEP = {'resp', 'r', 'mv', 'uf', 'ufs', 'uv', 'ur', 'uc', 'nw', 'hit', 'so', 'ap', 'rc3', 'pinIn', 'pinR', 'pa', 'pb', 'pinA', 'nm', 'dw', 'd1', 'd2', 'ow',
-          'fp', 'fz', 'fq', 'gt', 'gq', 'ez', 'eq', 'fg', 'us', 'hh', 'lk', 'lq', 'pv', 'vq', 'po', 'op', 'pq', 'pp', 'kq', 'kz', 'km'}   # v10: fg / haal har dafa naya   # v9: gt (loop ki dhadkan) update ke baad 0 — warna naya loop shuru na ho
+          'fp', 'fz', 'fq', 'gt', 'gq', 'ez', 'eq', 'fg', 'us', 'hh', 'lk', 'lq', 'pv', 'vq', 'po', 'op', 'pq', 'pp', 'kq', 'kz', 'km',
+          'xq', 'oz', 'ov', 'on', 'bk', 'oy', 'om', 'hz', 'tkR', 'fbR', 'ytR', 'tp', 'mt', 'ml'}   # v10: fg / haal har dafa naya   # v9: gt (loop ki dhadkan) update ke baad 0 — warna naya loop shuru na ho
 def jv(code, resp): return {'m_classType': 'JavaAction', 'm_SIGUID': 0, 'scriptText': code, 'blockNextAction': True,
                             'responseVariableName': resp, 'runInBackgroundThread': True}
 EV = 'String ev(String k) { try { String v = magicText.evaluateString("{" + "lv=" + k + "}"); return v == null ? "" : v; } catch (Throwable e) { return ""; } }'
@@ -696,10 +720,10 @@ A += [iff(trig(T_START)),
 A += [iff(seq('code', '')), STOP_RUN, END]
 A += pin_off()   # v2.434.0: screen band = PIN wala khulna khatam
 # ③ Naya din = time dobara
-A += [iff(same('{lv=day}', TODAY, False)), setS('day', TODAY), setI('used', 0), logE('D'), END]
+A += [iff(same('{lv=day}', TODAY, False)), setS('day', TODAY), setI('used', 0), *[setI(k, 0) for k, _, _p in OWN], logE('D'), END]
 # ④ Aaj ka hisaab: cap = lim (+ papa ka diya zyada time, addU = kab tak — epoch, phone ki tareekh ki shakal par bharosa nahi)
 A += [expr('au', '{lv=addU}-{system_time}'), iff(igt('au', 0)), expr('cap', '{lv=lim}+{lv=add}'), ELSE, expr('cap', '{lv=lim}'), END,
-      expr('pm', '{lv=pinU}-{system_time}'), expr('sm', '{lv=stop}-{system_time}'), expr('left', '{lv=cap}-{lv=used}')]
+      expr('pm', '{lv=pinU}-{system_time}'), expr('sm', '{lv=stop}-{system_time}'), expr('left', '{lv=cap}-{lv=used}'), *own_left()]
 # ④c 🔒 v13: 5 minute ka lock chal raha (kw) — phone khule / app khule / har minute = foran dobara lock (call ke dauran nahi)
 A += [expr('kz', '{lv=kw}-{system_time}'),
       iff(OR(trig(T_UNL), trig(T_MIN), trig(T_APP)), SCR_ON, NO_CALL, igt('kz', 0)),
@@ -716,6 +740,9 @@ A += [iff(trig(T_MIN)), inc('n'), inc('m5'), *fgset(),   # v10: fg = asal saamne
           iff(ieq('left', 10), ilt('pm', 1)), say('सिर्फ़ दस मिनट बाक़ी हैं।'), pop('⏳ Sirf 10 minute baqi hain', -14527489), END,
           iff(ieq('left', 0)), logE('X'), END,
         END,
+        # v14: is app ka apna time (kul ginti upar wahi) — 5 min baqi par yaad
+        *[x for k, _, _p in OWN for x in (iff(has(OWNL[k], ',{lv=fg},')), inc(k), END)], *own_left(),
+        *[x for k, n, _p in OWN for x in (iff(has(OWNL[k], ',{lv=fg},'), igt(k + 'L', 5), ieq(k + 'R', 5), ilt('pm', 1)), say('इस ऐप के सिर्फ़ पाँच मिनट बाक़ी हैं।'), pop('⏳ ' + n + ' ke sirf 5 minute baqi', -14527489), END)],
         setS('log', '{lv=log}{hour}:{minute}~{lv=fg},'),
       END, END]
 # ⑤b v9: screen on + khula phone + launcher nahi + saamne ki app ka naam khali = macro andha (10 min mein ek dafa '!E')
@@ -727,6 +754,9 @@ A += [iff(OR(trig(T_START), igt('m5', 2))), setI('m5', 0), http_get(),   # v2.43
         {'m_classType': 'JsonParseAction', 'm_SIGUID': 0, 'stringVarName': 'resp', 'dictionaryVarName': 'r', 'parseColors': False},
         expr('lim', F('lim')), iff(ilt('lim', 1)), setI('lim', LIM), END, expr('add', F('add')), expr('addU', F('addU')), setS('pinH', F('pinH')), expr('stop', F('stop')),
         setS('allow', F('allow')), setS('block', F('block')),
+        iff(same(F('axv'), '1')),   # v14: app ne naye khane likhe hon tabhi (warna sab 0 = purana qaida)
+          *[expr(k + x, F(k + x)) for k, _, _p in OWN for x in ('L', 'X')], expr('xU', F('xU')), expr('shO', F('shO')),
+        ELSE, *[setI(k + x, 0) for k, _, _p in OWN for x in ('L', 'X')], setI('xU', 0), setI('shO', 0), END,
         *cfg_upd(),
         iff(ieq('nw', 1)), setI('nw', 0), say('जुड़ गया। शुक्रिया।'), pop('✅ Jur gaya — Blue Khata se qaide aa gaye', -15108810), END,
       ELSE,
@@ -747,16 +777,22 @@ KID_DANGER = ',' + ','.join([MD_PK, 'com.android.settings', 'com.miui.securityce
     'com.miui.packageinstaller', 'com.samsung.android.packageinstaller']) + ','
 A += pin_block(KID_PIN, KID_DANGER, [(MD_PK, 'MacroDroid'), ('com.android.settings', 'Settings')], say('पिन लिखो।'), say('ग़लत पिन।'))
 A += [iff(OR(trig(T_APP), trig(T_MIN)), SCR_ON, ilt('pm', 1), seq('pk', '', False)),
-        iff(has('{lv=block}', ',{lv=pk},')), setS('fp', '{lv=pk}'), *stopx(), HOME, say('यह ऐप बंद है। पापा से पूछो।'), pop('⛔ Ye app band hai — Papa se poochho'),
+        *own_of('pk', 'ov', 'on'), setI('bk', 0),   # v14: bk = band (bache ka apna '⛔' ya qaide ki list — apna time laga ho to list nahi)
+        iff(ieq('ov', 2)), setI('bk', 1), elif_(ieq('ov', 0), has('{lv=block}', ',{lv=pk},')), setI('bk', 1), END,
+        setI('tp', 0), iff(has('{lv=allow}', ',{lv=pk},', False), ilt('left', 1)), setI('tp', 1), elif_(ieq('ov', 3)), setI('tp', 2), END,   # tp: 1 = kul time poora · 2 = sirf is app ka (phone lock nahi, baqi apps khuli)
+        iff(ieq('bk', 1)), setS('fp', '{lv=pk}'), *stopx(), HOME, say('यह ऐप बंद है। पापा से पूछो।'), pop('⛔ Ye app band hai — Papa se poochho'),
           iff(trig(T_APP)), logE('B', '{lv=pk}'), END,
           iff(OR(ilt('left', 1), igt('sm', 0))), *rapid(), iff(igt('kc', 1)), *lock5(), END, END,   # v13
           iff(has(KID_DANGER, ',{lv=pk},')), *guard(KID_DANGER), ELSE, *recheck(), END,
         elif_(has('{lv=allow}', ',{lv=pk},', False), igt('sm', 0)), setS('fp', '{lv=pk}'), *rapid(),   # v13: 20 s mein 2 dafa = 5 min lock
           iff(igt('kc', 1)), *lock5(), ELSE, *stopx(), HOME,   # v12: khud kholi = 🔑 PIN
           *pin_ask(say('आज फ़ोन बंद है। पापा से पूछो।'), pop('⏸ Aaj phone band hai — Papa se poochho'), '⏸ Aaj phone band hai\nKholne ke liye Papa ka PIN likhein', say('ग़लत पिन।')), END,
-        elif_(has('{lv=allow}', ',{lv=pk},', False), ilt('left', 1)), setS('fp', '{lv=pk}'), *rapid(),
-          iff(igt('kc', 1)), *lock5(), ELSE, *stopx(), HOME,
-          *pin_ask(say('टाइम ख़त्म हो गया है। अब फ़ोन रख दो।'), pop('⏰ Time khatam ho gaya hai\nAb phone rakh do 🙂'), '⏰ Time khatam ho gaya hai\nKholne ke liye Papa ka PIN likhein', say('ग़लत पिन।')), END,
+        elif_(igt('tp', 0)), setS('fp', '{lv=pk}'), iff(ieq('tp', 1)), *rapid(), END,
+          iff(ieq('tp', 1), igt('kc', 1)), *lock5(), ELSE,
+          iff(ieq('tp', 1)), setS('mt', 'Time khatam ho gaya hai\nAb phone rakh do 🙂'), ELSE, setS('mt', '{lv=on} ka aaj ka time poora'), iff(trig(T_APP)), logE('T', '{lv=pk}'), END, END,
+          *stopx(), HOME,
+          iff(ieq('tp', 1)), say('टाइम ख़त्म हो गया है। अब फ़ोन रख दो।'), ELSE, SAY_OWN, END,   # v14: awaz yahan (pin_ask mein nahi) — dono ka ek hi PIN sawal
+          *pin_ask(None, pop('⏰ {lv=mt}'), '⏰ Time khatam ho gaya hai\nKholne ke liye Papa ka PIN likhein', say('ग़लत पिन।')), END,
         END,
       END]
 # ⑥p 📺 v12: chhoti khirki (picture-in-picture) hamesha band — koi app khule / Home dabe to 3 s baad dekho (PIN ka sawal khula ho to nahi)
@@ -769,7 +805,7 @@ A += [iff(OR(trig(T_APP), trig(T_MIN), trig(T_UNL)), SCR_ON, NO_CALL),   # v13: 
       END]
 A += [iff(trig(T_MIN), SHIZ_ON, same('{lv=pd}', TODAY, False)), setS('pd', TODAY), SHIZ_PIP, logE('Q'), END]   # Shizuku ho to roz ek dafa ijazat hi band
 # ⑦ YouTube Shorts = foran bahar
-A += [iff(trig(T_SHORTS), ilt('pm', 1)), BACK, HOME, say('शॉर्ट्स बंद हैं।'), pop('⛔ Shorts band hain'), logE('S'), END]
+A += [iff(trig(T_SHORTS), ilt('pm', 1), ilt('shO', 1)), BACK, HOME, say('शॉर्ट्स बंद हैं।'), pop('⛔ Shorts band hain'), logE('S'), END]
 # ⑧ Uninstall ki koshish (home screen par "Uninstall") = band
 A += [iff(trig(T_UNI), ilt('pm', 1)), BACK, HOME, say('पापा की इजाज़त के बग़ैर ऐप नहीं हट सकती।'), pop('⛔ Papa ki ijazat ke baghair app nahi hat sakti'), logE('U', '{fg_app_package}'), END]
 # ⑧b Play Store mein MacroDroid ka safha (uninstall / disable) = band — Play Store khula ho tab bhi
@@ -780,20 +816,25 @@ A += ps_guard(say('पापा की इजाज़त के बग़ैर
 #   Update block se PEHLE (loop chalta rahe to bhi agla T_MIN apna kaam / update khud kar leta hai).
 GSKIP = ',' + MD_PK + ',com.android.settings,com.miui.securitycenter,com.android.systemui,'
 A += [iff(trig(T_UNL)), *acc_acts(), END]   # v10: phone khulte hi accessibility ka haal / khud ON
-A += [iff(OR(trig(T_MIN), trig(T_UNL)), SCR_ON, ilt('pm', 1), OR(ilt('left', 1), igt('sm', 0))),
+A += [iff(OR(trig(T_MIN), trig(T_UNL)), SCR_ON, ilt('pm', 1), OR(ilt('left', 1), igt('sm', 0), igt('oz', 0))),   # v14: ya kisi app ka apna time poora
         expr('gq', '{lv=gt}-{system_time}'),
         iff(ilt('gq', 1)),
           {'m_classType': 'LoopAction', 'm_SIGUID': 0, 'm_option': 0, 'm_fixedOptionCount': 400},
             expr('gt', '{system_time}+25'), pause(3),   # v10: +25 (recheck + Java ~6-10 s — doosra loop shuru na ho)
             iff(SCR_OFF), BREAK, END,
-            expr('pm', '{lv=pinU}-{system_time}'), expr('sm', '{lv=stop}-{system_time}'), expr('left', '{lv=cap}-{lv=used}'),
+            expr('pm', '{lv=pinU}-{system_time}'), expr('sm', '{lv=stop}-{system_time}'), expr('left', '{lv=cap}-{lv=used}'), *own_left(),
             iff(igt('pm', 0)), BREAK, END,
-            iff(igt('left', 0), ilt('sm', 1)), BREAK, END,
-            *fgset(),
-            iff(seq('fg', '', False), has('{lv=fg}', '@', False), has('{lv=allow}', ',{lv=fg},', False), has(GSKIP, ',{lv=fg},', False)),
-              setS('fp', '{lv=fg}'), *rapid(),   # v13: 20 s mein 2 dafa = 5 min lock
-              iff(igt('kc', 1)), *lock5(), ELSE, *stopx(), HOME,
-              expr('pa', '{lv=pinA}-{system_time}'), iff(ilt('pa', 1)), pop('⏰ Time khatam ho gaya hai\nAb phone rakh do 🙂'), END,   # v12: PIN ka sawal khula = us ke upar paigham nahi
+            iff(igt('left', 0), ilt('sm', 1), ilt('oz', 1)), BREAK, END,
+            iff(igt('left', 0), ilt('sm', 1)), pause(3), END,   # v14: sirf ek app ka time poora = aadhi raftar (battery)
+            *fgset(), setI('hz', 0),
+            iff(seq('fg', '', False), has('{lv=fg}', '@', False), has(GSKIP, ',{lv=fg},', False)),
+              *own_of('fg', 'oy', 'om'), iff(ieq('oy', 3), ieq('us', 1)), setI('hz', 2), END,
+              iff(OR(ilt('left', 1), igt('sm', 0)), has('{lv=allow}', ',{lv=fg},', False)), setI('hz', 1), END,
+            END,
+            iff(igt('hz', 0)), setS('fp', '{lv=fg}'), iff(ieq('hz', 1)), *rapid(), END,   # v13: 20 s mein 2 dafa = 5 min lock (sirf kul time par)
+              iff(ieq('hz', 1), igt('kc', 1)), *lock5(), ELSE, *stopx(), HOME,
+              iff(ieq('hz', 1)), setS('ml', 'Time khatam ho gaya hai\nAb phone rakh do 🙂'), ELSE, setS('ml', '{lv=om} ka aaj ka time poora'), END,
+              expr('pa', '{lv=pinA}-{system_time}'), iff(ilt('pa', 1)), pop('⏰ {lv=ml}'), END,   # v12: PIN ka sawal khula = us ke upar paigham nahi
               *recheck(), END,
             END,
           END_LOOP,
@@ -827,7 +868,8 @@ LV = [var('code', 2), var('day', 2), var('used', 1), var('cap', 1, LIM), var('li
        var('uf', 1), var('ufs', 2), var('upl', 2), var('uc', 1), var('uv', 2), var('ur', 2), var('nw', 1), var('cok', 1),
       var('so', 2), var('ap', 2), var('rc3', 1), {'m_name': 'hit', 'm_type': 0, 'isLocalVar': True, 'm_booleanValue': False}] + PIN_LV(var) + \
      [var('fp', 2), var('fz', 1), var('fq', 1), var('gt', 1), var('gq', 1), var('ez', 1), var('eq', 1)] + \
-     [var('fg', 2), var('us', 1), var('hh', 2), var('aqT', 1), var('sz', 1), var('lk', 2), var('lq', 1), var('lz', 1), var('pv', 2), var('vq', 1), var('vz', 1), var('po', 2), var('op', 2), var('pq', 2), var('pp', 2), var('pd', 2), var('kc', 1), var('kt', 1), var('kl', 1), var('kq', 1), var('kw', 1), var('kz', 1), var('km', 1)]   # v11 chhoti khirki   # v9 rok ki jaanch · v10 asal app / haal / lock
+     [var('fg', 2), var('us', 1), var('hh', 2), var('aqT', 1), var('sz', 1), var('lk', 2), var('lq', 1), var('lz', 1), var('pv', 2), var('vq', 1), var('vz', 1), var('po', 2), var('op', 2), var('pq', 2), var('pp', 2), var('pd', 2), var('kc', 1), var('kt', 1), var('kl', 1), var('kq', 1), var('kw', 1), var('kz', 1), var('km', 1)] + \
+     [var(k + x, 1) for k, _, _p in OWN for x in ('', 'L', 'X', 'R')] + [var('xU', 1), var('shO', 1), var('xq', 1), var('oz', 1), var('ov', 1), var('oy', 1), var('bk', 1), var('hz', 1), var('on', 2), var('om', 2), var('tp', 1), var('mt', 2), var('ml', 2)]   # v14 apna time   # v11 chhoti khirki   # v9 rok ki jaanch · v10 asal app / haal / lock
 # ⑨ khud update (har 3 min, sirf jab qaide aaye) — hamesha aakhir mein
 A += upd_block('bacha.json', 'kv.txt', 'Bachon ka phone', LV)
 

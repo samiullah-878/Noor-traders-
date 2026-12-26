@@ -96,4 +96,13 @@ module.exports.seed=function seed(now,opt){opt=opt||{};const S={},put=(c,id,d)=>
  put('blueAccess','waParchi',{prFrom:['03001119991'],prTo:['03001119992']});
  put('blueAccess','lblWa',{on:true,off:['03001110002'],at:now-DAY});
  put('blueAccess','lblWaSt',{at:now-60000,v:'1.0',rd:'ok',err:'',ai:2,j:JSON.stringify([[now-50*60000,'Namoona Larka Ek','Rafhan Corn Oil 5L',12,'pc'],[now-9*60000,'Namoona Larka Teen','Namoona Surkh Mirch Powder Bari Packing Special 200 Gram - 0.25',5,'ai']])});
+ /* ---------- 👶 BACHON KE PHONE (farzi) — v2.577.0: ek bacha TikTok 30 min + Shorts ON (macro v14), doosra purane qaide par (macro v12) ---------- */
+ {const t=Math.floor((now-60000)/1000),mn=(p,a,b)=>Array.from({length:b-a},(_,i)=>'14:'+pad(a+i)+'~'+p+',').join('');
+ const al=',com.whatsapp,com.google.android.dialer,',bl=',com.zhiliaoapp.musically,com.facebook.katana,com.facebook.lite,com.facebook.orca,com.android.vending,com.android.settings,com.arlosoft.macrodroid,';
+ const c={lim:'80',add:'0',addU:'0',stop:'0',wf:'0',wt:'0',pinH:'a'.repeat(64),allow:al,block:bl,upf:'0'};
+ put('bachaCfg','NAMOONAAAA',{...c,nm:'Namoona Bacha',at:now-9*DAY,axv:'1',tkL:'30',fbL:'0',ytL:'20',tkX:'0',fbX:'0',ytX:'0',xU:'0',shO:'1'});
+ put('bachaCfg','NAMOONABBB',{...c,nm:'Namoona Doosra',at:now-8*DAY});
+ put('bachaUse','u1',{k:'NAMOONAAAA',d:today,p:'v1|t='+(t-300)+'|u=32|c=80|b=71|mv=14|ug=ok14|tk=12|fb=0|yt=20|'+mn('com.zhiliaoapp.musically',0,12)+mn('com.google.android.youtube',12,32)+'!T~com.google.android.youtube~14:33,'});
+ put('bachaLive','NAMOONAAAA',{k:'NAMOONAAAA',p:'v2|t='+t+'|u=32|c=80|b=70|mv=14|ug=ok14|s=1|a=com.whatsapp|h=a1w0u1n1p0|tk=12|fb=0|yt=20|'});
+ put('bachaLive','NAMOONABBB',{k:'NAMOONABBB',p:'v2|t='+t+'|u=0|c=80|b=84|mv=12|ug=|s=1|a=com.arlosoft.macrodroid|h=a1w0u0n0p1|'})}
  return S};

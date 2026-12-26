@@ -66,6 +66,8 @@ const SCREENS=[
  {k:'a4',t:'A4 Print',nav:'a4Nav'},
  {k:'awaz',t:'Meri baatein',nav:'awazNav'},
  {k:'bacha',t:'Bachon ke phone',nav:'bachaNav'},
+ {k:'bachac',t:'Bache ka card (apna time + Shorts)',go:seq('#bachaNav','[data-kd-open="NAMOONAAAA"] .kd-l1','[data-kd-open="NAMOONAAAA"] [data-kd-act="oo:tk"]'),want:/TikTok 12 \/ 30 min[\s\S]*Shorts ✅ ON[\s\S]*15 min sirf aaj/,who:'owner'},
+ {k:'bachad',t:'Bache ka card (purana macro)',go:seq('#bachaNav','[data-kd-open="NAMOONABBB"] .kd-l1'),want:/TikTok ⛔ band[\s\S]*macro v14 ke baad/,who:'owner'},
  {k:'dlv',t:'Delivery',nav:'dlvNav'},
  {k:'fv',t:'Factory video',nav:'fvNav'},
  {k:'mf',t:'Meri feed',nav:'mfNav'},
