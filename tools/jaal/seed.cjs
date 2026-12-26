@@ -100,9 +100,9 @@ module.exports.seed=function seed(now,opt){opt=opt||{};const S={},put=(c,id,d)=>
  {const t=Math.floor((now-60000)/1000),mn=(p,a,b)=>Array.from({length:b-a},(_,i)=>'14:'+pad(a+i)+'~'+p+',').join('');
  const al=',com.whatsapp,com.google.android.dialer,',bl=',com.zhiliaoapp.musically,com.facebook.katana,com.facebook.lite,com.facebook.orca,com.android.vending,com.android.settings,com.arlosoft.macrodroid,';
  const c={lim:'80',add:'0',addU:'0',stop:'0',wf:'0',wt:'0',pinH:'a'.repeat(64),allow:al,block:bl,upf:'0'};
- put('bachaCfg','NAMOONAAAA',{...c,nm:'Namoona Bacha',at:now-9*DAY,axv:'1',tkL:'30',fbL:'0',ytL:'20',tkX:'0',fbX:'0',ytX:'0',xU:'0',shO:'1'});
+ put('bachaCfg','NAMOONAAAA',{...c,nm:'Namoona Bacha',at:now-9*DAY,axv:'1',tkL:'30',fbL:'0',ytL:'20',tkX:'0',fbX:'0',ytX:'0',xU:'0',shO:'1',ixv:'1',igL:'30',igX:'0',igC:'1'});
  put('bachaCfg','NAMOONABBB',{...c,nm:'Namoona Doosra',at:now-8*DAY});
- put('bachaUse','u1',{k:'NAMOONAAAA',d:today,p:'v1|t='+(t-300)+'|u=32|c=80|b=71|mv=14|ug=ok14|tk=12|fb=0|yt=20|'+mn('com.zhiliaoapp.musically',0,12)+mn('com.google.android.youtube',12,32)+'!T~com.google.android.youtube~14:33,'});
- put('bachaLive','NAMOONAAAA',{k:'NAMOONAAAA',p:'v2|t='+t+'|u=32|c=80|b=70|mv=14|ug=ok14|s=1|a=com.whatsapp|h=a1w0u1n1p0|tk=12|fb=0|yt=20|'});
+ put('bachaUse','u1',{k:'NAMOONAAAA',d:today,p:'v1|t='+(t-300)+'|u=38|c=80|b=71|mv=15|ug=ok15|tk=12|fb=0|yt=20|ig=6|'+mn('com.zhiliaoapp.musically',0,12)+mn('com.google.android.youtube',12,32)+mn('com.instagram.android',32,38)+'!T~com.google.android.youtube~14:33,!I~com.instagram.android~14:37,!J~com.instagram.android~14:38,'});
+ put('bachaLive','NAMOONAAAA',{k:'NAMOONAAAA',p:'v2|t='+t+'|u=38|c=80|b=70|mv=15|ug=ok15|s=1|a=com.whatsapp|h=a1w0u1n1p0|tk=12|fb=0|yt=20|ig=6|iu=t:row_feed_photo_profile_name.row_feed_button_like.reels_tray_container|'});
  put('bachaLive','NAMOONABBB',{k:'NAMOONABBB',p:'v2|t='+t+'|u=0|c=80|b=84|mv=12|ug=|s=1|a=com.arlosoft.macrodroid|h=a1w0u0n0p1|'})}
  return S};

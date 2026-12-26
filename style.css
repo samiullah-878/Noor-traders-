@@ -7688,6 +7688,7 @@ html body #kdDlg .kd-ow.is-in{box-shadow:0 0 0 2px #4338ca!important}
 #kdDlg .kd-owd{margin-top:6px;padding:8px 10px;border:1px solid #c7d2fe;border-radius:13px;background:#f5f7ff}
 #kdDlg .kd-owd>small{display:block;font-size:12px;font-weight:800;color:#3730a3}
 #kdDlg .kd-owv{margin:6px 0 0;padding:6px 10px;border-radius:11px;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-size:12px;font-weight:700}
+#kdDlg .kd-iu small{font-size:12px;font-weight:600;word-break:break-all}
 #kdDlg .kd-sub{margin-top:10px;background:#f8fafc;border:1px solid #e5eaf2;border-radius:12px;padding:7px 10px;font-size:12px;color:#334155}
 #kdDlg .kd-sub small{display:block;font-size:11px;font-weight:900;color:#4338ca;margin-bottom:3px}
 #kdDlg .kd-h7{display:grid;grid-template-columns:44px minmax(0,1fr) 78px;align-items:center;gap:8px;margin:3px 0}

@@ -15,7 +15,7 @@ import json, os, sys, hashlib
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..', 'md', 'tools'))
 from full import to_full
-VER = 14   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchanta hai
+VER = 15   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchanta hai
 # v9 (malik 7 Dec 2026: "kuch games par rok nahi — Abdurehman ke phone par time khatam ke baad game chal rahi"): rok sirf 'app khuli' + har 60 s
 #   par tiki thi. Ab (1) time khatam / Aaj band + screen on = EK loop har 3 s saamne ki app dekhta hai (gt = dhadkan, ek waqt ek loop);
 #   (2) Home ke 2 s baad wohi app saamne = intent wala Home + phir accessibility Home + log '!F~pkg' (minute mein ek dafa) → app card par laal;
@@ -38,6 +38,12 @@ VER = 14   # har tabdeeli par +1 (kv.txt) — phone isi se naya version pehchant
 #   har bache ke apne qaide (bachaCfg, sirf jab axv = '1'): tkL fbL ytL — '0' = ⚙️ qaide wali list (purana), '1' = band, 5+ = roz ke minute (999 = kul time jitna) ·
 #   tkX fbX ytX + xU = sirf aaj zyada · shO '1' = Shorts khule. Apna time kul time (cap) ke ANDAR ginta hai; ek app ka poora = sirf wohi app band (log T).
 #   Limit wali app ⛔ list mein ho tab bhi khulti hai. Loop sirf us 1 (Usage access) par — andaze se kabhi kisi doosri app par Home nahi.
+# v15 (malik 26 Dec 2026, card ki photo: 'Instagram ka bhi time ho · only chat chal sake' + OK): OWN mein 'ig' (Instagram, igL / igX — TikTok jaisa) +
+#   💬 SIRF CHAT igC '1' (default ON): Instagram khulte hi EK loop (it = dhadkan) har 1-2 s screen ke VIEW ID parhta hai (IGS_J) — reels / home / search /
+#   story / profile dikhe = wapas chat ki list: tab bar ho to direct_tab dabao · viewer ho to Back · na bane to instagram://direct-inbox, phir https wala ·
+#   3 koshish mein na bane = Home (log J). Chat (list / thread) par kuch nahi. IDs bahar ke open-source projects se (Instagram 451 / 453, 2026) — Instagram
+#   apni update mein badal sakta hai; is liye na-pehchani screen ke SIRF ID (likhai / chat ka matn KABHI nahi) 'iu' mein live jate hain (app card par 🩺).
+#   Naye khane sirf ixv '1' par parhte hain (axv '1' wale purane doc mein ig khane nahi hote). Instagram Lite mein ID nahi hote = sirf chat ON par Lite band.
 PAGES = 'https://samiullah-878.github.io/Noor-traders-/bacha/'
 UDIR = '/storage/emulated/0/MacroDroid/NT'
 PROJ = 'note-traders-khata-7ccc1'
@@ -62,7 +68,9 @@ BLOCK = ['com.zhiliaoapp.musically', 'com.ss.android.ugc.trill', 'com.zhiliaoapp
 LIM = 80   # 1 ghanta 20 minute
 # v14: apne time wali apps (bacha.js AMI_APPS jaisi — Messenger is mein nahi)
 OWN = [('tk', 'TikTok', ['com.zhiliaoapp.musically', 'com.ss.android.ugc.trill', 'com.zhiliaoapp.musically.go', 'com.ss.android.ugc.aweme']),
-       ('fb', 'Facebook', ['com.facebook.katana', 'com.facebook.lite']), ('yt', 'YouTube', ['com.google.android.youtube'])]
+       ('fb', 'Facebook', ['com.facebook.katana', 'com.facebook.lite']), ('yt', 'YouTube', ['com.google.android.youtube']),
+       ('ig', 'Instagram', ['com.instagram.android', 'com.instagram.lite'])]
+OWN1 = OWN[:3]   # axv '1' wale khane (v14)
 OWNL = {k: ',' + ','.join(ps) + ',' for k, _, ps in OWN}
 
 T_MIN, T_APP, T_SHORTS, T_UNI, T_START = 112233445566771, 112233445566772, 112233445566773, 112233445566774, 112233445566775
@@ -113,7 +121,7 @@ def http_get():
         'saveReturnCodeToVariable': True, 'returnCodeVariableName': 'rc', 'saveResponseType': 1, 'responseVariableName': 'resp'}}
 def http_post():
     body = ('{"fields":{"k":{"stringValue":"{lv=code}"},"d":{"stringValue":"{lv=day}"},'
-            '"p":{"stringValue":"v1|t={system_time}|u={lv=used}|c={lv=cap}|b={battery_int}|mv={lv=mv}|ug={lv=ur}|tk={lv=tk}|fb={lv=fb}|yt={lv=yt}|{lv=log}"}}}')
+            '"p":{"stringValue":"v1|t={system_time}|u={lv=used}|c={lv=cap}|b={battery_int}|mv={lv=mv}|ug={lv=ur}|tk={lv=tk}|fb={lv=fb}|yt={lv=yt}|ig={lv=ig}|{lv=log}"}}}')
     return {'m_classType': 'HttpRequestAction', 'm_SIGUID': 0, 'requestConfig': {
         'requestType': 1, 'urlToOpen': BASE + '/bachaUse?key=' + API, 'requestTimeOutSeconds': 25, 'contentType': 'application/json',
         'contentBodySource': 0, 'contentBodyText': body, 'blockNextAction': True, 'saveReturnCodeToVariable': True, 'returnCodeVariableName': 'rc2'}}
@@ -129,7 +137,7 @@ def http_live(p):
 def live_acts(p):   # screen on = saamne ki app (v10: fgset — T_MIN par pehle hi bana), band = khali · hh = accessibility haal
     return [*acc_acts(),
             iff(SCR_ON), setS('so', '1'), iff(trig(T_MIN, True)), *fgset(), END, setS('ap', '{lv=fg}'), ELSE, setS('so', '0'), setS('ap', ''), END, http_live(p)]
-LIVE_P = 'v2|t={system_time}|u={lv=used}|c={lv=cap}|b={battery_int}|mv={lv=mv}|ug={lv=ur}|s={lv=so}|a={lv=ap}|h={lv=hh}|tk={lv=tk}|fb={lv=fb}|yt={lv=yt}|{lv=log}'
+LIVE_P = 'v2|t={system_time}|u={lv=used}|c={lv=cap}|b={battery_int}|mv={lv=mv}|ug={lv=ur}|s={lv=so}|a={lv=ap}|h={lv=hh}|tk={lv=tk}|fb={lv=fb}|yt={lv=yt}|ig={lv=ig}|iu={lv=iu}|{lv=log}'
 PS_TRIG = {'m_classType': 'ScreenContentTrigger', 'm_SIGUID': T_PS, 'textToMatch': 'MacroDroid', 'enableRegex': False, 'ignoreCase': True, 'matchOption': 0,
            'packageNameList': ['com.android.vending'], 'appNameList': ['Google Play Store']}
 def ps_guard(sayA, popA):   # Play Store mein MacroDroid ka safha + uninstall / disable = bahar
@@ -581,10 +589,135 @@ def own_of(p, ov, nm):   # p wali app: ov 0 = purana qaida · 1 = apna time baqi
     return a + [END]
 SAY_OWN = say('इस ऐप का आज का टाइम पूरा हो गया।')
 
+# ---------- 💬 v15: Instagram sirf chat ----------
+IG = 'com.instagram.android'
+# IGS_J: ij = screen (ReadScreenContents → JSON, chaabi = view id) → '<haal>:<ids>' · c chat · t bura + neeche ki tab bar · b viewer (reel / story) ·
+#   f feed / profile bina tab bar · q tab bar hai magar safha pehchana nahi · u na-pehchana (login, camera, call) = rehne do · n kisi aur app ki screen ·
+#   x likhai hai magar ID nahi · e khali. Jagah (centerX / centerY) mile to screen se bahar wale (saath wale tab ke chhupe safhe) nahi ginte;
+#   jagah na mile = chat ka nishan jeet-ta hai (chat kabhi band na ho). Jawab mein SIRF view id — chat ka matn kabhi nahi.
+IGS_J = "\n".join([
+    'import org.json.*;', EV_FG,
+    'double nm(JSONObject o, String k) { try { return o.has(k) ? Double.parseDouble(String.valueOf(o.get(k)).trim()) : -99999.0; } catch (Throwable e) { return -99999.0; } }',
+    'boolean st(String q, String l) { String[] a = l.split(","); for (int i = 0; i < a.length; i++) if (q.startsWith(a[i])) return true; return false; }',
+    'try {',
+    '  String s = ev("ij").trim();',
+    '  if (s.length() < 5) return "e:";',
+    '  int W = 100000, H = 100000;',
+    '  try { android.util.DisplayMetrics dm = appContext.getResources().getDisplayMetrics(); W = dm.widthPixels; H = dm.heightPixels + 200; } catch (Throwable e0) { }',
+    '  java.util.ArrayList ids = new java.util.ArrayList();',
+    '  int n = 0, oth = 0; boolean loc = false;',
+    '  JSONObject o = new JSONObject(s);',
+    '  java.util.Iterator it = o.keys();',
+    '  while (it.hasNext()) {',
+    '    String k0 = String.valueOf(it.next()); n++;',
+    '    String k = k0;',
+    '    int c = k.indexOf(":id/");',
+    '    if (c >= 0) { if (!k.startsWith("com.instagram.")) { oth++; continue; } k = k.substring(c + 4); }',
+    '    int d = k.indexOf("$"); if (d >= 0) k = k.substring(0, d);',
+    '    k = k.trim().toLowerCase();',
+    '    if (k.length() < 4 || !k.matches("[a-z0-9_]+")) continue;',
+    '    Object v = o.opt(k0);',
+    '    if (v instanceof JSONObject) {',
+    '      double x = nm((JSONObject) v, "centerX"), y = nm((JSONObject) v, "centerY");',
+    '      if (x > -99990.0 && y > -99990.0) { loc = true; if (x < 1.0 || x > W - 1.0 || y < 1.0 || y > H) continue; }',
+    '    }',
+    '    if (!ids.contains(k)) ids.add(k);',
+    '  }',
+    '  if (ids.size() == 0) return n == 0 ? "e:" : (oth > 0 ? "n:" : "x:");',
+    '  boolean C = false, V = false, B = false, P = false, T = false;',
+    '  StringBuilder sb = new StringBuilder(); int m = 0;',
+    '  for (int i = 0; i < ids.size(); i++) {',
+    '    String q = (String) ids.get(i);',
+    '    if (q.equals("feed_tab") || q.equals("clips_tab") || q.equals("direct_tab") || q.equals("search_tab") || q.equals("profile_tab")) { T = true; continue; }',
+    '    if (m < 14 && sb.length() < 230) { if (m > 0) sb.append("."); sb.append(q); m++; }',
+    '    if (st(q, "clips_viewer,reel_viewer_")) { V = true; continue; }',
+    '    if (st(q, "row_thread_composer,direct_thread,row_inbox,inbox_refreshable,direct_inbox,inbox_thread,thread_title,message_list") && q.indexOf("share") < 0) { C = true; continue; }',
+    '    if (st(q, "row_feed_,reels_tray,main_feed,feed_,clips_,explore_,grid_card,profile_viewpager,profile_tab_layout,profile_header,row_profile_header") && !q.equals("clips_sent_by")) { B = true; continue; }',
+    '    if (q.equals("image_preview")) P = true;',
+    '  }',
+    '  String r = ":" + sb.toString();',
+    '  if (V && loc) return (T ? "t" : "b") + r;',
+    '  if (C) return "c:";',
+    '  if (V) return (T ? "t" : "b") + r;',
+    '  if (B || (P && T)) return (T ? "t" : "f") + r;',
+    '  if (T) return "q" + r;',
+    '  return "u" + r;',
+    '} catch (Throwable e) { return "x:"; }'])
+# IGO_J: chat ki list seedha (deep link). ic 1 = instagram:// · 2 = https (Instagram app mein hi)
+IGO_J = "\n".join([
+    'import android.content.Intent;', EV_FG,
+    'try {',
+    '  String[] us = new String[] { "instagram://direct-inbox", "https://www.instagram.com/direct/inbox/" };',
+    '  int k = ev("ic").trim().equals("2") ? 1 : 0;',
+    '  for (int i = 0; i < 2; i++) {',
+    '    try {',
+    '      Intent it = new Intent("android.intent.action.VIEW", android.net.Uri.parse(us[(k + i) % 2]));',
+    '      it.setPackage("' + IG + '"); it.addFlags(268435456); it.addFlags(67108864);',
+    '      appContext.startActivity(it);',
+    '      return "" + ((k + i) % 2 + 1);',
+    '    } catch (Throwable e1) { }',
+    '  }',
+    '  return "x";',
+    '} catch (Throwable e) { return "!"; }'])
+BRACES = 'return String.valueOf((char) 123) + String.valueOf((char) 125);'   # khali JSON — har dafa dictionary saaf (purani screen ka data na rahe)
+IG_TAB = {'m_classType': 'UIInteractionAction', 'm_SIGUID': 0, 'action': 0, 'uiInteractionConfiguration': {
+    'blocking': True, 'checkOverlays': False, 'clickOption': 4, 'contextClick': False, 'longClick': False, 'showTouchLocation': False, 'skipCount': '0',
+    'textContent': '', 'textMatchOption': 0, 'useRegex': False, 'viewId': IG + ':id/direct_tab', 'xyPercentages': True, 'xyPoint': {'x': 50, 'y': 50}, 'type': 'Click'}}
+def ig_id(rx): return {'m_classType': 'GetTextByViewIdAction', 'm_SIGUID': 0, 'viewId': '.*(' + rx + ').*', 'enableRegex': True, 'stringVariableName': 'ij',
+                       'booleanVariableName': 'hit', 'ignoreCase': True, 'forceScreenRefresh': True, 'includeOverlays': False}
+def ig_read():   # iz = haal
+    return [{'m_classType': 'JsonParseAction', 'm_SIGUID': 0, 'stringVarName': 'io', 'dictionaryVarName': 'idd', 'parseColors': False},
+            {'m_classType': 'ReadScreenContentsAction', 'm_SIGUID': 0, 'variableName': 'idd', 'isLocalVar': True, 'dictionaryKeys': {'keys': []},
+             'includeOverlays': False, 'includeWithoutText': True, 'forceScreenRefresh': True, 'includeScreenLocation': True},
+            setS('ij', ''), {'m_classType': 'JsonOutputAction', 'm_SIGUID': 0, 'dictionaryKeys': {'keys': []}, 'dictionaryVarName': 'idd', 'stringVarName': 'ij'},
+            setS('iz', 'x:'), jv_bg(IGS_J, 'iz'), setS('ij', ''),
+            iff(has('{lv=iz}', 'x:')),   # chaabi mein ID na mile = ID se seedha poochho (chat pehle)
+              ig_id('row_thread_composer|direct_thread_header|row_inbox_|inbox_refreshable'), iff(HIT), setS('iz', 'c:'),
+              ELSE, ig_id('clips_viewer|reel_viewer_|row_feed_|profile_viewpager'), iff(HIT), setS('iz', 'f:'), END, END,
+              setS('ij', ''),
+            END]
+def ig_out(t):   # chat na khul saki = Home + log J
+    return [setS('iu', '{lv=iz}'), HOME, pop(t), logE('J', IG), BREAK]
+def ig_fg(v): return [setS(v, '!'), jv_bg(FG_J, v), iff(seq(v, '!')), setS(v, '{fg_app_package}'), END]   # fgset jaisa magar apna variable (ginti wala 'fg' na chhere)
+def ig_block():
+    OPEN = [setS('ix', ''), jv_bg(IGO_J, 'ix')]
+    return [iff(OR(trig(T_APP), trig(T_MIN), trig(T_UNL)), SCR_ON, igt('igC', 0), ilt('pm', 1)),
+              iff(trig(T_APP)), setS('ip', '{app_package}'), elif_(trig(T_UNL)), *ig_fg('ip'), ELSE, setS('ip', '{lv=fg}'), END,
+              iff(same('{lv=ip}', IG)), expr('iq', '{lv=it}-{system_time}'),
+              iff(ilt('iq', 1)),
+                setI('ic', 0), setI('ie', 0), setI('ih', 0), setI('ik', 0), setS('iz', ''), jv_bg(BRACES, 'io'),
+                {'m_classType': 'LoopAction', 'm_SIGUID': 0, 'm_option': 0, 'm_fixedOptionCount': 1500},
+                  expr('it', '{system_time}+20'), pause(1), iff(has('{lv=iz}', 'c:')), pause(1), END,   # chat mein 2 s, warna 1 s
+                  iff(SCR_OFF), BREAK, END,
+                  expr('pm', '{lv=pinU}-{system_time}'), iff(OR(igt('pm', 0), ilt('igC', 1))), BREAK, END,
+                  *ig_read(),
+                  iff(OR(has('{lv=iz}', 'b:'), has('{lv=iz}', 't:'), has('{lv=iz}', 'f:'))),
+                    setI('ie', 0), setS('iu', '{lv=iz}'),
+                    iff(ieq('ic', 0)),
+                      iff(ieq('ik', 0)), pop('💬 Instagram: sirf chat', -15108810), ELSE,   # khulte hi Home feed aati hai — pehli dafa daant nahi
+                        pop('⛔ Reels / feed band — sirf chat'), expr('iq', '{system_time}-{lv=iy}'), iff(igt('iq', 59)), expr('iy', '{system_time}'), logE('I', IG), END, END,
+                      inc('ik'),
+                      iff(has('{lv=iz}', 't:')), IG_TAB, elif_(has('{lv=iz}', 'b:')), BACK, ELSE, *OPEN, END,
+                    elif_(ilt('ic', 3)), *OPEN,
+                    ELSE, *ig_out('⛔ Instagram mein sirf chat — chat nahi khuli, dobara kholo'), END,
+                    inc('ic'),
+                  elif_(OR(has('{lv=iz}', 'n:'), has('{lv=iz}', 'e:'))),   # doosri app / parda / parha nahi gaya — Instagram ab bhi saamne?
+                    *ig_fg('ix'), iff(same('{lv=ix}', IG, False)), BREAK, END,
+                    iff(has('{lv=iz}', 'e:')), inc('ie'), iff(igt('ie', 7)), *ig_out('⛔ Instagram abhi nahi — phone screen nahi parh pa raha (accessibility)'), END, END,
+                  ELSE,
+                    setI('ic', 0), setI('ie', 0),
+                    iff(has('{lv=iz}', 'c:', False)), setS('iu', '{lv=iz}'), END,
+                    iff(has('{lv=iz}', 'q:'), ieq('ih', 0)), setI('ih', 1), IG_TAB, END,
+                  END,
+                END_LOOP,
+                setI('it', 0),
+              END, END,
+            END]
 # ---------- 🔄 khud update (bachon + Ami dono) ----------
 NOKEEP = {'resp', 'r', 'mv', 'uf', 'ufs', 'uv', 'ur', 'uc', 'nw', 'hit', 'so', 'ap', 'rc3', 'pinIn', 'pinR', 'pa', 'pb', 'pinA', 'nm', 'dw', 'd1', 'd2', 'ow',
           'fp', 'fz', 'fq', 'gt', 'gq', 'ez', 'eq', 'fg', 'us', 'hh', 'lk', 'lq', 'pv', 'vq', 'po', 'op', 'pq', 'pp', 'kq', 'kz', 'km',
-          'xq', 'oz', 'ov', 'on', 'bk', 'oy', 'om', 'hz', 'tkR', 'fbR', 'ytR', 'tp', 'mt', 'ml'}   # v10: fg / haal har dafa naya   # v9: gt (loop ki dhadkan) update ke baad 0 — warna naya loop shuru na ho
+          'xq', 'oz', 'ov', 'on', 'bk', 'oy', 'om', 'hz', 'tkR', 'fbR', 'ytR', 'tp', 'mt', 'ml',
+          'igR', 'iz', 'ic', 'it', 'iq', 'ie', 'ih', 'ik', 'ij', 'io', 'ip', 'ix', 'iu'}   # v10: fg / haal har dafa naya   # v9: gt (loop ki dhadkan) update ke baad 0 — warna naya loop shuru na ho
 def jv(code, resp): return {'m_classType': 'JavaAction', 'm_SIGUID': 0, 'scriptText': code, 'blockNextAction': True,
                             'responseVariableName': resp, 'runInBackgroundThread': True}
 EV = 'String ev(String k) { try { String v = magicText.evaluateString("{" + "lv=" + k + "}"); return v == null ? "" : v; } catch (Throwable e) { return ""; } }'
@@ -755,8 +888,10 @@ A += [iff(OR(trig(T_START), igt('m5', 2))), setI('m5', 0), http_get(),   # v2.43
         expr('lim', F('lim')), iff(ilt('lim', 1)), setI('lim', LIM), END, expr('add', F('add')), expr('addU', F('addU')), setS('pinH', F('pinH')), expr('stop', F('stop')),
         setS('allow', F('allow')), setS('block', F('block')),
         iff(same(F('axv'), '1')),   # v14: app ne naye khane likhe hon tabhi (warna sab 0 = purana qaida)
-          *[expr(k + x, F(k + x)) for k, _, _p in OWN for x in ('L', 'X')], expr('xU', F('xU')), expr('shO', F('shO')),
-        ELSE, *[setI(k + x, 0) for k, _, _p in OWN for x in ('L', 'X')], setI('xU', 0), setI('shO', 0), END,
+          *[expr(k + x, F(k + x)) for k, _, _p in OWN1 for x in ('L', 'X')], expr('xU', F('xU')), expr('shO', F('shO')),
+        ELSE, *[setI(k + x, 0) for k, _, _p in OWN1 for x in ('L', 'X')], setI('xU', 0), setI('shO', 0), END,
+        iff(same(F('ixv'), '1')), expr('igL', F('igL')), expr('igX', F('igX')), expr('igC', F('igC')),   # v15: Instagram (alag nishan — v14 wale docs mein yeh khane nahi)
+        ELSE, setI('igL', 0), setI('igX', 0), setI('igC', 1), END,
         *cfg_upd(),
         iff(ieq('nw', 1)), setI('nw', 0), say('जुड़ गया। शुक्रिया।'), pop('✅ Jur gaya — Blue Khata se qaide aa gaye', -15108810), END,
       ELSE,
@@ -778,7 +913,8 @@ KID_DANGER = ',' + ','.join([MD_PK, 'com.android.settings', 'com.miui.securityce
 A += pin_block(KID_PIN, KID_DANGER, [(MD_PK, 'MacroDroid'), ('com.android.settings', 'Settings')], say('पिन लिखो।'), say('ग़लत पिन।'))
 A += [iff(OR(trig(T_APP), trig(T_MIN)), SCR_ON, ilt('pm', 1), seq('pk', '', False)),
         *own_of('pk', 'ov', 'on'), setI('bk', 0),   # v14: bk = band (bache ka apna '⛔' ya qaide ki list — apna time laga ho to list nahi)
-        iff(ieq('ov', 2)), setI('bk', 1), elif_(ieq('ov', 0), has('{lv=block}', ',{lv=pk},')), setI('bk', 1), END,
+        iff(ieq('ov', 2)), setI('bk', 1), elif_(ieq('ov', 0), has('{lv=block}', ',{lv=pk},')), setI('bk', 1),
+          elif_(igt('igC', 0), same('{lv=pk}', 'com.instagram.lite')), setI('bk', 1), END,   # v15: Lite mein reels / chat ka farq nahi dikhta
         setI('tp', 0), iff(has('{lv=allow}', ',{lv=pk},', False), ilt('left', 1)), setI('tp', 1), elif_(ieq('ov', 3)), setI('tp', 2), END,   # tp: 1 = kul time poora · 2 = sirf is app ka (phone lock nahi, baqi apps khuli)
         iff(ieq('bk', 1)), setS('fp', '{lv=pk}'), *stopx(), HOME, say('यह ऐप बंद है। पापा से पूछो।'), pop('⛔ Ye app band hai — Papa se poochho'),
           iff(trig(T_APP)), logE('B', '{lv=pk}'), END,
@@ -795,6 +931,7 @@ A += [iff(OR(trig(T_APP), trig(T_MIN)), SCR_ON, ilt('pm', 1), seq('pk', '', Fals
           *pin_ask(None, pop('⏰ {lv=mt}'), '⏰ Time khatam ho gaya hai\nKholne ke liye Papa ka PIN likhein', say('ग़लत पिन।')), END,
         END,
       END]
+A += ig_block()   # ⑥i 💬 v15: Instagram sirf chat (loop jab tak Instagram saamne)
 # ⑥p 📺 v12: chhoti khirki (picture-in-picture) hamesha band — koi app khule / Home dabe to 3 s baad dekho (PIN ka sawal khula ho to nahi)
 A += [iff(OR(trig(T_APP), trig(T_MIN), trig(T_UNL)), SCR_ON, NO_CALL),   # v13: har minute + phone khulte hi bhi
         iff(trig(T_APP)), pause(3), END, expr('pa', '{lv=pinA}-{system_time}'),
@@ -869,7 +1006,7 @@ LV = [var('code', 2), var('day', 2), var('used', 1), var('cap', 1, LIM), var('li
       var('so', 2), var('ap', 2), var('rc3', 1), {'m_name': 'hit', 'm_type': 0, 'isLocalVar': True, 'm_booleanValue': False}] + PIN_LV(var) + \
      [var('fp', 2), var('fz', 1), var('fq', 1), var('gt', 1), var('gq', 1), var('ez', 1), var('eq', 1)] + \
      [var('fg', 2), var('us', 1), var('hh', 2), var('aqT', 1), var('sz', 1), var('lk', 2), var('lq', 1), var('lz', 1), var('pv', 2), var('vq', 1), var('vz', 1), var('po', 2), var('op', 2), var('pq', 2), var('pp', 2), var('pd', 2), var('kc', 1), var('kt', 1), var('kl', 1), var('kq', 1), var('kw', 1), var('kz', 1), var('km', 1)] + \
-     [var(k + x, 1) for k, _, _p in OWN for x in ('', 'L', 'X', 'R')] + [var('xU', 1), var('shO', 1), var('xq', 1), var('oz', 1), var('ov', 1), var('oy', 1), var('bk', 1), var('hz', 1), var('on', 2), var('om', 2), var('tp', 1), var('mt', 2), var('ml', 2)]   # v14 apna time   # v11 chhoti khirki   # v9 rok ki jaanch · v10 asal app / haal / lock
+     [var(k + x, 1) for k, _, _p in OWN for x in ('', 'L', 'X', 'R')] + [var('igC', 1, 1), var('iz', 2), var('ic', 1), var('it', 1), var('iq', 1), var('ie', 1), var('ih', 1), var('ik', 1), var('iy', 1), var('ij', 2), var('io', 2), var('ip', 2), var('ix', 2), var('iu', 2), var('idd', 4)] + [var('xU', 1), var('shO', 1), var('xq', 1), var('oz', 1), var('ov', 1), var('oy', 1), var('bk', 1), var('hz', 1), var('on', 2), var('om', 2), var('tp', 1), var('mt', 2), var('ml', 2)]   # v14 apna time   # v11 chhoti khirki   # v9 rok ki jaanch · v10 asal app / haal / lock
 # ⑨ khud update (har 3 min, sirf jab qaide aaye) — hamesha aakhir mein
 A += upd_block('bacha.json', 'kv.txt', 'Bachon ka phone', LV)
 
@@ -914,7 +1051,7 @@ WMACRO = {'macroExportVersion': 1, 'macro': {
     'localVariables': WLV, 'm_triggerList': WTRIG, 'm_actionList': WA, 'm_constraintList': []},
     'globalVariables': [], 'userIcons': None}
 MACRO = {'macroExportVersion': 1, 'macro': {
-    'm_name': '👶 Bachon ka phone (Blue Khata)', 'm_description': '(khud update + live — har 3 min · 🔑 MacroDroid / Settings PIN se · 🕐 waqt alag droid mein) Roz ka time (Blue Khata se), band apps, YouTube Shorts / TikTok / Play Store / Settings / uninstall ki rok, patli awaaz, data Blue Khata mein.',
+    'm_name': '👶 Bachon ka phone (Blue Khata)', 'm_description': '(khud update + live — har 3 min · 🔑 MacroDroid / Settings PIN se · 🕐 waqt alag droid mein) Roz ka time (Blue Khata se), band apps, 💬 Instagram sirf chat, YouTube Shorts / TikTok / Play Store / Settings / uninstall ki rok, patli awaaz, data Blue Khata mein.',
     'm_enabled': True, 'm_completed': True, 'm_GUID': 0, 'aiGenerated': 1, 'm_category': 'Blue Khata', 'm_excludeLog': True,
     'localVariables': LV, 'm_triggerList': TRIG, 'm_actionList': A, 'm_constraintList': []},
     'globalVariables': [], 'userIcons': None}
