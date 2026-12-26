@@ -90,4 +90,10 @@ module.exports.seed=function seed(now,opt){opt=opt||{};const S={},put=(c,id,d)=>
  put('blueStaff','s-1',{id:'s-1',name:'Namoona Mulazim',active:true,perms:['full','purchase','stock','sale'],deny:[],allow:[],createdAt:now-30*DAY});
  put('staffDevices','JAL-001',{staffId:'s-1',name:'Namoona Mulazim',by:'jaal-staff',at:now-20*DAY,seen:now-5*60000,ua:'Android 14 · Chrome',scope:'',cred:'',dn:'Counter ka phone',dp:[]});
  put('blueAccess','pcStatus',{host:'NAMOONA-PC',at:now-60000,services:[]});
+
+ /* ---------- 🏷 BARCODE LABEL WHATSAPP SE (label-wa) ---------- */
+ put('blueAccess','hzCodes',{m:{'03001110001':1,'03001110002':2,'03001110003':3,'03001110004':4},nm:{'03001110001':'Namoona Larka Ek','03001110002':'Namoona Larka Do','03001110003':'Namoona Larka Teen','03001110004':'Hataya Hua'},x:{'03001110004':1},next:5});
+ put('blueAccess','waParchi',{prFrom:['03001119991'],prTo:['03001119992']});
+ put('blueAccess','lblWa',{on:true,off:['03001110002'],at:now-DAY});
+ put('blueAccess','lblWaSt',{at:now-60000,v:'1.0',rd:'ok',err:'',ai:2,j:JSON.stringify([[now-50*60000,'Namoona Larka Ek','Rafhan Corn Oil 5L',12,'pc'],[now-9*60000,'Namoona Larka Teen','Namoona Surkh Mirch Powder Bari Packing Special 200 Gram - 0.25',5,'ai']])});
  return S};

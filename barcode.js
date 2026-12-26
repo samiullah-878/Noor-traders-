@@ -6,7 +6,7 @@
 //          'printing' jis ki dhadkan (beatAt, label-print v4.1) 3 min se nahi = "⚠ atka hua" (Cancel = PC foran saaf karta hai).
 // Screen: din ke hisaab se -> item -> har barcode (packet size) ki ginti. Chips: Aaj · Kal · 7 din · 30 din · status · search.
 // PDF: app ka openReportPreview (poori screen + WhatsApp / share).
-import { smartHit } from './smart-search.js?v=2.575.0';   // v2.98: 🔎 spelling-maafi list search
+import { smartHit } from './smart-search.js?v=2.576.0';   // v2.98: 🔎 spelling-maafi list search
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => new Intl.NumberFormat('en-PK').format(Math.round((Number(n) || 0) * 100) / 100);
@@ -72,6 +72,7 @@ function uidSave() {   // staffDevices ke uid → staffId yaad (purane bhi, taak
 function whoOf(j) {
   const uid = String(j.by || '');
   if (uid && uid === myUid() && isOwn()) return { k: 'malik', n: 'Malik' };
+  if (/^wa-/.test(uid)) return uid === 'wa-malik' ? { k: 'malik', n: 'Malik' } : { k: uid, n: String(j.bn || 'Larka') + ' (WhatsApp)' };   // v2.576.0: 🏷 WhatsApp se
   const d = devs.find(x => String(x.by || '') === uid && x.staffId), o = (lbl.u || {})[uid];
   if (d) return { k: String(d.staffId), n: String(d.name || o?.n || 'Mulazim') };
   if (o?.s) return { k: String(o.s), n: String(o.n || 'Mulazim') };

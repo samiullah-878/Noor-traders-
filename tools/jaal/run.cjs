@@ -44,6 +44,7 @@ const SCREENS=[
  {k:'ibills',t:'Item wale bills (raqam)',go:seq('#saleNav','[data-sale-today]','[data-nb-ib]','[data-ib-it="105"]','[data-ib-done]'),want:/Rafhan Corn Oil 5L · \d+ · Rs [\d,]+/,who:'owner',pc:1},
  {k:'ibrep',t:'Item report (PDF preview)',go:seq('#saleNav','[data-sale-today]','[data-nb-ib]','[data-ib-it="105"]','[data-ib-rep="pdf"]'),want:/150003[\s\S]*Bill kul|Bill kul[\s\S]*150003/,who:'owner',pc:1},
  {k:'wsale',t:'WhatsApp Parchi Sale',nav:'wsaleNav'},
+ {k:'lblwa',t:'Barcode label WhatsApp se',go:seq('#wsaleNav','[data-ws-lblwa]'),want:/Namoona Larka Teen[\s\S]*Rafhan Corn Oil/,who:'owner'},
  {k:'stock',t:'Stock',nav:'stockNav',want:'.stock-row',pc:1},
  {k:'stock1',t:'Stock (item khula)',go:seq('#stockNav','[data-sk-tap]'),want:'[data-sk-tap][aria-expanded="true"]'},
  {k:'band',t:'Band items (kis ne band / chalu kiya)',go:seq('#stockNav','[data-stock-band]'),want:/Haal hi mein chalu hui/},

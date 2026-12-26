@@ -1,6 +1,6 @@
 {
- "version": "2026-12-26.1",
-  "note": "purchase ki dobara parchi sirf malik, bill edit par chhoti parchi dobara nahi - malik",
+ "version": "2026-12-26.2",
+  "note": "barcode ki tasveer WhatsApp par - kitne label - print - malik",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "42fffa9ccae7e6ff99c524018dbc7565911f1d1904824715e4c9876636b87d19",
@@ -116,7 +116,9 @@
   "pos-close-jaanch.js": "3e27a613a81b05c36cb54fcc91bf0e0c609d19b2baf330361beb72180969af7b",
   "rate-change.js": "a15a043d716fc4d910f350ec59ed10f4f3beace2ffa94cc1842107f232cb6dec",
   "rate-change-auto.bat": "d7200a332dba717aaceb9126e0d03b70efddc262832bd4e6f1ae57070c0b40f9",
-  "wa-out.js": "66df8644c6f33702932ad2c0a0a553a736c7e9f625a89d6ffeb048effdc2af5b",
+  "label-wa.js": "fcf1be8c6d01923de048539438f0677d481c7891ad6fe6edb73e3210c0f7cbd1",
+  "bc-read.js": "cd8d50a07a9c65f5757a539d1402dfac1950a82ce56ac56963dbced9c4d32f3c",
+  "wa-out.js": "d9875b1a68990b473ae45809e3614d8985ec6998cfea65a6935f8317d0b4c59c",
   "wa-out-auto.bat": "0e360898f98b844136dbe917ab27295ac020c0e79d59a2ec40e39c5e5aefde66",
   "bill-clip.js": "1432022dd42f9f7ab5578decd06d742d22a34d33f0d2c3cb6980721dc0946a50",
   "bill-clip-auto.bat": "c6fa1db0ce55a1617105ee4fb3bc63978dd6741cbbf79694b720d8bf6265e8ce",

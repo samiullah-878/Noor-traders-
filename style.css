@@ -8030,6 +8030,7 @@ html body #dialogBody .kw-to{display:flex;gap:6px;flex-wrap:wrap;align-items:cen
 html body #dialogBody .kw-to small{flex:1 1 100%;font-size:13px;color:#475569}
 html body #dialogBody .kw-to button{min-height:36px;height:36px;padding:0 13px;border-radius:999px;border:1px solid #bfe3d0;background:linear-gradient(180deg,#fff,#e9f8f0)!important;color:#0b5a3c!important;font-size:14px;font-weight:600;white-space:nowrap}
 html body #dialogBody .kw-to button.kw-all{border-color:#cbd8f0;background:linear-gradient(180deg,#fff,#eef3ff)!important;color:#1d3b7a!important}
+html body #dialogBody .lbw-p button small{flex:none;font-size:12px;opacity:.7}html body #dialogBody .lbw-l p span{white-space:normal}html body #dialogBody .lbw-l p span small{display:block;font-size:13px;color:#64748b}   /* v2.576.0 */
 html body #dialogBody .kw-to .kw-err{flex:1 1 100%;margin:2px 0 0;font-size:13.5px;color:#b42318}
 
 /* v2.247.0: 🖥 PC par Purchase = POS (Cognitive) software jaisi screen (malik 13 Nov: 'same fonts, same rang, purani screen nahi'). Sirf >=1100px, sirf Purchase bill (.pp-posr). Phone bilkul nahi badla. */
