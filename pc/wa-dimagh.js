@@ -16,7 +16,7 @@
 // =========================================================
 'use strict';
 const fs = require('fs'), path = require('path');
-const VER = '1.0';
+const VER = '1.1';
 const ROUNDS = 5, CALLS = 5, BUDGET = 80000, ONE_MS = 22000, HIST_MS = 15 * 60000, HIST_N = 5, OUT_MAX = 7500, RUSH_MS = 2500;
 const CL_RATE = { haiku: [0.1, 0.5, 0.01, 0.125], sonnet: [2, 10, 0.1, 2.5], opus: [4, 20, 0.2, 5] };   // $ fi 10 lakh token: input · output · cache read · cache write
 const CL_NAME = { haiku: 'claude-haiku-5-5', sonnet: 'claude-sonnet-5-6', opus: 'claude-opus-5-6' };
@@ -253,7 +253,7 @@ function make({ biz, log = () => {}, H, X, fetchFn, dir }) {
       if (ids) L = L.filter(x => (x.lines || []).some(l => ids.has(String(l.itemId)))); L.sort((x, y) => (y.at || 0) - (x.at || 0)); const J = new Map(); for (const x of L) for (const l of x.lines || []) { if (ids && !ids.has(String(l.itemId))) continue; const k = l.name, o = J.get(k) || [0, Number(l.pack) || 0]; o[0] += Number(l.qty) || 0; J.set(k, o); }
       return { r: { se: rg.se, tak: rg.tak, kitne_note: L.length, item_jor: [...J].sort((x, y) => y[1][0] - x[1][0]).slice(0, 25).map(([k, v]) => ({ item: k, tadad: cq(v[0], v[1]) })), list: L.slice(0, lim(a.n, 10, 25)).map(x => ({ note: x.transferNo, din: x.day, se: B.get(x.from) || 'branch ' + x.from, ko: B.get(x.to) || 'branch ' + x.to, items: (x.lines || []).length })) } };
     },
-    async mandi() { let x = null; try { x = require('./mandi-wa.js').latest(DIR); } catch {} return { r: x ? { khabar: String(x.txt || '').slice(0, 5000) } : { masla: 'mandi ki khabar PC par nahi mili' } }; },
+    async mandi() { let x = null; try { x = require('./mandi-wa.js').latest(DIR); } catch {} let tj = ''; try { tj = require('./tel-tajziya.js').make({ DIR }).roman(); } catch {} return { r: x || tj ? { khabar: x ? String(x.txt || '').slice(0, 5000) : 'nahi mili', ghee_tel_aage: tj } : { masla: 'mandi ki khabar PC par nahi mili' } }; },
     async hisaab(a) { const f = String(a.formula || '').replace(/,/g, '').replace(/×/g, '*').replace(/÷/g, '/').slice(0, 300); if (!/^[\d\s+\-*/().%]+$/.test(f) || !/\d/.test(f) || /\*\*|\/\//.test(f)) return { r: { masla: 'sirf hindse aur + - * / ( )' }, pub: true }; const v = calc(f); return { r: v == null ? { masla: 'hisaab nahi bana' } : { formula: f, jawab: Math.round(v * 100) / 100 }, pub: true }; },
     async khata_bhejo(a, ctx) {
       const x = await partyArg(a); if (!x.p) return { r: x, pub: true }; const hid = ['kharcha', 'mulazim', 'bank'].includes(qism(x.p)); if (!ctx.sendKhata) return { r: { masla: 'yahan se nahi bhej sakta' } };
@@ -283,7 +283,7 @@ bill {number} — ek bill ki tafseel (7 din). bills {se, tak, sirf: udhaar|cance
 purchase {se, tak, k ya naam, n} — supplier se aaye maal ke bill.
 larke_sale {se, tak, naam} — larkon (salesman) ki sale. hazri {din} ya {mahina: YYYY-MM, naam} — larkon ki hazri.
 wapsi {se, tak} — wapas aaya maal. transfer_note {se, tak, item} — godam se dukan maal.
-mandi {} — mandi (ghee, cheeni, daal, atta, masale) ki aakhri khabar.
+mandi {} — mandi (ghee, cheeni, daal, atta, masale) ki aakhri khabar + ghee_tel_aage = PC ka naapa hua hisaab (1, 2, 3 mahine; ghee / tel tez hoga ya nahi — yehi batao, apna andaza nahi).
 hisaab {formula} — jama / tafreeq / guna / taqseem / %; raqam khud mat joro, isi se.
 khata_bhejo {k ya naam, shakal: tasveer|pdf} — khate ki tasveer / PDF isi chat mein bhej deta hai (sirf jab malik kahe: khata bhejo / picture / pdf).`;
   function sysOf() {

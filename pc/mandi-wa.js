@@ -8,7 +8,7 @@
 //   Sirf likhai, sirf malik, sirf is folder ki .json — kisi aur number / file ko kabhi nahi. AI yahan nahi (research Claude karta hai).
 'use strict';
 const fs = require('fs'), path = require('path');
-const VER = '1.3';   // v1.3 (22 Dec, malik ki screenshot: 'Urdu mein hona chahiye'): khabar Urdu harf mein (Claude ka task 21 Dec dopahar se) — 'purani hai' wali line bhi Urdu; Roman wali purani khabar par ek line ke nayi Urdu mein aayegi
+const VER = '1.4';   // v1.4 (26 Dec): 🧮 tel-tajziya.js — Claude ki mandi\\tel-aaj.json (palm, soya, crude, ghee ke rate) har 20 s dekh kar hisaab mandi\\tel-hisaab.json mein · v1.3 (22 Dec, malik ki screenshot: 'Urdu mein hona chahiye'): khabar Urdu harf mein (Claude ka task 21 Dec dopahar se) — 'purani hai' wali line bhi Urdu; Roman wali purani khabar par ek line ke nayi Urdu mein aayegi
 const MAX_BYTES = 20000, MAX_TXT = 6000, KEEP_DAYS = 30;
 const bodyOf = f => { const raw = fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n'); return String(f.endsWith('.txt') ? raw : ((JSON.parse(raw) || {}).txt || '')).trim().slice(0, MAX_TXT); };
 // naam YYYYMMDD-HHMM (Pakistan waqt) -> { f, at, h }; '-r' (purana record) aur baqi naam yahan nahi
@@ -36,7 +36,7 @@ function start({ DIR, biz, log }) {
   const root = path.join(DIR, 'mandi'), OUT = path.join(root, 'out'), DONE = path.join(root, 'done'), BAD = path.join(root, 'bad'), HAAL = path.join(root, 'haal.json');
   try { for (const d of [OUT, DONE, BAD]) fs.mkdirSync(d, { recursive: true }); } catch (e) { L('folder nahi bana: ' + e.message); return; }
   const access = biz.collection('blueAccess');
-  let busy = false, lastClean = 0;
+  let busy = false, lastClean = 0, TT = null; try { TT = require('./tel-tajziya.js').make({ DIR, biz, log }); } catch (e) { L('⚠️ tel-tajziya nahi chala: ' + e.message); }
   const haal = x => { try { const old = fs.existsSync(HAAL) ? JSON.parse(fs.readFileSync(HAAL, 'utf8')) : {}; fs.writeFileSync(HAAL, JSON.stringify({ ...old, ...x, v: VER, at: new Date().toISOString() }, null, 1)); } catch {} };
   async function malik() {
     try { const w = await access.doc('waParchi').get(), pf = w.exists ? (w.data() || {}).prFrom : null; return String((Array.isArray(pf) && pf[0]) || '').replace(/\D/g, ''); } catch { return ''; }
@@ -50,7 +50,7 @@ function start({ DIR, biz, log }) {
   async function tick() {
     if (busy) return; busy = true;
     try {
-      clean();
+      clean(); if (TT) { try { await TT.tick(); } catch (e) { L('tel tajziya: ' + e.message); } }
       let names = []; try { names = fs.readdirSync(OUT).filter(n => /^[A-Za-z0-9_-]{1,60}\.(json|txt)$/.test(n)).sort(); } catch { return; }
       for (const n of names) {
         const f = path.join(OUT, n); let st; try { st = fs.statSync(f); } catch { continue; }

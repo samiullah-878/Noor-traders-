@@ -7,9 +7,10 @@
 //   Data: blueAccess/oilRate {d: {<din>: {r, o, v, at, by, m ringgit/ton, k Rs fi ringgit, pd palm ki tareekh}}}. Yeh ANDAZA hai — guarantee kabhi nahi likhni.
 'use strict';
 const fs = require('fs'), path = require('path');
-const VER = '1.0';
+const VER = '1.1';   // v1.1 (26 Dec 2026): 🧮 'rate' ke neeche ghee / tel aage ka tajziya (tel-tajziya.js) · Malaysia ab mandi wali file se — Business Recorder dukan ke PC ko 403 deta hai (36 dafa), us se maangna BAND (BR_ON)
 const MANN = 37.324;     // tel ka mann (kilo)
 const TAX = 1.2;         // Malaysia ka 1 rupya barhe to yahan ~1.20 (sales tax waghera) — andaza; dealer ki lists se jaancho
+const BR_ON = false;
 const HOST = 'https://www.brecorder.com', PAGES = ['/trends/malaysian-palm-oil', '/trends/palm-oil'], FX = 'https://open.er-api.com/v6/latest/USD';
 // 22 Dec ki dealer list (malik ki tasveer); Malaysia 21 Dec ka band bhao (list us ke baad ki), dollar open.er-api 21 Dec
 const SEED = { '2026-12-22': { r: 16600, o: 16700, v: 508, at: Date.UTC(2026, 11, 22, 9, 0), by: 'tasveer', m: 4676, k: 66.1025, pd: Date.UTC(2026, 11, 21, 10, 34) } };
@@ -60,10 +61,13 @@ function make({ DIR, biz, log, fetchFn }) {
   const cache = () => { try { return JSON.parse(fs.readFileSync(F, 'utf8')) || {}; } catch { return {}; } };
   const put = c => { try { fs.mkdirSync(root, { recursive: true }); fs.writeFileSync(F + '.tmp', JSON.stringify(c)); fs.renameSync(F + '.tmp', F); } catch (e) { L('palm.json: ' + e.message); } };
   const page = async (u, ms) => { const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms || 12000); try { const r = await get(u, { signal: ac.signal, headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130 Safari/537.36', Accept: 'text/html,application/json' } }); if (!r.ok) throw Error('HTTP ' + r.status); return await r.text(); } finally { clearTimeout(t); } };
+  let TT = null; try { TT = require('./tel-tajziya.js').make({ DIR, log }); } catch (e) { L('⚠️ tel-tajziya nahi chala: ' + e.message); }
+  // band bhao: mandi wali file (tel-hist) ya purani cache — jo nayi ho
+  const bhao = c => { let q = null; try { q = TT && TT.palm(); } catch {} return q && !(c.p && c.p.at > q.at + 864e5) ? { m: q.m, at: q.at, cl: 1 } : c.p; };
   let running = null;
   const refresh = () => running || (running = (async () => {
     const c = cache(), now = Date.now(); let err = '';
-    try {
+    if (BR_ON) try {
       const S = new Map(); let pe = '';
       for (const p of PAGES) { try { for (const [k, v] of linksOf(await page(HOST + p))) S.set(k, v); } catch (e) { pe = String(e.message || e); } }
       if (!S.size) throw Error('khabar ki list nahi khuli' + (pe ? ' (' + pe + ')' : ''));
@@ -77,7 +81,7 @@ function make({ DIR, biz, log, fetchFn }) {
     c.err = err; c.at = now; if (err) L('⚠️ ' + err); put(c); return c;
   })().finally(() => { running = null; }));
   // cache 4 ghante se purani = pehle taza (hadd 20 s), warna jo hai
-  async function palm() { let c = cache(); if (!(c.pAt && Date.now() - c.pAt < 4 * 3600000 && c.k > 0)) c = await Promise.race([refresh(), new Promise(r => setTimeout(() => r(cache()), 20000))]); return c.p && c.k > 0 ? { m: c.p.m, k: c.k, at: c.p.at, cl: c.p.cl, usd: c.usd, err: c.err || '' } : { m: 0, k: 0, err: c.err || 'PC ko Malaysia ka rate abhi nahi mila' }; }
+  async function palm() { let c = cache(); if (!(c.kAt && Date.now() - c.kAt < 7 * 3600000 && c.k > 0)) c = await Promise.race([refresh(), new Promise(r => setTimeout(() => r(cache()), 20000))]); const p = bhao(c); return p && c.k > 0 ? { m: p.m, k: c.k, at: p.at, cl: p.cl, usd: c.usd, err: c.err || '' } : { m: 0, k: 0, err: c.err || 'PC ko Malaysia ka rate abhi nahi mila' }; }
   async function days() { const s = await REF.get(), d = (s.exists && (s.data() || {}).d) || {}; const all = { ...SEED, ...d }; return Object.keys(all).filter(k => /^\d{4}-\d\d-\d\d$/.test(k) && all[k] && (all[k].r || all[k].o || all[k].v)).sort().map(day => ({ day, ...all[day] })); }
   const rowTxt = (k, n, x) => `${NM[k]}: *${nf(n)}*${k === 'v' ? ' kilo' : ` mann · Rs ${nf(n / MANN)} kilo`}${x || ''}`;
   const palmTxt = (P, b) => P.m ? `🌴 Malaysia: ${nf(P.m)} ringgit (${dTxt(dayOf(P.at))}${P.cl ? ' band' : ''})${b && b.m && b.m !== P.m ? ` · list ke waqt ${nf(b.m)} ${P.m > b.m ? '↑' : '↓'}` : ''}${Date.now() - P.at > 4 * 864e5 ? '\n⚠️ Malaysia ka yeh rate purana hai' : ''}` : `⚠️ Malaysia ka rate abhi nahi mila — ${P.err}`;
@@ -90,7 +94,8 @@ function make({ DIR, biz, log, fetchFn }) {
     if (e && !(same && Math.abs(e.kg * MANN) < 15)) t += `🛢 *${same ? 'Agla andaza (kal ka)' : 'Aaj ka andaza — ' + dTxt(today)}*\n${estRows(b, e)}\n`;
     else if (!same) t += `🛢 *Aakhri list* — ${dTxt(b.day)}\n` + ['r', 'o', 'v'].filter(k => b[k]).map(k => rowTxt(k, b[k])).join('\n') + '\n';
     if (!same) t += `Bunyad: ${dTxt(b.day)} ki list${old > 7 ? ` — ⚠️ ${old} din purani, nayi bhejein` : ''}\n`;
-    return (t.trim() + '\n' + palmTxt(P, b) + '\n\n' + (e ? WARN : '_' + NAYI + '._')).trim();
+    let taj = ''; try { if (TT) taj = '\n\n━━━━━━━━━━\n' + TT.roman(now); } catch (x) { L('tajziya: ' + x.message); }
+    return (t.trim() + '\n' + palmTxt(P, b) + '\n\n' + (e ? WARN : '_' + NAYI + '._')).trim() + taj;
   }
   // x = {r,o,v} -> jawab ki likhai. Ajeeb raqam = save nahi.
   async function save(x, by, now) {
@@ -112,7 +117,7 @@ function make({ DIR, biz, log, fetchFn }) {
     if (e && Math.abs(e.kg * MANN) >= 15) t += `\n*اب کا اندازہ:* ${one(e)}\nملائیشیا ${nf(b.m)} سے ${nf(P.m)} رنگٹ ${P.m > b.m ? 'اوپر' : 'نیچے'}۔ یہ اندازہ ہے، پکا ریٹ ڈیلر سے پوچھیں۔`;
     return t;
   }
-  function auto() { const go = () => { const h = pk(Date.now()).getUTCHours(); if (h >= 8 && h < 23) refresh().catch(() => {}); }; setTimeout(go, 40000); setInterval(go, 2 * 3600000); L(`v${VER} — Malaysia ka rate har 2 ghante`); }
+  function auto() { const go = () => { const h = pk(Date.now()).getUTCHours(); if (h >= 8 && h < 23) refresh().catch(() => {}); }; setTimeout(go, 40000); setInterval(go, 2 * 3600000); L(`v${VER} — dollar har 6 ghante, Malaysia mandi wali file se`); }
   return { answer, save, ur, refresh, palm, days, auto };
 }
 const AI_ASK = 'This is a Pakistani edible oil dealer\'s LOCAL MARKET RATE LIST (palm oil). Read the printed prices exactly as written. Return ONLY JSON {"r": <RBD rate number or null>, "o": <Olein / Olien rate number or null>, "v": <Vacuum rate number or null>}. Never guess: a rate that is not clearly printed is null.';
