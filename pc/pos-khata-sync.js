@@ -2319,6 +2319,33 @@ async function runWsQr() {
     } catch (e) { log('📋 Wholesale QR masla: ' + e.message); try { await ref.update({ st: 'err', pt: Date.now(), why: String(e.message || e).slice(0, 120) }); } catch {} }
   }
 }
+// 2026-12-27 (an): 🧾 BILL TALLY PARCHI — sirf is PC (server wala counter) ke chhape bill. Counter PCs par NT-PRINT chhapta hai. Likhai nt-parchi tlLines.
+const tlJobs = new Map(), tlSeen = new Set();
+function listenTl() {
+  const HOSTU = os.hostname().toUpperCase();
+  biz.collection('tlSlip').where('h', '==', HOSTU).where('st', '==', 'new').onSnapshot(s => {
+    for (const c of s.docChanges()) if (c.type !== 'removed') { const d = c.doc.data() || {}; if (d.st === 'new' && !tlSeen.has(c.doc.id)) { tlSeen.add(c.doc.id); if (tlSeen.size > 3000) tlSeen.clear(); tlJobs.set(c.doc.id, d); } }
+    if (tlJobs.size && kick) kick();
+  }, e => sideBroke('Tally parchi', e));
+  log('🧾 Bill tally parchi sun raha hai: ' + HOSTU);
+}
+async function runTl() {
+  for (const [id, d] of [...tlJobs]) {
+    tlJobs.delete(id);
+    const ref = biz.collection('tlSlip').doc(id);
+    try {
+      const r = await db.runTransaction(async tx => { const s = await tx.get(ref); if (!s.exists || (s.data() || {}).st !== 'new') return 0;
+        const age = s.readTime && s.createTime ? s.readTime.toMillis() - s.createTime.toMillis() : Date.now() - (Number(d.at) || 0);
+        if (age > 3 * 60000) { tx.update(ref, { st: 'old', why: 'purana (' + Math.round(age / 60000) + ' min) - chhapa nahi', pk: 'server', pt: Date.now() }); return -1; }
+        tx.update(ref, { st: 'wk', pk: 'server' }); return 1; });
+      if (r !== 1) { if (r === -1) log(`🧾 Tally parchi #${ascii(d.no)}: purana hukum — chhapa nahi`); continue; }
+      const txt = '\x1b@' + require('./nt-parchi.js').tlLines(d, 42).join('\r\n') + '\r\n\r\n\x1dV\x42\x00';
+      const ok = await printReceipt(txt, false);
+      await ref.update(ok ? { st: 'ok', pt: Date.now(), pr: String(PRINTER_NAME || '').slice(0, 40) } : { st: 'err', pt: Date.now(), why: String(lastPrintErr || 'print nahi hua').slice(0, 120) });
+      log(ok ? `🧾 Tally parchi #${ascii(d.no)} chhap gayi` : `🧾 Tally parchi #${ascii(d.no)} NAHI chhapi: ${lastPrintErr || ''}`);
+    } catch (e) { log('🧾 Tally parchi masla: ' + e.message); try { await ref.update({ st: 'err', pt: Date.now(), why: String(e.message || e).slice(0, 120) }); } catch {} }
+  }
+}
 const kpJobs = new Map();
 function listenKhataPrints() {
   biz.collection('khataPrints').where('status', '==', 'new').onSnapshot(s => {
@@ -2379,6 +2406,7 @@ async function pRun() {
       try { await printExpenses(); await printPurchases(); } catch (e) { log('Print kaam masla: ' + e.message); }
       try { await runKhataPrints(); } catch (e) { log('Khata print masla: ' + e.message); }   // 2026-11-02 (m)
       try { await runWsQr(); } catch (e) { log('📋 Wholesale QR masla: ' + e.message); }   // 2026-12-20 (aj)
+      try { await runTl(); } catch (e) { log('🧾 Tally parchi masla: ' + e.message); }   // 2026-12-27 (an)
     } while (pAgain);
   } finally { pBusy = false; }
 }
@@ -2530,6 +2558,7 @@ async function once() {
   if (AUTO && !DRY) listenVoucherJobs();   // 2026-10-12: 🖨 dobara print
   if (AUTO && !DRY) listenKhataPrints();   // 2026-11-02 (m): 🖨 khata dukan printer
   if (AUTO && !DRY) listenWsQr();   // 2026-12-20 (aj): 📋 wholesale QR parchi (server wala counter)
+  if (AUTO && !DRY) listenTl();   // 2026-12-27 (an): 🧾 bill tally parchi (server wala counter)
   if (AUTO && !DRY) listenGallaChecks();   // 2026-10-15: 💰 galla ki Urdu parchi
   if (AUTO && !DRY) listenLedgerReq();   // 2026-10-27: 🔄 POS milan 'Taza karo'
   log(`App records: ${app.size} · links: ${links.size}`);

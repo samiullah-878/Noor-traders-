@@ -79,6 +79,7 @@ let OCN = null; try { OCN = require('./oc-naam.js'); } catch (e) { console.log('
 let WSWA = null; try { WSWA = require('./ws-wa.js'); } catch (e) { console.log('ws-wa.js nahi mila: ' + e.message); }
 let RTWA = null; try { RTWA = require('./rt-wa.js'); } catch (e) { console.log('rt-wa.js nahi mila: ' + e.message); }   // v2.29: ↩ har minus (wapsi) bill malik ke WhatsApp par
 let WSQR = null; try { WSQR = require('./ws-qr.js'); } catch (e) { console.log('ws-qr.js nahi mila: ' + e.message); }   // v2.27
+let TLS = null; try { TLS = require('./tl-slip.js'); } catch (e) { console.log('tl-slip.js nahi mila: ' + e.message); }   // v2.30: 🧾 bill tally parchi
 let SMWA = null; try { SMWA = require('./sm-wa.js'); } catch (e) { console.log('sm-wa.js nahi mila: ' + e.message); }
 let POSTPC = null; try { POSTPC = require('./post-pc.js'); } catch (e) { console.log('post-pc.js nahi mila: ' + e.message); }   // v2.20: 🧾 doosre PC ki posting → malik ka WhatsApp   // v2.18: 📦 wholesale bill → malik ka WhatsApp
 const lineHash = new Map();
@@ -623,6 +624,7 @@ async function once() {
   const bills = all.slice(0, 600).map(r => billOf(r, names));
   if (WSWA) { try { WSWA.feed(day, all); } catch (e) { log('ws-wa feed: ' + e.message); } }   // v2.18: sirf hawala
   if (WSQR) { try { WSQR.feed(day, all); } catch (e) { log('ws-qr feed: ' + e.message); } }   // v2.27: sirf hawala
+  if (TLS) { try { TLS.feed(day, all); } catch (e) { log('tl-slip feed: ' + e.message); } }   // v2.30: sirf hawala
   if (SMWA) { try { SMWA.feed(day, all); } catch (e) { log('sm-wa feed: ' + e.message); } }
   if (POSTPC) { try { POSTPC.feed(day, all); } catch (e) { log('post-pc feed: ' + e.message); } }   // v2.20: sirf hawala
   try { linesQueue(day, rows, full); } catch (e) { log('⚡ items line: ' + e.message); }   // v2.23: naye bill ki items foran (apni line — yahan intezar nahi)
@@ -695,6 +697,7 @@ lock.on('listening', async () => {
   if (WSWA) { try { WSWA.start({ db, BUSINESS_ID, getPool, sql, log, DIR, billOf: r => billOf(r, pcNames()), guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('ws-wa start: ' + e.message); } }   // v2.18
   if (RTWA) { try { RTWA.start({ db, BUSINESS_ID, getPool, sql, log, DIR, names: () => pcNames(), guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('rt-wa start: ' + e.message); } }   // v2.29
   if (WSQR) { try { WSQR.start({ db, BUSINESS_ID, log, DIR, billOf: r => billOf(r, pcNames()), guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('ws-qr start: ' + e.message); } }   // v2.27
+  if (TLS) { try { TLS.start({ db, BUSINESS_ID, getPool, sql, log, DIR, billOf: r => billOf(r, pcNames()), guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('tl-slip start: ' + e.message); } }   // v2.30
   if (SMWA) { try { SMWA.start({ db, BUSINESS_ID, log, DIR, getPool, guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('sm-wa start: ' + e.message); } }
   if (POSTPC) { try { POSTPC.start({ db, BUSINESS_ID, getPool, sql, log, DIR, onTime, pcName: h => { const n = pcNames(); return n[h] || n[String(h).toUpperCase()] || String(h).replace(/^DESKTOP-/i, ''); }, guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('post-pc start: ' + e.message); } }   // v2.20
   let running = false, again = false;

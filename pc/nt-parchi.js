@@ -230,7 +230,13 @@ const warm = () => { try { if (process.platform === 'win32' && opts.worker !== f
     s.raw(ESC + 'G\x00');
     return s.end();
   }
-  return { Seg, tokenJobs, wsQrJob, sendJobs, sendRaw, warm, ESC, GS, line, hr, when, dstr, tstr, FONT_UR, W, DOTS, num };
+  // v1.7: 🧾 bill tally parchi (counter NT-PRINT) — d = tlSlip doc. Likhai tlLines (neeche) se, asal printer ki chaurai par.
+  function tlJob(d = {}) {
+    const s = Seg(); s.raw(ESC + '@');
+    for (const t of tlLines(d, Math.max(30, Math.floor(DOTS / 12)))) s.ln(t);
+    return s.end();
+  }
+  return { Seg, tokenJobs, wsQrJob, tlJob, sendJobs, sendRaw, warm, ESC, GS, line, hr, when, dstr, tstr, FONT_UR, W, DOTS, num };
 }
 // v1.6: 📋 WHOLESALE RATE LIST ka QR (link pakka — QR yahan pehle se bana; link badle to segno se dobara banao). 1 = kala khana.
 const WSQR = { url: 'https://samiullah-878.github.io/Noor-traders-/dukan/wholesale/', n: 33,
@@ -246,4 +252,39 @@ function qrRaster(dots = 512, maxSc = 7) {
   return '\x1d' + 'v0\x00' + String.fromCharCode(bw & 255, bw >> 8, h & 255, h >> 8) + buf.toString('latin1');
 }
 const dmy = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) ? String(d).slice(8, 10) + '-' + String(d).slice(5, 7) + '-' + String(d).slice(0, 4) : '';
-module.exports = { make, qrRaster, WSQR, dmy };
+// v1.7 (2026-12-27): 🧾 BILL TALLY PARCHI ki likhai (counter + server dono isi se) — d = tlSlip doc {no, d, pc, j JSON {p, by, t, c, cr, tm, mg, more, L:[[naam, tadad, raqam]]}}.
+// Aam (chhoti) likhai, sirf sar-khi + kul moti. Items usi tarteeb mein jo bill mein. Sirf ASCII. cols = ek line ke harf (Font A).
+function tlLines(d, cols) {
+  const E = '\x1b', C = E + 'a\x01', Lf = E + 'a\x00', B1 = E + 'E\x01', B0 = E + 'E\x00';
+  cols = Math.max(30, Number(cols) || 42);
+  const asc = v => String(v == null ? '' : v).replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
+  const n0 = v => { const x = Math.round((Number(v) || 0) * 100) / 100; return x.toLocaleString('en-US', { maximumFractionDigits: 2 }); };
+  const q0 = v => String(Math.round((Number(v) || 0) * 1000) / 1000);
+  const two = (l, r) => { l = String(l); r = String(r); const g = cols - l.length - r.length; return g >= 1 ? l + ' '.repeat(g) + r : l.slice(0, Math.max(0, cols - r.length - 1)) + ' ' + r; };
+  let j = {}; try { j = JSON.parse(d.j || '{}') || {}; } catch {}
+  const L = Array.isArray(j.L) ? j.L : [], tm = Number(j.tm) || Number(d.at) || 0;
+  let tx = ''; if (tm) { const t = new Date(tm + 5 * 3600000), h = t.getUTCHours(); tx = ((h % 12) || 12) + ':' + String(t.getUTCMinutes()).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); }
+  const bn = 'Bill # ' + asc(d.no), dt = (dmy(d.d) + ' ' + tx).trim();
+  const out = [C + B1 + 'BILL TALLY' + B0]; if (bn.length + dt.length + 1 <= cols) out.push(Lf + B1 + two(bn, dt) + B0); else out.push(Lf + B1 + bn + B0, dt);
+  const who = [d.pc ? 'PC: ' + asc(d.pc) : '', j.by ? 'By: ' + asc(j.by) : ''].filter(Boolean).join('   ');
+  if (who) out.push(who.slice(0, cols));
+  const cu = asc(j.p); out.push(two(cu ? cu.slice(0, cols - 8) : 'Counter sale', j.cr ? 'UDHAAR' : 'CASH'));
+  out.push('-'.repeat(cols));
+  const QW = 7, AW = 10, IW = 3, NW = cols - IW - QW - AW;
+  out.push(' # ' + 'Item'.padEnd(NW) + 'Qty'.padStart(QW) + 'Amount'.padStart(AW));
+  let pcs = 0;
+  L.forEach((r, i) => {
+    const nm = asc(r[0]) || '?', q = q0(r[1]).padStart(QW), a = n0(r[2]).padStart(AW), ix = String(i + 1).padStart(2) + ' ';
+    pcs += Number(r[1]) || 0;
+    if (nm.length <= NW) out.push(ix + nm.padEnd(NW) + q + a);
+    else { const w = cols - IW; for (let k = 0; k < nm.length && k < w * 3; k += w) out.push((k ? ' '.repeat(IW) : ix) + nm.slice(k, k + w)); out.push(' '.repeat(IW + NW) + q + a); }
+  });
+  if (Number(j.more) > 0) out.push('   ... aur ' + j.more + ' item (parchi par nahi)');
+  out.push('-'.repeat(cols));
+  out.push(two('Items ' + (L.length + (Number(j.more) || 0)) + '  Tadad ' + q0(pcs) + (j.mg ? '  (ikatthi)' : ''), ''));
+  out.push(B1 + two('KUL', 'Rs ' + n0(j.t)) + B0);
+  if (j.cr) out.push(two('Cash mila', n0(j.c)));
+  out.push('', two('[  ] Tally', 'Dastakhat: ________'));
+  return out;
+}
+module.exports = { make, qrRaster, WSQR, dmy, tlLines };
