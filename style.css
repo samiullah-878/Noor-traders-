@@ -10644,3 +10644,23 @@ html body:has([data-sale-root]) footer#actions.sl-foot.sl-foot .sl-tot{flex:0 1 
 html body:has([data-sale-root]) footer#actions.sl-foot.sl-foot .sl-tot small{font-size:12px;font-weight:700;color:#5c6a88;white-space:nowrap}
 html body:has([data-sale-root]) footer#actions.sl-foot.sl-foot .sl-tot b{font-size:19px;font-weight:900;color:#10192b;white-space:nowrap}
 html body:has([data-sale-root]) footer#actions.sl-foot.sl-foot button.got{flex:1 1 auto;min-width:0;min-height:46px!important;padding:0 10px!important;font-size:16px!important;font-weight:800;white-space:nowrap}
+/* v2.588.0: 📷 Sale ke andar camera ki patti (.scan-inl) — scan ki alag screen nahi (phone ki patli Nayi Sale). Search ke upar, scroll par upar chipki. */
+html body .scan-inl{position:sticky;top:0;z-index:20;display:block;width:100%;min-width:0;box-sizing:border-box;align-self:stretch;justify-self:stretch;margin:8px 0 0;padding:0}
+html body .scan-inl .si-gone{display:none!important}
+html body .scan-inl .si-band{position:relative;height:min(150px,24vh);border-radius:14px;overflow:hidden;background:#151311;box-shadow:0 6px 16px rgba(16,25,43,.28);transition:height .2s ease}
+html body:has(#list .sl-cart .sl-r:nth-child(4)) .scan-inl .si-band{height:min(108px,18vh)}
+html body .scan-inl .scan-cam{position:absolute!important;inset:0!important;margin:0!important;min-height:0!important;flex:none!important;border-radius:0!important;background:#151311!important}
+html body .scan-inl .scan-cam video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;object-fit:cover!important;border-radius:0!important;display:block}
+html body .scan-inl .scan-line{position:absolute!important;top:50%!important;left:8%!important;right:8%!important;height:2px;background:#ff3b30;box-shadow:0 0 10px 2px rgba(255,59,48,.8);pointer-events:none;z-index:1}
+html body .scan-inl .scan-left{position:absolute;top:7px;right:49px;z-index:3;display:flex;gap:6px;margin:0;width:auto}
+html body .scan-inl .scan-tools{display:flex!important;flex-direction:row!important;gap:6px!important;margin:0!important}
+html body .scan-inl .scan-tools button:not(.sib){display:none!important}
+html body .scan-inl .si-band button.sib{width:36px!important;height:36px;min-width:36px;min-height:36px!important;padding:0!important;margin:0!important;border-radius:50%!important;border:1px solid rgba(255,255,255,.4)!important;background:rgba(0,0,0,.55)!important;color:#fff!important;font-size:15px!important;font-weight:800;line-height:1;display:grid;place-items:center;box-shadow:none!important}
+html body .scan-inl .si-band button.sib.t-zoom{font-size:12.5px!important}
+html body .scan-inl .si-band button.sib.is-in{background:#f5b301!important;color:#10192b!important;border-color:transparent!important}
+html body .scan-inl .si-band button.scan-close{position:absolute;top:7px;right:7px;z-index:3}
+html body .scan-inl .scan-msg{position:absolute;left:8px;right:8px;bottom:7px;z-index:2;margin:0!important;padding:0 14px;height:32px;line-height:32px;border-radius:999px;background:rgba(0,0,0,.5);color:#fff!important;font-size:13.5px!important;font-weight:700;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:none!important;pointer-events:none}
+html body .scan-inl[data-st="ok"] .scan-msg{background:#12824a;font-size:15px!important;font-weight:800}
+html body .scan-inl[data-st="bad"] .scan-msg{background:#c62828;font-size:15px!important;font-weight:800}
+html body .scan-inl+.toolbar .sl-sbtn button[data-sale-camera]{background:#12824a!important;border-color:transparent!important}
+html body #list .sl-r .sl-m b u.sl-p1{text-decoration:none;display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;background:#12824a;color:#fff;font-size:12px;font-weight:800;line-height:18px;vertical-align:middle}

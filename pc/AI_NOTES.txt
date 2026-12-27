@@ -8276,3 +8276,12 @@ SCANNER: pos-stock.js scanBusy (module ka global) scanPick ke kamyab scan par tr
 scanPick(cb, cancel) + pickCancel (camera band / na khule = form wapas), item form aur factory ka camera form ke peeche nahi, showPad pick mode mein band, .scan-done / .scan-close chaurai calc(100% - 20px). vpost.js + hazri.js detect par 2 s hadd.
 TALLY: tl-slip PackQty -> qatar [naam, tadad, raqam, id, pack]; nt-parchi ctnPcs / ctnTxt / tlSum, ROW_CS (NtRow2) + ROW_PS; th-drv rw; pos-khata-sync printTl (counter wali hi parchi).
 Test: naqli camera (Sale, Purchase, Stock, Transfer, WhatsApp Sale, Naya item, purani item, PC) sab theek; purani app par wohi test 4 jagah FAIL. PowerShell 7 + mono. Asal phone / printer par nahi. AI nahi.
+
+=== v2.588.0 (27 Dec 2026) — Scan Sale screen ke andar ===
+Malik: 'Scan wala ka bhi koi hal nikalo, wo maze wala kaam nahi' -> namoona (camera Sale screen ke andar) -> 'Ok'.
+pos-stock.js: openScanner `inl` (phone slim Sale + camera + !sam-scan-old) -> scanBox class 'scan-inl' (scan-box nahi), _inl, .toolbar se pehle main mein; markup si-band (scan-cam, scan-left tools, scan-close, scan-msg) + si-gone (purane khane chhupe, code ke liye);
+  say(kind, text) goli; drawNames inl mein kuch nahi; camera band ka purana nishan inl mein nahi mana jata; tools ko class (sib t-zoom / t-cam / t-light, t-focus chhupa); loop: Sale se nikle = finishScan; scanNewBill inl = camera chalu;
+  openSaleCamera: inl khula ho to band; addScanned -> saleHook(code, , , {merge}); salePkItem(id) + cfgSeen; document scanner-gun handler inl mein chalta hai.
+sale.js: scan hook opt.merge = +1 (packet / wapsi / doosra godam / khuli tadad nahi), plusK + '+1' goli, inl mein toast nahi; keepScan camera patti ke neeche; ⋮ sale.scan chip (data-sl-scan).
+style.css: .scan-inl block (aakhir mein). tools/jaal: fake camera args + screen salescan.
+Test: jaal poora + salescan (malik / mulazim), 11 items, +1, scroll par chipki. Asal phone par nahi. AI nahi.
