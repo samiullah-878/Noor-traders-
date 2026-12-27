@@ -10663,10 +10663,8 @@ html body .dnz .dnz-r.is-in .dy-ex .dy-xn{color:var(--dzm);font-size:13px}
 .dnz-no{margin:0;padding:44px 22px;text-align:center;font-size:15px;line-height:1.5;color:var(--dzm)}
 .dnz-pad{padding:10px 14px}.dnz-pad:empty{display:none}
 html body .dnz-pad .dy-saleform>form{display:grid;gap:8px;margin:0;padding:0;background:none;border:0}
-html body .dnz-pad .dy-saleform input,html body .dnz-pad .dy-saleform select{width:100%;min-height:46px;margin:0;padding:0 12px;border:1.5px solid #b9c5dd;border-radius:12px;background:var(--dz);color:var(--dzi);font-size:16px}
+html body .dnz-pad .dy-saleform input{width:100%;min-height:46px;margin:0;padding:0 12px;border:1.5px solid #b9c5dd;border-radius:12px;background:var(--dz);color:var(--dzi);font-size:16px}
 html body .dnz-pad .dy-saleform button[type=submit]{min-height:48px;border-radius:13px!important;border:0!important;background:#0f7a4a!important;color:#fff!important;font-size:16px;font-weight:700}
-html body .dnz .dnz-pad .dy-saleform .sheet-suggestions{display:flex!important;flex-flow:row wrap!important;align-items:center;gap:6px;max-height:106px!important;overflow:hidden!important;background:none!important;border:0!important;padding:0!important;margin:0!important}
-html body .dnz .dnz-pad .dy-saleform .sheet-suggestions button{flex:0 1 auto!important;width:auto!important;max-width:100%;min-height:36px!important;height:36px;margin:0!important;padding:0 13px!important;border-radius:999px!important;border:0!important;background:var(--dzk)!important;box-shadow:none!important;color:var(--dzi)!important;font-size:13.5px!important;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html body .dnz-pad .dy-chg{margin-top:0}html body .dnz .dnz-pad .dy-chg button[type=submit],html body .dnz .dnz-pad .dy-chg [data-count-save]{color:#fff!important;font-weight:700}
 .dnz-mn:not(:has([data-mn-keep])){font-size:0}
 /* neeche ka khana */

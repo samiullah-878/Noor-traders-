@@ -8355,3 +8355,15 @@ shell.js: data-mn-v (icon) · data-mn-sw (switch) · nxMode (khirki mein [data-n
 Theek hue: raste wali item 'Phir bhi lao' (tadad bharta nahi tha) · carton se kam maal par 'Lao' (`q > 0 || (add && gs >= 1)`) · Mangwao Order PDF (regPdfOf comment ke andar tha) · themes.css .pdf-share likhai safed.
 style.css se 195 bekaar qaide (rk2-*, thh-*, purane th-* / tn-*) hate, pcm.css dobara bani.
 Test: jaal 8 nayi screens (malik / mulazim / PC) + JAAL_EXTRA: 360 px, andheri theme, rack ka poora chakkar (khali, raste mein, Enter = agla, hadd, Sab zero / wapas, lock, scan, Print = 1 job 14 lines), naya note -> PC jawab 'TN ban gaya', history, godamon ka hisaab, edit, Mangwao PDF. Asal phone / printer / POS par nahi. Packet % / Mangwao ke andar purani shakal. PC / rules nahi badle. AI nahi.
+
+=== v2.595.0 (27 Dec 2026) — 💵 DAILY SALE: HAATH KI SALE = SIRF RAQAM + NOTE ===
+MALIK (nayi Daily Sale ke Sale hisse ki photo): 'neeche AI wala aur account ki zaroorat nahi ab' -> plan -> 'Ok'.
+HATA: 🔍 Account search · ⭐ Aksar chips · 'Bina account / cash sale' list (haath ki sale ab hamesha cash sale, partyId khali) · 🤖 AI se milao (kaapi) button
+  (poori app mein yehi ek raasta tha — ab band) · Settings → Mulazim ka chip 'd.ai'.
+BACHA: Raqam · Note · Save · 🧾 Sale + Roznamcha pictures (us ke andar account search wahi — khate par haath ki sale wahan se).
+KAHAN: app.js sheetFormHTML (nayi + ↩ purani Daily screen, mulazim bhi — EK form) · setupSheet (bina account wala form: sel null) · style.css (.dnz-pad ke khali rules hate).
+  openTally / runTally ka code aur cloud ka purana tally data para hai, kholne wala button nahi.
+TEST: jaal dysale (malik / mulazim / PC: form mein account nahi, AI nahi, 4,321 likh kar save = ek cash sale, khana saaf) · dypurani (Wasooli / Akhrajat mein account + Aksar
+  pehle jaise, sale bina account save) + poora jaal. ASAL phone par azmaya NAHI.
+DEKHA, badla nahi: ↩ purani screen (halki theme) ke Sale khane mein likhi hui sale ki line neele par gehri hai — pehle se hai, is kaam se nahi.
+PC / rules nahi badle. AI: nahi (ek AI button hata).
