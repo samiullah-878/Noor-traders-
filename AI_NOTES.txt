@@ -12484,3 +12484,32 @@ daily-naya.js (dnz-*): dnzOn (sam-dy-old '1' = purani) · dnzSetup(api) · dnzRe
 Asal app file: renderSurface ki daily shaakh dnzOn() par yahan, warna purana sab waisa; sheetFormHTML(kind,label) aur dyExHTML(e,kind) nikale (dono screen ek); dnzBadOf · dnzSave (kharchaResolve / wzTake / save) · dyTpData x0 x1 x2 (Kharcha / Bank / Purchase ka alag print, t 'x' + q).
 style.css: aakhir mein dnz hissa; PC wala '@media screen and' (tools/pcm.py isay na badle). perm-bar ki likhai halki theme mein.
 Test: jaal dyord (nayi tarteeb, ginti, galla) · dylikh (likh kar save: wasooli + kharcha, ek dafa) · dysale · dypurani; JAAL_EXTRA: chip se khata, Enter par shak, change save, edit, dhoondo, mic (naqli), 330 px, 4 theme, PC. node: 23 likhai ke namoone. Asal phone / printer / asal awaz par nahi. PC / rules nahi badle. AI nahi.
+
+
+=== v2.593.0 (27 Dec 2026) — 📄 KAGHAZ: PHONE KI PURCHASE SCREEN = BILL KA APNA KAGHAZ ===
+MALIK: 'agr tm purchase ki screeen ai or layout change kronto kaise karo ga mja oerview do' -> v1 aur v2 namoone RAD ('nahi es se better
+  socho mja ya pasand nahia iya') -> v3 mein 3 alag khayal (1 Kaghaz · 2 Ek ek item · 3 WhatsApp), mashwara '1 aur 3 saath' -> 'Ok'.
+  YEH = hissa 1 (Kaghaz). Hissa 3 (WhatsApp par sawal + 'Ok') ABHI NAHI BANA.
+KAB: sirf phone (<1100px) + NAYA bill + AI ki parhi hui lines (entry ka 🤖, camera / gallery ka AI, WhatsApp 'ai' tasveer — sab ek hi aiRows se).
+  PC ki POS table, PC ka '📱 Mobile jaisa', EDIT wala bill, haath se likha bill = PURANI screen. ⋮ '↩ Purani screen' / '📄 Kaghaz wali screen'
+  (is phone par yaad, sam-pp-kg '0'); mulazim ka CAP pur.kaghaz (default ON).
+SCREEN: har line = bill ki photo ka wohi tukda (canvas, AI ka y) + neeche hamari item · ginti x rate · raqam. Hara ✓ = pakki · laal ? + laal daira = sawal.
+  Line dabao = wahin khule: bari likhai, phir ya sawal + 2-3 button, ya Khareed / Wholesale / Parchoon (+ nafa %) + − ginti + + Theek;
+  '▾ Sab khane' = PURANI poori line (rowsHTML ek line ke liye), Item badlo, Line hatao. Upar supplier (dabao = list) · W % · godam · 📄 poora bill.
+  Total ka daira hara = bill ke barabar, laal = kitna farq. Neeche EK button: 'Laal nishan dabayein (N)' (agla sawal khud khule) -> sab theek ->
+  malik 'Thappa lagao: Post · Rs', mulazim 'POS mein bhejo · Rs'.
+THAPPA (kgStamp, purchase.js): WAHI save({kg}) -> PC ka appPurchases status done -> (sirf malik) WAHI ntPostWait('post',[purchaseId]) -> billChecks ->
+  usi kaghaz par mohar POSTED (malik) / BILL BAN GAYA (mulazim — post ka hukum kabhi nahi jata). PC chup / ghalti = kaghaz ke neeche wajah, post andaze se nahi.
+  Beech mein ✕ = peeche chalta rehta hai, nateeja paigham mein. Bhejna nakaam = poora draft (AI lines, mazdoori, discount, kiraya) wapas (pehle ye gum ho jate the).
+SAWAL (kaghaz.js kgQ, ek waqt ek): item na mila (3 mashware) · item andaza hai · ginti khali · khareed khali · hisaab nahi mila (ginti / rate / doosri unit ke button) ·
+  app ne khud theek kiya (dikha do) · khareed 1%+ barhi ya 10%+ giri ('Theek hai, bechne ka rate wahi' / 'Haan, W / R bhi barhao (W 744 se 827)', malik ko
+  doosre supplier ka 75 din ka rate bhi — posStats/irep-sup) · bechne ka rate khareed se kam. Upar: supplier · godam · unit ka tareeqa.
+  Jawab aiRows[i].kgA mein (draft ke saath). RATE KHUD KABHI NAHI BADALTA — sirf button se (malik ka 14 Dec wala qaida).
+FILES: kaghaz.js (naya — sirf dikhana + sawal, hisaab ka apna koi nahi), purchase.js (KG context, kgJudge, kgStamp, renderPP ka kg raasta), style.css (kg-*),
+  app.js (CAP), sw.js; tools/jaal: farzi haath ka likha bill (pics.json), naya click test ppkaghaz (malik + mulazim), ppsame purani screen par.
+SAATH: mulazim ki upar wali patti 'Full App · Stock · Sale' halki theme mein safed par safed thi — ab nazar aati hai.
+GHALTIYAN jo test ne pakri: haath se jori line total ki jaanch mein nahi ginti jati thi (34,820 par bhi 'Bill se barabar' likha aata) · mohar ki harkat page ko
+  chaura kar deti thi · AI ne line ki jagah na di ho to kisi aur line ki likhai aa jati thi (ab tukda nahi, bill ka naam likha aata hai).
+TEST: naqli data + naqli PC par malik / mulazim / 330px / 2 andheri themes / bina photo / PC chup / supplier badlo / W % / line jorein; poora jaal theek.
+  ASAL phone, ASAL haath ka likha bill, asal POS par azmaya NAHI — AI ka y ghalat ho to tukda thora upar neeche ho sakta hai (malik ki photo se dekho).
+PC / rules nahi badle. AI: wahi Gemini (sirf bill parhna), is screen ka apna koi AI nahi.

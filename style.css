@@ -10844,3 +10844,96 @@ html body #dnzBar .dnz-sv{flex:0 0 220px;width:220px!important}
 html body .dnz div.dy-e.dnz-r{min-height:46px;padding:3px 14px!important}.dnz-pad{max-width:760px}
 }
 html.lt header .perm-bar button:not(.on){color:#1b3058!important}
+
+/* v2.593.0: 📄 KAGHAZ (kaghaz.js) — phone ki Purchase: bill ka apna kaghaz neeli mez par. Sab class kg-* (sirf .kg-desk / .kg-go ke andar) */
+main:has(#summary .kg-sum:not(.kg-find)) .toolbar{display:none!important}
+html body #summary:has(.kg-sum){padding:0 12px!important;margin:0!important;background:none!important;border:0!important;box-shadow:none!important;min-height:0!important}
+html body #summary .kg-sum{padding:0!important;margin:0!important;background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;gap:0!important}
+html body #list .kg-desk{margin:0 -12px;padding:8px 8px 14px;background:#13244a;min-height:62vh}
+html body #list .kg-paper{position:relative;background:#fffef6;border-radius:4px;padding:0 0 12px;box-shadow:0 2px 10px rgba(0,0,0,.35);color:#14213d;overflow:hidden}
+html body #list .kg-paper *{box-sizing:border-box}
+html body #list .kg-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 10px 8px 12px;border-bottom:1.5px solid #9fb6dc}
+html body #list .kg-hd button.kg-sup{flex:1 1 auto;min-width:0;display:block;text-align:left;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:40px;color:#1b3d86!important;border-radius:6px!important}
+html body #list .kg-sup b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:17px;font-weight:800;line-height:1.2;color:#1b3d86}
+html body #list .kg-sup small{display:block;font-size:12.5px;font-weight:600;color:#4a5a7c;margin-top:1px}
+html body #list .kg-hr{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;flex:0 1 auto;max-width:56%}
+html body #list button.kg-gd{height:32px;min-height:32px!important;padding:0 10px!important;border-radius:999px!important;border:1px solid #b9c8e4!important;background:#fff!important;color:#1b3d86!important;font-size:12.5px!important;font-weight:700;white-space:nowrap;box-shadow:none!important}
+html body #list button.kg-gd.on{background:#1c3670!important;color:#fff!important;border-color:#1c3670!important}
+html body #list .kg-r{border-bottom:1px solid #c4d4ec;min-width:0}
+html body #list .kg-r.is-op{background:#f3f7ff}
+html body #list button.kg-b{display:block;width:100%;min-height:0!important;padding:0!important;margin:0;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#14213d!important;text-align:left;font-weight:400!important}
+html body #list .kg-cv{display:block;width:100%;height:36px;mix-blend-mode:multiply}
+html body #list .kg-no-pic{display:block;padding:7px 12px 0 46px;font-size:13px;font-style:italic;color:#4a5a7c}
+html body #list .kg-p{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:0 6px;padding:3px 12px 6px 4px;min-height:42px}
+html body #list .kg-mk{display:flex;justify-content:center;align-items:center}
+html body #list .kg-mk b{font-size:27px;font-weight:800;line-height:1;color:#d11a35}html body #list .kg-mk s{text-decoration:none;color:#8a94a8;font-size:18px}
+html body #list .kg-n{min-width:0;display:block}
+html body #list .kg-n b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px;font-weight:700;line-height:1.22;color:#14213d}
+html body #list .kg-n small{display:block;font-size:12.5px;line-height:1.3;color:#41506e;font-weight:600}
+html body #list .kg-n small em{font-style:normal;color:#9a5b00}html body #list .kg-n small em.bad{color:#c81e33}
+html body #list .kg-r.q .kg-n b{color:#a3152c}
+html body #list .kg-r.sk .kg-p,html body #list .kg-r.sk .kg-cv{opacity:.5}html body #list .kg-r.sk .kg-n b{text-decoration:line-through}
+html body #list .kg-p strong{font-size:16px;font-weight:800;color:#14213d;white-space:nowrap}
+html body #list .kg-zm{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;border-bottom:1px solid #d9e3f3;background:#fff}html body #list .kg-zm canvas{display:block}
+html body #list .kg-pn{margin:1px 8px 11px;padding:10px;background:#fff;border:1px solid #aebfdd;border-radius:12px;min-width:0}
+html body #list .kg-pn.kg-tq{margin:9px 8px;border:1.5px solid #d11a35}
+html body #list .kg-q{font-size:15px;font-weight:700;line-height:1.35;color:#14213d;margin-bottom:9px;overflow-wrap:anywhere}
+html body #list .kg-q b{font-weight:800}html body #list .kg-q small{display:block;font-size:13px;font-weight:600;color:#41506e}
+html body #list .kg-oth{display:block;margin-top:4px;font-size:13.5px;font-weight:700;color:#1c4fa8}
+html body #list .kg-os{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}html body #list .kg-os.one{grid-template-columns:minmax(0,1fr)}
+html body #list button.kg-o{min-height:46px!important;padding:6px 8px!important;border-radius:11px!important;border:1.5px solid #aebfdd!important;background:#fff!important;color:#14213d!important;font-size:14px!important;font-weight:700;line-height:1.25;box-shadow:none!important;white-space:normal;overflow-wrap:anywhere}
+html body #list button.kg-o.m{background:#1c3670!important;border-color:#1c3670!important;color:#fff!important}
+html body #list .kg-fs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+html body #list label.kg-f{display:block;min-width:0;margin:0;font-size:12px;font-weight:700;color:#41506e}
+html body #list .kg-f small{display:flex;justify-content:space-between;gap:3px;font-size:12px;font-weight:700;color:inherit;margin-bottom:3px}html body #list .kg-f small i{font-style:normal;font-weight:700}
+html body #list .kg-f u{display:block;text-decoration:none;font-size:12px;font-weight:600;margin-top:3px;color:#41506e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body #list .kg-f input{width:100%;min-width:0;height:44px;min-height:44px;padding:0 6px!important;border-radius:10px;border:1.5px solid #b9c8e4!important;background:#fff!important;color:#14213d!important;font-size:17px!important;font-weight:800;text-align:center}
+html body #list .kg-f.w{color:#a3203b}html body #list .kg-f.w input{border-color:#eab0bb!important;background:#fff6f7!important;color:#8f1531!important}
+html body #list .kg-f.r{color:#1c4fa8}html body #list .kg-f.r input{border-color:#a9c4f0!important;background:#f4f8ff!important;color:#173f86!important}
+html body #list .kg-st{display:grid;grid-template-columns:46px minmax(0,1fr) 46px minmax(0,1.1fr);gap:7px;align-items:center;margin-top:10px}
+html body #list .kg-st button{height:46px;min-height:46px!important;padding:0!important;border-radius:11px!important;box-shadow:none!important}
+html body #list .kg-st button.kg-pm{border:1.5px solid #aebfdd!important;background:#fff!important;color:#14213d!important;font-size:22px!important;font-weight:700}
+html body #list .kg-st button.kg-ok{border:0!important;background:#1c3670!important;color:#fff!important;font-size:15px!important;font-weight:700}
+html body #list .kg-st label{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;margin:0}
+html body #list .kg-st label input{width:60px;flex:0 1 60px;min-width:0;height:44px;min-height:44px;padding:0!important;border:0!important;border-bottom:2px solid #1c3670!important;border-radius:0;background:none!important;color:#14213d!important;font-size:21px!important;font-weight:800;text-align:center}
+html body #list .kg-st label small{font-size:13.5px;font-weight:700;color:#14213d;white-space:nowrap}
+html body #list .kg-mr{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+html body #list .kg-mr button{min-height:34px!important;height:34px;padding:0 11px!important;border-radius:999px!important;border:1px solid #c9d5ea!important;background:#f6f8fd!important;color:#2a3c63!important;font-size:12.5px!important;font-weight:700;box-shadow:none!important}
+html body #list .kg-mg{margin:8px 0 0;font-size:12.5px;font-weight:600;color:#41506e}
+html body #list button.kg-add{display:block;width:100%;min-height:42px!important;padding:0 12px 0 46px!important;border:0!important;border-bottom:1px solid #c4d4ec!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#3f5a92!important;font-size:13px!important;font-weight:600;text-align:left}
+html body #list .kg-xt{display:flex;justify-content:space-between;gap:10px;padding:7px 14px 0 46px;font-size:13.5px;font-weight:600;color:#41506e}html body #list .kg-xt b{color:#14213d;white-space:nowrap}
+html body #list .kg-tot{display:flex;justify-content:space-between;align-items:center;padding:9px 12px 0 46px;font-size:18px;font-weight:800;color:#1b3d86}
+html body #list .kg-tot b{font-size:23px;font-weight:800;color:#1b3d86;padding:4px 14px;border-radius:50%;white-space:nowrap}
+html body #list .kg-tot b.ok{box-shadow:0 0 0 2.5px #15803d}html body #list .kg-tot b.bad{box-shadow:0 0 0 2.5px #d11a35}
+html body #list .kg-fq{margin:7px 0 0;padding:0 14px;text-align:right;font-size:13.5px;font-weight:700;color:#41506e}html body #list .kg-fq.ok{color:#15803d}html body #list .kg-fq.bad{color:#c81e33}
+html body #list .kg-all{margin:0 -4px}html body #list .kg-all .sale-cart{margin:0;padding:0;background:none;border:0;box-shadow:none}
+html body #list .kg-pay{margin-top:8px}
+html body #list .kg-wb{position:relative}
+html body #list .kg-paper:has(.pp-wdrop){overflow:visible}
+html body #list .kg-paper .pp-wdrop{position:absolute;right:0;top:calc(100% + 6px);z-index:40;width:170px;display:flex;flex-direction:column;gap:5px;padding:8px;border-radius:16px;background:#fff;border:1px solid #b9c8e4;box-shadow:0 12px 30px rgba(10,25,70,.35)}
+html body #list .kg-paper .pp-wdrop>button{display:flex;align-items:center;justify-content:space-between;min-height:38px!important;height:38px;padding:0 14px!important;border-radius:999px!important;border:1px solid #d5e3f5!important;background:#f6f9ff!important;color:#16345f!important;font-size:14.5px!important;box-shadow:none!important}
+html body #list .kg-paper .pp-wdrop>button.is-in{background:#1c3670!important;color:#fff!important}html body #list .kg-paper .pp-wdrop>button b{color:inherit}html body #list .kg-paper .pp-wdrop>button i{font-style:normal}
+html body #list .kg-paper .pp-wown{display:flex;gap:5px;min-width:0}html body #list .kg-paper .pp-wown input{flex:1;min-width:0;height:38px;min-height:38px;padding:0 8px;border:1px solid #c9dcf5;border-radius:999px;font-size:14.5px;font-weight:700;text-align:center;background:#fff!important;color:#16345f!important}
+html body #list .kg-paper .pp-wown button{flex:none;width:44px;min-height:38px!important;height:38px;padding:0!important;border-radius:999px!important;background:#1c3670!important;color:#fff!important}
+html body #list .kg-paper .pp-supdrop{margin:8px;padding:8px;border-radius:14px;background:#fff;border:1px solid #b9c8e4;color:#1a2d53}
+html body #list .kg-paper .pp-supdrop label.pp-sdq{display:flex;flex-direction:row;align-items:center;gap:6px;height:42px;padding:0 10px;margin:0 0 7px;border-radius:999px;border:1.5px solid #c9d3ea;background:#f7f9fe}
+html body #list .kg-paper .pp-supdrop input{flex:1;min-width:0;height:38px;min-height:0!important;border:0!important;background:none!important;color:#14213d!important;font-size:15px!important;padding:0!important}
+html body #list .kg-paper .pp-sup-list{display:flex;flex-direction:column;gap:5px;max-height:46vh;overflow-y:auto}
+html body #list .kg-paper .pp-sup-list button{min-height:42px!important;padding:5px 12px!important;border-radius:10px!important;border:1px solid #d5dfef!important;background:#fff!important;color:#14213d!important;font-size:14.5px!important;font-weight:700;text-align:left;box-shadow:none!important}
+html body #list .kg-paper .pp-sup-list button.is-in{background:#eaf1ff!important}
+html body #list .kg-sw{overflow:hidden;position:relative}
+html body #list .kg-stamp{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) rotate(-13deg);border:5px solid #1c4fa8;border-radius:12px;color:#1c4fa8;padding:8px 20px 9px;font-size:38px;font-weight:800;line-height:1.1;letter-spacing:2px;text-align:center;background:rgba(255,254,246,.88);white-space:nowrap;animation:kgThappa .3s ease-in}
+html body #list .kg-stamp.st{animation:none}html body #list .kg-stamp.g{border-color:#15803d;color:#15803d;font-size:25px;letter-spacing:1px}
+html body #list .kg-stamp small{display:block;font-size:13px;font-weight:700;letter-spacing:0;margin-top:3px;color:inherit}
+@keyframes kgThappa{from{transform:translate(-50%,-50%) rotate(-13deg) scale(2.2);opacity:0}to{transform:translate(-50%,-50%) rotate(-13deg) scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){html body #list .kg-stamp{animation:none}}
+html body #list p.kg-bad{margin:10px 4px 0;padding:11px 13px;border-radius:12px;background:#fff1f2;border:1.5px solid #d11a35;color:#8f1531;font-size:14.5px;font-weight:700;line-height:1.4}
+html body #list p.kg-bad.w{background:#fff8e1;border-color:#c98a00;color:#6b4800}
+html body footer#actions:has(.kg-go){display:flex!important;gap:8px;align-items:center}
+html body footer#actions:not(.day-acts) button.kg-go.kg-go{flex:1 1 auto;min-width:0;height:54px;min-height:54px!important;border:0!important;border-radius:16px!important;background:#15803d!important;color:#fff!important;font-size:16.5px!important;font-weight:800;padding:0 8px!important;white-space:normal;line-height:1.2}
+html body footer#actions:not(.day-acts) button.kg-go.q.q{background:#d11a35!important}html body footer#actions:not(.day-acts) button.kg-go.w.w{background:#5b6b8c!important}
+html body footer#actions:not(.day-acts) button.kg-x.kg-x{flex:none;width:46px;height:46px;min-height:46px!important;padding:0!important;border-radius:50%!important;border:1px solid #c9d3e6!important;background:#fff!important;color:#41506e!important;font-size:16px!important}
+html body #summary .kg-sum .pp-from small,html body #summary .kg-sum .pp-from .pp-pre{display:none!important}html body #summary .kg-sum .pp-from{margin:0 0 6px!important;padding:5px 10px!important}
+html.dk body footer#actions:has(.kg-go){background:#0b1733!important}
+html body .kg-sum .pp-from button{color:#1c3670!important;background:#fff!important;border:1px solid #b9c8e4!important}
+html.lt body header .perm-bar button:not(.on){color:#1b3058!important}
