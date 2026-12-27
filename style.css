@@ -10565,3 +10565,15 @@ html body dialog.tkh-dlg button.tkh-hb{display:flex;justify-content:space-betwee
 .tkh-hb small{display:block;font-size:12px;font-weight:600;color:#5b6b82}.tkh-hb .v{text-align:right;white-space:nowrap}.tkh-dd{flex:1 1 100%;font-size:12.5px;color:#44566f}
 @media (min-width:900px){dialog.sld-dlg.tkh-dlg{inset:3% calc(50% - 290px)}}
 html body dialog.sld-dlg.tkh-dlg{background:#eef2f9!important}
+
+/* v2.582.0: NT-PRINT dabbe mein printer chips */
+html body #dialogBody .nt-r>.ntp{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:3px 0 2px;min-width:0}
+html body #dialogBody .ntp .ntp-l{font-size:12.5px;font-weight:700;color:#334155}
+html body #dialogBody .ntp button.ntp-c{height:32px!important;min-height:32px!important;padding:0 11px!important;border-radius:999px!important;border:1px solid #cbd5e1!important;background:linear-gradient(180deg,#fff,#eef2f7)!important;color:#0f172a!important;font-size:12.5px!important;font-weight:700!important;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;width:auto!important;flex:0 0 auto}
+html body #dialogBody .ntp button.ntp-c.is-in{border-color:#15803d!important;background:linear-gradient(180deg,#22c55e,#15803d)!important;color:#fff!important}
+html body #dialogBody .ntp button.ntp-c.is-def{border-style:dashed!important;border-color:#64748b!important}
+html body #dialogBody .ntp button.ntp-c.t{border-color:#1d4ed8!important;color:#1d4ed8!important}
+html body #dialogBody .ntp button.ntp-c.x{color:#64748b!important}
+html body #dialogBody .ntp .ntp-n{flex:1 0 100%;font-size:12.5px;color:#475569;line-height:1.35}
+html body #dialogBody .ntp .ntp-n.ok{color:#15803d}
+html body #dialogBody .ntp .ntp-n.bad{color:#b91c1c}

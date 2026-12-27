@@ -43,7 +43,7 @@ let FA = null, FF = null; try { FA = require('firebase-admin/app'); FF = require
 const { initializeApp, cert, getApps } = FA || {};
 const { getFirestore, FieldValue } = FF || {};
 
-const VER = '1.42';   // v1.42 (2026-12-27): 🧾 bill tally parchi (tlSlip/<SaleID>, h = is PC) ·   // v1.41 (2026-12-20): 📋 wholesale bill ke saath QR parchi (wsQr/<SaleID>, h = is PC) ·   // v1.40 (2026-11-30): 🔤 OCR hamesha (sirf naam + waqt) -> posAdds.o — bill video pehli item se, safha item dekh kar ·   // v1.39 (2026-11-26): 🔤 POS screen ka OCR -> posLive/<naam>__ocr ·   // v1.37 (2026-11-24): 🩺 scan doc mein ok / bad / sc + har 60 s · v1.36: 🧾 Live dekhte waqt har scan ka barcode posLive/<naam>__scan
+const VER = '1.43';   // v1.43 (2026-12-27): 🖨 malik app se parchi ka printer chune + 🧪 test parchi (blueAccess/ntPr) ·   // v1.42 (2026-12-27): 🧾 bill tally parchi (tlSlip/<SaleID>, h = is PC) ·   // v1.41 (2026-12-20): 📋 wholesale bill ke saath QR parchi (wsQr/<SaleID>, h = is PC) ·   // v1.40 (2026-11-30): 🔤 OCR hamesha (sirf naam + waqt) -> posAdds.o — bill video pehli item se, safha item dekh kar ·   // v1.39 (2026-11-26): 🔤 POS screen ka OCR -> posLive/<naam>__ocr ·   // v1.37 (2026-11-24): 🩺 scan doc mein ok / bad / sc + har 60 s · v1.36: 🧾 Live dekhte waqt har scan ka barcode posLive/<naam>__scan
 // pehle: const VER 1.35 · v1.28 (2026-11-10): 🖥 Live camera ke saath POS screen ki tasveer (nt-posui v1.13 shot) — sirf jab koi dekh raha ho
 // pehle: const VER 1.27   // v1.27 (2026-11-09): 🚚 sale rasid ke upar delivery patti — DELIVERY AVAILABLE HAR GAON + charges, Urdu bari (urdu-names v1.8 dlv)
 //   // v1.26 (2026-11-07): 🧾 rasid table 5 khane (Rate + Amt ek qatar, Font B)   // v1.23 (2026-10-26): 🧾 rasid ki items table dabbe (side lines) mein — boxTable
@@ -76,7 +76,8 @@ function scanPrinters() {
   try { PR_DEF = ps("(Get-CimInstance Win32_Printer -Filter 'Default=TRUE').Name").trim(); } catch { PR_DEF = ''; }
   prAt = Date.now();
 }
-const printerName = (hash) => { if (hash) { const p = PR_LIST.find(x => h6(x) === hash); if (p) return p; } return String(cfg().ntPrinter || PR_DEF || '').trim(); };   // v1.2: app ne printer chuna ho (hash) to wahi, warna default
+let ntPick = '';
+const printerName = (hash) => { if (hash) { const p = PR_LIST.find(x => h6(x) === hash); if (p) return p; } if (ntPick) { const q = PR_LIST.find(x => h6(x) === ntPick); if (q) return q; } return String(cfg().ntPrinter || PR_DEF || '').trim(); };   // v1.2: app ne printer chuna ho (hash) to wahi, warna default
 const isId = (c, id) => c === 'pc:' + id || String(c || '').startsWith('pc:' + id + ':');
 const mine = c => isId(c, PC_ID) || (!IS_SRV && LEG !== PC_ID && isId(c, LEG) && (() => { const h = hashOf(c); return !h || PR_LIST.some(x => h6(x) === h); })());   // v1.35: purana number sirf counter par, sirf apna printer
 const hashOf = c => (String(c || '').split(':')[2] || '');
@@ -268,8 +269,40 @@ async function beat() {
   if (!pcDoc) return;   // v1.15: awaz-only
   beatAt = Date.now();
   if (!prAt || Date.now() - prAt > 10 * 60000) scanPrinters();
-  try { await pcDoc.set({ name: PC_NAME, host: os.hostname(), printer: printerName(), printers: PR_LIST.map(n => ({ n, h: h6(n) })), at: Date.now(), ver: VER, width: W, snd: sndState(), ...(djLast ? { docJaga: djLast } : {}) }); }
+  try { await pcDoc.set({ name: PC_NAME, host: os.hostname(), printer: printerName(), printers: PR_LIST.map(n => ({ n, h: h6(n) })), at: Date.now(), ver: VER, width: W, snd: sndState(), ...(djLast ? { docJaga: djLast } : {}), ...(ntPick ? { pick: ntPick } : {}), ...(ntTst ? { tst: ntTst } : {}) }); }
   catch (e) { log('⚠ report: ' + e.message); if (unauth(e)) { log('Firebase rabta toota (UNAUTHENTICATED) — dobara shuru'); setTimeout(() => process.exit(1), 500); } }
+}
+
+let ntTst = null, ntT0 = null;
+// v1.43 (2026-12-27): malik app se is PC ka parchi printer chunta hai (blueAccess/ntPr.m[PC_ID] = printer ka hash) + test parchi (ntPr.t[PC_ID] = waqt). Windows ki setting nahi badalti.
+function prListen() {
+  if (!base) return;
+  base.collection('blueAccess').doc('ntPr').onSnapshot(s => {
+    const d = (s.exists && s.data()) || {}, h = String((d.m || {})[PC_ID] || ''), t = Number((d.t || {})[PC_ID]) || 0, first = ntT0 === null;
+    if (h !== ntPick) { ntPick = h; if (!first) { scanPrinters(); log('🖨 Malik ne parchi ka printer chuna: ' + (printerName() || 'NAHI MILA')); } beat(); }
+    const was = ntT0; ntT0 = t;
+    if (!first && t && t !== was && !IS_SRV) later(() => prTest());
+  }, e => log('🖨 printer setting listener: ' + e.message));
+}
+async function prTest() {
+  let pr = '';
+  try {
+    scanPrinters(); pr = printerName(); if (!pr) throw new Error('printer nahi mila');
+    const s = P.Seg(), now = new Date();
+    s.raw(ESC + '@' + ESC + 'a\x01');
+    s.ln(ESC + '!\x30TEST PARCHI' + ESC + '!\x00');
+    s.ln('NT-PRINT v' + VER + ' - ' + PC_NAME);
+    s.ln('Printer: ' + String(pr).replace(/[^\x20-\x7e]/g, '').slice(0, 30));
+    s.ln(P.dstr(now) + '  ' + P.tstr(now));
+    s.ln('Yeh parchi aaye = printer sahi hai');
+    const err = await sendJobs([s.end()], pr); if (err) throw err;
+    ntTst = { at: Date.now(), ok: 1, pr: String(pr).slice(0, 40) };
+    log('🧪 Test parchi -> ' + pr);
+  } catch (e) {
+    ntTst = { at: Date.now(), ok: 0, pr: String(pr).slice(0, 40), err: String(e.message || e).slice(0, 120) };
+    log('🧪 Test parchi NAHI chhapi: ' + e.message);
+  }
+  beat();
 }
 
 let djLast = null;   // v1.22: 🚑 aakhri "doctor jagao" (printPCs mein)
@@ -712,6 +745,7 @@ lock.listen(LOCK_PORT, '127.0.0.1', async () => {
   else {
     await beat();
     if (LEG !== PC_ID && !C0.pcId) base.collection('printPCs').doc(LEG).get().then(g => { if (g.exists && String((g.data() || {}).host || '').toLowerCase() === os.hostname().toLowerCase()) return g.ref.delete().then(() => log(`🆔 purana saanjha number '${LEG}' hata diya — ab apna '${PC_ID}'`)); }).catch(() => {});   // v1.35
+    try { prListen(); } catch {}
     try { base.collection('blueAccess').doc('ntWatch').onSnapshot(d => { ntWatchAt = Number(((d.exists && d.data()) || {}).at) || 0; }, () => {}); } catch {}   // v1.33
     setInterval(() => { const now = Date.now(); if (now - ntWatchAt < 3 * 60000 || now - beatAt >= 58000) beat(); }, 20000);
   }

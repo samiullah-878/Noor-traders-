@@ -1,5 +1,5 @@
 {
- "version": "2026-12-27.1",
+ "version": "2026-12-27.2",
   "note": "bill tally parchi (har PC apne printer se, shuru BAND) - gate pass rabta tootne par khud dobara",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
@@ -51,7 +51,7 @@
   "pos-sales-dekho.js": "01711a4c3515f4f78be784b14373de91d3f8ab023469abfa9f64fd51efb45b35",
   "pr-total.js": "293813f0d52bf2a17da4565de38a75f355bfe476938ac99421594e46e3fe578f",
   "pos-sales-auto.bat": "aef4a274bb9cdcde344028e9ad2de8fe7a3572580a0b20f3e3f7b1e806d33e11",
-  "nt-print.js": "e7892b8af6bfa5260c1eabbd7d933374f984a4562c515341ee496147e87d3a34",
+  "nt-print.js": "854234bc40dc010f920abacbdfb2fcf2857c472242d997abd5b0f71b6dd128c4",
   "nt-print-auto.bat": "6d2d36d3e6db49986502bdf20df2dd3fe8d2bcce6aca4b807d7b8ed9294dccce",
   "nt-parchi.js": "303d99500d3ccf4d8ae3903cc008180f650a24f50ca096a44230ab8421248ba1",
   "ginti-wa.js": "4ba466be03ed10eb7860c31710565fe8bd00be274d80f0bb5b334eccac89cf33",

@@ -90,6 +90,8 @@ module.exports.seed=function seed(now,opt){opt=opt||{};const S={},put=(c,id,d)=>
  put('blueStaff','s-1',{id:'s-1',name:'Namoona Mulazim',active:true,perms:['full','purchase','stock','sale'],deny:[],allow:[],createdAt:now-30*DAY});
  put('staffDevices','JAL-001',{staffId:'s-1',name:'Namoona Mulazim',by:'jaal-staff',at:now-20*DAY,seen:now-5*60000,ua:'Android 14 · Chrome',scope:'',cred:'',dn:'Counter ka phone',dp:[]});
  put('blueAccess','pcStatus',{host:'NAMOONA-PC',at:now-60000,services:[]});
+ put('printPCs','counter1',{name:'COUNTER1',host:'DESKTOP-COUNTER1',printer:'Fax',printers:[{n:'Fax',h:'aaaaa1'},{n:'Microsoft XPS Document Writer',h:'aaaaa2'},{n:'NAMOONA TM-T88V Receipt',h:'aaaaa3'},{n:'Namoona Label',h:'aaaaa4'}],at:now-20000,ver:'1.43',width:42,tst:{at:now-120000,ok:1,pr:'NAMOONA TM-T88V Receipt'}});
+ put('blueAccess','ntPr',{m:{counter1:'aaaaa3'},t:{}});
 
  /* ---------- 🏷 BARCODE LABEL WHATSAPP SE (label-wa) ---------- */
  put('blueAccess','hzCodes',{m:{'03001110001':1,'03001110002':2,'03001110003':3,'03001110004':4},nm:{'03001110001':'Namoona Larka Ek','03001110002':'Namoona Larka Do','03001110003':'Namoona Larka Teen','03001110004':'Hataya Hua'},x:{'03001110004':1},next:5});
