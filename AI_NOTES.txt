@@ -12534,3 +12534,19 @@ TEST: jaal dysale (malik / mulazim / PC: form mein account nahi, AI nahi, 4,321 
   pehle jaise, sale bina account save) + poora jaal. ASAL phone par azmaya NAHI.
 DEKHA, badla nahi: ↩ purani screen (halki theme) ke Sale khane mein likhi hui sale ki line neele par gehri hai — pehle se hai, is kaam se nahi.
 PC / rules nahi badle. AI: nahi (ek AI button hata).
+
+=== v2.596.0 (27 Dec 2026) — 📄 KAGHAZ: PIECE KA RATE SAAMNE + 📱 WAQT / VERSION / DEVICE HAR SCREEN SE HATA KAR ⋮ MEIN ===
+MALIK (Kaghaz screen ki 3 photo, asal bill): 'Es me piece Ka rate kaise lagiya ye batna Zara' · 'photo 3 me neecha ki tafeseeel Nahi chahie wo three
+  dot Jo SB ma setting wali tab ha waha la ao, Ta Ka SB screens full ho' · 'Perview do' -> namoona -> 'Ok'.
+(1) KAGHAZ ka khula item (kaghaz.js rates()): carton wala item = do qatarein '1 Ctn' aur '1 Pcs', dono mein Khareed / Wholesale / Parchoon ke khane.
+  Khane WAHI data-pp-costc / costp / wctn / wpcs / rctn / rpcs hain (hisaab purchase.js ka, paintRates doosra khana taza karta hai). Bechne ka carton rate piece ko
+  nahi chherta, ulta bhi nahi (v2.98.2 / 2.98.3); khareed ke dono khane jure hain. Nafa % upar (carton wala); piece ka % alag ho to us ke khane ke neeche.
+  Bina carton wala item = ek hi qatar. '▾ Sab khane' wahi (MRP, raqam, sub-barcode, godam). Pehle piece ka rate sirf wahin tha.
+(2) 'Thappa lagao: Post · Rs 238,884.72' do line ho jata tha — ab hamesha ek line (--kl = harfon ki ginti, bari raqam par likhai khud chhoti). ✕ button gol.
+(3) HAR SCREEN: neeche ki '⏱ waqt · 📦 · Blue Khata vX · ↻ Sync / Update' + '📱 Device · 👤' ki patti nazar nahi aati. Sab ⋮ → ⚙️ App mein (shell.js infoHTML, .mn-inf):
+  📱 Device + kaun · ⏱ Khulne ka waqt (dabao = WAHI tafseel wali khirki) · version. Settings / Sync / Backup wahan pehle se the. Malik + mulazim + PC sab.
+  .storage aur #whoLine DOM mein hain (sirf CSS se chhupe) kyun ke Sync / waqt ke asal button aur Device ki likhai wahin se aati hai — mitana mat.
+  Login screen ki apni 'Blue Khata vX' + Sync wahi. ?pc=old (purani PC shakal) par patti rehti hai (wahan ⋮ nahi).
+TEST: tools/jaal mein nayi jaanch HAR screen par: neeche tak khisko -> aakhri line chipki patti ke peeche to nahi, aur yeh patti nazar to nahi aati (jaan boojh kar
+  do ghaltiyan daal kar dekha, dono pakri); naya 'mnapp' (malik / mulazim / PC); ppkaghaz ab piece ka rate likh kar POS ke bill tak dekhta hai.
+  320 / 330 / 360 / 390 px + andhera theme. ASAL phone par azmaya NAHI. PC / rules nahi badle. AI: nahi.

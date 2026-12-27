@@ -14,10 +14,10 @@
 //  🔠 Apni marzi: likhai size (main zoom) · headings size · likhai rang · headings rang — har phone (localStorage sam-marzi);
 //     malik "👑 Sab mulazimon par" = blueAccess/look {marzi, mAt} (cloud.setMarzi). AI nahi.
 // =====================================================================================================
-import { recentList } from './recent.js?v=2.595.0';
-import { nxIc, nxHas } from './nx-ic.js?v=2.595.0';
-import { agentRegister } from './agent.js?v=2.595.0';
-import { smartHit, hlName } from './smart-search.js?v=2.595.0';
+import { recentList } from './recent.js?v=2.596.0';
+import { nxIc, nxHas } from './nx-ic.js?v=2.596.0';
+import { agentRegister } from './agent.js?v=2.596.0';
+import { smartHit, hlName } from './smart-search.js?v=2.596.0';
 
 const $ = id => document.getElementById(id);
 // v2.499.0: 🙈 WhatsApp saaf chhupi (sam-wcl-hide) — ☰ / Dhoondo se gayab; 🔍 mein khufia lafz (hash sam-wcl-hk) = khule
@@ -116,7 +116,13 @@ function appHTML() {
   const A = [['set', '⚙️', 'Settings'], ['sync', '↻', 'Sync / Update'], ['backup', '💾', 'Backup'], ['marzi', '🔠', 'Apni marzi']];
   if ($('rulesBtn') && !$('rulesBtn').hidden) A.push(['rules', '🔐', 'Rules']);
   if ($('repoLink')) A.push(['repo', '⇪', 'Upload']);
-  return `<div class="mn-gh">⚙️ App</div><div class="mn-app">${A.map(([k, i, t]) => `<button type="button" data-mn-app="${k}">${i} ${t}</button>`).join('')}</div>`;
+  return `<div class="mn-gh">⚙️ App</div><div class="mn-app">${A.map(([k, i, t]) => `<button type="button" data-mn-app="${k}">${i} ${t}</button>`).join('')}</div>${infoHTML()}`;
+}
+// v2.596.0 (malik 27 Dec: 'neeche ki tafseel three dot mein, sab screens full ho'): waqt / version / Device — asal #bootTime, .storage, #whoLine (chhupe hue) se parha jata hai
+function infoHTML() {
+  const who = clean($('whoLine')?.textContent || '').replace(/^📱\s*Device:\s*/, ''), bt = clean($('bootTime')?.textContent || '').replace(/^⏱\s*/, '').replace(/[\s·]+$/, '');
+  const st = document.querySelector('main .storage')?.textContent || '', v = (st.match(/v\d+\.\d+\.\d+/) || [''])[0];
+  return `<div class="mn-inf">${who ? `<div><span>📱 Device</span><b>${esc(who)}</b></div>` : ''}${bt ? `<button type="button" data-mn-app="boot"><span>⏱ Khulne ka waqt</span><b>${esc(bt)} ›</b></button>` : ''}${v ? `<div><span>Blue Khata</span><b>${v}</b></div>` : ''}</div>`;
 }
 function tileHTML(x, s, noPin) {
   const pin = !noPin && pinned(s, x.k);
@@ -238,6 +244,7 @@ document.addEventListener('click', e => {
     else if (k === 'marzi') marziOpen();
     else if (k === 'rules') $('rulesBtn')?.click();
     else if (k === 'repo') $('repoLink')?.click();
+    else if (k === 'boot') $('bootTime')?.click();
     return; }
   if (t.closest?.('[data-mn-x]')) { close(); return; }
   if (t.closest?.('[data-mn-sheet]')) { e.preventDefault(); open(); return; }   // screen ki "📅 Aaj · 🔎 Sab — ⋮ se badlein" patti
@@ -413,7 +420,7 @@ const dhWr = (k, o) => { try { localStorage.setItem(k, JSON.stringify(o)); } cat
 const dhCan = () => { try { return !!H.owner?.() || H.can?.('app.dhoondo') !== false; } catch { return true; } };
 const dhKey = x => String(x.k).startsWith('ft.') ? 'ft:' + x.t : x.k;   // neeche ki patti ke kaam: naam se pehchan (index badal sakta)
 let DHS = null;
-async function dhStatic() { if (DHS) return DHS; try { DHS = (await import('./dh-cat.js?v=2.595.0')).DH_CAT || {}; } catch { DHS = {}; } return DHS; }
+async function dhStatic() { if (DHS) return DHS; try { DHS = (await import('./dh-cat.js?v=2.596.0')).DH_CAT || {}; } catch { DHS = {}; } return DHS; }
 // is screen ke chips yaad — jo kabhi dikhe sab (haalat ke hisaab se aate jate hain), 21 din na dikhe to bhool jao
 const dhSig = new Map();   // view → pichhli dafa ke chips (wahi hon to localStorage chhoo bhi nahi — tez)
 function dhLearn() {

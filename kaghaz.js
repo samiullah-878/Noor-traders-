@@ -1,4 +1,4 @@
-// kaghaz.js — v1.0 (app v2.593.0, 27 Dec 2026) 📄 KAGHAZ: phone ki Purchase screen = bill ka apna kaghaz.
+// kaghaz.js — v1.1 (app v2.596.0, 27 Dec 2026: khule item mein "1 Ctn" aur "1 Pcs" dono ke rate saamne) — v1.0 (v2.593.0) 📄 KAGHAZ: phone ki Purchase screen = bill ka apna kaghaz.
 //   malik ne 3 namoonon mein se chuna ("Ok"): bill ki har line ki ASAL likhai (photo ka tukda), usi ke neeche hamari item · pakki line par hara ✓,
 //   shak wali par laal "?" + laal daira. Line dabao = wahin khule (sawal + button, ya khareed / wholesale / parchoon + − ginti +). Neeche EK button:
 //   "Laal nishan dabayein (N)" → sab theek → malik "Thappa lagao: Post", mulazim "POS mein bhejo".
@@ -82,12 +82,18 @@ function noteTxt(r, l) {
   return n.length ? ' · ' + n.join(' · ') : '';
 }
 const btn = (k, [a, t, m]) => `<button type="button" class="kg-o${m ? ' m' : ''}" data-kg="${esc(a)}" data-k="${k}">${esc(t)}</button>`;
-function fld(l, i, side) {               // bara khana — wahi data-pp-* input (purchase.js khud hisaab karta hai)
-  const pk = C.packOf(l), big = pk > 0, S = { k: ['costc', 'costp', big ? r2((Number(l.costP) || 0) * pk) : r2(l.costP), 'Khareed'], w: ['wctn', 'wpcs', big ? l.wctn : l.wpcs, 'Wholesale'], r: ['rctn', 'rpcs', big ? l.rctn : l.rpcs, 'Parchoon'] }[side];
-  const n = side === 'k' ? null : C.nafa(l, big ? side + 'c' : side + 'p');
-  return `<label class="kg-f ${side}"><small>${S[3]} <i data-kg-n="${side}">${n == null ? '' : num(n) + '%'}</i></small><input type="number" min="0" step="any" inputmode="decimal" data-pp-${big ? S[0] : S[1]}="${i}" value="${Number(S[2]) || ''}">${big ? `<u data-kg-u="${side}">${pcTxt(l, side)}</u>` : ''}</label>`;
+const SD = [['k', 'Khareed', 'cost'], ['w', 'Wholesale', 'w'], ['r', 'Parchoon', 'r']];
+const pcv = n => n == null ? '' : num(n) + '%';
+const vOf = (l, s, big) => { const pk = C.packOf(l), c = Number(l.costP) || 0; return Number(s === 'k' ? r2(big ? c * pk : c) : r2(Number(l[s + (big ? 'ctn' : 'pcs')]) || 0)) || ''; };
+const inp = (l, i, s, n, big) => { const v = vOf(l, s, big), a = s === 'k' ? (big ? 'costc' : 'costp') : s + (big ? 'ctn' : 'pcs'); return `<input type="number" class="${s}" min="0" step="any" inputmode="decimal" data-pp-${a}="${i}" value="${v}" aria-label="${n} 1 ${esc(big ? P(l) : U(l))}">`; };
+// v1.1 (malik 27 Dec: 'es me piece ka rate kaise lagaya'): carton wala item = do qatar, 1 Ctn aur 1 Pcs — wahi data-pp-* khane (purchase.js khud hisaab karta hai, paintRates dono taza rakhta hai).
+//   Bechne ka carton rate piece ko nahi chherta, ulta bhi nahi (v2.98.2 / v2.98.3); khareed dono taraf judi hai. Piece ka % sirf tab alag likha aata hai jab carton wale se alag ho.
+function rates(l, i) {
+  const big = C.packOf(l) > 0, hd = SD.map(([s, n]) => `<small class="${s}">${n}${s === 'k' ? '' : `<i data-kg-n="${s}">${pcv(C.nafa(l, s + (big ? 'c' : 'p')))}</i>`}</small>`).join('');
+  const row = b => SD.map(([s, n]) => inp(l, i, s, n, b)).join('');
+  return big ? `<div class="kg-ft"><span></span>${hd}<b>1 ${esc(P(l))}</b>${row(true)}<b>1 ${esc(U(l))}</b>${row(false)}<span class="kg-pf"${pfOn(l) ? '' : ' hidden'}></span>${SD.map(([s]) => `<i class="kg-pf ${s}" data-kg-m="${s}"${pfOn(l) ? '' : ' hidden'}>${s === 'k' ? '' : pcv(C.nafa(l, s + 'p'))}</i>`).join('')}</div>` : `<div class="kg-ft one">${hd}${row(false)}</div>`;
 }
-const pcTxt = (l, s) => `1 ${esc(U(l))} ${num(r2(s === 'k' ? l.costP : s === 'w' ? l.wpcs : l.rpcs))}`;
+const pfOn = l => ['w', 'r'].some(s => { const a = C.nafa(l, s + 'c'), b = C.nafa(l, s + 'p'); return b != null && (a == null || Math.abs(a - b) > 0.5); });
 function panel(k, r, l) {
   const q = r ? kgQ(rows().indexOf(r)) : null, i = l ? ixOf(l) : -1;
   let h = '';
@@ -96,7 +102,7 @@ function panel(k, r, l) {
   if (l && (!q || q.f || full)) {
     const pk = C.packOf(l), merged = r && C.rowsOf(l).length > 1;
     h += full ? `<div class="kg-all">${C.rowHTML(i)}</div>`
-      : `<div class="kg-fs">${fld(l, i, 'k')}${fld(l, i, 'w')}${fld(l, i, 'r')}</div>
+      : `${rates(l, i)}
       <div class="kg-st"><button type="button" class="kg-pm" data-kg="dn" data-k="${k}" aria-label="Kam">−</button><label><input type="number" min="0" step="${pk ? 1 : 'any'}" inputmode="${pk ? 'numeric' : 'decimal'}" data-pp-${pk ? 'ctn' : 'pcs'}="${i}" value="${Number(pk ? l.ctn : l.pcs) || ''}" aria-label="Ginti"><small>${esc(pk ? P(l) : U(l))}${pk && Number(l.pcs) ? ' + ' + num(l.pcs) : ''}</small></label><button type="button" class="kg-pm" data-kg="up" data-k="${k}" aria-label="Zyada">+</button><button type="button" class="kg-ok" data-kg="shut" data-k="${k}">Theek</button></div>${merged ? '<p class="kg-mg">🔗 Yeh item bill par do jagah hai, POS mein ek line: ginti dono ki mila kar.</p>' : ''}`;
     h += `<div class="kg-mr"><button type="button" data-kg="full" data-k="${k}">${full ? '▴ Kam khane' : '▾ Sab khane'}</button>${r ? `<button type="button" data-kg="find" data-k="${k}">✏️ Item badlo</button><button type="button" data-kg="skip" data-k="${k}">✕ Line hatao</button>` : `<button type="button" data-kg="del" data-k="${k}">✕ Line hatao</button>`}</div>`;
   }
@@ -132,8 +138,8 @@ export function kgHTML() {
 }
 /* neeche ka EK button */
 export function kgFoot(saving, owner) {
-  const n = kgLeft();
-  return `<button type="button" class="kg-x" data-pp-clear="1" aria-label="Naya bill" title="Naya bill">✕</button><button type="button" class="kg-go${n ? ' q' : ''}" data-kg="${n ? 'next' : 'stamp'}"${saving ? ' disabled' : ''}>${saving ? '⏳ Bhej raha…' : n ? `Laal nishan dabayein (${n})` : (owner ? 'Thappa lagao: Post' : 'POS mein bhejo') + ` · Rs ${nice(C.pay())}`}</button>`;
+  const n = kgLeft(), t = saving ? '⏳ Bhej raha…' : n ? `Laal nishan dabayein (${n})` : (owner ? 'Thappa lagao: Post' : 'POS mein bhejo') + ` · Rs ${nice(C.pay())}`;   // --kl = lambai: bari raqam par likhai khud chhoti, button hamesha ek line
+  return `<button type="button" class="kg-x" data-pp-clear="1" aria-label="Naya bill" title="Naya bill">✕</button><button type="button" class="kg-go${n ? ' q' : ''}" style="--kl:${t.length}" data-kg="${n ? 'next' : 'stamp'}"${saving ? ' disabled' : ''}>${t}</button>`;
 }
 /* ---------- thappa: bhejne ke baad wahi kaghaz + mohar ---------- */
 export function kgSnap() {
@@ -215,8 +221,8 @@ function touched(b, t) {                 // khane mein likha: hisaab purchase.js
   if (M.length > 1 && r.pt && (t.dataset.ppCtn != null || t.dataset.ppPcs != null)) for (const [f, g] of [['c', 'ctn'], ['p', 'pcs']]) { const sum = M.reduce((n, x) => n + (Number(x.pt?.[f]) || 0), 0); r.pt[f] = Math.max(0, r2((Number(r.pt[f]) || 0) + (Number(l[g]) || 0) - sum)); }   // jama line: badli ginti isi likhai wali line mein dikhe
   C.keep(); soft(b, r, l);
   const pk = C.packOf(l) > 0;
-  for (const s of ['w', 'r']) { const n = b.querySelector(`[data-kg-n="${s}"]`), v = C.nafa(l, pk ? s + 'c' : s + 'p'); if (n) n.textContent = v == null ? '' : num(v) + '%'; }
-  for (const s of ['k', 'w', 'r']) { const u = b.querySelector(`[data-kg-u="${s}"]`); if (u) u.textContent = pcTxt(l, s); }
+  for (const s of ['w', 'r']) { const n = b.querySelector(`[data-kg-n="${s}"]`), v = C.nafa(l, pk ? s + 'c' : s + 'p'); if (n) n.textContent = pcv(v); }
+  if (pk) { const on = pfOn(l); for (const x of b.querySelectorAll('.kg-pf')) { x.hidden = !on; const s = x.dataset.kgM; if (s && s !== 'k') x.textContent = pcv(C.nafa(l, s + 'p')); } }
 }
 function soft(b, r, l) {
   const s = b.querySelector('[data-kg-sub]'), a = b.querySelector('[data-kg-amt]'); if (s) s.innerHTML = subTxt(r, l) + noteTxt(r, l); if (a) a.textContent = nice(amtOf(r, l));

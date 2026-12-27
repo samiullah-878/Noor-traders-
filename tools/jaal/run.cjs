@@ -81,10 +81,15 @@ const SCREENS=[
    await click('[data-kg="gd"]')(p);await p.waitForTimeout(500);await must('godam chuna',{q:false});
    for(let i=0;i<6;i++){const k=await p.evaluate(()=>{const b=document.querySelector('.kg-pn .kg-o.m');if(b){b.click();return 1}const f=document.querySelector('.kg-pn [data-kg="find"]');if(f){f.click();return 2}return 0});await p.waitForTimeout(500);if(k===2){await p.evaluate(()=>{const q=document.getElementById('ppPickQ');q.value='National Salt';q.dispatchEvent(new Event('input',{bubbles:true}))});await p.waitForTimeout(300);await click('#ppPickList [data-pp-picked$="|115"]')(p);await p.waitForTimeout(900)}if(!k)break}
    await must('sab sawal ho gaye',{n:5,red:0,go:/(Thappa lagao: Post|POS mein bhejo) · Rs 31,000/,tot:/31,000.*Bill se barabar/});
+   /* v2.596.0: khule item mein 1 Ctn / 1 Pcs ke rate — piece badla to carton wahi rahe, khareed dono saath badle, POS ko dono jayein */
+   await click('[data-kg="open"][data-k="r3"]')(p);await p.waitForTimeout(500);const rt=()=>p.evaluate(()=>[...document.querySelectorAll('.kg-ft input')].map(x=>+x.value));const r0=await rt();if(r0.length!==6)throw Error('JAAL: 1 Ctn / 1 Pcs ke 6 khane nahi: '+r0);
+   await typ(p,'.kg-ft [data-pp-wpcs]','36.5');await typ(p,'.kg-ft [data-pp-costc]','816');await p.waitForTimeout(200);let r1=await rt();if(r1[4]!==36.5||r1[1]!==r0[1]||r1[3]!==34)throw Error('JAAL: piece / carton rate ghalat jure: '+r0+' -> '+r1);
+   await typ(p,'.kg-ft [data-pp-costc]',String(r0[0]));await p.waitForTimeout(200);r1=await rt();if(Math.abs(r1[3]-r0[3])>0.01)throw Error('JAAL: khareed wapas nahi hui '+r1);await click('[data-kg="shut"]')(p);await p.waitForTimeout(400);await must('piece rate ke baad',{red:0,tot:/31,000.*Bill se barabar/});
    await p.evaluate(()=>{const J=window.__JAAL,done=new Set();window.__pcT=setInterval(()=>{for(const k of [...J.db.keys()]){const v=J.db.get(k);if(done.has(k)||!v||v.status!=='new')continue;if(k.includes('/appPurchases/')){done.add(k);setTimeout(()=>J.put(k,{...J.get(k),status:'done',purchaseId:9901,purchaseNo:'00003150'}),300)}else if(k.includes('/postJobs/')){done.add(k);setTimeout(()=>J.put(k,{...J.get(k),status:'done',ok:1,errors:[]}),300)}}},100)});
    await click('[data-kg="stamp"]')(p);for(let i=0;i<20;i++){await p.waitForTimeout(400);if((await st()).stamp)break}
-   const r=await p.evaluate(()=>{const J=window.__JAAL,K=[...J.db.keys()],a=K.filter(k=>k.includes('/appPurchases/')).map(k=>J.get(k)).find(x=>x.purchaseId===9901);return{post:K.filter(k=>k.includes('/postJobs/')&&J.get(k).items?.[0]?.purchaseId===9901).length,chk:K.some(k=>k.endsWith('/billChecks/pos-9901')),lines:(a?.lines||[]).map(l=>l.id+':'+l.qty).join(','),total:a?.total,own:window.__JAAL_WHO.role==='owner'}});
+   const r=await p.evaluate(()=>{const J=window.__JAAL,K=[...J.db.keys()],a=K.filter(k=>k.includes('/appPurchases/')).map(k=>J.get(k)).find(x=>x.purchaseId===9901);return{post:K.filter(k=>k.includes('/postJobs/')&&J.get(k).items?.[0]?.purchaseId===9901).length,chk:K.some(k=>k.endsWith('/billChecks/pos-9901')),tuc:(a?.lines||[]).filter(l=>l.id==='119'||l.id===119).map(l=>l.wpcs+' '+l.wctn).join(),lines:(a?.lines||[]).map(l=>l.id+':'+l.qty).join(','),total:a?.total,own:window.__JAAL_WHO.role==='owner'}});
    if(r.post!==(r.own?1:0)||r.chk!==r.own)throw Error('JAAL: post / check ghalat: '+JSON.stringify(r));if(r.lines!=='115:320,116:144,119:192'||Math.abs(r.total-31000)>0.05)throw Error('JAAL: POS ko ghalat lines: '+JSON.stringify(r));
+   if(r.tuc!=='36.5 '+r0[1])throw Error('JAAL: naya piece rate POS ko nahi gaya: '+r.tuc);
    await must('mohar',{stamp:r.own?/^POSTED/:/^BILL BAN GAYA/,go:/Agla bill/});await p.evaluate(()=>clearInterval(window.__pcT));await p.waitForTimeout(600)},want:/POSTED|BILL BAN GAYA/},
  {k:'ppnew',t:'POS Purchase (naya bill)',go:seq('#purchaseNav','#actions button'),want:/Supplier/i,pc:1},
  {k:'sale',t:'Sale',nav:'saleNav',pc:1},
@@ -151,6 +156,8 @@ const SCREENS=[
  {k:'gn',t:'Loading ginti',nav:'gnNav'},
  {k:'gv',t:'Godam videos',nav:'gvNav'},
  {k:'hz',t:'Hazri',nav:'hzNav',want:/Namoona Larka/},
+ {k:'mnapp',t:'⋮ App: Settings, Device, waqt, version',go:async p=>{await click('#stockNav')(p);await p.waitForTimeout(700);await click('#settings')(p);await p.waitForTimeout(500);await p.evaluate(()=>document.querySelector('.mn-inf').scrollIntoView({block:'end'}));await must(p,()=>{const t=document.querySelector('.mn-inf').innerText;return /Device\s*[0-9A-Z]{3}-[0-9A-Z]{3}/.test(t)&&/v\d+\.\d+\.\d+/.test(t)&&/Khulne ka waqt/.test(t)},'⋮ mein Device / waqt / version');
+   await click('[data-mn-app="boot"]')(p);await p.waitForTimeout(500);await must(p,()=>document.getElementById('dialog').open&&/khulne ka waqt/i.test(document.getElementById('dialogTitle').textContent),'waqt dabaya to tafseel khuli');await p.evaluate(()=>document.getElementById('dialog').close());await p.waitForTimeout(300);await click('#settings')(p);await p.waitForTimeout(400);await p.evaluate(()=>document.querySelector('.mn-inf').scrollIntoView({block:'end'}))},want:'#mnRoot .mn-inf',pc:1},
  {k:'set',t:'Settings',go:call('ntSettingsOpen'),want:'dialog[open]'},
  {k:'staff',t:'Settings → Mulazim',go:async p=>{await call('ntSettingsOpen')(p);await p.waitForTimeout(900);await click('#staffList')(p)},want:/Counter ka phone|Namoona Mulazim/,who:'owner'},
  {k:'pc',t:'Settings → PC scripts',go:async p=>{await call('ntSettingsOpen')(p);await p.waitForTimeout(900);await click('#pcBtn')(p)},want:/PC/,who:'owner'},
@@ -267,6 +274,15 @@ async function one(browser,port,S,who){const Z=SIZE[who],res={k:S.k,t:S.t,who,ok
     if(S.nav&&st.t===before.t&&st.d===before.d&&Math.abs(st.mh-before.h)<8)res.why.push('button dabane par kuch nahi khula');
     if(S.want){const hit=S.want instanceof RegExp?S.want.test(st.txt):await p.evaluate(s=>{const e=document.querySelector(s);if(!e)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0},S.want);if(!hit)res.why.push('nazar nahi aaya: '+String(S.want))}
     await quiet(p);res.shot=S.k+Z.tag+'.png';await p.screenshot({path:path.join(OUT,res.shot)}).catch(()=>{res.shot=''});
+    /* v2.596.0: neeche tak khisko — aakhri line neeche chipki patti (Save / Post) ke peeche to nahi; aur waqt / version / Device wali patti screen par nahi (woh ⋮ > App mein hai) */
+    if(!st.dlg){await p.evaluate(()=>scrollTo(0,1e7)).catch(()=>{});await p.waitForTimeout(350);
+     const q=await p.evaluate(()=>{const vis=e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return r.width>0&&r.height>0&&c.visibility!=='hidden'},vh=innerHeight,vw=innerWidth,m=document.querySelector('main'),out={strip:[...document.querySelectorAll('main .storage, #whoLine')].some(vis),hid:'',by:0};
+      const stuck=e=>{for(let x=e;x&&x!==document.body;x=x.parentElement)if(getComputedStyle(x).position==='fixed')return x;return null};
+      let last=null,lb=-1;const tw=document.createTreeWalker(m||document.body,NodeFilter.SHOW_TEXT);let n;while((n=tw.nextNode())){if(n.nodeValue.trim().length<2)continue;const e=n.parentElement;if(!e||stuck(e))continue;const g=document.createRange();g.selectNodeContents(n);const r=g.getBoundingClientRect();if(!r.width||!r.height||getComputedStyle(e).visibility==='hidden'||(e.checkVisibility&&!e.checkVisibility()))continue;if(r.bottom>lb){lb=r.bottom;last=e}}
+      if(last){const over=lb-vh;let top=vh;for(const x of [vw*.2,vw*.5,vw*.8]){const e=document.elementFromPoint(x,vh-6),f=e&&stuck(e);if(f){const r=f.getBoundingClientRect();if(r.width>vw*.6&&r.height<vh*.5)top=Math.min(top,r.top)}}if(lb>top+3){out.hid=(last.textContent||'').trim().slice(0,40);out.by=Math.round(lb-top)}}
+      return out}).catch(()=>null);
+     if(q&&q.strip)res.why.push('waqt / version / Device ki patti screen ke neeche nazar aa rahi hai');
+     if(q&&q.hid)res.why.push('aakhri line neeche ki patti ke peeche chhupi ('+q.by+'px): '+q.hid)}
    }}
   const bad=res.cons.filter(x=>BAD.test(x));
   if(res.errs.length)res.why.push('JS ghalti: '+res.errs[0]);
