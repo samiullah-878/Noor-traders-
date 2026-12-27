@@ -2339,7 +2339,13 @@ async function runTl() {
         if (age > 3 * 60000) { tx.update(ref, { st: 'old', why: 'purana (' + Math.round(age / 60000) + ' min) - chhapa nahi', pk: 'server', pt: Date.now() }); return -1; }
         tx.update(ref, { st: 'wk', pk: 'server' }); return 1; });
       if (r !== 1) { if (r === -1) log(`🧾 Tally parchi #${ascii(d.no)}: purana hukum — chhapa nahi`); continue; }
-      const txt = '\x1b@' + require('./nt-parchi.js').tlLines(d, 42).join('\r\n') + '\r\n\r\n\x1dV\x42\x00';
+      let txt = '';   // (ao) 2026-12-27: URDU tally parchi — har item UR.row qatar (Urdu naam | tadad, neeche raqam); Urdu band / masla = purani English
+      try { if (UR.isOn()) { const NP = require('./nt-parchi.js'), P = NP.tlParts(d, 42), o = ['\x1b@']; const dl = UR.dateLine ? UR.dateLine(d.d, 44) : ''; if (dl) o.push(dl);
+        o.push(UR.line('\u0628\u0644 \u0679\u06cc\u0644\u06cc', 52, 1), ...P.head.slice(0, -1), P.head[P.head.length - 1] + '\x1ba\x00', UR.row({ k: 1, u: '', e: 'ITEM', q: 'TADAD' }));
+        for (const r of P.L) { let u = ''; try { u = String(UR.item(r[3], r[0]) || ''); } catch {} if (!/[\u0600-\u06ff]/.test(u)) u = ''; o.push(UR.row({ k: 2, u, e: u ? '' : P.asc(r[0]) || '?', q: P.q0(r[1]), q2: 'Rs ' + P.n0(r[2]) })); }
+        o.push(...P.mid, '\x1dB\x01\x1b!\x18' + P.two(' KUL', 'Rs ' + P.n0(P.j.t) + ' ') + '\x1b!\x00\x1dB\x00', ...P.tail);
+        txt = o.join('\r\n') + '\r\n\r\n\x1dV\x42\x00'; } } catch (e) { txt = ''; log('🧾 Tally Urdu parchi nahi bani (' + e.message + ') — English'); }
+      if (!txt) txt = '\x1b@' + require('./nt-parchi.js').tlLines(d, 42).join('\r\n') + '\r\n\r\n\x1dV\x42\x00';
       const ok = await printReceipt(txt, false);
       await ref.update(ok ? { st: 'ok', pt: Date.now(), pr: String(PRINTER_NAME || '').slice(0, 40) } : { st: 'err', pt: Date.now(), why: String(lastPrintErr || 'print nahi hua').slice(0, 120) });
       log(ok ? `🧾 Tally parchi #${ascii(d.no)} chhap gayi` : `🧾 Tally parchi #${ascii(d.no)} NAHI chhapi: ${lastPrintErr || ''}`);

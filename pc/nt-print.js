@@ -43,7 +43,7 @@ let FA = null, FF = null; try { FA = require('firebase-admin/app'); FF = require
 const { initializeApp, cert, getApps } = FA || {};
 const { getFirestore, FieldValue } = FF || {};
 
-const VER = '1.43';   // v1.43 (2026-12-27): 🖨 malik app se parchi ka printer chune + 🧪 test parchi (blueAccess/ntPr) ·   // v1.42 (2026-12-27): 🧾 bill tally parchi (tlSlip/<SaleID>, h = is PC) ·   // v1.41 (2026-12-20): 📋 wholesale bill ke saath QR parchi (wsQr/<SaleID>, h = is PC) ·   // v1.40 (2026-11-30): 🔤 OCR hamesha (sirf naam + waqt) -> posAdds.o — bill video pehli item se, safha item dekh kar ·   // v1.39 (2026-11-26): 🔤 POS screen ka OCR -> posLive/<naam>__ocr ·   // v1.37 (2026-11-24): 🩺 scan doc mein ok / bad / sc + har 60 s · v1.36: 🧾 Live dekhte waqt har scan ka barcode posLive/<naam>__scan
+const VER = '1.44';   // v1.44 (2026-12-27): 🧾 tally parchi URDU (har item ek qatar) + TEZ (transaction nahi, pehle print) ·   // v1.43 (2026-12-27): 🖨 malik app se parchi ka printer chune + 🧪 test parchi (blueAccess/ntPr) ·   // v1.42 (2026-12-27): 🧾 bill tally parchi (tlSlip/<SaleID>, h = is PC) ·   // v1.41 (2026-12-20): 📋 wholesale bill ke saath QR parchi (wsQr/<SaleID>, h = is PC) ·   // v1.40 (2026-11-30): 🔤 OCR hamesha (sirf naam + waqt) -> posAdds.o — bill video pehli item se, safha item dekh kar ·   // v1.39 (2026-11-26): 🔤 POS screen ka OCR -> posLive/<naam>__ocr ·   // v1.37 (2026-11-24): 🩺 scan doc mein ok / bad / sc + har 60 s · v1.36: 🧾 Live dekhte waqt har scan ka barcode posLive/<naam>__scan
 // pehle: const VER 1.35 · v1.28 (2026-11-10): 🖥 Live camera ke saath POS screen ki tasveer (nt-posui v1.13 shot) — sirf jab koi dekh raha ho
 // pehle: const VER 1.27   // v1.27 (2026-11-09): 🚚 sale rasid ke upar delivery patti — DELIVERY AVAILABLE HAR GAON + charges, Urdu bari (urdu-names v1.8 dlv)
 //   // v1.26 (2026-11-07): 🧾 rasid table 5 khane (Rate + Amt ek qatar, Font B)   // v1.23 (2026-10-26): 🧾 rasid ki items table dabbe (side lines) mein — boxTable
@@ -359,20 +359,17 @@ function tlListen() {
   if (IS_SRV || !base || typeof P.tlJob !== 'function') return;
   const HOSTU = os.hostname().toUpperCase();
   base.collection('tlSlip').where('h', '==', HOSTU).where('st', '==', 'new').onSnapshot(s => {
-    s.docChanges().forEach(c => { if (c.type === 'removed') return; const d = c.doc.data() || {}; if (d.st !== 'new' || tlSeen.has(c.doc.id)) return; tlSeen.add(c.doc.id); if (tlSeen.size > 3000) tlSeen.clear(); later(() => tlOne(c.doc.ref, d)); });
+    s.docChanges().forEach(c => { if (c.type === 'removed') return; const d = c.doc.data() || {}; if (d.st !== 'new' || tlSeen.has(c.doc.id)) return; tlSeen.add(c.doc.id); if (tlSeen.size > 3000) tlSeen.clear(); let age = 0; try { age = c.doc.readTime.toMillis() - c.doc.createTime.toMillis(); } catch { age = Date.now() - (Number(d.at) || Date.now()); } later(() => tlOne(c.doc.ref, d, age)); });
   }, e => { log('🧾 Tally parchi listener toota: ' + e.message + ' — 30 sec mein dobara'); if (!/PERMISSION_DENIED|permission|index/i.test(String(e.message))) setTimeout(() => process.exit(1), 30000); });
   log('🧾 Bill tally parchi sun raha hai: ' + HOSTU);
 }
-async function tlOne(ref, d) {
-  const r = await db.runTransaction(async tx => { const s = await tx.get(ref); if (!s.exists || (s.data() || {}).st !== 'new') return 0;
-    const age = s.readTime && s.createTime ? s.readTime.toMillis() - s.createTime.toMillis() : Date.now() - (Number(d.at) || 0);
-    if (age > 3 * 60000) { tx.update(ref, { st: 'old', why: 'purana (' + Math.round(age / 60000) + ' min) - chhapa nahi', pk: PC_ID, pt: Date.now() }); return -1; }
-    tx.update(ref, { st: 'wk', pk: PC_ID }); return 1; });
-  if (r === -1) log(`🧾 Tally parchi #${d.no || ''}: purana hukum — chhapa nahi`);
-  if (r !== 1) return;
+async function tlOne(ref, d, age) {   // v1.44: transaction nahi (2 chakkar bachte) — umar snapshot ke server waqt se, 'wk' ka nishan peeche se
+  if (age > 3 * 60000) { log(`🧾 Tally parchi #${d.no || ''}: purana hukum — chhapa nahi`); await ref.update({ st: 'old', why: 'purana (' + Math.round(age / 60000) + ' min) - chhapa nahi', pk: PC_ID, pt: Date.now() }).catch(() => {}); return; }
+  ref.update({ st: 'wk', pk: PC_ID }).catch(() => {});
   try {
     const pr = printerName(); if (!pr) throw new Error('printer nahi mila');
-    const err = await sendJobs([P.tlJob(d)], pr); if (err) throw err;
+    let U = null; try { if (UR.isOn()) U = { item: (id, nm) => UR.item(id, nm), date: UR.dateUr ? UR.dateUr(new Date(Number(JSON.parse(d.j || '{}').tm) || Date.now())).t : '' }; } catch { U = null; }
+    const err = await sendJobs([P.tlJob(d, U)], pr); if (err) throw err;
     await ref.update({ st: 'ok', pt: Date.now(), pr: String(pr).slice(0, 40), why: FieldValue.delete() });
     log(`🧾 Tally parchi #${d.no || ''} -> ${pr}`);
   } catch (e) {
