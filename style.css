@@ -10664,3 +10664,33 @@ html body .scan-inl[data-st="ok"] .scan-msg{background:#12824a;font-size:15px!im
 html body .scan-inl[data-st="bad"] .scan-msg{background:#c62828;font-size:15px!important;font-weight:800}
 html body .scan-inl+.toolbar .sl-sbtn button[data-sale-camera]{background:#12824a!important;border-color:transparent!important}
 html body #list .sl-r .sl-m b u.sl-p1{text-decoration:none;display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;background:#12824a;color:#fff;font-size:12px;font-weight:800;line-height:18px;vertical-align:middle}
+/* v2.589.0: 📷 purchase entry (Daily) — samaan / bill ki bari tasveer + 🧾 POS bill · purchase form ke tasveer wale khane · 🤖 patti */
+html body .dy-e.is-in .dy-ex .dy-pics{flex:1 1 100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(132px,100%),1fr));gap:7px;min-width:0;align-items:start}
+html body .dy-e.is-in .dy-ex .dy-pics .dy-pic{display:block;width:100%!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;border:1px solid #c9d5ec!important;border-radius:13px!important;background:#eef2fa!important;overflow:hidden;box-shadow:none!important;min-width:0}
+html body .dy-e.is-in .dy-ex .dy-pics .dy-pic img{width:100%;height:auto;max-height:270px;object-fit:contain;display:block}
+html body .dy-e.is-in .dy-ex .dy-pics .dy-pic b{display:block;padding:4px 10px;background:#dfe8fb;color:#13213f!important;font-size:13px;font-weight:800;line-height:1.4;text-align:left}
+html body .dy-e.is-in .dy-ex .dy-pics .dy-pic.wt{padding-top:110px!important;animation:dypw 1.1s ease-in-out infinite alternate}
+@keyframes dypw{from{opacity:.55}to{opacity:1}}
+html body .dy-e.is-in .dy-ex .dy-pics .dy-pic.no{height:auto!important;padding:9px 12px!important;color:#7c2d12!important;font-size:13px!important;font-weight:700;grid-column:1/-1}
+html body .dy-e.is-in .dy-ex>button.dy-pb{flex:1 1 100%;min-height:38px!important;padding:4px 14px!important;border:0!important;border-radius:12px!important;background:linear-gradient(135deg,#1d4ed8,#4338ca)!important;color:#fff!important;font-size:14px!important;font-weight:800!important;box-shadow:0 3px 10px rgba(29,78,216,.28)!important}
+html body .dy-e.is-in .dy-ex>button.dy-pb.ok{flex:0 1 auto;min-height:34px!important;border-radius:999px!important;background:#dcfce7!important;color:#14532d!important;border:1px solid #86efac!important;box-shadow:none!important}
+html body .dy-ex>span.dy-pb{display:inline-flex;align-items:center;min-height:34px;padding:2px 13px;border-radius:999px;background:#fef3c7;color:#78350f;border:1px solid #fcd34d;font-size:13px;font-weight:800}
+html body .dy-ex>span.dy-pb.ok{background:#dcfce7;color:#14532d;border-color:#86efac}
+html body .dy-ex .dy-pb-x{flex:1 1 100%;color:#b91c1c;font-size:12.5px;font-weight:700}
+html.dk body .dy-ex .dy-pb-x{color:#fca5a5}html.dk body .dy-e.is-in .dy-ex .dy-pics .dy-pic{background:#172140!important;border-color:rgba(255,255,255,.18)!important}html.dk body .dy-e.is-in .dy-ex .dy-pics .dy-pic b{background:#22305a;color:#e8eeff!important}
+html body #dialogBody .pf-pic{display:grid;gap:8px;margin:10px 0;padding:10px 12px;border:1px solid #d5dce9;border-radius:14px;background:#f8fafd;min-width:0}
+html body #dialogBody .pf-ph{display:flex;align-items:center;gap:10px;min-width:0}
+html body #dialogBody .pf-ph b{flex:1 1 auto;min-width:0;font-size:14.5px;color:#13213f}
+html body #dialogBody label.pf-cam{flex:0 0 auto;display:inline-flex!important;align-items:center;gap:5px;width:auto!important;margin:0!important;min-height:38px;padding:0 15px!important;border-radius:999px;border:1px solid #1d4ed8;background:linear-gradient(180deg,#fff,#e8efff);color:#1e3a8a!important;font-size:14px!important;font-weight:800;cursor:pointer;white-space:nowrap}
+html body #dialogBody .pf-old{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(96px,100%),1fr));gap:7px;min-width:0}
+html body #dialogBody .pf-old small{grid-column:1/-1;font-size:12.5px;color:#475569;font-weight:600}
+html body #dialogBody .pf-old .pf-t{width:100%!important;height:120px!important;min-height:0!important;margin:0!important;padding:0!important;border:1px solid #c9d5ec!important;border-radius:11px!important;background:#eef2fa!important;overflow:hidden;box-shadow:none!important}
+html body #dialogBody .pf-old .pf-t img{width:100%;height:100%;object-fit:contain;display:block}
+html body #dialogBody .pf-old .pf-t.big{grid-column:1/-1;height:auto!important}
+html body #dialogBody .pf-old .pf-t.big img{height:auto;object-fit:contain}
+html body #dialogBody .pf-new:empty{display:none}
+html body #dialogBody .pf-new{display:flex;flex-wrap:wrap;gap:7px;align-items:center;min-width:0}
+html.dk body #dialogBody .pf-pic{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.16)}html.dk body #dialogBody .pf-ph b{color:#e8eeff}html.dk body #dialogBody .pf-old small{color:#b8c4dd}
+html body #summary .pp-from .pp-pre{display:block;margin-top:5px;padding:5px 10px;border-radius:9px;background:#fff7d6;color:#5b3a00;font-style:normal;font-size:13px;font-weight:700;line-height:1.35}
+html body #summary .pp-from .pp-pre[hidden]{display:none}
+html body #summary .pp-from .pp-pre u{display:inline-block;margin-left:6px;padding:3px 12px;border-radius:999px;background:#1d4ed8;color:#fff;text-decoration:none;font-weight:800;cursor:pointer}

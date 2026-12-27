@@ -38,6 +38,8 @@ const SCREENS=[
  {k:'purchase',t:'Purchase list',nav:'purchaseNav',want:/Madina Oil Mills/,pc:1},
  {k:'cashold',t:'Purani cash purchase',go:seq('#purchaseNav','#summary [data-cpl-open]'),want:/Qureshi Rice Dealer[\s\S]*2 bill milte hain/,who:'owner',pc:1},
  {k:'cashkh',t:'Supplier khata (cash purchase)',go:click('.party[data-party="p-s5"]'),want:/893,760/,pc:1},
+ {k:'dypur',t:'Daily: purchase entry (tasveer)',go:async p=>{await seq('#dailyNav','[data-dy-e="cp-5"]')(p);await p.waitForTimeout(1200);await p.evaluate(()=>{const r=document.querySelector('[data-dy-e="cp-5"]');r.scrollIntoView({block:'center'});const im=[...r.querySelectorAll('.dy-pic img')];if(im.length!==2||im.some(x=>!x.naturalWidth))throw Error('JAAL: samaan / bill ki tasveer nahi aayi ('+im.length+')')})},want:/📦 Samaan.*🧾 Bill.*POS bill banao/,pc:1},
+ {k:'ppai',t:'POS bill: 🤖 items pehle se tayyar',go:async p=>{await seq('#dailyNav','[data-dy-e="cp-5"]')(p);await p.waitForTimeout(1200);await p.evaluate(()=>{const b=document.querySelector('[data-dy-e="cp-5"] [data-pp-from]');if(!/4 items tayyar/.test(b?.textContent||''))throw Error('JAAL: button par "4 items tayyar" nahi: '+(b?.textContent||'button nahi'));b.click()});await p.waitForTimeout(3500)},want:/National Salt 800gm.*Shan Biryani 50gm.*Tuc Biscuit/},
  {k:'ppnew',t:'POS Purchase (naya bill)',go:seq('#purchaseNav','#actions button'),want:/Supplier/i,pc:1},
  {k:'sale',t:'Sale',nav:'saleNav',pc:1},
  {k:'salec',t:'Nayi Sale patli (bill + khuli line)',go:async p=>{await click('#saleNav')(p);await p.waitForTimeout(900);for(const q of ['a','o','e','i','r','s']){await p.evaluate(v=>{const s=document.getElementById('search');s.value=v;s.dispatchEvent(new Event('input',{bubbles:true}))},q);await p.waitForTimeout(500);await p.evaluate(()=>{const h=document.querySelectorAll('.sale-found .sale-hit'),b=h[Math.min(h.length-1,document.querySelectorAll('.sl-r').length)];if(!b)throw Error('JAAL: search se item nahi mila');b.click()});await p.waitForTimeout(350)}await p.evaluate(()=>{const b=document.querySelector('[data-sl-step$=":pcs:1"]');if(!b)throw Error('JAAL: + button nahi mila');b.click();b.click()})},want:/Save \+ Print[\s\S]*|6 items/},
@@ -99,6 +101,9 @@ const SCREENS=[
 ];
 const BAD=/TypeError|ReferenceError|SyntaxError|RangeError|is not defined|is not a function|is not iterable|Cannot read prop|Cannot set prop|undefined \(reading|null \(reading|Unexpected token|does not provide an export/;
 const QUIET=/Service Worker registration blocked|net::ERR_|Failed to load resource|JAAL: asal login/;
+
+/* JAAL_EXTRA=/kahin/file.cjs : apne waqti test (repo mein daale baghair) — module.exports=({click,seq,call})=>[{k,t,go,want,who}] */
+if(process.env.JAAL_EXTRA)SCREENS.push(...require(path.resolve(process.env.JAAL_EXTRA))({click,seq,call}));
 
 /* =================== QADAM 1: kaghaz ki jaanch =================== */
 const sh=(cmd,args)=>new Promise(res=>{let o='';const c=spawn(cmd,args);c.stdout.on('data',d=>o+=d);c.stderr.on('data',d=>o+=d);c.on('error',e=>res([1,String(e.message)]));c.on('close',code=>res([code,o]))});

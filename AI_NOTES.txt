@@ -12452,3 +12452,13 @@ pos-stock.js: openScanner `inl` (phone slim Sale + camera + !sam-scan-old) -> sc
 sale.js: scan hook opt.merge = +1 (packet / wapsi / doosra godam / khuli tadad nahi), plusK + '+1' goli, inl mein toast nahi; keepScan camera patti ke neeche; ⋮ sale.scan chip (data-sl-scan).
 style.css: .scan-inl block (aakhir mein). tools/jaal: fake camera args + screen salescan.
 Test: jaal poora + salescan (malik / mulazim), 11 items, +1, scroll par chipki. Asal phone par nahi. AI nahi.
+
+== v2.589.0 (rules 2.145) — 27 Dec 2026 — Purchase entry: badi tasveer + POS bill Daily se + AI bill pehle se parha hua ==
+Malik (2 photo): "Yaha pr saman ki picture bhi dikha, POS ma bill bhi banaini, or AI ma auto — jaise hi click kre items AI ne peecha tyar ki hoi ho" -> plan -> "Ok".
+bill-pre.js (NAYA): baSetup / baSaved(entry, files) / baNeed(entry) / baWatch(day, rows) / baStop / baOf. Doc billAi/<entry id> {d, st, t, at, by, j, n, e, sm}. IndexedDB 'sam-bai-v1' store q = asal tasveer jab tak parhi na jaye.
+app.js: dyPicsHTML + dyPosHTML (Daily ki khuli purchase entry), pfPicHTML / pfOldPaint (purchase form), baOpen (POS bill khulte hi nateeja), purWatch (Daily + Purchase list), photoFiles (asal files), '@dy' = POS Purchase se wapas Daily.
+purchase.js: aiPut(bill) = AI ka parha bill -> cart (aiRead aur bill-pre dono); ppPre(id, x) + patti [data-pp-pre], '＋ Lagao' [data-pp-prego]; 🔄 se dobara parha to patti bhi taza. ppOpenFrom ab pichhle bill ki mazdoori / kiraya / % saaf karta hai.
+cloud.js: listenBillAi, watchBillAi, getBillAi, claimBillAi (transaction), putBillAi. pos-stock.js: stockPeek(ms) = items ki list ek dafa (listener nahi chhorta).
+firestore.rules 2.145: match billAi/{id} (malik + Full / purchase mulazim; hatana sirf malik).
+tools/jaal: pics.json, screens dypur + ppai, JAAL_EXTRA env.
+Test: jaal poora 107 theek; naqli Gemini 15 PASS. Asal phone / asal Gemini / asal rules par NAHI. AI: haan (sirf bill ki tasveer). PC nahi badla.

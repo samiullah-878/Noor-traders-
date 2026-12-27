@@ -41,9 +41,9 @@
 // banata hai (POS ke apne procedures, DocStatusID 1 — baqi bills jaisa) aur naye rates POS items par lagata hai.
 // POS mein Qty = PIECES, Rate = FI PIECE khareed. Yahan sab RUPAY (paisa nahi).
 
-import { stockNewItemOpen, saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.588.0';
-import { smartSearch, noteHit, voiceSearch, notePartyPick, aliasOf, fold, smartHit } from './smart-search.js?v=2.588.0';
-import { blurScore, blurText } from './pic-check.js?v=2.588.0';   // v2.103.43: 📷 dhundli check
+import { stockNewItemOpen, saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.589.0';
+import { smartSearch, noteHit, voiceSearch, notePartyPick, aliasOf, fold, smartHit } from './smart-search.js?v=2.589.0';
+import { blurScore, blurText } from './pic-check.js?v=2.589.0';   // v2.103.43: 📷 dhundli check
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1110,11 +1110,43 @@ export function ppOpenFrom(en) {
   if (cart.length && (!edit || editSnap !== cartSig()) && !confirm('POS Purchase screen par ek bill adhoora hai — usay chhor kar is entry ka bill banayein?')) return false;
   cart = []; edit = null; editNav = null; navCur = 0; editSnap = ''; aiRows = null; openKey = ''; lineFilter = 'all';
   supplier = String(en.partyId); supOpen = false; supQuery = ''; day = ''; invoiceNo = ''; note = '';
+  xtra = 0; disc = 0; kir = 0; xOpen = ''; xtraName = ''; pct = 0; aiBillInfo = null; preX = null;   // v2.589.0: naya bill saaf (chhore hue bill ki mazdoori / % na chipke)
   fromEntry = { id: String(en.id), partyId: String(en.partyId), amount: Number(en.amount) || 0, via: en.via === 'gaari' ? 'gaari' : en.via === 'supply' ? 'supply' : '', kind: en.kind || '', date: en.date || '' };
   if (Array.isArray(en.pics) && en.pics.length) { billPics = en.pics.slice(0, 4); billIx = 0; billZoom = zDef(); billPin = true; billHide = false; }   // v2.129.0: larke ki tasveer upar chipki (malik)
   keepDraft(); return true;
 }
-const fromBarHTML = () => fromEntry && fromEntry.partyId === String(supplier) ? `<div class="pp-from" data-mn-keep="1"><span>📎 Larke ki entry <b>Rs ${num(fromEntry.amount / 100)}</b> · ${fromEntry.date}${fromEntry.via === 'gaari' ? ' · 🚚 apni gaari' : fromEntry.via === 'supply' ? ' · 📦 supplier ki supply' : ''}<small>POS bill bhejte hi yahi entry is bill se jur jayegi (do dafa nahi ginti)</small></span><button type="button" data-pp-fromx="1" title="Entry se alag karo">✕</button></div>` : '';
+/* v2.589.0: 🤖 BILL PEHLE SE PARHA (bill-pre.js) — app.js baOpen nateeja yahan deta hai: wk = abhi parh raha · ok = tayyar (cart khali = khud lag jate hain,
+   warna "＋ Lagao") · put = lag gaye · err = wajah + 🔄. Bill POS mein khud nahi jata, sirf lines tayyar. PC (posMode) par nahi aata. */
+let preX = null;
+export const ppPosMode = () => posMode();
+export function ppPre(id, x) {
+  if (!fromEntry || fromEntry.id !== String(id) || edit || (preX && preX.id === String(id) && preX.st === 'put')) return;
+  preX = { ...x, id: String(id) };
+  if (preX.st === 'ok' && !cart.length) { preGo(); return; }
+  prePaint();
+}
+function preGo(force, n = 0) {
+  const x = preX; if (!x || x.st !== 'ok' || !x.bill || !fromEntry || fromEntry.id !== x.id || edit || saving || aiBusy) return;
+  if (!stock().loaded) { prePaint(); if (n < 200) setTimeout(() => { if (preX === x) preGo(force, n + 1); }, 300); return; }
+  if (cart.length && !force) { prePaint(); return; }
+  try {
+    aiFmtAuto = ''; jView = 'list'; jIx = -1; jForceAsk = false;
+    const no = aiPut(JSON.parse(JSON.stringify(x.bill)));
+    preX = { id: x.id, st: 'put', n: aiRows.length, no };
+    keepDraft(); rerender(); aiRender();
+    notice(`🤖 ${aiRows.length - no} items lag gaye${no ? ' · ❓ ' + no + ' ka item chunein (laal line)' : ''} — dekh kar Save karein`);
+  } catch (er) { preX = { id: x.id, st: 'err', why: (er && er.message) || 'Nahi lage' }; prePaint(); }
+}
+const preHTML = () => {
+  const x = preX && fromEntry && preX.id === fromEntry.id ? preX : null; if (!x || !x.st) return '';
+  if (x.st === 'wk') return '⏳ 🤖 AI bill parh raha hai — items khud lag jayenge';
+  if (x.st === 'ok') return cart.length ? `🤖 AI ke ${x.n} items tayyar <u data-pp-prego="1" role="button" tabindex="0">＋ Lagao</u>` : `⏳ 🤖 ${x.n} items lag rahe hain…`;
+  if (x.st === 'put') return `🤖 ${x.n} lines AI ne parhi${x.no ? ' · ❓ ' + x.no + ' ka item chunein' : ''} — tadad aur rate dekh kar Save`;
+  return `⚠️ 🤖 ${esc(x.why || 'AI nahi chala')} <u data-pp-picai="1" role="button" tabindex="0">🔄 Dobara</u>`;
+};
+const prePaint = () => { const el = document.querySelector('[data-pp-pre]'); if (el) { el.innerHTML = preHTML(); el.hidden = !el.innerHTML; } };
+document.addEventListener('click', e => { if (e.target.closest?.('[data-pp-prego]')) preGo(true); });
+const fromBarHTML = () => fromEntry && fromEntry.partyId === String(supplier) ? `<div class="pp-from" data-mn-keep="1"><span>📎 Larke ki entry <b>Rs ${num(fromEntry.amount / 100)}</b> · ${fromEntry.date}${fromEntry.via === 'gaari' ? ' · 🚚 apni gaari' : fromEntry.via === 'supply' ? ' · 📦 supplier ki supply' : ''}<small>POS bill bhejte hi yahi entry is bill se jur jayegi (do dafa nahi ginti)</small><em class="pp-pre" data-pp-pre="1"${preHTML() ? '' : ' hidden'}>${preHTML()}</em></span><button type="button" data-pp-fromx="1" title="Entry se alag karo">✕</button></div>` : '';
 export function scanInSearch(on) {   // v2.128.0: 📷 scan ka button search ke dabbe ke andar (daayein) — tap = camera; doosri screen par hata diya jata hai
   const lab = $('search')?.closest('label.search'); if (!lab) return; const b = lab.querySelector('.pp-scanbtn');
   if (!on) { b?.remove(); lab.classList.remove('has-scan'); return; }
@@ -2502,6 +2534,30 @@ async function picAi() {   // v2.287.0 (malik: 'jo picture bill ki lagi hai wo b
     await aiRead(files, { ai: true });
   } catch (er) { notice('Tasveer nahi parhi gayi: ' + ((er && er.message) || er)); }
 }
+function aiPut(bill) {   // v2.589.0: AI ka parha bill -> cart ki lines (aiRead + 🤖 pehle se parha hua dono yahin se) — wapas: kitni lines ka item nahi mila
+  const lines = (bill && bill.lines) || [];
+  if (!lines.length) throw Error('Tasveer se koi item nahi parha gaya. Saaf photo (seedhi, poori bill) lagayein.');
+  const { items } = stock();
+  aiBillInfo = bill; aiRows = [];
+  const bx = (bill.xtra || []).reduce((n, x) => n + (Number(x.amount) || 0), 0);   // v2.4.6: labour / kiraya
+  if (bx > 0 && !(xtra > 0)) { xtra = bx; xtraName = (bill.xtra || []).map(x => x.name).filter(Boolean).join(' + ').slice(0, 40); }
+  lines.splice(0, lines.length, ...billOrder(lines));   // v2.99.2: bill ki line tarteeb (S.No / AI ki tarteeb + door ja giri line wapas) — v2.99.1 sirf page se
+  const memIx = memIndex(items);   // v2.19: aap ke yaad karwaye naam — pehli tarjeeh
+  for (const l of lines) {
+    const q = aiNameOf(l);
+    const memR = memFind(memIx, l), mem = memR ? memR.it : null, memFz = memR?.how === 'fuzzy';   // v2.20: milta-julta bhi
+    // v2.0.0: AI ko humare items ki list di jati hai — wo khud itemId de de to wahi lagao, warna naam se dhoondo
+    const byAi = !mem && l.itemId ? items.find(x => String(x.id) === String(l.itemId)) : null;
+    const hit = mem || byAi || (q ? (smartSearch(items, q, 1)[0] || null) : null);
+    if (!hit) { aiRows.push({ ai: l, key: null, itemId: '', learn: '' }); continue; }
+    const ln = addItem(hit, false).line;
+    ln.billName = String(l.name || '').slice(0, 60);          // v2.10: bill wala naam line ke saath
+    aiRows.push({ ai: l, key: ln.k, itemId: String(hit.id), learn: mem && !memFz ? 'pehle se' : '', byAi: !!byAi, mem: !!mem, memFz });
+  }
+  jJudgeAll(); jAutoFmt();
+  if (aiFmtAuto) jJudgeAll();          // naya naqsha mila — us ki tarjeeh ke sath dobara
+  return aiRows.filter(r => !r.key).length;
+}
 async function aiRead(files, opt = {}) {   // v2.99.7: opt.agent = 🤖 agent se (dialog nahi, status opt.onStatus, galti throw)
   setBillPics(files);   // v2.2.0: wohi tasveerein screen par bhi
   if (posMode() && !opt.agent && !opt.ai) { aiRows = null; aiBillInfo = null; billPin = true; billHide = false; billIx = 0; billZoom = 1; camClear(); const d0 = $('dialog'); try { if (d0 && d0.open) d0.close(); } catch {} keepDraft(); rerender(); notice('📄 Bill ki tasveer upar lag gayi — items neeche table mein likhein'); return; }
@@ -2511,35 +2567,15 @@ async function aiRead(files, opt = {}) {   // v2.99.7: opt.agent = 🤖 agent se
   const say = x => { const m = $('ppAiMsg'); if (m) m.textContent = x; try { opt.onStatus?.(x); } catch {} };
   try {
     const bill = await aiBillOf({ files, onStatus: say, partyId: supplier, mode });
-    const lines = (bill && bill.lines) || [];
-    if (!lines.length) throw Error('Tasveer se koi item nahi parha gaya. Saaf photo (seedhi, poori bill) lagayein.');
-    const { items } = stock();
-    const fmt = billFmtOf(supplier);   // v2.3.0: is supplier ke bill ka naqsha
-    aiBillInfo = bill; aiRows = [];
-    const bx = (bill.xtra || []).reduce((n, x) => n + (Number(x.amount) || 0), 0);   // v2.4.6: labour / kiraya
-    if (bx > 0 && !(xtra > 0)) { xtra = bx; xtraName = (bill.xtra || []).map(x => x.name).filter(Boolean).join(' + ').slice(0, 40); }
-    lines.splice(0, lines.length, ...billOrder(lines));   // v2.99.2: bill ki line tarteeb (S.No / AI ki tarteeb + door ja giri line wapas) — v2.99.1 sirf page se
-    const memIx = memIndex(items);   // v2.19: aap ke yaad karwaye naam — pehli tarjeeh
-    for (const l of lines) {
-      const q = aiNameOf(l);
-      const memR = memFind(memIx, l), mem = memR ? memR.it : null, memFz = memR?.how === 'fuzzy';   // v2.20: milta-julta bhi
-      // v2.0.0: AI ko humare items ki list di jati hai — wo khud itemId de de to wahi lagao, warna naam se dhoondo
-      const byAi = !mem && l.itemId ? items.find(x => String(x.id) === String(l.itemId)) : null;
-      const hit = mem || byAi || (q ? (smartSearch(items, q, 1)[0] || null) : null);
-      if (!hit) { aiRows.push({ ai: l, key: null, itemId: '', learn: '' }); continue; }
-      const ln = addItem(hit, false).line;
-      ln.billName = String(l.name || '').slice(0, 60);          // v2.10: bill wala naam line ke saath
-      aiRows.push({ ai: l, key: ln.k, itemId: String(hit.id), learn: mem && !memFz ? 'pehle se' : '', byAi: !!byAi, mem: !!mem, memFz });
-    }
-    jJudgeAll(); jAutoFmt();
-    if (aiFmtAuto) jJudgeAll();          // naya naqsha mila — us ki tarjeeh ke sath dobara
+    const no0 = aiPut(bill);
+    if (preX && fromEntry && preX.id === fromEntry.id) preX = { id: preX.id, st: 'put', n: aiRows.length, no: no0 };
     keepDraft(); rerender(); aiRender();
     // v2.286.0: naam foran yaad NAHI (page nahi raha — larka ghalat item hata de to ghalat naam chipka na rahe); bill save par jLearnSave
     if (!opt.agent) { const no = aiRows.filter(r => !r.key).length; notice(`🤖 ${aiRows.length - no} items bill mein lag gaye${no ? ' · ❓ ' + no + ' ka item chunein (laal line)' : ''} — har item ke neeche likha hai naam yaad hai ya nahi`); }
   } catch (err) {
     say('❌ ' + ((err && err.message) || 'Nakam'));
     if (opt.agent) throw err;
-  } finally { aiBusy = false; aiModeOnce = 'tez'; }
+  } finally { aiBusy = false; aiModeOnce = 'tez'; if (preX && preX.st === 'ok' && !cart.length) preGo(); }
 }
 // v2.99.2: BILL KI LINE TARTEEB (Jaanch ke cards + POS bill isi se) —
 //   (1) bill par S.No / # ka khana ho aur number 1,2,3 jaisa silsila banayein (dohraaye nahi) to unhi se; har tasveer ke number aapas mein na
