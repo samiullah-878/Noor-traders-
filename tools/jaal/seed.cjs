@@ -96,8 +96,8 @@ module.exports.seed=function seed(now,opt){opt=opt||{};const S={},put=(c,id,d)=>
  /* ---------- 🏷 BARCODE LABEL WHATSAPP SE (label-wa) ---------- */
  put('blueAccess','hzCodes',{m:{'03001110001':1,'03001110002':2,'03001110003':3,'03001110004':4},nm:{'03001110001':'Namoona Larka Ek','03001110002':'Namoona Larka Do','03001110003':'Namoona Larka Teen','03001110004':'Hataya Hua'},x:{'03001110004':1},next:5});
  put('blueAccess','waParchi',{prFrom:['03001119991'],prTo:['03001119992']});
- put('blueAccess','lblWa',{on:true,off:['03001110002'],at:now-DAY});
- put('blueAccess','lblWaSt',{at:now-60000,v:'1.0',rd:'ok',err:'',ai:2,j:JSON.stringify([[now-50*60000,'Namoona Larka Ek','Rafhan Corn Oil 5L',12,'pc'],[now-9*60000,'Namoona Larka Teen','Namoona Surkh Mirch Powder Bari Packing Special 200 Gram - 0.25',5,'ai']])});
+ put('blueAccess','lblWa',{on:true,off:['03001110002'],g:{'03001110001':2},at:now-DAY});
+ put('blueAccess','lblWaSt',{at:now-60000,v:'1.1',rd:'ok',err:'',ai:2,gd:JSON.stringify([{b:2,n:'Godam 1'},{b:3,n:'Godam 2'}]),j:JSON.stringify([[now-55*60000,'Namoona Larka Ek','Transfer note 512 · Godam 1 se dukan',2,'tn'],[now-50*60000,'Namoona Larka Ek','Rafhan Corn Oil 5L',12,'pc'],[now-9*60000,'Namoona Larka Teen','Namoona Surkh Mirch Powder Bari Packing Special 200 Gram - 0.25',5,'ai']])});
  /* ---------- 👶 BACHON KE PHONE (farzi) — v2.577.0: ek bacha TikTok 30 min + Shorts ON (macro v14), doosra purane qaide par (macro v12) ---------- */
  {const t=Math.floor((now-60000)/1000),mn=(p,a,b)=>Array.from({length:b-a},(_,i)=>'14:'+pad(a+i)+'~'+p+',').join('');
  const al=',com.whatsapp,com.google.android.dialer,',bl=',com.zhiliaoapp.musically,com.facebook.katana,com.facebook.lite,com.facebook.orca,com.android.vending,com.android.settings,com.arlosoft.macrodroid,';
