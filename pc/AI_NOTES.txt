@@ -8295,3 +8295,10 @@ cloud.js: listenBillAi, watchBillAi, getBillAi, claimBillAi (transaction), putBi
 firestore.rules 2.145: match billAi/{id} (malik + Full / purchase mulazim; hatana sirf malik).
 tools/jaal: pics.json, screens dypur + ppai, JAAL_EXTRA env.
 Test: jaal poora 107 theek; naqli Gemini 15 PASS. Asal phone / asal Gemini / asal rules par NAHI. AI: haan (sirf bill ki tasveer). PC nahi badla.
+== v2.590.0 (27 Dec 2026) PURCHASE: SAME ITEM = EK LINE ==
+Malik: AI wale purchase bill par rocket pamper do dafa (15 + 5 CTN), premium do dafa (3 + 3) - 'same items ho to ikatthe aa sakein'. Plan -> Ok.
+purchase.js: mgWhy (jur sakti hain? item + khareed rate + godam) - mgJoin - mgAll (aiPut ke aakhir, item chunne ke baad) - mgSplit (alag / ek row bahar) - mgOff (naqsha chip / agent supplier: pehle sab alag, jaanch, phir jama).
+aiRows ki rows wahi rehti hain; jama rows ka key ek line, r.pt {c ctn, p pcs} = hissa; l.alg 1 = malik ne alag ki, khud dobara nahi. jJudge jama hui row ko nakal par jaanchta hai (line ki ginti nahi badalti).
+restoreExtras: purana jd bill dobara khule to jama rows usi ek POS line par (was map). jBillTotals distinct lines. cartBillOrder pehli row ki jagah.
+Phone line: .pp-in (bill ka naam / pehle), khane chaure, fitRows() = lambi raqam chhoti likhai; godam khali = laal ghera har theme.
+Test: jaal ppsame + JAAL_EXTRA ke 9 (draft, save, dobara khula, PC, 340-412 px). Asal phone par nahi. PC / rules nahi badle.

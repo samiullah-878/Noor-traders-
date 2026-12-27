@@ -10694,3 +10694,29 @@ html.dk body #dialogBody .pf-pic{background:rgba(255,255,255,.05);border-color:r
 html body #summary .pp-from .pp-pre{display:block;margin-top:5px;padding:5px 10px;border-radius:9px;background:#fff7d6;color:#5b3a00;font-style:normal;font-size:13px;font-weight:700;line-height:1.35}
 html body #summary .pp-from .pp-pre[hidden]{display:none}
 html body #summary .pp-from .pp-pre u{display:inline-block;margin-left:6px;padding:3px 12px;border-radius:999px;background:#1d4ed8;color:#fff;text-decoration:none;font-weight:800;cursor:pointer}
+
+/* v2.590.0: 🔗 same item = ek line (jama chip + bill ki lines ka khana) · phone ki purchase line: bill ka naam / pehle apni line par, raqam ke khane chaure — kuch kata hua nahi */
+html body #list .pp-pur:not(.pp-wide) .pp-cr1{align-items:baseline;overflow:visible}
+html body #list .pp-pur:not(.pp-wide) .pp-cr1 b{flex:1 1 auto;min-width:0;max-width:none;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
+html body #list .pp-pur .pp-in{font-size:12.5px;line-height:1.35;color:#475569;margin:1px 0 2px;min-width:0;overflow-wrap:anywhere}
+html body #list .pp-pur .pp-in b{color:#0f172a;font-weight:800;font-size:13px}html body #list .pp-pur .pp-in i{font-style:normal;color:#b3261e;font-weight:700}
+html body #list .pp-pur .pp-jl small.pp-inf{font-size:12px;color:#334155;white-space:normal;line-height:1.25}html body #list .pp-pur .pp-jl small.pp-inf i{font-style:normal;color:#b3261e;font-weight:700}
+html body #list .pp-pur:not(.pp-wide) .pp-tl{flex:0 1 auto;min-width:0}
+html body #list .pp-pur:not(.pp-wide) .pp-tl .pp-gsel{flex:0 1 auto;min-width:0;max-width:136px;font-size:12.5px;padding:0 2px 0 7px}
+html body #list .pp-pur:not(.pp-wide) .ppk-g1.pp-cg5{grid-template-columns:minmax(0,.74fr) minmax(0,.74fr) minmax(0,1.12fr) minmax(0,1fr) minmax(0,1.32fr)}
+html body #list .pp-pur:not(.pp-wide) .ppk-g2.pp-cg5{grid-template-columns:minmax(0,1.14fr) minmax(0,1.1fr) minmax(0,.98fr) minmax(0,.96fr) minmax(0,.8fr)}
+html body #list .pp-pur:not(.pp-wide) .pp-cg .pp-k input{padding:0 4px}
+html body #list .pp-jt.pp-mgj{border-color:#a9c1ee!important;background:linear-gradient(#f5f8ff,#e4edff)!important;color:#1e3a8a!important}
+html body #list .pp-mgp{display:grid;gap:5px;margin:3px 0 5px;padding:7px 8px;border:1px solid #cfdaf0;border-radius:11px;background:#f5f8ff;min-width:0}
+html body #list .pp-mgr{display:flex;align-items:center;gap:7px;min-width:0}
+html body #list .pp-mgr b{flex:1 1 60px;min-width:60px;font-size:13px;line-height:1.25;color:#0f172a;overflow-wrap:break-word}
+html body #list .pp-mgr small{flex:none;font-size:12.5px;font-weight:700;color:#166534;white-space:nowrap}
+html body #list .pp-mgn{font-size:12.5px;font-weight:700;color:#8a5a00}
+html body #list .pp-mgp button.pp-mgo{justify-self:start;min-height:32px;padding:0 13px;border-radius:999px!important;border:1px solid #c9d3e6!important;background:linear-gradient(#fff,#eef2f9)!important;color:#1a2d53!important;font-weight:800!important;font-size:13px;white-space:nowrap}
+html body #list .pp-tbl .nm .pp-mgt{font-style:normal;font-weight:800;color:#1e3a8a;margin-left:5px;white-space:nowrap}
+html body #list .pp-jnr .pp-jnb{white-space:normal;line-height:1.25;overflow-wrap:anywhere;padding-top:4px;padding-bottom:4px}
+html body #list .pp-wide .pp-cr>.pp-mgp{grid-column:1/-1;max-width:680px}html body #list .pp-wide .pp-tl .pp-gsel{max-width:128px}
+html body #list .pp-wide .pp-cr .pp-cg .pp-k.ppk-kc{width:108px}html body #list .pp-wide .pp-cr .pp-cg .pp-k.ppk-kp{width:100px}html body #list .pp-wide .pp-cr .pp-cg .pp-k.ppk-a{width:126px}html body #list .pp-wide .pp-cr .pp-cg .pp-k.ppk-c{width:98px}html body #list .pp-wide .pp-cr .pp-cg .pp-k.ppk-p{width:90px}
+@container (max-width:1325px){html body #list .pp-wide .pp-cr{grid-template-columns:250px max-content;grid-template-areas:"nm g1" "tl g2"}}
+@container (max-width:760px){html body #list .pp-wide .pp-cr{display:block}}
+html body #list .pp-tl .pp-gsel.need{border-color:#d64535!important;color:#8f1d12!important}

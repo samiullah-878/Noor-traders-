@@ -41,9 +41,9 @@
 // banata hai (POS ke apne procedures, DocStatusID 1 — baqi bills jaisa) aur naye rates POS items par lagata hai.
 // POS mein Qty = PIECES, Rate = FI PIECE khareed. Yahan sab RUPAY (paisa nahi).
 
-import { stockNewItemOpen, saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.589.0';
-import { smartSearch, noteHit, voiceSearch, notePartyPick, aliasOf, fold, smartHit } from './smart-search.js?v=2.589.0';
-import { blurScore, blurText } from './pic-check.js?v=2.589.0';   // v2.103.43: 📷 dhundli check
+import { stockNewItemOpen, saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.590.0';
+import { smartSearch, noteHit, voiceSearch, notePartyPick, aliasOf, fold, smartHit } from './smart-search.js?v=2.590.0';
+import { blurScore, blurText } from './pic-check.js?v=2.590.0';   // v2.103.43: 📷 dhundli check
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -329,18 +329,132 @@ function posJ() {
   const d = $('dialog'); try { if (d && d.open) d.close(); } catch {}
   rerender();
 }
-function jTagHTML(l, tools) {   // v2.286.0: har AI item ke neeche ek patli line — 📌 yaad / 📌 milta julta / ❓ yaad nahi + bill par likha naam (dabao = item badlo)
-  const ix = aiRows && !posMode() ? aiRows.findIndex(r => !r.skip && r.key === l.k) : -1;
-  if (ix < 0) return tools ? `<div class="pp-jl"><small></small>${tools}</div>` : '';
-  const r = aiRows[ix], ok = r.learn === 'ok' || r.learn === 'pehle se' || (r.mem && !r.memFz);
-  return `<div class="pp-jl"><button type="button" class="pp-jt ${ok ? 'ok' : r.memFz ? 'fz' : 'no'}" data-pp-pick="${ix}" title="Item badlein">${ok ? '📌 Yaad hai' : r.memFz ? '📌 Milta julta' : '❓ Yaad nahi'} ✏️</button><small>bill: ${esc(r.ai.name || '—')}</small>${tools || ''}</div>`;
+// ---------- v2.590.0: 🔗 SAME ITEM = EK LINE (malik 27 Dec, rocket pamper wala bill: 'agar same items ho to ikatthe aa sakein') ----------
+//   Bill ki kai lines (size alag likhe) POS ke EK item par, khareed rate ek, godam ek (ya khali) = ek line, ginti jama. aiRows ki har row wahi rehti hai —
+//   har naam ki yaad apni: jama hui rows ka key = wohi line, r.pt = us row ka apna hissa {c ctn, p pcs}. '✂️ Alag karo' = wapas alag (l.alg 1 = khud dobara
+//   nahi jurti, 🔗 chip se). Haath se jori line (AI ki row nahi) kabhi khud nahi jurti — dohri entry chhup na jaye. Sirf ginti, AI nahi.
+let mgOpen = '';
+const rowsOf = l => (aiRows || []).filter(r => !r.skip && r.key === l.k);
+const lineAt = r => (r && r.key && cart.find(l => l.k === r.key)) || null;
+const ptOf = l => ({ c: Number(l.ctn) || 0, p: Number(l.pcs) || 0 });
+const ptPcs = (l, t) => r3((Number(t && t.c) || 0) * packOf(l) + (Number(t && t.p) || 0));
+const mgSet = (l, q) => { const pk = packOf(l); l.ctn = pk ? Math.floor(q / pk + 1e-9) : 0; l.pcs = pk ? r3(q - l.ctn * pk) : r3(q); };
+function mgWhy(a, b) {   // '' = jur sakti hain, warna wajah
+  if (a === b || String(a.id) !== String(b.id)) return 'alag item';
+  const ga = Number(a.godam) || 0, gb = Number(b.godam) || 0, ca = Number(a.costP) || 0, cb = Number(b.costP) || 0, qa = linePcs(a), qb = linePcs(b), d = Math.abs(ca - cb);
+  if (ga && gb && ga !== gb) return 'godam alag';
+  if (!(ca > 0 && cb > 0)) return 'rate khali';
+  if (d > 0.01 && !(d * Math.min(qa, qb) <= 1 && d <= ca * 0.001)) return 'rate alag';
+  if (!(qa > 0 && qb > 0)) return 'ginti khali';
+  if (a.kul > 0 || b.kul > 0 || !!a.one !== !!b.one) return 'ginti alag';
+  return '';
 }
+function mgJoin(a, b) {   // b -> a (a ke rate / godam rehte hain)
+  const ra = rowsOf(a), rb = rowsOf(b), qa = linePcs(a), qb = linePcs(b), ca = Number(a.costP) || 0, cb = Number(b.costP) || 0;
+  if (ra.length === 1) ra[0].pt = ptOf(a);
+  if (rb.length === 1) rb[0].pt = ptOf(b);
+  for (const r of rb) r.key = a.k;
+  a.ctn = r3((Number(a.ctn) || 0) + (Number(b.ctn) || 0)); a.pcs = r3((Number(a.pcs) || 0) + (Number(b.pcs) || 0));
+  if (ca !== cb && qa + qb > 0) { a.costP = r4((qa * ca + qb * cb) / (qa + qb)); recalc(a); }
+  if (!Number(a.godam)) a.godam = Number(b.godam) || 0;
+  if (selKey === b.k) selKey = a.k;
+  if (openKey === b.k) openKey = a.k;
+  cart.splice(cart.indexOf(b), 1);
+}
+function mgAll(nk) {   // jitni jur sakti hain sab jodo; nk = abhi bani line (us ke bajaye purani line ke rate / godam rahein)
+  if (!aiRows) return 0;
+  let n = 0;
+  for (;;) {
+    const L = cart.filter(l => !l.alg && rowsOf(l).length); let h = null;
+    for (let i = 0; i < L.length && !h; i++) for (let j = i + 1; j < L.length; j++) if (!mgWhy(L[i], L[j])) { h = [L[i], L[j]]; break; }
+    if (!h) break;
+    if (nk && h[0].k === nk) mgJoin(h[1], h[0]); else mgJoin(h[0], h[1]);
+    n++;
+  }
+  if (n) cartBillOrder();
+  return n;
+}
+function mgSplit(l, only, alg) {   // only = sirf yeh row bahar (item badalna) · warna sab rows apni apni line par
+  const R = rowsOf(l); if (R.length < 2) return false;
+  let at = cart.indexOf(l);
+  const own = only ? 0 : Math.min(ptPcs(l, R[0].pt), linePcs(l));   // aap ne ginti kam ki ho to pehli line pehle bharti hai, minus kabhi nahi
+  for (const r of only ? [only] : R.slice(1)) {
+    const t = r.pt || { c: 0, p: 0 }, x = { ...l, k: newKey(), billName: String(r.ai?.name || '').slice(0, 60) }, have = linePcs(l), want = Math.min(ptPcs(l, t), Math.max(0, r3(have - own)));
+    if (want === ptPcs(l, t) && (Number(l.ctn) || 0) >= t.c && (Number(l.pcs) || 0) >= t.p) { x.ctn = t.c; x.pcs = t.p; l.ctn = r3((Number(l.ctn) || 0) - t.c); l.pcs = r3((Number(l.pcs) || 0) - t.p); }
+    else { mgSet(x, want); mgSet(l, r3(have - want)); }
+    if (alg) x.alg = 1;
+    r.key = x.k; delete r.pt; cart.splice(++at, 0, x);
+  }
+  if (alg) l.alg = 1;
+  const left = rowsOf(l); if (left.length === 1) { delete left[0].pt; l.billName = String(left[0].ai?.name || '').slice(0, 60); }
+  if (mgOpen === l.k) mgOpen = '';
+  cartBillOrder();
+  return true;
+}
+const mgOff = () => { for (const l of [...cart]) mgSplit(l); };   // sab alag — AI ki lines dobara jaanchne se pehle (baad mein mgAll)
+const mgN = () => cart.reduce((n, l) => n + Math.max(0, rowsOf(l).length - 1), 0);
+const mgMate = l => rowsOf(l).length ? cart.find(x => x !== l && String(x.id) === String(l.id) && rowsOf(x).length) || null : null;
+const ptTxt = (l, t) => packOf(l) && Number(t.c) ? `${num(t.c)} ${esc(l.cName || 'Ctn')}${Number(t.p) ? ' + ' + num(t.p) : ''}` : `${num(ptPcs(l, t))} ${esc(l.uName || 'Pcs')}`;
+const mgSum = (l, R) => { const c = packOf(l) > 0 && R.every(r => Number(r.pt?.c) > 0 && !Number(r.pt?.p)); return R.map(r => num(c ? r.pt.c : ptPcs(l, r.pt))).join(' + ') + ' ' + esc(c ? l.cName || 'Ctn' : l.uName || 'Pcs'); };
+function jAtMap() {   // line -> pehli row ka number + sab se kharab rang (jama hui line par)
+  const at = new Map(), cf = new Map(), no = [], w = { g: 1, y: 2, r: 3 };
+  (aiRows || []).forEach((r, ix) => {
+    if (r.skip) return; if (!r.key) { no.push(ix); return; }
+    if (!at.has(r.key)) at.set(r.key, ix);
+    const c = r.j?.conf || ''; if ((w[c] || 0) > (w[cf.get(r.key)] || 0)) cf.set(r.key, c);
+  });
+  return { at, cf, no };
+}
+const yOf = r => r.learn === 'ok' || r.learn === 'pehle se' || (r.mem && !r.memFz) ? ['ok', '📌 Yaad hai'] : r.memFz ? ['fz', '📌 Milta julta'] : ['no', '❓ Yaad nahi'];
+const mgPanel = (l, R) => {
+  const off = r3(linePcs(l) - R.reduce((n, r) => n + ptPcs(l, r.pt), 0));
+  return `<div class="pp-mgp">${R.map(r => { const y = yOf(r); return `<div class="pp-mgr"><button type="button" class="pp-jt ${y[0]}" data-pp-pick="${aiRows.indexOf(r)}" title="Item badlein">${y[1]} ✏️</button><b>${esc(r.ai.name || '—')}</b><small>${ptTxt(l, r.pt)} · Rs ${num(r2(ptPcs(l, r.pt) * (Number(l.costP) || 0)))}</small></div>`; }).join('')}${off ? `<small class="pp-mgn">Ginti aap ne badli (bill se ${off > 0 ? '+' : ''}${num(off)} ${esc(l.uName || 'Pcs')})</small>` : ''}<button type="button" class="pp-mgo" data-pp-mgx="${esc(l.k)}">✂️ Alag karo</button></div>`;
+};
+function jTagHTML(l, tools, info) {   // v2.286.0: har AI item ke neeche — 📌 yaad / 📌 milta julta / ❓ yaad nahi + bill par likha naam (dabao = item badlo) · v2.590.0: info = phone par poori line (bill ka naam · 1 CTN = · pehle), kai lines jama = 🔗 chip
+  const R = aiRows && !posMode() ? rowsOf(l) : [];
+  if (!R.length) return tools ? `<div class="pp-jl"><small${info ? ' class="pp-inf"' : ''}>${info || ''}</small>${tools}</div>` : '';
+  const many = R.length > 1, y = R.map(yOf), w = y.find(x => x[0] === 'no') || y.find(x => x[0] === 'fz') || y[0], mt = many ? null : mgMate(l), why = mt ? mgWhy(l, mt) : '';
+  const nm = many ? `🔗 ${mgSum(l, R)}` : 'bill: ' + esc(R[0].ai.name || '—');
+  const chip = many ? `<button type="button" class="pp-jt pp-mgc ${w[0]}" data-pp-mg="${esc(l.k)}" aria-expanded="${mgOpen === l.k}" title="Bill ki alag alag lines dekhein">🔗 ${R.length} line jama ${mgOpen === l.k ? '▴' : '▾'}</button>`
+    : `<button type="button" class="pp-jt ${w[0]}" data-pp-pick="${aiRows.indexOf(R[0])}" title="Item badlein">${w[1]} ✏️</button>${mt && !why ? `<button type="button" class="pp-jt pp-mgj" data-pp-mgj="${esc(l.k)}" title="Same item — ek line mein jama">🔗 Jama</button>` : ''}`;
+  const hint = mt && why ? ` · <i>yehi item 2 jagah (${esc(why)})</i>` : '';
+  return (info ? `<div class="pp-in"><b>${nm}</b>${hint} · ${info}</div>` : '') + `<div class="pp-jl">${chip}${info ? '' : `<small>${nm}${hint}</small>`}${tools || ''}</div>` + (many && mgOpen === l.k ? mgPanel(l, R) : '');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-pp-mg],[data-pp-mgx],[data-pp-mgj]'); if (!b || !aiRows) return;
+  const d = b.dataset, l = cart.find(x => x.k === (d.ppMg || d.ppMgx || d.ppMgj)); if (!l) return;
+  selKey = l.k;
+  if (d.ppMg) { mgOpen = mgOpen === l.k ? '' : l.k; rerender(); return; }
+  if (d.ppMgx) { const n = rowsOf(l).length; mgSplit(l, null, true); keepDraft(); rerender(); notice(`✂️ ${n} line alag ho gayin — 🔗 Jama se wapas ek`); return; }
+  for (const x of cart) if (String(x.id) === String(l.id)) delete x.alg;
+  const n = mgAll(); keepDraft(); rerender(); notice(n ? `🔗 Ek line ban gayi — ${l.name}` : 'Jama nahi hui — rate ya godam alag hai');
+});
+// v2.590.0: khane ki raqam kabhi na kate — lambi ho to usi khane ki likhai chhoti (phone ki patli lines)
+let fitT = 0;
+function fitRows() {
+  cancelAnimationFrame(fitT);
+  fitT = requestAnimationFrame(() => {
+    const L = [...document.querySelectorAll('#list .pp-pur .pp-k input')]; if (!L.length) return;
+    for (const i of L) if (i.style.fontSize) i.style.fontSize = '';
+    const cs = getComputedStyle(L[0]), fs = parseFloat(cs.fontSize) || 13, pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0), cx = document.createElement('canvas').getContext('2d');
+    cx.font = `800 ${fs}px ${cs.fontFamily}`;
+    const d0 = Math.max(...'0123456789'.split('').map(x => cx.measureText(x).width)), dt = cx.measureText('.').width;
+    const M = L.map(i => { const v = String(i.value || ''), n = (v.match(/\d/g) || []).length; return [i, i.clientWidth - pad - 3, n * d0 + (v.length - n) * dt]; });
+    for (const [i, room, need] of M) if (room > 10 && need > room) i.style.fontSize = Math.max(9.5, Math.floor(fs * room / need * 10) / 10) + 'px';
+  });
+}
+document.addEventListener('input', e => { if (e.target?.closest?.('#list .pp-pur .pp-k')) fitRows(); });
+window.addEventListener('resize', fitRows);
+try { document.fonts?.ready?.then(fitRows); } catch {}
 const jnDiv = ix => { const r = aiRows[ix], A = aiNum(r.ai); return `<div class="pp-jnr" data-pp-jn="${ix}"><button type="button" class="pp-jnb" data-pp-jn-pick="${ix}">❓ ${esc(r.ai.name || 'naam nahi parha')} — item chunein</button><small>${A.total ? 'Rs ' + num(A.total) : ''}</small><button type="button" class="pp-jnx" data-pp-jn-skip="${ix}" aria-label="Yeh line chhoro">✕</button></div>`; };
 function posJrow() { if (!aiRows) return null; if (posJn >= 0 && aiRows[posJn] && !aiRows[posJn].key && !aiRows[posJn].skip) return aiRows[posJn]; return aiRows.find(r => !r.skip && r.key === selKey) || aiRows.find(r => !r.skip) || null; }
 function posJpaint() {
   const b = $('ppPosPat'); if (!b || !aiRows) return; const r = posJrow(); if (!r) return;
   jPattiPaint(r, b);
   const w = $('ppPosWhy'); if (w) w.innerHTML = r.key ? (r.j && r.j.why && r.j.why.length ? (r.j.conf === 'g' ? '🟢 ' : r.j.conf === 'y' ? '🟡 ' : '🔴 ') + r.j.why.slice(0, 2).join(' · ') : '') : '🔴 Item nahi mila: <b>' + esc(r.ai.name || '') + '</b> — naam par click / Enter kar ke chunein';
+  const ml = posMode() ? lineAt(r) : null, MR = ml ? rowsOf(ml) : [], mt = ml && MR.length === 1 ? mgMate(ml) : null;
+  if (w && ml && MR.length > 1) w.insertAdjacentHTML('afterbegin', `<button type="button" data-pp-mgx="${esc(ml.k)}">✂️ Alag karo</button> 🔗 <b>${MR.map(x => esc(x.ai.name || '—') + ' ' + ptTxt(ml, x.pt)).join(' + ')}</b> · `);
+  else if (w && mt && !mgWhy(ml, mt)) w.insertAdjacentHTML('afterbegin', `<button type="button" data-pp-mgj="${esc(ml.k)}">🔗 Same item jama karo</button> `);
 }
 function posJbar() {
   if (!aiRows) return '';
@@ -799,15 +913,14 @@ function gridHTML(s, gopts) {
     ? [['No.', 'n'], ['Item Code', 'cd'], ['Item Description', 'nm'], ['Amount', 'a'], ['CTN Price', 'r'], ['PCS Price', 'r'], ['Pack Qty', 'q'], ['Qty', 'q'], ...(gd ? [['Branch', 'g']] : []), ['R.CTN', 'r'], ['R.PCS', 'r'], ['W.CTN', 'r'], ['W.PCS', 'r'], ...(rt ? [['Retail', 'r']] : []), ['', 'x']]
     : [['#', 'n'], ['Code', 'cd'], ['Item', 'nm'], ...(anyPk ? [['Ctn', 'q']] : []), ['Pcs', 'q'], ...(anyPk ? [['Kh / Ctn', 'r']] : []), ['Kh / Pcs', 'r'], ...(gd ? [['Godam', 'g']] : []), ['Raqam', 'a'], ...(anyPk ? [['W Ctn', 'r']] : []), ['W Pcs', 'r'], ...(anyPk ? [['R Ctn', 'r']] : []), ['R Pcs', 'r'], ...(rt ? [['Retail', 'r']] : []), ['', 'x']];
   let tc = 0, tp = 0;
-  const jOn = aiRows && aiRows.length, jAt = new Map(), jNo = []; let jDone = 0;
-  if (jOn) aiRows.forEach((r, ix) => { if (r.skip) return; if (r.key) jAt.set(r.key, ix); else jNo.push(ix); });
+  const jOn = aiRows && aiRows.length, { at: jAt, cf: jCf, no: jNo } = jAtMap(); let jDone = 0;
   const jnRow = ix => { const r = aiRows[ix], A = aiNum(r.ai); return `<tr class="pp-tr jn" data-pp-jn="${ix}"><td class="n">?</td><td class="cd"></td><td class="nm" colspan="2"><button type="button" data-pp-jn-pick="${ix}">❓ ${esc(r.ai.name || 'naam nahi parha')} — item chunein</button></td><td colspan="${Math.max(1, cols.length - 5)}">${A.total ? 'bill: Rs ' + num(A.total) : ''}${A.n ? ' · ' + num(A.n) : ''}</td><td class="x"><button type="button" data-pp-jn-skip="${ix}" title="Yeh line chhoro">✕</button></td></tr>`; };
   const body = cart.map((l, i) => {
     const pk = packOf(l), fl = lineFlags(l), open = !pos && l.k === openKey, wcO = pk ? ctnOf(wcBase(l), pk) : 0, rcO = pk ? ctnOf(l.oldR, pk) : 0, oR = pk ? l.oldR2 : l.oldR, v = mrpOf(l);
     tc += pk ? Number(l.ctn) || 0 : 0; tp += Number(l.pcs) || 0;
     const C = {
       n: `<td class="n">${i + 1}</td>`, cd: `<td class="cd">${esc(l.code || '')}</td>`,
-      nm: `<td class="nm"><button type="button" data-pp-open="${esc(l.k)}" title="Poora card (nafa chips, purana rate)"><b>${esc(l.name)}</b><small><u class="pp-tcd">${esc(l.code || '')} · </u>${pk ? '1 ' + esc(l.cName) + ' = ' + num(pk) + ' · ' : ''}pehle ${l.oldCost > 0 ? num(l.oldCost) : '—'}${fl.wn != null ? ' · W ' + fl.wn + '%' : ''}${fl.rn != null ? ' · R ' + fl.rn + '%' : ''}${fl.warn.length ? ' · <i>⚠ ' + esc(fl.warn.join(', ')) + '</i>' : ''}</small></button></td>`,
+      nm: `<td class="nm"><button type="button" data-pp-open="${esc(l.k)}" title="Poora card (nafa chips, purana rate)"><b>${esc(l.name)}${jOn && rowsOf(l).length > 1 ? `<em class="pp-mgt">🔗${rowsOf(l).length}</em>` : ''}</b><small><u class="pp-tcd">${esc(l.code || '')} · </u>${pk ? '1 ' + esc(l.cName) + ' = ' + num(pk) + ' · ' : ''}pehle ${l.oldCost > 0 ? num(l.oldCost) : '—'}${fl.wn != null ? ' · W ' + fl.wn + '%' : ''}${fl.rn != null ? ' · R ' + fl.rn + '%' : ''}${fl.warn.length ? ' · <i>⚠ ' + esc(fl.warn.join(', ')) + '</i>' : ''}</small></button></td>`,
       ctn: pkc ? `<td class="q">${pk ? `<input type="number" min="0" step="1" inputmode="numeric" data-pp-ctn="${i}" value="${l.ctn || ''}">` : ''}</td>` : '',
       pcs: `<td class="q">${inp('pcs', i, l.pcs, '')}</td>`,
       costc: pkc ? `<td class="r pp-kh">${pk ? inp('costc', i, l.costP ? r2(l.costP * pk) : '', hint(l.oldCost > 0 ? r2(l.oldCost * pk) : 0), ch(l.oldCost > 0 ? r2(l.oldCost * pk) : 0, l.costP ? r2(l.costP * pk) : 0)) + effTag(l, i, pk) : ''}</td>` : '',
@@ -822,7 +935,7 @@ function gridHTML(s, gopts) {
       x: `<td class="x">${pos && lblOk() ? `<button type="button" class="pp-xl" data-pp-lbl="${i}" title="Barcode label">🏷</button>` : ''}<button type="button" class="danger sale-x" data-pp-del="${i}" aria-label="Hatao">✕</button></td>`,
     };
     const ord = pos ? ['n', 'cd', 'nm', 'amt', 'costc', 'costp', 'ctn', 'pcs', 'g', 'rctn', 'rpcs', 'wctn', 'wpcs', 'mrp', 'x'] : ['n', 'cd', 'nm', 'ctn', 'pcs', 'costc', 'costp', 'g', 'amt', 'wctn', 'wpcs', 'rctn', 'rpcs', 'mrp', 'x'];
-    const jx = jOn ? jAt.get(l.k) : null, jr = jx != null ? aiRows[jx] : null, jc = jr && jr.j ? jr.j.conf : '';
+    const jx = jOn ? jAt.get(l.k) : null, jr = jx != null ? aiRows[jx] : null, jc = jx != null ? jCf.get(l.k) || '' : '';
     let pre = ''; if (jOn && jx != null) while (jDone < jNo.length && jNo[jDone] < jx) pre += jnRow(jNo[jDone++]);
     const tr = pre + `<tr class="pp-line pp-tr${jc === 'y' ? ' jy' : jc === 'r' ? ' jr' : ''}${open ? ' open' : ''}${l.k === selKey ? ' sel' : ''}${fl.warn.length ? ' warn' : ''}${i === cart.length - 1 && Date.now() - ppAddAt < 1800 ? ' fresh' : ''}" data-pp-line="${i}" data-pp-sel="${esc(l.k)}"${jr && jr.j && jr.j.why ? ` title="${esc(jr.j.why.join(' | ').replace(/<[^>]+>/g, ''))}"` : ''}>${ord.map(k => C[k]).join('')}</tr>`;
     return tr + (open ? `<tr class="pp-trx"><td colspan="${cols.length}">${lineCardHTML(l, i, s, gopts)}</td></tr>` : '');
@@ -920,6 +1033,7 @@ export function renderPP() {
   $('actions').innerHTML = (CBAR_ON && !pos && cart.length && (isGrid() || isRows()) ? cbarHTML() : '') + (cart.length ? `${nvB(-1, pvB && !navBusy, '‹', pvB ? 'Pichhla: ' + nbrLbl(pvB) : 'Pichhla bill')}${pos ? `<button type="button" data-pp-posx="1">📝 Note · 💵 Galla${note ? ' ✓' : ''}</button>` : ''}<button class="give" data-pp-clear="1">✕ Naya</button>
     <button class="got" data-pp-save="1"${saving ? ' disabled' : ''}>${saving ? '⏳ Bhej raha…' : saveLabel(total)}</button>${nvB(1, nxB && !navBusy, '›', nxB ? 'Agla: ' + nbrLbl(nxB) : 'Agla bill')}` : '');
   if (pos) requestAnimationFrame(() => { posFit(); if (pj) posJpaint(); }); else if (pj) requestAnimationFrame(posJpaint);
+  if (isRows()) fitRows();
 }
 // v2.121.0: ☰ COMPACT LINES (phone) — malik ne preview OK kiya: har item 3 line (naam · pehle · Rs / tadad + khareed / W · R · Retail), nafa % khane ke upar;
 // chips screen par NAHI — neeche ek chipki patti (cbarHTML) chune hue item ke liye (W / R chips · ↺ · 🏷 = Retail · 🏬 godam · ✕).
@@ -933,8 +1047,7 @@ function rowsHTML(s, gopts) {
   const ch = (o, now) => o > 0 && Math.abs((Number(now) || 0) - o) > 0.004 ? 'chg' : '';
   const hint = v => v > 0 ? num(v) : '';
   const K = (lab, html, c = '') => `<label class="pp-k${c ? ' ' + c : ''}"><small>${lab}</small>${html}</label>`;   // v2.380.0: c = ppk-* (rang / chaurai)
-  const jOn = aiRows && aiRows.length, jAt = new Map(), jNo = []; let jDone = 0;   // v2.286.0: AI ki lines seedhi yahan
-  if (jOn) aiRows.forEach((r, ix) => { if (r.skip) return; if (r.key) jAt.set(r.key, ix); else jNo.push(ix); });
+  const jOn = aiRows && aiRows.length, { at: jAt, cf: jCf, no: jNo } = jAtMap(), W = isPcW(); let jDone = 0;   // v2.286.0: AI ki lines seedhi yahan · v2.590.0: W = PC par info naam ke neeche (pehle jaisa), phone par apni line
   return cart.map((l, i) => {
     const pk = packOf(l), fl = lineFlags(l), wcO = pk ? ctnOf(wcBase(l), pk) : 0, rcO = pk ? ctnOf(l.oldR, pk) : 0, oR = pk ? l.oldR2 : l.oldR, v = mrpOf(l), U = esc(l.uName || 'Pcs'), C = esc(l.cName || 'Ctn');
     const wc = nafaNow(l, 'wc'), wp = nafaNow(l, 'wp'), rc = nafaNow(l, 'rc'), rp = nafaNow(l, 'rp');
@@ -943,10 +1056,11 @@ function rowsHTML(s, gopts) {
       : [K(U, inp('pcs', i, l.pcs, '', '', true), 'ppk-q'), K('Kh / ' + U, inp('costp', i, l.costP ? r2(l.costP) : '', hint(l.oldCost), ch(l.oldCost, l.costP)) + effTag(l, i, 1), 'ppk-kp'), K('Raqam', inp('amt', i, lineTotal(l) ? r2(lineTotal(l)) : '', 'raqam', 'a'), 'ppk-a')];
     const g2 = pk ? [K('W ' + C + ' ' + nfI(wc, lo(wc, wp)), inp('wctn', i, l.wctn, hint(wcO), ch(wcO, l.wctn)), 'ppk-w ppk-c'), K('W ' + U + ' ' + nfI(wp, lo(wp, wc)), inp('wpcs', i, l.wpcs, hint(l.oldW), ch(l.oldW, l.wpcs)), 'ppk-w ppk-p'), K('R ' + C + ' ' + nfI(rc, lo(rc, rp)), inp('rctn', i, l.rctn, hint(rcO), ch(rcO, l.rctn)), 'ppk-r ppk-c'), K('R ' + U + ' ' + nfI(rp, lo(rp, rc)), inp('rpcs', i, l.rpcs, hint(oR), ch(oR, l.rpcs)), 'ppk-r ppk-p'), rt ? K('🏷 Retail', inp('mrp', i, v || '', l.oldMrp ? num(l.oldMrp) : 'retail'), 'ppk-m') : '']
       : [K('W ' + U + ' ' + nfI(wp), inp('wpcs', i, l.wpcs, hint(l.oldW), ch(l.oldW, l.wpcs)), 'ppk-w ppk-p'), K('R ' + U + ' ' + nfI(rp), inp('rpcs', i, l.rpcs, hint(oR), ch(oR, l.rpcs)), 'ppk-r ppk-p'), rt ? K('🏷 Retail', inp('mrp', i, v || '', l.oldMrp ? num(l.oldMrp) : 'retail'), 'ppk-m') : ''];
-    const jx = jOn ? jAt.get(l.k) : null, jc = jx != null && aiRows[jx].j ? aiRows[jx].j.conf : '';
+    const jx = jOn ? jAt.get(l.k) : null, jc = jx != null ? jCf.get(l.k) || '' : '', mgd = jx != null && rowsOf(l).length > 1;
     let pre = ''; if (jOn && jx != null) while (jDone < jNo.length && jNo[jDone] < jx) pre += jnDiv(jNo[jDone++]);
+    const inf = `${pk ? '1 ' + C + ' = ' + num(pk) + ' · ' : ''}pehle ${l.oldCost > 0 ? num(l.oldCost) : '—'}${fl.warn.length ? ' · <i>⚠ ' + esc(fl.warn.join(', ')) + '</i>' : ''}`;
     return pre + `<div class="sale-line pp-line pp-cr${jc === 'y' ? ' jy' : jc === 'r' ? ' jr' : ''}${l.k === selKey ? ' sel' : ''}${fl.warn.length ? ' warn' : ''}${i === cart.length - 1 && Date.now() - ppAddAt < 1800 ? ' fresh' : ''}" data-pp-line="${i}" data-pp-sel="${esc(l.k)}">
-      <div class="pp-cr1"><span class="pp-no">${i + 1}.</span><b${jx != null ? ` data-pp-pick="${jx}"` : ''}>${esc(l.name)}</b><small>${pk ? '1 ' + C + ' = ' + num(pk) + ' · ' : ''}pehle ${l.oldCost > 0 ? num(l.oldCost) : '—'}${fl.warn.length ? ' · <i>⚠ ' + esc(fl.warn.join(', ')) + '</i>' : ''}</small><em class="pp-rs" data-pp-rs="${i}">Rs ${num(r2(lineTotal(l)))}</em></div>${jTagHTML(l, `<span class="pp-tl">${gd ? `<select class="pp-gsel${Number(l.godam) ? '' : ' need'}" data-pp-lg="${i}" aria-label="Godam">${gopts(l.godam)}</select>` : ''}${lblChip(i)}${oldBtn(l, i, 'ppCr')}<button type="button" class="pp-tx" data-pp-del="${i}" aria-label="Hatao">✕</button></span>`)}
+      <div class="pp-cr1"><span class="pp-no">${i + 1}.</span><b${mgd ? ` data-pp-mg="${esc(l.k)}"` : jx != null ? ` data-pp-pick="${jx}"` : ''}>${esc(l.name)}</b>${W ? `<small>${inf}</small>` : ''}<em class="pp-rs" data-pp-rs="${i}">Rs ${num(r2(lineTotal(l)))}</em></div>${jTagHTML(l, `<span class="pp-tl">${gd ? `<select class="pp-gsel${Number(l.godam) ? '' : ' need'}" data-pp-lg="${i}" aria-label="Godam">${gopts(l.godam).replace('— Godam chunein —', '🏬 Godam?')}</select>` : ''}${lblChip(i)}${oldBtn(l, i, 'ppCr')}<button type="button" class="pp-tx" data-pp-del="${i}" aria-label="Hatao">✕</button></span>`, W ? '' : inf)}
       <div class="pp-cg ppk-g1 pp-cg${g1.length}">${g1.join('')}</div><div class="pp-cg ppk-g2 pp-cg${pk ? 5 : 3}">${g2.join('')}</div>
     </div>`;
   }).join('') + (jOn ? jNo.slice(jDone).map(jnDiv).join('') : '') + `<div class="pp-crf"><b>${cart.length} items</b><b id="ppTblTot">Total Rs ${num(payTotal())}</b></div>`;
@@ -1134,7 +1248,7 @@ function preGo(force, n = 0) {
     const no = aiPut(JSON.parse(JSON.stringify(x.bill)));
     preX = { id: x.id, st: 'put', n: aiRows.length, no };
     keepDraft(); rerender(); aiRender();
-    notice(`🤖 ${aiRows.length - no} items lag gaye${no ? ' · ❓ ' + no + ' ka item chunein (laal line)' : ''} — dekh kar Save karein`);
+    notice(`🤖 ${aiRows.length - no} lines lag gayin${mgN() ? ' · 🔗 same items jama (' + cart.length + ' items)' : ''}${no ? ' · ❓ ' + no + ' ka item chunein (laal line)' : ''} — dekh kar Save karein`);
   } catch (er) { preX = { id: x.id, st: 'err', why: (er && er.message) || 'Nahi lage' }; prePaint(); }
 }
 const preHTML = () => {
@@ -1195,7 +1309,7 @@ function paintRates(i) {
     const set = (k, n, isLo) => { const el = cr.querySelector(`[data-pp-${k}="${i}"]`)?.previousElementSibling; if (!el) return; const t = el.textContent.replace(/\s*-?[\d.]+%$/, ''); el.innerHTML = esc(t) + ' ' + nfI(n, isLo); };
     set('wctn', wc, lo(wc, wp)); set('wpcs', wp, pk ? lo(wp, wc) : false); set('rctn', rc, lo(rc, rp)); set('rpcs', rp, pk ? lo(rp, rc) : false);
     const wcO = pk ? ctnOf(wcBase(l), pk) : 0, rcO = pk ? ctnOf(l.oldR, pk) : 0, oR = pk ? l.oldR2 : l.oldR, chg = (k, o, now) => { const el = cr.querySelector(`[data-pp-${k}="${i}"]`); if (el) el.classList.toggle('chg', o > 0 && Math.abs((Number(now) || 0) - o) > 0.004); };
-    chg('wctn', wcO, l.wctn); chg('wpcs', l.oldW, l.wpcs); chg('rctn', rcO, l.rctn); chg('rpcs', oR, l.rpcs); chg('costp', l.oldCost, l.costP); if (pk) chg('costc', r2(l.oldCost * pk), l.costP ? r2(l.costP * pk) : 0); }
+    chg('wctn', wcO, l.wctn); chg('wpcs', l.oldW, l.wpcs); chg('rctn', rcO, l.rctn); chg('rpcs', oR, l.rpcs); chg('costp', l.oldCost, l.costP); if (pk) chg('costc', r2(l.oldCost * pk), l.costP ? r2(l.costP * pk) : 0); fitRows(); }
 }
 
 // v2.288.0 (malik 15 Nov: 'raqam likhein aur rate likha ho to pcs khud aana chahiye'): tadad = raqam ÷ khareed (carton wala = CTN + bache PCS).
@@ -1514,12 +1628,14 @@ document.addEventListener('click', async e => {
     if (supplier && saveBillFmtOf) { try { Promise.resolve(saveBillFmtOf(supplier, next)).catch(() => {}); } catch {} }
     jForceAsk = false; aiFmtAuto = '';
     const fmtNow = next;
+    mgOff();
     for (const r of aiRows || []) if (!r.skip) {          // aap ka tap = IS bill par zabardasti (agle bills par tarjeeh)
       const ln = r.key ? cart.find(l => l.k === r.key) : null;
       const has = ln ? jCandidates(ln, aiOf(r), r.band ? -1 : r.cs).map(c => c.mode) : [];
       r.force = q === 'pcs' ? 'pcs' : q === 'ctn' ? (has.includes('ctn') ? 'ctn' : has.includes('size') ? 'size' : '') : '';
       jJudge(r, fmtNow);
     }
+    mgAll();
     keepDraft(); rerender(); jView = 'list'; aiRender();
     notice('📐 Naqsha yaad kar liya: ginti = ' + jModeName(q));
     return;
@@ -1734,12 +1850,14 @@ async function restoreExtras(ed) {     // dobara bill khula (EDIT) -> us ki tasv
   if (found.pics && !billPics.length) { billPics = found.pics; billIx = 0; picPut('draft', { pics: found.pics, at: Date.now() }); }
   let gotJ = false;
   if (found.jd && Array.isArray(found.jd.rows) && found.jd.rows.length && !aiRows) {
-    const used = new Set();
+    const used = new Set(), was = new Map();   // v2.590.0: was = purani line -> nayi line (jama hui rows sab usi par)
     aiRows = found.jd.rows.map(r => {
-      const ln = r.itemId ? cart.find(l => String(l.id) === String(r.itemId) && !used.has(l.k)) : null;
+      const mw = r.pt && r.key ? was.get(r.key) : null, ln = mw && String(mw.id) === String(r.itemId) ? mw : r.itemId ? cart.find(l => String(l.id) === String(r.itemId) && !used.has(l.k)) : null;
+      if (ln && r.pt && r.key) was.set(r.key, ln);
       if (ln) { used.add(ln.k); if (!ln.billName && r.ai?.name) ln.billName = String(r.ai.name).slice(0, 60); }
       return { ...r, key: ln ? ln.k : null };
     });
+    for (const r of aiRows) if (r.pt && !(r.key && aiRows.some(x => x !== r && !x.skip && x.key === r.key))) delete r.pt;
     aiBillInfo = found.jd.info || null; aiFmtAuto = found.jd.fmt || ''; jView = 'list'; jIx = -1; gotJ = true;
     // v2.562.0: yeh POS ka bana hua bill hai — tadad / rate POS wale hi SACH hain. Jaanch (rang / wajah) dobara banti hai magar AI ki purani
     //   parhi hui tadad / khareed lines par WAPAS nahi lagti (pehle lag jati thi: haath se theek ki hui tadad, mazdoori ka hissa ghayab, aur ☐ check par POS mein chali jati).
@@ -1948,7 +2066,7 @@ function jMan(A) {
   return { k: 'no', t: `من ریٹ ${num(mr)} se rate ${num(rate)} nahi milta — ek nazar` };
 }
 function jJudge(r, fmt) {
-  const ln = r.key ? cart.find(l => l.k === r.key) : null;
+  const l0 = lineAt(r), ln = l0 && r.pt && rowsOf(l0).length > 1 ? { ...l0, ctn: r.pt.c, pcs: r.pt.p, kul: 0 } : l0;   // v2.590.0: jama hui line — sirf rang / wajah, line ki ginti nahi badalti
   if (!ln) { r.j = { conf: 'r', why: ['Item stock mein nahi mila'], mode: '' }; return; }
   jFix(r, ln);
   const A = aiOf(r);
@@ -2062,12 +2180,12 @@ const susHTML = (list, D, what) => list.length ? `<div class="jz-sus"><small>�
 function jRsSuspects(bill, mine) {    // Rs ka farq kis line ki wajah se
   const D = r2(mine - bill); if (Math.abs(D) < 1 || !aiRows) return '';
   const tol = Math.max(1, Math.abs(D) * 0.01), out = [];
-  aiRows.forEach((r, i) => { if (r.skip || !r.key) return; const ln = cart.find(l => l.k === r.key), t = Number(aiNum(r.ai).total) || 0; if (ln && t > 0 && Math.abs((lineTotal(ln) - t) - D) <= tol) out.push(i); });
+  aiRows.forEach((r, i) => { if (r.skip || !r.key) return; const ln = cart.find(l => l.k === r.key), t = Number(aiNum(r.ai).total) || 0; if (ln && t > 0 && Math.abs(((r.pt ? r2(ptPcs(ln, r.pt) * (Number(ln.costP) || 0)) : lineTotal(ln)) - t) - D) <= tol) out.push(i); });
   return susHTML(out.slice(0, 4), Math.abs(D), 'Rs');
 }
 function jQueue() { return (aiRows || []).map((r, i) => i).filter(i => !aiRows[i].skip && !aiRows[i].done); }
 function jBillTotals() {
-  const lines = (aiRows || []).filter(r => !r.skip && r.key).map(r => cart.find(l => l.k === r.key)).filter(Boolean);
+  const lines = [...new Set((aiRows || []).filter(r => !r.skip && r.key).map(lineAt).filter(Boolean))];
   return { mine: r2(lines.reduce((n, l) => n + lineTotal(l), 0) + (Number(xtra) || 0) - (Number(disc) || 0)), bill: Number(aiBillInfo?.total) || 0 };   // v2.4.6: + kharcha
 }
 // v2.4.1: bill ke neeche likhe ginti ke total vs AI ki lines — koi line chhooti / ghalat parhi to pata chale
@@ -2332,7 +2450,7 @@ async function jAccept(i, quiet = true) {
 //   chali jati thi aur POS bill ulta pulta banta tha). Haath se jore items apne pichhle padosi ke saath (jahan jore the) rehte hain.
 function cartBillOrder() {
   if (!aiRows || !aiRows.length || cart.length < 2) return;
-  const pos = new Map(); aiRows.forEach((r, i) => { if (r.key && !r.skip) pos.set(r.key, i); });
+  const pos = new Map(); aiRows.forEach((r, i) => { if (r.key && !r.skip && !pos.has(r.key)) pos.set(r.key, i); });
   if (!pos.size) return;
   let last = -1;
   const k = cart.map((l, ci) => { const p = pos.get(l.k); if (p != null) last = p; return { l, ci, p: p != null ? p : last + 0.5 }; });
@@ -2341,6 +2459,7 @@ function cartBillOrder() {
 }
 function jSkip(i) {
   const r = aiRows[i]; if (!r) return;
+  if (r.pt && lineAt(r)) mgSplit(lineAt(r), r);
   if (r.key) { const ix = cart.findIndex(l => l.k === r.key); if (ix >= 0) { r.saved = cart[ix]; cart.splice(ix, 1); } }
   r.skip = true; r.done = false; keepDraft(); rerender();
 }
@@ -2352,17 +2471,12 @@ function jUnskip(i) {
 // ek hi item bill par do dafa — mila do (ginti jama, khareed wazni ausat)
 function jDupes() {
   const seen = new Map(), out = [];
-  (aiRows || []).forEach((r, i) => { if (r.skip || !r.itemId) return; if (seen.has(r.itemId)) out.push([seen.get(r.itemId), i]); else seen.set(r.itemId, i); });
+  (aiRows || []).forEach((r, i) => { if (r.skip || !r.itemId) return; if (seen.has(r.itemId)) { if (aiRows[seen.get(r.itemId)].key !== r.key) out.push([seen.get(r.itemId), i]); } else seen.set(r.itemId, i); });
   return out;
 }
-function jMerge(a, b) {
-  const A = aiRows[a], B = aiRows[b]; if (!A || !B) return;
-  const la = cart.find(l => l.k === A.key), lb = cart.find(l => l.k === B.key); if (!la || !lb) return;
-  const qa = linePcs(la), qb = linePcs(lb), q = qa + qb, pk = packOf(la);
-  const cost = q > 0 ? r4((qa * la.costP + qb * lb.costP) / q) : la.costP;
-  la.ctn = pk ? Math.floor(q / pk + 1e-9) : 0; la.pcs = pk ? r3(q - la.ctn * pk) : r3(q); la.costP = cost; recalc(la);
-  jSkip(b); B.merged = a;
-  keepDraft(); rerender();
+function jMerge(a, b) {   // v2.590.0: wohi mgJoin (pehle doosri line "chhori hui" ban jati thi — naam ki yaad gum)
+  const la = lineAt(aiRows[a]), lb = lineAt(aiRows[b]); if (!la || !lb || la === lb) return;
+  mgJoin(la, lb); delete la.alg; cartBillOrder(); keepDraft(); rerender();
 }
 // ---------- aakhri khulasa ----------
 function jSummary() {
@@ -2378,7 +2492,7 @@ function jSummary() {
     (d > 0 ? up : down).push(`${esc(ln.name)} ${d > 0 ? '+' : ''}${num(d)}/${esc(ln.uName)}`);
   }
   const redLeft = (aiRows || []).filter(r => !r.skip && !r.done && r.j?.conf === 'r').length;
-  const dup = jDupes(), skipped = (aiRows || []).map((r, i) => [r, i]).filter(([r]) => r.skip && !r.merged);
+  const dup = jDupes(), skipped = (aiRows || []).map((r, i) => [r, i]).filter(([r]) => r.skip);
   const farq = r2(bill - mine);
   dlg('🤖 Khulasa', `${jTabsHTML('sum')}<div class="jz-head"><div class="jz-count">🟢 ${k.g} · 🟡 ${k.y} · 🔴 ${k.r} · pakki ${aiRows.filter(r => r.done).length}/${k.all}</div></div>
     ${bill ? `<div class="jc-card ${Math.abs(farq) > Math.max(10, bill * 0.02) ? 'y' : 'g'}"><div class="jc-sec"><small>Bill ka total</small><b>${num(bill)}</b><span>Aap ki lines ${num(mine)} · ${Math.abs(farq) < 1 ? '<b class="green">✓ barabar</b>' + (farq ? ' <small>(' + num(Math.abs(farq)) + ' ka farq — paise)</small>' : '') : 'farq <b>' + num(farq) + '</b>'}${Math.abs(farq) > 1 ? (farq > 0 ? ' — shayad tax / T.O. / mazdoori, ya koi line reh gayi' : ' — koi line zyada ya ginti ghalat') : ''}</span></div></div>` : ''}
@@ -2556,6 +2670,7 @@ function aiPut(bill) {   // v2.589.0: AI ka parha bill -> cart ki lines (aiRead 
   }
   jJudgeAll(); jAutoFmt();
   if (aiFmtAuto) jJudgeAll();          // naya naqsha mila — us ki tarjeeh ke sath dobara
+  mgOpen = ''; mgAll();                // v2.590.0: same item + same rate = ek line
   return aiRows.filter(r => !r.key).length;
 }
 async function aiRead(files, opt = {}) {   // v2.99.7: opt.agent = 🤖 agent se (dialog nahi, status opt.onStatus, galti throw)
@@ -2571,7 +2686,7 @@ async function aiRead(files, opt = {}) {   // v2.99.7: opt.agent = 🤖 agent se
     if (preX && fromEntry && preX.id === fromEntry.id) preX = { id: preX.id, st: 'put', n: aiRows.length, no: no0 };
     keepDraft(); rerender(); aiRender();
     // v2.286.0: naam foran yaad NAHI (page nahi raha — larka ghalat item hata de to ghalat naam chipka na rahe); bill save par jLearnSave
-    if (!opt.agent) { const no = aiRows.filter(r => !r.key).length; notice(`🤖 ${aiRows.length - no} items bill mein lag gaye${no ? ' · ❓ ' + no + ' ka item chunein (laal line)' : ''} — har item ke neeche likha hai naam yaad hai ya nahi`); }
+    if (!opt.agent) { const no = aiRows.filter(r => !r.key).length; notice(`🤖 ${aiRows.length - no} lines bill mein lag gayin${mgN() ? ' · 🔗 same items jama (' + cart.length + ' items)' : ''}${no ? ' · ❓ ' + no + ' ka item chunein (laal line)' : ''} — har item ke neeche likha hai naam yaad hai ya nahi`); }
   } catch (err) {
     say('❌ ' + ((err && err.message) || 'Nakam'));
     if (opt.agent) throw err;
@@ -2682,15 +2797,17 @@ function aiPickForm(i) {
 async function aiPicked(i, id) {
   const r = aiRows && aiRows[i]; if (!r) return;
   const it = stock().items.find(x => String(x.id) === String(id)); if (!it) return;
+  if (r.pt && lineAt(r)) mgSplit(lineAt(r), r);   // v2.590.0: jama hui line mein se sirf yeh row bahar
   if (r.key) { const ix = cart.findIndex(l => l.k === r.key); if (ix >= 0) cart.splice(ix, 1); }
   // v2.1.0: pehle jo item laga tha (AI ka ya yaad kiya hua) us se yeh naam hata do — warna ghalat naam wahin chipka rehta
   if (r.itemId && String(r.itemId) !== String(it.id) && unlearnOf && (r.byAi || r.learn === 'ok' || r.learn === 'pehle se')) {
     try { await unlearnOf(r.itemId, aiNameOf(r.ai) || r.ai.name, r.ai.name); } catch {}
   }
-  const ln = addItem(it, false).line;
+  const ln = addItem(it, false).line; ln.billName = String(r.ai.name || '').slice(0, 60);
   r.key = ln.k; r.itemId = String(it.id); r.learn = ''; r.byAi = true; r.mem = false; r.memFz = false; r.force = ''; r.skip = false;   // aap ne khud chuna = pakka naam
   cartBillOrder();   // v2.99.1: nayi line bill wali jagah par (aakhir mein nahi)
   jJudge(r, billFmtOf(supplier));
+  if (mgAll(ln.k)) notice(`🔗 ${it.name} — same item, ek line mein jama`);
   if (jView !== 'sum') { jView = 'card'; jIx = i; }
   keepDraft(); rerender(); aiRender();
   await aiLearn(i, null);
@@ -2901,7 +3018,7 @@ export async function ppAgentBill(files, { onStatus } = {}) {
 export function ppAgentSupplier(id) {
   if (!partyOf(id)) return ppAgentSummary();
   supplier = String(id); notePartyPick(supplier);
-  if (aiRows) { jJudgeAll(); jAutoFmt(); if (aiFmtAuto) jJudgeAll(); }
+  if (aiRows) { mgOff(); jJudgeAll(); jAutoFmt(); if (aiFmtAuto) jJudgeAll(); mgAll(); }
   keepDraft(); rerender(); return ppAgentSummary();
 }
 export async function ppAgentPost() {
