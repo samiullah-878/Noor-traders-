@@ -1,4 +1,4 @@
-// kaghaz.js — v1.1 (app v2.596.0, 27 Dec 2026: khule item mein "1 Ctn" aur "1 Pcs" dono ke rate saamne) — v1.0 (v2.593.0) 📄 KAGHAZ: phone ki Purchase screen = bill ka apna kaghaz.
+// kaghaz.js — v1.2 (app v2.598.0, 28 Dec 2026: upar EK patli line — W Ctn · W Pcs · Discount · Mazdoori · Kiraya; har item ka apna godam) — v1.1 (v2.596.0, 27 Dec 2026: khule item mein "1 Ctn" aur "1 Pcs" dono ke rate saamne) — v1.0 (v2.593.0) 📄 KAGHAZ: phone ki Purchase screen = bill ka apna kaghaz.
 //   malik ne 3 namoonon mein se chuna ("Ok"): bill ki har line ki ASAL likhai (photo ka tukda), usi ke neeche hamari item · pakki line par hara ✓,
 //   shak wali par laal "?" + laal daira. Line dabao = wahin khule (sawal + button, ya khareed / wholesale / parchoon + − ginti +). Neeche EK button:
 //   "Laal nishan dabayein (N)" → sab theek → malik "Thappa lagao: Post", mulazim "POS mein bhejo".
@@ -28,7 +28,7 @@ const money = (l, v) => nice(v * perOf(l)), unit = l => perOf(l) > 1 ? P(l) : U(
 function topQs() {
   const q = [], c = C.cart();
   if (!C.party()) q.push('sup');
-  if (c.length && c.some(l => !Number(l.godam)) || gdAsk) q.push('gd');
+  if (c.length && c.some(l => !Number(l.godam))) q.push('gd');
   if (C.fmtAsk()) q.push('fmt');
   return q;
 }
@@ -77,10 +77,11 @@ function subTxt(r, l) {
 const amtOf = (r, l) => r && r.pt && C.rowsOf(l).length > 1 ? r2(C.ptPcs(l, r.pt) * (Number(l.costP) || 0)) : C.lineTotal(l);
 function noteTxt(r, l) {
   const n = [];
-  if (r) { const t = Number(r.ai.total) || 0, a = amtOf(r, l); if (t > 0 && Math.abs(t - a) > 1) n.push(`<em class="bad">bill par ${num(t)}</em>`); if (C.rowsOf(l).length > 1) n.push('🔗 do line, ek item'); }
+  if (r) { const t = Number(r.ai.total) || 0, a = amtOf(r, l); if (t > 0 && Math.abs(t - a) > 1) n.push(`<em class="bad">bill par ${num(t)}</em>`); if (C.rowsOf(l).length > 1) n.push('🔗 jama'); }
   if (!(Number(l.wpcs) > 0)) n.push('<em>W rate khali</em>'); if (!(Number(l.rpcs) > 0)) n.push('<em>R rate khali</em>');
-  return n.length ? ' · ' + n.join(' · ') : '';
+  const g = Number(l.godam) || 0; return (n.length ? ' · ' + n.join(' · ') : '') + (g && g !== C.mainGd() ? ` <u class="kg-lg">${esc(C.gdName(g))}</u>` : '');
 }
+const gdRow = (k, l) => `<div class="kg-gl"><small>Godam</small>${C.godams().map(g => `<button type="button" class="${Number(l.godam) === g.id ? 'is-in' : ''}" data-kg="lgd" data-k="${k}" data-g="${g.id}">${esc(g.name)}</button>`).join('')}</div>`;
 const btn = (k, [a, t, m]) => `<button type="button" class="kg-o${m ? ' m' : ''}" data-kg="${esc(a)}" data-k="${k}">${esc(t)}</button>`;
 const SD = [['k', 'Khareed', 'cost'], ['w', 'Wholesale', 'w'], ['r', 'Parchoon', 'r']];
 const pcv = n => n == null ? '' : num(n) + '%';
@@ -89,10 +90,11 @@ const inp = (l, i, s, n, big) => { const v = vOf(l, s, big), a = s === 'k' ? (bi
 // v1.1 (malik 27 Dec: 'es me piece ka rate kaise lagaya'): carton wala item = do qatar, 1 Ctn aur 1 Pcs — wahi data-pp-* khane (purchase.js khud hisaab karta hai, paintRates dono taza rakhta hai).
 //   Bechne ka carton rate piece ko nahi chherta, ulta bhi nahi (v2.98.2 / v2.98.3); khareed dono taraf judi hai. Piece ka % sirf tab alag likha aata hai jab carton wale se alag ho.
 function rates(l, i) {
-  const big = C.packOf(l) > 0, hd = SD.map(([s, n]) => `<small class="${s}">${n}${s === 'k' ? '' : `<i data-kg-n="${s}">${pcv(C.nafa(l, s + (big ? 'c' : 'p')))}</i>`}</small>`).join('');
+  const big = C.packOf(l) > 0, hd = SD.map(([s, n]) => `<small class="${s}">${n}<i data-kg-n="${s}">${s === 'k' ? asal(l) : pcv(C.nafa(l, s + (big ? 'c' : 'p')))}</i></small>`).join('');
   const row = b => SD.map(([s, n]) => inp(l, i, s, n, b)).join('');
   return big ? `<div class="kg-ft"><span></span>${hd}<b>1 ${esc(P(l))}</b>${row(true)}<b>1 ${esc(U(l))}</b>${row(false)}<span class="kg-pf"${pfOn(l) ? '' : ' hidden'}></span>${SD.map(([s]) => `<i class="kg-pf ${s}" data-kg-m="${s}"${pfOn(l) ? '' : ' hidden'}>${s === 'k' ? '' : pcv(C.nafa(l, s + 'p'))}</i>`).join('')}</div>` : `<div class="kg-ft one">${hd}${row(false)}</div>`;
 }
+const asal = l => { const c = Number(l.costP) || 0, e = C.eff(l); return c > 0 && Math.abs(e - c) > 0.004 ? 'asal ' + nice(e * perOf(l)) : ''; };
 const pfOn = l => ['w', 'r'].some(s => { const a = C.nafa(l, s + 'c'), b = C.nafa(l, s + 'p'); return b != null && (a == null || Math.abs(a - b) > 0.5); });
 function panel(k, r, l) {
   const q = r ? kgQ(rows().indexOf(r)) : null, i = l ? ixOf(l) : -1;
@@ -103,7 +105,7 @@ function panel(k, r, l) {
     const pk = C.packOf(l), merged = r && C.rowsOf(l).length > 1;
     h += full ? `<div class="kg-all">${C.rowHTML(i)}</div>`
       : `${rates(l, i)}
-      <div class="kg-st"><button type="button" class="kg-pm" data-kg="dn" data-k="${k}" aria-label="Kam">−</button><label><input type="number" min="0" step="${pk ? 1 : 'any'}" inputmode="${pk ? 'numeric' : 'decimal'}" data-pp-${pk ? 'ctn' : 'pcs'}="${i}" value="${Number(pk ? l.ctn : l.pcs) || ''}" aria-label="Ginti"><small>${esc(pk ? P(l) : U(l))}${pk && Number(l.pcs) ? ' + ' + num(l.pcs) : ''}</small></label><button type="button" class="kg-pm" data-kg="up" data-k="${k}" aria-label="Zyada">+</button><button type="button" class="kg-ok" data-kg="shut" data-k="${k}">Theek</button></div>${merged ? '<p class="kg-mg">🔗 Yeh item bill par do jagah hai, POS mein ek line: ginti dono ki mila kar.</p>' : ''}`;
+      <div class="kg-st"><button type="button" class="kg-pm" data-kg="dn" data-k="${k}" aria-label="Kam">−</button><label><input type="number" min="0" step="${pk ? 1 : 'any'}" inputmode="${pk ? 'numeric' : 'decimal'}" data-pp-${pk ? 'ctn' : 'pcs'}="${i}" value="${Number(pk ? l.ctn : l.pcs) || ''}" aria-label="Ginti"><small>${esc(pk ? P(l) : U(l))}${pk && Number(l.pcs) ? ' + ' + num(l.pcs) : ''}</small></label><button type="button" class="kg-pm" data-kg="up" data-k="${k}" aria-label="Zyada">+</button><button type="button" class="kg-ok" data-kg="shut" data-k="${k}">Theek</button></div>${merged ? '<p class="kg-mg">🔗 Yeh item bill par do jagah hai, POS mein ek line: ginti dono ki mila kar.</p>' : ''}${gdRow(k, l)}`;
     h += `<div class="kg-mr"><button type="button" data-kg="full" data-k="${k}">${full ? '▴ Kam khane' : '▾ Sab khane'}</button>${r ? `<button type="button" data-kg="find" data-k="${k}">✏️ Item badlo</button><button type="button" data-kg="skip" data-k="${k}">✕ Line hatao</button>` : `<button type="button" data-kg="del" data-k="${k}">✕ Line hatao</button>`}</div>`;
   }
   return `<div class="kg-pn">${h}</div>`;
@@ -124,7 +126,7 @@ function topHTML() {
   if (q.includes('sup')) { const g = C.supGuess(); h += `<div class="kg-pn kg-tq"><div class="kg-q">Yeh kis supplier ka bill hai?${C.info()?.supplier ? ` <small>Bill par: ${esc(C.info().supplier)}</small>` : ''}</div><div class="kg-os">${g.map(x => `<button type="button" class="kg-o m" data-pp-sup="${esc(x.id)}">${esc(x.name)}</button>`).join('')}<button type="button" class="kg-o" data-pp-supdd="1">🔍 ${g.length ? 'Koi aur' : 'Supplier chunein'}</button></div></div>`; }
   if (q.includes('gd')) h += `<div class="kg-pn kg-tq"><div class="kg-q">Maal kis godam mein utra?</div><div class="kg-os">${C.godams().map(g => `<button type="button" class="kg-o${gdAsk && g.id === C.godam() ? ' m' : ''}" data-kg="gd" data-g="${g.id}">${esc(g.name)}</button>`).join('')}</div></div>`;
   if (q.includes('fmt')) h += `<div class="kg-pn kg-tq"><div class="kg-q">Is supplier ke bill par ginti kya hoti hai?</div><div class="kg-os"><button type="button" class="kg-o" data-pp-fmt="pcs">Pieces</button><button type="button" class="kg-o" data-pp-fmt="ctn">Carton</button><button type="button" class="kg-o" data-pp-fmt="both">Dono khane</button></div></div>`;
-  return `<div class="kg-hd"><button type="button" class="kg-sup" data-pp-supdd="1"><b>${s ? esc(s.name) : 'Supplier?'}</b><small>${esc(C.dateTxt())}${C.invoice() ? ' · Bill ' + esc(C.invoice()) : ''}</small></button><span class="kg-hr">${C.wChip()}${gn && !q.includes('gd') ? `<button type="button" class="kg-gd" data-kg="gdx">🏬 ${esc(gn)}</button>` : ''}${C.pics().length ? `<button type="button" class="kg-gd" data-pp-pic="0" aria-label="Poora bill">📄</button>` : ''}</span></div>${C.supDrop()}${h}`;
+  return `<div class="kg-hd"><button type="button" class="kg-sup" data-pp-supdd="1"><b>${s ? esc(s.name) : 'Supplier?'}</b><small>${esc(C.dateTxt())}${C.invoice() ? ' · Bill ' + esc(C.invoice()) : ''}</small></button><span class="kg-hr">${gn && !q.includes('gd') ? `<span class="kg-wb"><button type="button" class="kg-tc g${gdAsk ? ' op' : ''}" data-kg="gdx" aria-expanded="${gdAsk}"><b>${esc(C.gdName(C.mainGd()))}</b><i>▾</i></button>${gdAsk ? `<div class="pp-wdrop">${C.godams().map(g => `<button type="button" class="${g.id === C.mainGd() ? 'is-in' : ''}" data-kg="gd" data-g="${g.id}"><b>${esc(g.name)}</b><i>${g.id === C.mainGd() ? '✓' : ''}</i></button>`).join('')}</div>` : ''}</span>` : ''}${C.pics().length ? `<button type="button" class="kg-gd" data-pp-pic="0" aria-label="Poora bill">📄</button>` : ''}</span></div>${C.tools()}${C.supDrop()}${h}`;
 }
 function totHTML() {
   const { mine, bill } = C.totals(), f = r2(bill - mine), ok = bill > 0 && Math.abs(f) < 1;
@@ -221,6 +223,7 @@ function touched(b, t) {                 // khane mein likha: hisaab purchase.js
   if (M.length > 1 && r.pt && (t.dataset.ppCtn != null || t.dataset.ppPcs != null)) for (const [f, g] of [['c', 'ctn'], ['p', 'pcs']]) { const sum = M.reduce((n, x) => n + (Number(x.pt?.[f]) || 0), 0); r.pt[f] = Math.max(0, r2((Number(r.pt[f]) || 0) + (Number(l[g]) || 0) - sum)); }   // jama line: badli ginti isi likhai wali line mein dikhe
   C.keep(); soft(b, r, l);
   const pk = C.packOf(l) > 0;
+  { const n = b.querySelector('[data-kg-n="k"]'); if (n) n.textContent = asal(l); }
   for (const s of ['w', 'r']) { const n = b.querySelector(`[data-kg-n="${s}"]`), v = C.nafa(l, pk ? s + 'c' : s + 'p'); if (n) n.textContent = pcv(v); }
   if (pk) { const on = pfOn(l); for (const x of b.querySelectorAll('.kg-pf')) { x.hidden = !on; const s = x.dataset.kgM; if (s && s !== 'k') x.textContent = pcv(C.nafa(l, s + 'p')); } }
 }
@@ -248,7 +251,8 @@ async function onClick(e) {
   if (act === 'edit') { on({ chk: 1, fix: 1, low: sig, rate: sig }); full = true; open = k; repaint(k); return; }
   if (act === 'next') { next(); return; }
   if (act === 'gdx') { gdAsk = !gdAsk; repaint(); return; }
-  if (act === 'gd') { gdAsk = false; C.setGodam(Number(b.dataset.g)); next(); return; }
+  if (act === 'gd') { gdAsk = false; C.setGodam(Number(b.dataset.g)); if (topQs().length || kgLeft()) next(); else repaint(); return; }
+  if (act === 'lgd') { C.lineGd(l, r, Number(b.dataset.g)); repaint(k); return; }
   if (act === 'add') { C.add(); return; }
   if (act === 'up' || act === 'dn') { const inp = b.parentElement.querySelector('input'); if (!inp) return; inp.value = Math.max(0, r2((Number(inp.value) || 0) + (act === 'up' ? 1 : -1))) || ''; inp.dispatchEvent(new Event('input', { bubbles: true })); return; }
   if (act === 'del') { const x = ixOf(l); open = ''; if (x >= 0) { C.cart().splice(x, 1); C.keep(); } repaint(); return; }

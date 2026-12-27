@@ -10811,3 +10811,33 @@ html body #mnRoot .mn-inf>*{display:flex!important;align-items:center;justify-co
 html body #mnRoot .mn-inf>*+*{border-top:1px solid var(--line,#e8edf6)!important}
 html body #mnRoot .mn-inf span{flex:none}html body #mnRoot .mn-inf b{min-width:0;text-align:right;font-weight:700;color:var(--ink,#1d2b45);overflow-wrap:anywhere}
 html.dk body #mnRoot .mn-inf{background:var(--glass2,rgba(255,255,255,.08));border-color:var(--line,rgba(255,255,255,.14))}
+
+/* v2.598.0: kaghaz ke upar EK patli line — W Ctn · W Pcs · Discount · Mazdoori · Kiraya (purchase.js KG.tools). Zyada jagah nahi (malik 28 Dec) */
+html body #list .kg-desk{padding-top:2px}
+html body #list .kg-hd{border-bottom:0;padding:6px 8px 3px 11px}
+html body #list .kg-hd button.kg-sup{min-height:36px}
+html body #list .kg-hr{flex:0 0 auto;max-width:60%;flex-wrap:nowrap;align-items:center}
+html body #list .kg-tw{container-type:inline-size;position:relative;z-index:6;padding:0 7px 6px;border-bottom:1.5px solid #9fb6dc}
+html body #list .kg-hd{position:relative;z-index:7}
+html body #list .kg-tr{display:flex;gap:4px;min-width:0;font-size:clamp(11px,calc((100cqw - 58px)/(var(--n)*.53)),13px)}
+html body #list .kg-tr .kg-wb{display:block;flex:1 1 auto;min-width:0}
+html body #list button.kg-tc{display:block;width:100%;height:30px;min-height:30px!important;padding:0 3px!important;border-radius:999px!important;border:1px solid #b9c8e4!important;background:#fff!important;color:#2a3c63!important;font-size:inherit!important;font-weight:700;line-height:28px;text-align:center;box-shadow:none!important;white-space:nowrap}
+html body #list button.kg-tc.w{border-color:#e3a9b5!important;color:#8f1531!important}html body #list button.kg-tc.w.on{background:#fff0f2!important;border-color:#c43a55!important;font-weight:800}
+html body #list button.kg-tc.g{width:auto;padding:0 10px!important;border-color:#1c3670!important;color:#1c3670!important;font-size:12.5px!important}
+html body #list button.kg-tc.d.on{background:#eafaf0!important;border-color:#15803d!important;color:#0f5f2e!important;font-weight:800}
+html body #list button.kg-tc.m.on,html body #list button.kg-tc.k.on{background:#fff6e5!important;border-color:#c98a00!important;color:#6b4800!important;font-weight:800}
+html body #list button.kg-tc.op{box-shadow:0 0 0 2.5px rgba(28,54,112,.28)!important}
+html body #list .kg-hd button.kg-gd{height:30px;min-height:30px!important}
+html body #list .kg-tr .pp-wdrop{font-size:14px}
+html body #list .kg-tr .kg-wb:nth-child(-n+2) .pp-wdrop{left:0;right:auto}
+html body #list .kg-tr .kg-wb:nth-child(3) .pp-wdrop{left:50%;right:auto;transform:translateX(-50%)}
+html body #list .kg-paper .kg-xd{width:226px}
+html body #list .kg-paper .kg-xd small{font-size:14px;font-weight:700;color:#14213d;padding:0 4px}
+html body #list .kg-paper .kg-xd em{font-style:normal;font-size:12.5px;line-height:1.35;color:#41506e;font-weight:600;padding:0 4px 2px;white-space:normal}
+html body #list .kg-n small u.kg-lg{display:inline-block;text-decoration:none;margin-left:3px;padding:0 8px;border-radius:999px;background:#ffb020;color:#3a2600;font-size:12px;font-weight:800;white-space:nowrap}
+html body #list .kg-gl{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:9px}
+html body #list .kg-gl>small{font-size:12.5px;font-weight:700;color:#41506e}
+html body #list .kg-gl button{flex:1 1 auto;min-width:0;height:32px;min-height:32px!important;padding:0 6px!important;border-radius:999px!important;border:1px solid #b9c8e4!important;background:#fff!important;color:#14213d!important;font-size:12.5px!important;font-weight:700;box-shadow:none!important;white-space:nowrap}
+html body #list .kg-gl button.is-in{background:#1c3670!important;border-color:#1c3670!important;color:#fff!important}
+html body #list .kg-ft small.k i{color:#8a4b00}
+html body #list .kg-paper.is-snap .kg-tr{display:none}

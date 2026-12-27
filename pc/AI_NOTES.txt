@@ -8398,3 +8398,9 @@ MALIK (Rack bharo, Godam 1 ki photo): 'Kuch items es godam ki Nahi ha wo dosra g
 IJAZAT: malik; mulazim CAP stock.rackhide (OPT_IN, shuru band). Rules 2.146: stockConfig update mein mulazim rackNG bhi (rackPk, rackB ke saath).
 TEST: jaal rackh (malik: daba kar rakhna → 2 hatao → wapas → ‹) + rackhs (mulazim ko band) — dono hamesha ke liye; waqti: 23 ek saath, Godam 2 mein aana, note Godam 2 se, 0 wala
   packet, search → Lao, 330 px, andhera. ASAL phone / asal rules par azmaya NAHI. PC script nahi badli. AI: nahi.
+== v2.598.0 (28 Dec 2026) PURCHASE KAGHAZ: CHIPS EK LINE + ITEM KA APNA GODAM ==
+Malik: discount / mazdoori ke chips upar, wholesale carton aur piece ki alag %, ek item ka alag godam. Preview -> 'Ok, bas zyada jagah na le'.
+purchase.js: wAll = carton %, wPc = piece % (sam-pp-wall / sam-pp-wallp) - wPut(l) naya item - wAllSet(p, side c|p; bina side = dono) - KG.tools / xDrop (ek patli line) - KG.mainGd / gdName / lineGd / setGodam (sirf upar wale godam ki lines) - KG.up (purana nafa: jis taraf % laga ho us ko nahi chherta) - addItem: kaghaz mein godam = mainGd.
+kaghaz.js v1.2: topHTML (godam chip -> chhoti list, C.tools()), gdRow (.kg-gl), noteTxt peela nishan .kg-lg, asal(l) khareed ke naam ke neeche.
+style.css: .kg-tw / .kg-tr / .kg-tc / .kg-xd / .kg-gl / .kg-lg (aakhir mein; mobile max-width block nahi, pcm.py ki zaroorat nahi).
+Test: jaal ppchip (malik + mulazim), poora jaal 143 theek; 390 / 360 / 330 chaurai; save doc: har line ka godam, kiraya, total sahi. Asal phone / POS par nahi. PC / rules nahi badle. AI nahi.
