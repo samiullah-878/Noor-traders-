@@ -1,0 +1,334 @@
+/* nx.css — v2.594.0 NAYA LAYOUT (malik: "turnafser note wali puri screen ko naiya sire se layout change karo" + "rack bharo ka bi" -> namoona -> "ok")
+   Transfer notes (list + naya note) aur Rack bharo. Sab .nx ke andar; purani theme CSS ke !important se bachne ke liye har qaida id ke saath.
+   Rang sirf upar wale --nx-* se (halki + andheri theme). Naye layout wali agli screen bhi yehi classes le. Icon = nx-ic.js. */
+:root{--nx-ink:#10192b;--nx-ink2:#4d5a76;--nx-line:#e3e8f2;--nx-bg:#eef2f9;--nx-card:#fff;--nx-navy:#1d3561;--nx-bd:#cfd8e8;--nx-bd2:#b9c9ea;--nx-soft:#e8eefb;--nx-soft2:#f5f8fe;--nx-blue:#2f5fb8;--nx-grn:#157347;--nx-ok:#0f5a37;--nx-okb:#dff3e7;--nx-okl:#2f8f5f;--nx-okf:#eaf7f0;--nx-red:#9b1c1c;--nx-redb:#fff1f1;--nx-redl:#efc3c3;--nx-amb:#7a4a00;--nx-ambb:#fff8e1;--nx-gold:#5a3e00;--nx-goldb:#fff6da;--nx-goldl:#d4a017;--nx-mark:#ffe58a;--nx-markt:#10192b;--nx-track:#e1e7f2;--nx-hd:linear-gradient(120deg,#22396a,#3560b0);--nx-foot:#fff}
+html.dk{--nx-ink:#eaf0ff;--nx-ink2:#a9b8d8;--nx-line:rgba(255,255,255,.1);--nx-bg:#0d1833;--nx-card:#16244a;--nx-navy:#cfdeff;--nx-bd:rgba(255,255,255,.2);--nx-bd2:rgba(160,190,255,.36);--nx-soft:#22366a;--nx-soft2:#1b2c58;--nx-blue:#6f9cf5;--nx-ok:#8cf0c0;--nx-okb:#144634;--nx-okl:#3fae7a;--nx-okf:#123b2d;--nx-red:#ffb1b1;--nx-redb:#451c26;--nx-redl:#8a3a44;--nx-amb:#ffd98a;--nx-ambb:#3b2f10;--nx-gold:#ffe3a0;--nx-goldb:#3d3212;--nx-mark:#e5b93a;--nx-track:rgba(255,255,255,.16);--nx-hd:linear-gradient(120deg,#16274f,#27458a);--nx-foot:#111e40}
+
+/* ---- buniyad: purani theme ke button / khane ka rang yahan nahi ---- */
+html body :is(#summary,#list,#dialogBody,#dialog) .nx{color:var(--nx-ink);font-family:Poppins,"Segoe UI",system-ui,sans-serif;font-size:15px;line-height:1.3;-webkit-tap-highlight-color:transparent}
+html body :is(#summary,#list,#dialogBody,#dialog) .nx button{appearance:none;background:transparent!important;color:inherit!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;margin:0!important;min-height:0!important;min-width:0!important;font-family:inherit;font-weight:600;letter-spacing:0;text-shadow:none!important;transform:none;touch-action:manipulation}
+html body :is(#summary,#list,#dialogBody,#dialog) .nx button:disabled{opacity:.5;cursor:default}
+html body :is(#summary,#list,#dialogBody,#dialog) .nx input:not([type=checkbox]){appearance:none;background:transparent!important;color:var(--nx-ink)!important;border:0!important;box-shadow:none!important;outline:0!important;border-radius:0!important;padding:0!important;margin:0!important;min-height:0!important;min-width:0!important;font-family:inherit;letter-spacing:0}
+html body .nx input[type=search]::-webkit-search-cancel-button{display:none}
+html body .nx input[type=number]::-webkit-inner-spin-button,html body .nx input[type=number]::-webkit-outer-spin-button{appearance:none;margin:0}
+html body .nx input[type=number]{-moz-appearance:textfield;appearance:textfield}
+html body .nx .nx-i{flex:none;display:block}
+html body .nx small,html body .nx em,html body .nx i,html body .nx b,html body .nx u,html body .nx s{font-style:normal;text-decoration:none;letter-spacing:0;text-transform:none}
+html body .nx :is(button,input,select):focus-visible{outline:2px solid var(--nx-blue)!important;outline-offset:1px}
+html body .nx .nx-gone{display:none!important}
+.nx mark{background:var(--nx-mark);color:var(--nx-markt);border-radius:4px;padding:0}
+
+/* ---- jagah ka gol nishan ---- */
+.nx-ring{flex:none;box-sizing:border-box;width:37px;height:37px;border-radius:50%;border:2px solid #d4a017;background:#ffefb8;color:#5a3e00;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18.5px;line-height:1;font-family:Poppins,"Segoe UI",system-ui,sans-serif}
+.nx-ring.tx{font-size:14px;font-weight:700}
+.nx-ring.nt{border-color:#c62828;background:#fff1f1;color:#8e1b1b;font-size:14px;font-weight:700}
+.nx-ring.s{width:28px;height:28px;font-size:15px}.nx-ring.s.tx,.nx-ring.s.nt{font-size:11.5px}
+.nx-ring.m{width:30px;height:30px;font-size:16px}.nx-ring.m.tx,.nx-ring.m.nt{font-size:12px}
+
+/* ---- tadad ---- */
+html body .nx .nx-q{flex:none;font-size:19px;font-weight:700;line-height:1.25;white-space:nowrap;color:var(--nx-ink)}
+html body .nx .nx-q small{font-size:13.5px;font-weight:600;color:var(--nx-ink2)}
+html body .nx .nx-q i{font-size:15px;font-weight:700}
+
+/* ---- search patti ---- */
+html body :is(#summary,#dialogBody) .nx .nx-sb{display:flex;align-items:center;gap:4px;height:50px;box-sizing:border-box;background:var(--nx-card);border:1px solid var(--nx-bd);border-radius:15px;padding:0 4px 0 13px;color:var(--nx-ink2)}
+html body :is(#summary,#dialogBody) .nx .nx-sb:focus-within{border-color:var(--nx-blue);box-shadow:0 0 0 2px var(--nx-blue)}
+html body :is(#summary,#dialogBody) .nx .nx-sb input[type=search]{flex:1 1 auto;width:100%;height:46px!important;padding:0 7px!important;font-size:16.5px;font-weight:500}
+html body :is(#summary,#dialogBody) .nx .nx-sb input[type=search]:not(:placeholder-shown){font-weight:600}
+html body :is(#summary,#dialogBody) .nx .nx-sb input::placeholder{color:var(--nx-ink2)!important;opacity:.9;font-weight:400}
+html body :is(#summary,#dialogBody) .nx .nx-sb button.nx-sbt{flex:none;width:44px;height:42px;border-radius:12px!important;color:var(--nx-navy)!important;display:flex;align-items:center;justify-content:center}
+html body :is(#summary,#dialogBody) .nx .nx-sb button.nx-sbt.cam{background:var(--nx-soft)!important}
+html body :is(#summary,#dialogBody) .nx .nx-sb button.nx-sbt.is-in{background:var(--nx-blue)!important;color:#fff!important}
+
+/* ---- list ka card + sar-khi ---- */
+html body .nx .nx-card{background:var(--nx-card);border:1px solid var(--nx-line);border-radius:17px;overflow:hidden}
+html body .nx .nx-card>*+*{border-top:1px solid var(--nx-line)}
+html body .nx .nx-op{border:2px solid var(--nx-blue);border-radius:17px;background:var(--nx-card);overflow:hidden;margin:0 -1px}
+html body .nx .nx-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 5px;min-height:24px;margin-top:3px}
+html body .nx .nx-h>b{font-size:16px;font-weight:700;color:var(--nx-navy)}
+html body .nx .nx-h.red>b{color:var(--nx-red)}
+html body .nx .nx-h>span{font-size:14px;font-weight:600;color:var(--nx-ink2);white-space:nowrap}
+html body .nx .nx-e{padding:26px 18px;text-align:center;font-size:15.5px;font-weight:600;color:var(--nx-ink2);line-height:1.5}
+html body .nx .nx-e b{display:block;font-size:17px;color:var(--nx-ink)}
+html body :is(#list,#dialogBody) .nx .nx-acts{display:flex;gap:7px}
+html body :is(#list,#dialogBody) .nx .nx-acts button{flex:1 1 0;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid var(--nx-bd2)!important;border-radius:13px!important;background:var(--nx-soft2)!important;color:var(--nx-navy)!important;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden}
+html body :is(#list,#dialogBody) .nx .nx-acts button.red{border-color:var(--nx-redl)!important;background:var(--nx-redb)!important;color:var(--nx-red)!important}
+html body :is(#list,#dialogBody) .nx .nx-acts button.is-in{background:var(--nx-blue)!important;border-color:var(--nx-blue)!important;color:#fff!important}
+html.dk body :is(#list,#dialogBody) .nx .nx-acts button.is-in{color:#0b1530!important}
+html body :is(#list,#dialogBody) .nx button.nx-more{width:100%;height:46px;font-size:15px;font-weight:700;color:var(--nx-blue)!important}
+html body .nx .nx-info{background:var(--nx-soft2);border-radius:13px;padding:4px 13px}
+
+/* ================= TRANSFER NOTES — list ================= */
+html body:has(#summary .thn-top) main>header .top small{display:none!important}
+html body:has(#summary .thn-top) main>header #syncStatus[data-ok="1"]{display:none!important}
+html body:has(#summary .thn-top) .toolbar:not(:has([data-mn-keep])),html body:has(#summary .thn-top) main label.search{display:none!important}
+html body main>header #summary#summary:has(.thn-top){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:10px 0 2px!important;overflow:visible!important;display:block!important;min-height:0!important;-webkit-mask:none!important;mask:none!important}
+html body:has(#summary .thn-top) main>header .top :is(#navBtn,#rtBtn,#dhBtn,#settings,#back){font-size:0!important;position:relative}
+html body main>header #summary#summary>.thn-top{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;border-radius:0!important}
+html body:has(#summary .thn-top) main>header .top :is(#navBtn,#rtBtn,#dhBtn,#settings,#back)::before{content:"";width:25px;height:25px;background:#fff;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;display:block;margin:0 auto}
+html body:has(#summary .thn-top) main>header .top #navBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E")}
+html body:has(#summary .thn-top) main>header .top #rtBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='8' width='16' height='12' rx='2.5'/%3E%3Cpath d='M7 5h10'/%3E%3C/svg%3E")}
+html body:has(#summary .thn-top) main>header .top #dhBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4.5 4.5'/%3E%3C/svg%3E")}
+html body:has(#summary .thn-top) main>header .top #settings{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5.5v.01M12 12v.01M12 18.5v.01'/%3E%3C/svg%3E")}
+html body:has(#summary .thn-top) main>header .top #back{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E")}
+html body #list .thn{display:flex;flex-direction:column;gap:7px;width:100%;min-width:0;max-width:760px;box-sizing:border-box;margin:0 auto;padding:2px 0 8px}
+html body #list .thn>.thn{padding:0}
+html body #list .thn .thn-ch{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:1px 2px}
+html body #list .thn .thn-ch::-webkit-scrollbar{display:none}
+html body #list .thn .thn-ch button{flex:none;height:39px;border-radius:999px!important;padding:0 13px 0 5px!important;display:flex;align-items:center;gap:8px;border:1px solid var(--nx-bd)!important;background:var(--nx-card)!important;color:var(--nx-ink)!important;font-size:14.5px;font-weight:600;white-space:nowrap}
+html body #list .thn .thn-ch button.all{padding:0 14px!important}
+html body #list .thn .thn-ch button.is-in{background:var(--nx-navy)!important;border-color:var(--nx-navy)!important;color:#fff!important}
+html.dk body #list .thn .thn-ch button.is-in{color:#0d1833!important}
+html body #list .thn .thn-dh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 5px;min-height:28px}
+html body #list .thn .thn-dh>label,html body #list .thn .thn-dh>b{position:relative;display:flex;align-items:center;gap:5px;font-size:16.5px;font-weight:700;color:var(--nx-navy)}
+html body #list .thn .thn-dh select{position:absolute;inset:-6px -8px;width:calc(100% + 16px);height:calc(100% + 12px);opacity:0;font-size:16px;cursor:pointer}
+html body #list .thn .thn-dh>span{font-size:14px;font-weight:600;color:var(--nx-ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body #list .thn button.thn-r,html body #list .thn .thn-r{width:100%;height:59px;box-sizing:border-box;padding:0 12px!important;display:flex;align-items:center;gap:11px;text-align:left;color:var(--nx-ink)!important}
+html body #list .thn .nx-card>button.thn-r+button.thn-r{border-top:1px solid var(--nx-line)!important}
+html body #list .thn .thn-m{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+html body #list .thn .thn-m>span{display:flex;align-items:baseline;gap:7px;min-width:0}
+html body #list .thn .thn-m .rt{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:600}
+html body #list .thn .thn-m .rt i{color:var(--nx-ink2);font-weight:500}
+html body #list .thn .thn-m .sb{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:400;color:var(--nx-ink2)}
+html body #list .thn .thn-m .pl{flex:none;font-size:14px;font-weight:600;color:var(--nx-ink2);margin-left:-3px}
+html body #list .thn .thn-m .no{flex:none;margin-left:auto;padding-left:4px;font-size:13.5px;font-weight:600;color:var(--nx-ink2)}
+html body #list .thn .thn-r.job{background:var(--nx-ambb)!important}.thn .thn-r.job .sb{color:var(--nx-amb)!important;font-weight:600!important}
+html body #list .thn .thn-r.bad{background:var(--nx-redb)!important}.thn .thn-r.bad .sb{color:var(--nx-red)!important;font-weight:600!important}
+html body #list .thn .thn-in{padding:0 13px 13px;display:flex;flex-direction:column;gap:10px}
+html body #list .thn .thn-l{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:37px;padding:4px 0}
+html body #list .thn .thn-l+.thn-l{border-top:1px solid var(--nx-line)}
+html body #list .thn .thn-l>span:first-child{flex:1 1 auto;min-width:0;font-size:15.5px;font-weight:500;line-height:1.25;overflow-wrap:anywhere}
+html body #list .thn .thn-l .nx-q{font-size:17.5px;text-align:right}
+html body #list .thn .thn-l .nx-q u{display:block;font-size:13px;font-weight:600;color:var(--nx-ink2)}
+html body #list .thn .thn-w{font-size:14px;color:var(--nx-ink2);padding:0 2px;line-height:1.4}
+html body footer#actions:has(.thn-new){padding:9px 12px calc(11px + env(safe-area-inset-bottom))!important;background:var(--nx-foot)!important;border-top:1px solid var(--nx-line)!important}
+html body footer#actions button.thn-new{width:100%;max-width:760px;margin:0 auto!important;height:54px;min-height:0!important;border:0!important;border-radius:16px!important;background:#157347!important;color:#fff!important;display:flex;align-items:center;justify-content:center;gap:9px;font-size:18.5px!important;font-weight:700!important;box-shadow:none!important}
+html body footer#actions button.thn-new::before{content:"";width:25px;height:25px;background:#fff;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center/contain no-repeat}
+@media (pointer:coarse){html body:has(#summary .thn-top input:focus) footer#actions:has(.thn-new){display:none!important}}
+
+/* ================= KHIRKI (naya note · rack bharo) ================= */
+html body dialog#dialog.full-dialog[open]:has(.nxd){background:var(--nx-bg)!important;padding:0!important}
+html body dialog#dialog[open]:has(.nxd) .dialog-head{flex:none;box-sizing:border-box;background:var(--nx-hd)!important;color:#fff;border:0!important;box-shadow:none!important;padding:calc(10px + env(safe-area-inset-top)) 12px 8px!important;margin:0!important;display:flex;align-items:center;gap:10px;min-height:0}
+html body dialog#dialog[open]:has(.nxd) .dialog-head #dialogTitle{order:1;flex:1 1 auto;min-width:0;margin:0;color:#fff!important;font-size:21.5px!important;line-height:1.2;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body dialog#dialog[open]:has(.nxd) .dialog-head .dlg-back{display:none!important}
+html body dialog#dialog[open]:has(.nxd) .dialog-head :is(#close,#dlgMn){flex:none;width:45px!important;min-width:0!important;height:45px!important;min-height:0!important;padding:0!important;margin:0!important;border-radius:14px!important;border:1px solid rgba(255,255,255,.28)!important;background:rgba(255,255,255,.12)!important;box-shadow:none!important;font-size:0!important;color:transparent!important;display:flex;align-items:center;justify-content:center}
+html body dialog#dialog[open]:has(.nxd) .dialog-head #dlgMn[hidden]{display:none!important}
+html body dialog#dialog[open]:has(.nxd) .dialog-head :is(#close,#dlgMn)::before{content:"";width:24px;height:24px;background:#fff;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+html body dialog#dialog[open]:has(.nxd) .dialog-head #close{order:0;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E")}
+html body dialog#dialog[open]:has(.nxd) .dialog-head #dlgMn{order:3;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5.5v.01M12 12v.01M12 18.5v.01'/%3E%3C/svg%3E")}
+html body dialog#dialog[open]:has(.nxd) #dialogBody{flex:1 1 auto!important;min-height:0!important;max-height:none!important;height:auto!important;padding:0!important;margin:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;background:var(--nx-bg)!important}
+html body #dialogBody .nxd{flex:1 1 auto;min-height:0;min-width:0;display:flex;flex-direction:column;padding-bottom:var(--nxkb,0px);background:var(--nx-bg);width:100%}
+html body #dialogBody .nxd>.nx-top{flex:none;background:var(--nx-hd);border-radius:0 0 21px 21px;padding:2px 13px 13px;color:#fff}
+html body #dialogBody .nxd>.nx-mid{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:9px 13px 14px}
+html body #dialogBody .nxd>.nx-mid>.nx-in{display:flex;flex-direction:column;gap:7px;width:100%;min-width:0;max-width:760px;margin:0 auto}
+html body #dialogBody .nxd>.nx-ft{flex:none;background:var(--nx-foot);border-top:1px solid var(--nx-line);padding:9px 13px calc(11px + env(safe-area-inset-bottom))}
+html body #dialogBody .nxd>.nx-ft>.nx-fr{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto}
+html body #dialogBody .nxd .nx-fs{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+html body #dialogBody .nxd .nx-fs b{font-size:18.5px;font-weight:700;line-height:1.25;white-space:nowrap}
+html body #dialogBody .nxd .nx-fs small{font-size:14px;font-weight:600;color:var(--nx-ink2);line-height:1.25;overflow-wrap:anywhere}
+html body #dialogBody .nxd button.nx-go{flex:none;height:54px;border-radius:16px!important;background:#157347!important;color:#fff!important;display:flex;align-items:center;justify-content:center;gap:8px;font-size:18.5px;font-weight:700;padding:0 18px!important;white-space:nowrap}
+html body #dialogBody .nxd button.nx-go:disabled{background:#8a97ab!important;opacity:.75}
+@media (pointer:coarse){html body #dialogBody .nxd:has(.nx-sb input:focus)>.nx-ft{display:none}}
+html body #dialogBody .nxd .nx-pan{background:var(--nx-card);border:1px solid var(--nx-line);border-radius:17px;padding:11px 13px 13px}
+html body #dialogBody .nxd .nx-pan>.nx-ph{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}
+html body #dialogBody .nxd .nx-pan>.nx-ph b{font-size:16.5px;font-weight:700;color:var(--nx-navy)}
+html body #dialogBody .nxd .nx-pan>.nx-ph button{width:36px;height:36px;border-radius:50%!important;background:var(--nx-soft)!important;color:var(--nx-navy)!important;display:flex;align-items:center;justify-content:center}
+
+/* ---- ⋮ sheet (naye layout wali khirki): ek ke neeche ek ---- */
+html body #mnRoot.nxm .mn-sheet{background:var(--nx-bg)!important;color:var(--nx-ink)!important;font-family:Poppins,"Segoe UI",system-ui,sans-serif}
+html body #mnRoot.nxm .mn-hdl,html body #mnRoot.nxm .mn-sub{display:none}
+html body #mnRoot.nxm .mn-body{padding:14px 13px calc(18px + env(safe-area-inset-bottom))}
+html body #mnRoot.nxm .mn-h{font-size:19.5px;font-weight:700;color:var(--nx-navy);margin:2px 50px 8px 4px}
+html body #mnRoot.nxm .mn-close{width:44px;height:44px;background:var(--nx-soft)!important;color:var(--nx-navy)!important;top:12px}
+html body #mnRoot.nxm .mn-gh{text-transform:none;letter-spacing:0;font-size:14.5px;font-weight:700;color:var(--nx-ink2);margin:12px 4px 6px}
+html body #mnRoot.nxm .mn-grid{display:block;background:var(--nx-card);border:1px solid var(--nx-line);border-radius:17px;overflow:hidden}
+html body #mnRoot.nxm .mn-tile{width:100%;min-height:60px!important;padding:8px 13px!important;gap:13px;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--nx-ink)!important}
+html body #mnRoot.nxm .mn-tile+.mn-tile{border-top:1px solid var(--nx-line)!important}
+html body #mnRoot.nxm .mn-tile>i{width:39px;height:39px;border-radius:12px;background:var(--nx-soft);color:var(--nx-navy);box-shadow:none;font-size:18px}
+html body #mnRoot.nxm .mn-tile>span:not(.mn-pin){flex:1 1 auto}
+html body #mnRoot.nxm .mn-tile b{font-size:16.5px;font-weight:600;line-height:1.3}
+html body #mnRoot.nxm .mn-tile small{font-size:14px;font-weight:400;color:var(--nx-ink2)}
+html body #mnRoot.nxm .mn-tile.is-in{background:var(--nx-soft)!important}
+html body #mnRoot.nxm .mn-tile.is-in>i{background:var(--nx-blue);color:#fff}
+html body #mnRoot.nxm .mn-n{position:static;flex:none;min-width:33px;height:30px;padding:0 10px;box-sizing:border-box;background:var(--nx-card);border:1px solid var(--nx-bd);color:var(--nx-ink);font:700 15px/28px Poppins,system-ui,sans-serif;box-shadow:none}
+html body #mnRoot.nxm .mn-sw{flex:none;width:50px;height:29px;border-radius:999px;background:#a9b4c8;position:relative}
+html body #mnRoot.nxm .mn-sw::after{content:"";position:absolute;left:3px;top:3px;width:23px;height:23px;border-radius:50%;background:#fff;transition:left .15s}
+html body #mnRoot.nxm .mn-sw.is-in{background:#157347}html body #mnRoot.nxm .mn-sw.is-in::after{left:24px}
+html body #mnRoot.nxm .mn-seg{background:var(--nx-card);border:1px solid var(--nx-line);border-radius:17px;padding:11px 13px 13px;margin:0 0 8px}
+html body #mnRoot.nxm .mn-seg>small{font-size:14.5px;font-weight:600;color:var(--nx-ink)}
+html body #mnRoot.nxm .mn-seg button{min-height:42px!important;font-size:15px!important}
+
+/* ================= NAYA TRANSFER NOTE ================= */
+html body #dialogBody .tnn .tnn-rt{display:flex;align-items:center;gap:7px;margin:0 auto 10px;max-width:760px}
+html body #dialogBody .tnn label.tnn-pk{position:relative;flex:1 1 auto;min-width:0;height:48px;box-sizing:border-box;border-radius:14px;background:var(--nx-card);color:var(--nx-ink);display:flex;align-items:center;gap:7px;padding:0 8px 0 7px;margin:0}
+html body #dialogBody .tnn label.tnn-pk>b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15.5px;font-weight:600}
+html body #dialogBody .tnn label.tnn-pk select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer;margin:0;padding:0}
+html body #dialogBody .tnn label.tnn-pk:focus-within{outline:2px solid #fff;outline-offset:1px}
+html body #dialogBody .tnn .tnn-rt button{flex:none;width:42px;height:48px;border-radius:14px!important;border:1px solid rgba(255,255,255,.28)!important;background:rgba(255,255,255,.12)!important;color:#fff!important;display:flex;align-items:center;justify-content:center}
+html body #dialogBody .nxd .nx-top .nx-sb,html body #summary .thn-top .nx-sb{max-width:760px;margin:0 auto}
+html body #mnRoot.nxm .mn-body{box-sizing:border-box;width:100%;max-width:790px;margin:0 auto}
+html body #dialogBody .tnn button.tnn-l,html body #dialogBody .tnn button.tnn-hit{width:100%;min-height:56px!important;box-sizing:border-box;padding:4px 14px!important;display:flex;align-items:center;gap:11px;text-align:left;color:var(--nx-ink)!important}
+html body #dialogBody .tnn .nx-card>button+button{border-top:1px solid var(--nx-line)!important}
+html body #dialogBody .tnn .tnn-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+html body #dialogBody .tnn .tnn-t b{font-size:16.5px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #dialogBody .tnn .tnn-t small{font-size:14px;font-weight:400;color:var(--nx-ink2);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #dialogBody .tnn button.tnn-l.bad{background:var(--nx-redb)!important}
+html body #dialogBody .tnn .bad .tnn-t small{color:var(--nx-red);font-weight:600;white-space:normal}
+html body #dialogBody .tnn .bad .nx-q{color:var(--nx-red)}
+html body #dialogBody .tnn .tnn-hit .tnn-t small{color:var(--nx-ok);font-weight:600}
+html body #dialogBody .tnn .tnn-ad{flex:none;width:40px;height:40px;border-radius:50%;background:var(--nx-soft);color:var(--nx-navy);display:flex;align-items:center;justify-content:center}
+html body #dialogBody .tnn .tnn-ad.is-in{width:auto;height:33px;padding:0 11px 0 8px;border-radius:999px;background:var(--nx-okb);color:var(--nx-ok);gap:5px;font-size:14.5px;font-weight:700;white-space:nowrap}
+html body #dialogBody .tnn .tnn-hit.kb{background:var(--nx-soft2)!important;box-shadow:inset 3px 0 0 var(--nx-blue)!important}
+html body #dialogBody .tnn .tnn-o{padding:10px 12px 12px;display:flex;flex-direction:column;gap:9px}
+html body #dialogBody .tnn .tnn-o>.tnn-oh{display:flex;align-items:center;gap:11px;cursor:pointer}
+html body #dialogBody .tnn .tnn-o>.tnn-oh .tnn-t b{white-space:normal;font-weight:700;font-size:17px}
+html body #dialogBody .tnn .tnn-o>.tnn-oh .tnn-t small{white-space:normal}
+html body #dialogBody .tnn .tnn-2{display:flex;gap:11px;flex-wrap:wrap}
+html body #dialogBody .tnn .tnn-st{flex:1 1 130px;min-width:0;display:flex;flex-direction:column;gap:3px}
+html body #dialogBody .tnn .tnn-st>span{font-size:14px;font-weight:600;color:var(--nx-ink2)}
+html body #dialogBody .tnn .tnn-st>div{display:flex;border:1.5px solid var(--nx-bd2);border-radius:14px;overflow:hidden;background:var(--nx-card)}
+html body #dialogBody .tnn .tnn-st>div:focus-within{border-color:var(--nx-blue)}
+html body #dialogBody .tnn .tnn-st button{flex:none;width:47px;height:49px;background:var(--nx-soft)!important;color:var(--nx-navy)!important;display:flex;align-items:center;justify-content:center}
+html body #dialogBody .tnn .tnn-st input{flex:1 1 auto;width:40px;height:49px!important;text-align:center;font-size:23px;font-weight:700}
+html body #dialogBody .tnn .tnn-2 button.tnn-all{flex:1 1 auto;height:48px;border:1.5px solid var(--nx-goldl)!important;border-radius:13px!important;background:var(--nx-goldb)!important;color:var(--nx-gold)!important;display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px;font-weight:700;padding:0 10px!important}
+html body #dialogBody .tnn .tnn-2 button.tnn-all.is-in{background:var(--nx-goldl)!important;color:#2a1d00!important}
+html body #dialogBody .tnn .tnn-2 button.tnn-del{flex:0 0 118px;height:48px;border:1px solid var(--nx-redl)!important;border-radius:13px!important;background:var(--nx-redb)!important;color:var(--nx-red)!important;display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px;font-weight:600}
+html body #dialogBody .tnn .tnn-pc{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+html body #dialogBody .tnn .tnn-pc>span{font-size:14px;font-weight:600;color:var(--nx-ink2)}
+html body #dialogBody .tnn .tnn-pc button{height:39px;border-radius:999px!important;border:1px solid var(--nx-bd2)!important;background:var(--nx-card)!important;color:var(--nx-ink)!important;padding:0 14px!important;font-size:14.5px;font-weight:600}
+html body #dialogBody .tnn .tnn-pc button.is-in{background:var(--nx-blue)!important;border-color:var(--nx-blue)!important;color:#fff!important}
+html body #dialogBody .tnn .tr-msg{margin:0 auto 7px;max-width:760px;font-size:14.5px!important;font-weight:600;color:var(--nx-ink);line-height:1.35}
+html body #dialogBody .tnn .tr-msg:empty{display:none}
+html body #dialogBody .tnn .tr-msg.bad{color:var(--nx-red)}html body #dialogBody .tnn .tr-msg.ok{color:var(--nx-ok)}
+html body #dialogBody .tnn .tnn-ed{display:flex;align-items:center;gap:10px;background:var(--nx-ambb);color:var(--nx-amb);border-radius:14px;padding:8px 8px 8px 13px;font-size:14.5px;font-weight:600;line-height:1.35}
+html body #dialogBody .tnn .tnn-ed span{flex:1 1 auto}
+html body #dialogBody .tnn .tnn-ed button{flex:none;height:40px;padding:0 13px!important;border-radius:12px!important;background:var(--nx-card)!important;color:var(--nx-amb)!important;font-size:14.5px;font-weight:700}
+html body #dialogBody .tnn .nx-pan input[type=text]{width:100%;height:48px!important;border:1.5px solid var(--nx-bd2)!important;border-radius:13px!important;padding:0 12px!important;font-size:16px}
+/* camera khirki ke andar (scanner ka .scan-inl) */
+html body #dialogBody :is(.tnn,.rkn) .tnn-cam:empty{display:none}
+html body #dialogBody :is(.tnn,.rkn) .tnn-cam{margin:10px auto 0;max-width:760px}
+html body #dialogBody :is(.tnn,.rkn) .tnn-cam .scan-inl{position:relative!important;top:auto!important;margin:0!important}
+
+/* ================= RACK BHARO ================= */
+html body #dialog:not(:has(.rkn)) .rkn-gd{display:none!important}
+html body #dialog .dialog-head label.rkn-gd{order:2;position:relative;flex:0 1 auto;min-width:0;height:41px;box-sizing:border-box;border-radius:999px;background:var(--nx-card);color:var(--nx-ink);display:flex;align-items:center;gap:7px;padding:0 11px 0 6px;margin:0;font:600 15px/1 Poppins,"Segoe UI",system-ui,sans-serif}
+html body #dialog .dialog-head label.rkn-gd>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+html body #dialog .dialog-head label.rkn-gd select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer;margin:0;padding:0}
+html body #dialog .dialog-head label.rkn-gd:focus-within{outline:2px solid #fff;outline-offset:1px}
+html body dialog#dialog[open]:has(.nxd.rkn) .dialog-head #dialogTitle{flex:1 0 auto}
+.nx .nx-don{flex:none;position:relative;width:45px;height:45px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.nx .nx-don svg{position:absolute;inset:0;width:100%;height:100%}
+.nx .nx-don .a{stroke:var(--nx-track);stroke-width:3.6}.nx .nx-don .b{stroke:var(--nx-blue);stroke-width:3.6;stroke-linecap:round}.nx .nx-don.lo .b{stroke:#d9670f}
+.nx .nx-don b{position:relative;font-size:13.5px;font-weight:700;letter-spacing:-.4px!important;color:var(--nx-ink)}
+.nx .nx-don.zr{background:#c62828;color:#fff;font-size:17.5px;font-weight:800}
+.nx .nx-don.no{border:3.5px solid var(--nx-track);box-sizing:border-box;color:var(--nx-ink2);font-weight:700}
+html body #dialogBody .rkn.no-ft>.nx-ft{display:none}
+html body #dialogBody .rkn .nx-h.rkn-gh{justify-content:flex-start;gap:9px;margin-top:8px}
+html body #dialogBody .rkn .nx-h.rkn-gh>b{flex:1 1 auto;font-size:17px;color:var(--nx-ink)}
+html body #dialogBody .rkn .rkn-nt{display:block;font-size:14px;line-height:1.45;color:var(--nx-ink2)}
+html body #dialogBody .rkn .rkn-nt button{color:var(--nx-blue)!important;font-size:14px;font-weight:700;text-decoration:underline}
+html body #dialogBody .rkn .rkn-r{min-height:59px;box-sizing:border-box;padding:3px 8px 3px 9px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+html body #dialogBody .rkn .rkn-r.amb{background:var(--nx-ambb)}
+html body #dialogBody .rkn button.rkn-n{flex:1 1 0;min-width:0!important;min-height:52px!important;display:flex;align-items:center;gap:10px;text-align:left;color:var(--nx-ink)!important}
+html body #dialogBody .rkn .rkn-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+html body #dialogBody .rkn .rkn-t b{font-size:16.3px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #dialogBody .rkn .rkn-t small{font-size:14px;font-weight:400;color:var(--nx-ink2);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #dialogBody .rkn .nx-op .rkn-t b{white-space:normal}
+html body #dialogBody .rkn .kh .rkn-t small{color:var(--nx-red);font-weight:600}
+html body #dialogBody .rkn .amb .rkn-t small{color:var(--nx-amb);font-weight:600}
+html body #dialogBody .rkn .rkn-bx{flex:none;display:flex;gap:5px}
+html body #dialogBody .rkn .rkn-bx.wr{flex:1 1 100%;flex-wrap:wrap;padding:0 0 5px 55px}
+html body #dialogBody .rkn label.rkn-q{flex:none;box-sizing:border-box;width:50px;height:48px;margin:0;border-radius:12px;border:1.5px solid var(--nx-bd);background:var(--nx-card);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:text}
+html body #dialogBody .rkn label.rkn-q.pc{width:46px}html body #dialogBody .rkn label.rkn-q.pk{width:59px}
+html body #dialogBody .rkn label.rkn-q input[type=number]{width:100%;height:23px!important;text-align:center;font-size:19.5px;line-height:1;font-weight:700;color:var(--nx-ink2)!important}
+html body #dialogBody .rkn label.rkn-q small{font-size:13px;line-height:1.1;font-weight:600;color:var(--nx-ink2);white-space:nowrap}
+html body #dialogBody .rkn label.rkn-q.is-in{border-color:var(--nx-okl);background:var(--nx-okf)}
+html body #dialogBody .rkn label.rkn-q.is-in input[type=number]{color:var(--nx-ink)!important}
+html body #dialogBody .rkn label.rkn-q.is-in small{color:var(--nx-ok)}
+html body #dialogBody .rkn label.rkn-q:focus-within{border-color:var(--nx-blue);box-shadow:0 0 0 1.5px var(--nx-blue)}
+html body #dialogBody .rkn label.rkn-q input:focus-visible{outline:0!important}
+html body #dialogBody .rkn .rkn-d{padding:2px 12px 12px;display:flex;flex-direction:column;gap:11px}
+html body #dialogBody .rkn .rkn-b{background:var(--nx-soft2);border-radius:13px;padding:11px 13px;display:flex;flex-direction:column;gap:7px}
+html body #dialogBody .rkn .rkn-b>p{display:flex;justify-content:space-between;gap:10px;margin:0;font-size:15px;font-weight:600}
+html body #dialogBody .rkn .rkn-b>p span+span{color:var(--nx-ink2);text-align:right}
+html body #dialogBody .rkn .rkn-b>div{height:13px;border-radius:999px;background:var(--nx-track);overflow:hidden}
+html body #dialogBody .rkn .rkn-b>div>i{display:block;height:13px;border-radius:999px;background:var(--nx-blue)}
+html body #dialogBody .rkn .rkn-b>div>i.lo{background:#d9670f}
+html body #dialogBody .rkn .rkn-b>small{font-size:14px;color:var(--nx-ink2);line-height:1.35}
+html body #dialogBody .rkn .rkn-b>small.red{color:var(--nx-red);font-weight:600}
+html body #dialogBody .rkn .rkn-f{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+html body #dialogBody .rkn .rkn-f>b{flex:1 1 auto;font-size:15.5px;font-weight:600}
+html body #dialogBody .rkn .rkn-f>label{flex:none;height:48px;box-sizing:border-box;display:flex;align-items:center;gap:5px;border:1.5px solid var(--nx-bd2);border-radius:13px;padding:0 12px 0 5px;margin:0}
+html body #dialogBody .rkn .rkn-f>label input[type=number]{width:54px;text-align:center;font-size:20px;font-weight:700}
+html body #dialogBody .rkn .rkn-f>label small{font-size:14px;font-weight:600;color:var(--nx-ink2)}
+html body #dialogBody .rkn .rkn-f>button{flex:none;height:48px;border-radius:13px!important;background:var(--nx-navy)!important;color:#fff!important;display:flex;align-items:center;gap:7px;padding:0 15px!important;font-size:15px;font-weight:700}
+html.dk body #dialogBody .rkn .rkn-f>button{color:#0d1833!important}
+html body #dialogBody .rkn .rkn-f>button.sq{width:48px;justify-content:center;padding:0!important;background:var(--nx-soft)!important;color:var(--nx-navy)!important}
+html body #dialogBody .rkn .rkn-f>small{flex:1 1 100%;font-size:14px;color:var(--nx-ink2);line-height:1.35}
+html body #dialogBody .rkn .rkn-f>small:empty{display:none}
+html body #dialogBody .rkn .rkn-tr{background:var(--nx-ambb);color:var(--nx-amb);border-radius:13px;padding:9px 9px 9px 13px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:14.5px;font-weight:600;line-height:1.35}
+html body #dialogBody .rkn .rkn-tr span{flex:1 1 170px}
+html body #dialogBody .rkn .rkn-tr button{height:41px;padding:0 13px!important;border-radius:12px!important;background:var(--nx-card)!important;color:var(--nx-amb)!important;font-size:14.5px;font-weight:700}
+html body #dialogBody .rkn label.rkn-ck{display:flex;align-items:center;gap:9px;margin:0;font-size:15px;font-weight:600;line-height:1.3;cursor:pointer}
+html body #dialogBody .rkn input[type=checkbox]{flex:none;width:22px!important;height:22px!important;min-height:0!important;margin:0!important;accent-color:#2f5fb8}
+html body #dialogBody .rkn .rkn-w{padding:9px 10px 9px 14px;display:flex;align-items:center;gap:11px}
+html body #dialogBody .rkn .rkn-w .rkn-t b{white-space:normal}
+html body #dialogBody .rkn .rkn-w .rkn-t small{white-space:normal;line-height:1.35}
+html body #dialogBody .rkn .rkn-w button{flex:none;height:48px;border-radius:13px!important;background:var(--nx-soft)!important;color:var(--nx-navy)!important;display:flex;align-items:center;gap:5px;padding:0 15px 0 12px!important;font-size:15.5px;font-weight:700}
+html body #dialogBody .rkn label.rkn-lb{flex:none;height:54px;box-sizing:border-box;margin:0;padding:0 12px 0 11px;border-radius:16px;border:1.5px solid var(--nx-bd2);background:var(--nx-soft2);color:var(--nx-navy);display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;cursor:pointer}
+html body #dialogBody .rkn .rkn-c{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+html body #dialogBody .rkn .rkn-c>span{flex:1 1 100%;font-size:14.5px;font-weight:600;color:var(--nx-ink2)}
+html body #dialogBody .rkn .rkn-c button{height:41px;border-radius:999px!important;border:1px solid var(--nx-bd2)!important;background:var(--nx-card)!important;color:var(--nx-ink)!important;padding:0 14px!important;font-size:14.5px;font-weight:600}
+html body #dialogBody .rkn .rkn-c button.is-in{background:var(--nx-blue)!important;border-color:var(--nx-blue)!important;color:#fff!important}
+html body #dialogBody .rkn .rkn-kv{display:flex;flex-direction:column;gap:8px}
+html body #dialogBody .rkn .rkn-kv>label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;font-size:15px;font-weight:600}
+html body #dialogBody .rkn .rkn-kv>label input[type=number]{width:92px;height:44px!important;border:1.5px solid var(--nx-bd2)!important;border-radius:12px!important;text-align:center;font-size:17px;font-weight:700}
+html body #dialogBody .rkn .rkn-of{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;font-size:15.5px;font-weight:500}
+html body #dialogBody .rkn .rkn-of+.rkn-of{border-top:1px solid var(--nx-line)}
+html body #dialogBody .rkn .rkn-of button{flex:none;height:39px;padding:0 13px!important;border-radius:12px!important;background:var(--nx-soft)!important;color:var(--nx-navy)!important;font-size:14.5px;font-weight:700}
+html body #dialogBody .rkn .rkn-warn{background:var(--nx-redb);color:var(--nx-red);border-radius:13px;padding:9px 13px;font-size:14.5px;font-weight:600;line-height:1.35}
+/* Packet % / Mangwao: andar ka purana hissa waisa hi (.nx ke bahar), sirf upar naya header */
+html body #dialogBody .rkn>.nx-mid.old{background:#f6f7fb}
+html.dk body #dialogBody .rkn>.nx-mid.old{background:transparent}
+
+/* ---- chhoti khirkiyan: godamon ka hisaab · pichhle 14 din ---- */
+html body #dialogBody .thn-hs>p{margin:0 4px 10px;font-size:15.5px;color:var(--nx-ink2)}
+html body #dialogBody .thn-hs>p b{color:var(--nx-ink)}
+html body #dialogBody .thn-hs .nx-card>button{width:100%;min-height:62px!important;padding:6px 13px!important;display:flex;align-items:center;gap:12px;text-align:left}
+html body #dialogBody .thn-hs .nx-card>button+button{border-top:1px solid var(--nx-line)!important}
+html body #dialogBody .thn-hs .nx-card span:not(.nx-ring){min-width:0;display:flex;flex-direction:column;gap:1px}
+html body #dialogBody .thn-hs .nx-card b{font-size:16.3px;font-weight:600}
+html body #dialogBody .thn-hs .nx-card small{font-size:14px;color:var(--nx-ink2);line-height:1.35}
+html body #dialogBody .nxd .nx-pan .tr-hist-row{display:flex;align-items:center;gap:7px;padding:9px 0;margin:0;background:transparent;border:0!important;border-radius:0;font-size:15px;line-height:1.35;color:var(--nx-ink)}
+html body #dialogBody .nxd .nx-pan .tr-hist-row+.tr-hist-row{border-top:1px solid var(--nx-line)!important}
+html body #dialogBody .nxd .nx-pan .tr-hist-row>div{flex:1 1 auto;min-width:0}
+html body #dialogBody .nxd .nx-pan .tr-hist-row small{font-size:13.5px;color:var(--nx-ink2)}
+html body #dialogBody .nxd .nx-pan .tr-hist-row button{flex:none;width:44px;height:42px;border-radius:12px!important;background:var(--nx-soft)!important;color:var(--nx-navy)!important;display:flex;align-items:center;justify-content:center}
+html body #dialogBody .nxd .nx-pan .tr-hist-row button.red{background:var(--nx-redb)!important;color:var(--nx-red)!important}
+
+/* ---- chhota phone (360px): naam aur tadad pehle, khane thore tang ---- */
+@media (max-width:384px){
+html body dialog#dialog[open]:has(.nxd) .dialog-head{gap:7px;padding-left:10px!important;padding-right:10px!important}
+html body dialog#dialog[open]:has(.nxd.rkn) .dialog-head #dialogTitle{font-size:19px!important}
+html body dialog#dialog[open]:has(.nxd.rkn) .dialog-head :is(#close,#dlgMn){width:42px!important;height:42px!important}
+html body #dialog .dialog-head label.rkn-gd{font-size:14px;gap:5px;padding:0 8px 0 5px}
+html body #dialogBody .nxd>.nx-mid{padding-left:10px;padding-right:10px}
+html body #dialogBody .rkn .rkn-r{gap:6px;padding:3px 6px 3px 7px}
+html body #dialogBody .rkn button.rkn-n{gap:8px}
+.nx .nx-don{width:40px;height:40px}.nx .nx-don b{font-size:12.5px}
+html body #dialogBody .rkn label.rkn-q{width:44px}html body #dialogBody .rkn label.rkn-q.pc{width:42px}html body #dialogBody .rkn label.rkn-q.pk{width:55px}
+html body #dialogBody .rkn .rkn-bx{gap:4px}
+html body #dialogBody .rkn .rkn-bx.wr{padding-left:48px}
+html body #dialogBody .rkn .rkn-t small{font-size:13.5px;letter-spacing:-.1px}
+html body #dialogBody .rkn .rkn-f{gap:7px}
+html body #dialogBody .rkn .rkn-f>label{padding:0 9px 0 3px}html body #dialogBody .rkn .rkn-f>label input[type=number]{width:44px}
+html body #dialogBody .rkn .rkn-f>button{padding:0 11px!important;gap:5px;font-size:14.5px}
+html body #dialogBody .rkn label.rkn-lb{padding:0 9px;gap:6px;font-size:14.5px}
+html body #dialogBody .nxd button.nx-go{padding:0 14px!important;font-size:17.5px;gap:6px}
+html body #dialogBody .nxd .nx-fs b{font-size:17.5px}html body #dialogBody .nxd .nx-fs small{font-size:13.5px}
+html body #dialogBody .tnn .tnn-rt{gap:5px}
+html body #dialogBody .tnn label.tnn-pk{gap:5px;padding:0 6px 0 5px}
+html body #dialogBody .tnn label.tnn-pk>b{font-size:14.5px}
+html body #dialogBody .tnn .tnn-rt button{width:38px}
+html body #summary .nx .nx-sb input[type=search],html body #dialogBody .nx .nx-sb input[type=search]{font-size:16px}
+}

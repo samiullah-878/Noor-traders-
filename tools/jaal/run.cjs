@@ -27,6 +27,8 @@ const rd=f=>fs.readFileSync(path.join(R,f),'utf8');
 const click=sel=>async p=>{await p.evaluate(s=>{const e=document.querySelector(s);if(!e)throw Error('JAAL: button nahi mila '+s);e.click()},sel)};
 const call=fn=>async p=>{await p.evaluate(f=>{if(typeof window[f]!=='function')throw Error('JAAL: window.'+f+' nahi mila');window[f]()},fn)};   // Settings: asal tap ⋮ se hota hai (button par seedha click = 'bahar tap' samajh kar khirki band)
 const seq=(...sels)=>async p=>{for(let i=0;i<sels.length;i++){if(i)await p.waitForTimeout(1100);await click(sels[i])(p)}};   // ek ke baad ek dabao
+const typ=(p,sel,v)=>p.evaluate(([s,v])=>{const e=document.querySelector(s);if(!e)throw Error('JAAL: khana nahi mila '+s);e.focus();e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},[sel,v]);
+const must=async(p,f,m)=>{if(!await p.evaluate(f))throw Error('JAAL: '+m+' — nahi hua')};
 const quiet=p=>p.evaluate(()=>{const c=document.getElementById('snCard');try{c&&c.hidePopover()}catch(e){}}).catch(()=>{});   // 'Sona hai?' card tasveer na dhake
 const SCREENS=[
  {k:'khata',t:'Khata list',go:async()=>{},want:'.party',pc:1},
@@ -103,8 +105,18 @@ const SCREENS=[
  {k:'stock',t:'Stock',nav:'stockNav',want:'.stock-row',pc:1},
  {k:'stock1',t:'Stock (item khula)',go:seq('#stockNav','[data-sk-tap]'),want:'[data-sk-tap][aria-expanded="true"]'},
  {k:'band',t:'Band items (kis ne band / chalu kiya)',go:seq('#stockNav','[data-stock-band]'),want:/Haal hi mein chalu hui/},
- {k:'transfer',t:'Transfer',nav:'transferNav',want:/TN-00501/,pc:1},
- {k:'trnew',t:'Naya transfer note',go:seq('#transferNav','#actions button'),want:'dialog[open]'},
+ {k:'transfer',t:'Transfer notes',nav:'transferNav',want:/Godam 1[\s\S]*501/,pc:1},
+ {k:'trkhula',t:'Transfer: note khula + TN se dhoondo',go:async p=>{await click('#transferNav')(p);await p.waitForTimeout(700);await typ(p,'[data-thn-q]','503');await p.waitForTimeout(500);
+   await must(p,()=>document.querySelectorAll('.thn-r').length===1&&/503/.test(document.querySelector('.thn-r').innerText),'TN 503 likha to sirf wohi note');await typ(p,'[data-thn-q]','');await p.waitForTimeout(500);await click('[data-thn-o]')(p);await p.waitForTimeout(400)},want:'.thn-op .nx-acts'},
+ {k:'trnew',t:'Naya transfer note (items lagao, tadad, Enter)',go:async p=>{await seq('#transferNav','#actions button')(p);await p.waitForTimeout(500);await typ(p,'[data-tr-q]','lux');await p.waitForTimeout(350);await click('[data-tr-pick]')(p);await p.waitForTimeout(300);
+   await must(p,()=>document.activeElement.matches('[data-tnn-n]'),'item chuna to cursor tadad par');await p.keyboard.press('Control+A');await p.keyboard.type('1');await p.keyboard.press('Enter');await p.waitForTimeout(250);await must(p,()=>document.activeElement.matches('[data-tr-q]'),'Enter = wapas search');
+   await typ(p,'[data-tr-q]','oil');await p.waitForTimeout(350);await click('[data-tr-pick]')(p);await p.waitForTimeout(300);await p.evaluate(()=>document.activeElement.blur());await must(p,()=>/2 items/.test(document.querySelector('.nx-fs').innerText)&&/2 ctn/.test(document.querySelector('.nx-fs').innerText),'neeche 2 items · 2 ctn')},want:'.tnn-o',pc:1},
+ {k:'rack',t:'Rack bharo (tadad, Enter = agla, jor)',go:async p=>{await seq('#transferNav','[data-th="rack"]')(p);await p.waitForTimeout(900);await must(p,()=>/Rack khali/.test(document.querySelector('.rkn').innerText)&&document.querySelectorAll('.rkn-r').length>=8,'Rack khali hissa + 8 line');
+   await p.focus('.rkn-q input');await p.keyboard.press('Control+A');await p.keyboard.type('3',{delay:140});await must(p,()=>/ctn/.test(document.querySelector('.nx-fs').innerText)&&!document.querySelector('[data-rk-goall]').disabled,'neeche jor');await p.keyboard.press('Enter');await p.waitForTimeout(400);await must(p,()=>document.activeElement===document.querySelectorAll('.rkn-q input')[1],'Enter = agla khana');await p.evaluate(()=>document.activeElement.blur());await p.waitForTimeout(500)},want:'.rkn-r',pc:1},
+ {k:'rackk',t:'Rack: item khula',go:async p=>{await seq('#transferNav','[data-th="rack"]')(p);await p.waitForTimeout(900);await p.evaluate(()=>[...document.querySelectorAll('.rkn-n')].find(b=>/Tapal/.test(b.textContent)).click());await p.waitForTimeout(400)},want:/18 bache[\s\S]*Rack poora/},
+ {k:'rackq',t:'Rack: dhoondo + Lao',go:async p=>{await seq('#transferNav','[data-th="rack"]')(p);await p.waitForTimeout(900);await typ(p,'[data-rk-q]','dettol');await p.waitForTimeout(500);await must(p,()=>/Abhi list mein nahi/.test(document.querySelector('.rkn').innerText),'wajah wala hissa');await click('[data-rk-add]')(p);await p.waitForTimeout(500);await p.evaluate(()=>document.activeElement.blur());await p.waitForTimeout(500)},want:/Abhi laye[\s\S]*Dettol/},
+ {k:'rackp',t:'Rack: Packet %',go:async p=>{await seq('#transferNav','[data-th="rack"]')(p);await p.waitForTimeout(900);await click('[data-rk-tab="pct"]')(p);await p.waitForTimeout(500)},want:/Packet %[\s\S]*Daal Chana/},
+ {k:'rackm',t:'Rack: ⋮',go:async p=>{await seq('#transferNav','[data-th="rack"]')(p);await p.waitForTimeout(900);await click('#dlgMn')(p);await p.waitForTimeout(400)},want:'#mnRoot.nxm .mn-tile'},
  {k:'notes',t:'Reminder',nav:'notesNav',want:/Ahmed Kiryana/},
  {k:'expense',t:'Akhrajat',nav:'expenseNav',want:/Bijli ka bill/},
  {k:'dasti',t:'Dasti Payment',nav:'dastiNav',want:/Chaudhry Traders/},

@@ -8346,3 +8346,12 @@ GHALTIYAN jo test ne pakri: haath se jori line total ki jaanch mein nahi ginti j
 TEST: naqli data + naqli PC par malik / mulazim / 330px / 2 andheri themes / bina photo / PC chup / supplier badlo / W % / line jorein; poora jaal theek.
   ASAL phone, ASAL haath ka likha bill, asal POS par azmaya NAHI — AI ka y ghalat ho to tukda thora upar neeche ho sakta hai (malik ki photo se dekho).
 PC / rules nahi badle. AI: wahi Gemini (sirf bill parhna), is screen ka apna koi AI nahi.
+
+=== v2.594.0 (27 Dec 2026) — Transfer notes + Rack bharo: NAYA LAYOUT (nx.css, nx-ic.js) ===
+Malik: 'transfer note wali puri screen ko naye sire se layout change karo, preview do' · 'us ke andar rack bharo ka bhi plan do' -> dono namoone -> 'ok'.
+nx.css = naye layout ki sab classes (.thn Transfer list · .tnn naya note · .rkn Rack bharo · #mnRoot.nxm = ⋮ ki seedhi qatarein), rang sirf --nx-* (html.dk ka apna set). Purani theme CSS ke !important se bachne ke liye har qaida id ke saath. nx-ic.js = SVG icon + ghera / tadad ke chhote hisse. Dono sw.js ASSETS + index.html mein.
+pos-stock.js: thnHTML / thnPaint / nxCards (list) · tnnPaint / tnnMid / tnnFoot / tnnHit / tnnGun / tnnCam (naya note, edit bhi) · rkPaint -> rknLane (rknSec / rknRow / rknOpenN / rknOpenP / rknQaida) · rknMenu (⋮) · rkFootPaint · rkQtySet · rknFind / rknScan. rkWhy = saadi zubaan mein wajah.
+shell.js: data-mn-v (icon) · data-mn-sw (switch) · nxMode (khirki mein [data-nx-mn] ho to ⋮ nayi shakal).
+Theek hue: raste wali item 'Phir bhi lao' (tadad bharta nahi tha) · carton se kam maal par 'Lao' (`q > 0 || (add && gs >= 1)`) · Mangwao Order PDF (regPdfOf comment ke andar tha) · themes.css .pdf-share likhai safed.
+style.css se 195 bekaar qaide (rk2-*, thh-*, purane th-* / tn-*) hate, pcm.css dobara bani.
+Test: jaal 8 nayi screens (malik / mulazim / PC) + JAAL_EXTRA: 360 px, andheri theme, rack ka poora chakkar (khali, raste mein, Enter = agla, hadd, Sab zero / wapas, lock, scan, Print = 1 job 14 lines), naya note -> PC jawab 'TN ban gaya', history, godamon ka hisaab, edit, Mangwao PDF. Asal phone / printer / POS par nahi. Packet % / Mangwao ke andar purani shakal. PC / rules nahi badle. AI nahi.

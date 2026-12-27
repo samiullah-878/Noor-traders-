@@ -60,7 +60,7 @@ module.exports.seed=function seed(now,opt){opt=opt||{};const S={},put=(c,id,d)=>
  const PK=[16,24,12,48,12,4,1,12,72,24,24,72,72,12,144,20,144,24,24,24,1,1,1,1,1],ST=[140,-4,120,55,12,8,40,-2,300,18,24,9,60,14,75,33,110,48,20,64,850,420,600,35,90];
  const its=nm.map((x,i)=>({id:100+i,name:x,code:String(8960000000000+i*137),stock:ST[i],pack:PK[i],ctn:Math.floor(ST[i]/PK[i]),pcs:ST[i]%PK[i],cName:PK[i]>1?'CTN':'',uName:i>=20?'KG':'PCS',rate:Math.round(cost[i]*1.07),rate2:Math.round(cost[i]*1.12),wrate:Math.round(cost[i]*1.03),ws:Math.round(cost[i]*1.045),prate:cost[i]}));
  const BN={1:'NOOR TRADERS',2:'Godam 1',3:'Godam 2'};
- for(const b of [1,2,3]){put('posStock','b'+b,{branch:b,name:BN[b],order:0,items:its.map(x=>({...x,stock:b===1?x.stock:Math.round(x.stock*b*.7)}))});put('posStock','m'+b,{meta:true,branch:b,name:BN[b],totalPcs:4210*b,syncedAt:now-2*60000})}
+ for(const b of [1,2,3]){put('posStock','b'+b,{branch:b,name:BN[b],order:0,items:its.map(x=>({...x,stock:b===1?x.stock:b===2&&x.id===101?96:Math.round(x.stock*b*.7)}))});put('posStock','m'+b,{meta:true,branch:b,name:BN[b],totalPcs:4210*b,syncedAt:now-2*60000})}
  put('posStock','_live',{live:true,checkedAt:now-60000});
  put('stockCount','_auto',{on:true});put('stockCount','_round',{round:today});
  its.slice(0,5).forEach((x,i)=>{const T=[137,-4,121,55,12][i],at=now-3*3600e3;put('stockCount','c-1-'+x.id,{round:today,total:T,ctn:Math.floor(T/x.pack),pcs:T%x.pack,sys:x.stock,sysPos:x.stock,sysPosAt:at,at,byName:'Namoona Larka',history:[{at,ctn:Math.floor(T/x.pack),pcs:T%x.pack,total:T,sys:x.stock,n:'Namoona Larka'}]})});
@@ -81,6 +81,10 @@ module.exports.seed=function seed(now,opt){opt=opt||{};const S={},put=(c,id,d)=>
  [[501,2,1,0.5],[502,3,1,2],[503,2,1,5],[504,1,3,26],[505,2,1,30]].forEach(([tid,from,to,hrs],i)=>{const at=now-hrs*3600e3;put('posTransfers','T'+tid,{sig:'s'+tid,transferId:tid,transferNo:'TN-00'+tid,from,to,at,day:new Date(at).toISOString().slice(0,10),createdOn:at,app:i%2===0,note:i===3?'wapsi':'',
   lines:its.slice(i*3,i*3+4).map((x,j)=>({itemId:String(x.id),name:x.name,qty:x.pack>1?x.pack*(j+1):5*(j+1),pack:x.pack,rate:x.prate})),syncedAt:now-60000})});
  put('blueAccess','ptSt',{at:now-60000,v:'1.4',ok:now-60000});
+ /* ---------- RACK BHARO (posStats/rack: PC rack-bharo ki shakal · stockConfig: malik ka qaida + packet items) — id 101 dukan mein khatam ---------- */
+ {const w=now-20*3600e3,g=i=>i===1?96:Math.round(ST[i]*1.4),R=(i,sold,x)=>({i:its[i].id,n:its[i].name,pk:PK[i],g:2,gs:g(i),ss:Math.max(0,ST[i]),w,s:sold,m:PK[i],fc:1,...(x||{})});
+ put('posStats','rack',{at:now-60000,z:'[]',j:JSON.stringify([R(1,60,{k:1}),R(3,110),R(4,30),R(9,30),R(12,90),R(15,45),R(16,160),R(17,50),R(18,60),R(5,9)]),pj:JSON.stringify([{i:121,n:'Daal Chana',g:2,gs:588,ss:420,from:w,sold:{'0.5':14,'0.25':9}},{i:120,n:'Cheeni Khuli',g:2,gs:1190,ss:850,from:w,sold:{'5':8}}])});
+ put('blueAccess','stockConfig',{rackPct:50,rackPk:{121:JSON.stringify({g:2,at:w,p:{'0.5':{n:10,a:12,b:16},'0.25':{n:6,a:8,b:12}}}),120:JSON.stringify({g:2,at:w,p:{'5':{n:6,a:8,b:10}}})}});}
 
  /* ---------- REMINDER (notes) ---------- */
  [['n-1','Ahmed Kiryana se 25,000 lena hai','p-c1','Ahmed Kiryana Store',0],['n-2','Madina Oil Mills ko cheque dena hai','p-s1','Madina Oil Mills',1],['n-3','Godam 2 ki chhat theek karwani hai','','',-1]].forEach(([id,text,partyId,partyName,d])=>put('notes',id,{id,kind:'note',text,partyId,partyName,remindDay:dayOf(now+d*DAY),remindTime:'',allDay:true,done:false,by:UID,byName:'Malik',createdAt:now-3*DAY,updatedBy:UID,updatedAt:now-3*DAY,nag:0}));

@@ -14,9 +14,10 @@
 //  🔠 Apni marzi: likhai size (main zoom) · headings size · likhai rang · headings rang — har phone (localStorage sam-marzi);
 //     malik "👑 Sab mulazimon par" = blueAccess/look {marzi, mAt} (cloud.setMarzi). AI nahi.
 // =====================================================================================================
-import { recentList } from './recent.js?v=2.593.0';
-import { agentRegister } from './agent.js?v=2.593.0';
-import { smartHit, hlName } from './smart-search.js?v=2.593.0';
+import { recentList } from './recent.js?v=2.594.0';
+import { nxIc, nxHas } from './nx-ic.js?v=2.594.0';
+import { agentRegister } from './agent.js?v=2.594.0';
+import { smartHit, hlName } from './smart-search.js?v=2.594.0';
 
 const $ = id => document.getElementById(id);
 // v2.499.0: 🙈 WhatsApp saaf chhupi (sam-wcl-hide) — ☰ / Dhoondo se gayab; 🔍 mein khufia lafz (hash sam-wcl-hk) = khule
@@ -64,7 +65,7 @@ function items(rootEl = scopeEl()) {
     if (!k || seen.has(k)) continue; if (el.closest('[hidden]') || (type === 'btn' && el.disabled)) continue;
     seen.add(k);
     const d = el.dataset, t = clean(d.mnT || (type === 'btn' ? el.textContent : '')) || k;
-    const it = { k, type, el, i: d.mnI || '', t, s: d.mnS || '', g: d.mnG || '', n: d.mnN || '', on: type === 'btn' ? ON(el) : type === 'box' ? (root.id === 'dialogBody' ? dShow.has(k) : document.body.dataset.mnf === k) : false };
+    const it = { k, type, el, i: d.mnI || '', t, s: d.mnS || '', g: d.mnG || '', n: d.mnN || '', v: d.mnV || '', sw: 'mnSw' in d, on: type === 'btn' ? ON(el) : type === 'box' ? (root.id === 'dialogBody' ? dShow.has(k) : document.body.dataset.mnf === k) : false };
     if (type === 'seg') it.opts = [...el.querySelectorAll('button')].filter(b => !b.hidden && !b.disabled).map((b, i) => ({ i, t: clean(b.textContent), on: ON(b) }));
     out.push(it);
   }
@@ -119,7 +120,7 @@ function appHTML() {
 }
 function tileHTML(x, s, noPin) {
   const pin = !noPin && pinned(s, x.k);
-  return `<button type="button" class="mn-tile${x.on ? ' is-in' : ''}${noPin ? ' np' : ''}" data-mn-go="${esc(x.k)}"><i>${esc(x.i || '•')}</i><span><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span>${x.n && x.n !== '0' ? `<em class="mn-n">${esc(x.n)}</em>` : ''}${noPin ? '' : `<span class="mn-pin${pin ? ' is-in' : ''}" data-mn-pin="${esc(x.k)}" role="button" aria-label="${pin ? 'Screen se hatao' : 'Screen par lagao'}" title="${pin ? 'Screen se hatao' : 'Screen par lagao'}">📌</span>`}</button>`;
+  return `<button type="button" class="mn-tile${x.on ? ' is-in' : ''}${noPin ? ' np' : ''}" data-mn-go="${esc(x.k)}"><i>${x.v && nxHas(x.v) ? nxIc(x.v, 24) : esc(x.i || '•')}</i><span><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span>${x.n && x.n !== '0' ? `<em class="mn-n">${esc(x.n)}</em>` : ''}${x.sw ? `<u class="mn-sw${x.on ? ' is-in' : ''}" aria-hidden="true"></u>` : ''}${noPin ? '' : `<span class="mn-pin${pin ? ' is-in' : ''}" data-mn-pin="${esc(x.k)}" role="button" aria-label="${pin ? 'Screen se hatao' : 'Screen par lagao'}" title="${pin ? 'Screen se hatao' : 'Screen par lagao'}">📌</span>`}</button>`;
 }
 function segHTML(x) {
   return `<div class="mn-seg"><small>${esc(x.i)} ${esc(x.t)}</small><div>${x.opts.map(o => `<button type="button" class="${o.on ? 'is-in' : ''}" data-mn-opt="${esc(x.k)}|${o.i}">${esc(o.t)}</button>`).join('')}</div></div>`;
@@ -132,8 +133,9 @@ function bodyHTML() {
   if (dlg) return `<h3 class="mn-h">${esc(title)}</h3><p class="mn-sub">Is khirki ke chips aur kaam — chunein, khirki wahi rahegi</p>${G}`;
   return `<h3 class="mn-h">${esc(title)} — kya karna hai?</h3><p class="mn-sub">${L.length ? 'Jo chunein wohi poori screen par · 📌 = screen par bahar' : 'Is screen ke kaam jald yahan aayenge'}</p>${haalatHTML()}${dinHTML()}${G}${appHTML()}`;
 }
-function open() { ensureRoot(); place(); delete root.dataset.back; delete root.dataset.mode; $('mnBody').innerHTML = bodyHTML(); root.hidden = false; document.documentElement.classList.add('mn-open'); }
-function repaintOpen() { if (isOpen() && root.dataset.mode !== 'dh') { const b = $('mnBody'), y = b?.scrollTop || 0; b.innerHTML = bodyHTML(); b.scrollTop = y; } }
+const nxMode = () => root.classList.toggle('nxm', dlgOn() && !!$('dialogBody')?.querySelector('[data-nx-mn]'));   // v2.594.0: naye layout wali khirki ka ⋮ = seedhi qatarein (nx.css)
+function open() { ensureRoot(); place(); nxMode(); delete root.dataset.back; delete root.dataset.mode; $('mnBody').innerHTML = bodyHTML(); root.hidden = false; document.documentElement.classList.add('mn-open'); }
+function repaintOpen() { if (isOpen() && root.dataset.mode !== 'dh') { const b = $('mnBody'), y = b?.scrollTop || 0; nxMode(); b.innerHTML = bodyHTML(); b.scrollTop = y; } }
 
 // ---------------- khirki ka box (v2.105.2): ⋮ se chuna → khirki mein wahin khul jaye (khirki band hone tak) ----------------
 const dShow = new Set(); let dStyle = null;
@@ -411,7 +413,7 @@ const dhWr = (k, o) => { try { localStorage.setItem(k, JSON.stringify(o)); } cat
 const dhCan = () => { try { return !!H.owner?.() || H.can?.('app.dhoondo') !== false; } catch { return true; } };
 const dhKey = x => String(x.k).startsWith('ft.') ? 'ft:' + x.t : x.k;   // neeche ki patti ke kaam: naam se pehchan (index badal sakta)
 let DHS = null;
-async function dhStatic() { if (DHS) return DHS; try { DHS = (await import('./dh-cat.js?v=2.593.0')).DH_CAT || {}; } catch { DHS = {}; } return DHS; }
+async function dhStatic() { if (DHS) return DHS; try { DHS = (await import('./dh-cat.js?v=2.594.0')).DH_CAT || {}; } catch { DHS = {}; } return DHS; }
 // is screen ke chips yaad — jo kabhi dikhe sab (haalat ke hisaab se aate jate hain), 21 din na dikhe to bhool jao
 const dhSig = new Map();   // view → pichhli dafa ke chips (wahi hon to localStorage chhoo bhi nahi — tez)
 function dhLearn() {
