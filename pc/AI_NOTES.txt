@@ -8383,3 +8383,18 @@ MALIK (Kaghaz screen ki 3 photo, asal bill): 'Es me piece Ka rate kaise lagiya y
 TEST: tools/jaal mein nayi jaanch HAR screen par: neeche tak khisko -> aakhri line chipki patti ke peeche to nahi, aur yeh patti nazar to nahi aati (jaan boojh kar
   do ghaltiyan daal kar dekha, dono pakri); naya 'mnapp' (malik / mulazim / PC); ppkaghaz ab piece ka rate likh kar POS ke bill tak dekhta hai.
   320 / 330 / 360 / 390 px + andhera theme. ASAL phone par azmaya NAHI. PC / rules nahi badle. AI: nahi.
+
+=== v2.597.0 (28 Dec 2026, rules 2.146) — 🧺 RACK BHARO: KAI ITEMS CHUN KAR 'IS GODAM SE HATAO' + PACKET WALE 'GODAM: 0' KHUD NAHI AATE ===
+MALIK (Rack bharo, Godam 1 ki photo): 'Kuch items es godam ki Nahi ha wo dosra godam ki Hain ... Select Kar k hata sake aik hi click m' -> namoona -> 'Ok'.
+(1) CHUNNA: item ko 1/2 second daba kar rakho (pointerdown timer; wohi item chuna hua) ya ⋮ → Setting → 'Items hatao'. rk.hs = Set('<item id>_<branch>'). Line = rknSelRow:
+  ☐ + naam + HAR godam ka maal ('Godam 1: 1 ctn · Godam 2: 5 ctn') taake pata chale item kahan ka hai. Tick sirf rang badalta (rkhTick, list dobara nahi).
+  Upar peeli line = 'Jin ka maal doosre godam mein zyada hai, sab chuno N' (rkhQuick, namoona mein '0 wale' tha — 0 wale ab list mein aate hi nahi). Neeche ✕ + laal 'Godam 1 se hatao (N)'.
+  Phone ka back / Esc / upar ka ‹ / ✕ = sirf chunna band.
+(2) DATA: blueAccess/stockConfig.rackNG { '<id>_<branch>': 1 } (cloud.setRackNG merge; wapas = deleteField). Us item ki line SIRF us godam ki list mein nahi; doosre godam mein maal ho to
+  wahan aati hai aur transfer note bhi wahin se (rkMove / rkAltG; pkDue 'gd'). POS / stock / Packet % tab par kuch nahi. 🔍 se 'Lao' = phir bhi aa jata hai (add / force).
+  Purana 'Rack par nahi' (rack[id].off) = HAR godam se, wahi hai.
+(3) WAPAS: hatate hi 12 s 'Wapas lao' patti (rk.un) · ⋮ → 'Godam 1 se hataye hue N' (rk.pan 'ng'): ek ek ya sab.
+(4) GHALTI THEEK: 'Sab items dikhao' ON ho to pkSabEntry har packet item chune hue godam mein dikhata tha chahe wahan maal 0 ho (malik ki photo: white lobia 'Godam: 0'). Ab maal ho tab hi.
+IJAZAT: malik; mulazim CAP stock.rackhide (OPT_IN, shuru band). Rules 2.146: stockConfig update mein mulazim rackNG bhi (rackPk, rackB ke saath).
+TEST: jaal rackh (malik: daba kar rakhna → 2 hatao → wapas → ‹) + rackhs (mulazim ko band) — dono hamesha ke liye; waqti: 23 ek saath, Godam 2 mein aana, note Godam 2 se, 0 wala
+  packet, search → Lao, 330 px, andhera. ASAL phone / asal rules par azmaya NAHI. PC script nahi badli. AI: nahi.

@@ -1,9 +1,9 @@
 // pos-stock.js — POS ka stock (posStock collection) app mein dikhata hai
 // Data sirf padha jata hai. Likhne ka kaam PC par chalne wala sync-stock.js karta hai.
 
-import { smartSearch, setAliases, aliasOf, noteHit, voiceSearch, hlName, smartHit, fold, topItems } from './smart-search.js?v=2.596.0';
-import { nxIc, nxNm, nxRing, nxQty, nxDonut, nxSearch, nxPlain, nxKeyboard } from './nx-ic.js?v=2.596.0';   // v2.594.0: naya layout (Transfer notes, Rack bharo)
-import { liveLabelsHTML } from './barcode.js?v=2.596.0';   // v2.97: 🖨 label live + ✕ cancel (wahi module jo app.js — ek hi nusqha)
+import { smartSearch, setAliases, aliasOf, noteHit, voiceSearch, hlName, smartHit, fold, topItems } from './smart-search.js?v=2.597.0';
+import { nxIc, nxNm, nxRing, nxQty, nxDonut, nxSearch, nxPlain, nxKeyboard } from './nx-ic.js?v=2.597.0';   // v2.594.0: naya layout (Transfer notes, Rack bharo)
+import { liveLabelsHTML } from './barcode.js?v=2.597.0';   // v2.97: 🖨 label live + ✕ cancel (wahi module jo app.js — ek hi nusqha)
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -752,13 +752,13 @@ export function stockRozChip() {
 export async function stockRozOpen(k) {
   if (!cloud) return; start();
   if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  if (isOwner() && !k) { try { (await import('./roz.js?v=2.596.0')).rozDash(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } return; }
+  if (isOwner() && !k) { try { (await import('./roz.js?v=2.597.0')).rozDash(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } return; }
   const L = rozLocs().filter(rozCan);
   if (!rozCfg().on) { notice('📋 Roz ki ginti malik ne band rakhi hai'); return; }
   if (!L.length) { notice('🔒 Roz ki ginti ki ijazat nahi (malik: Settings → Mulazim → 📋 Roz ki ginti)'); return; }
   const go = x => { try { window.ntRecentOpen?.({ open: { kind: 'stock', screen: 'roz', k: x } }); } catch { rozEnter(x); } };
   if (k || L.length === 1) { go(k || L[0].k); return; }
-  try { (await import('./roz.js?v=2.596.0')).rozPick(stockRozApi(), go); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); }
+  try { (await import('./roz.js?v=2.597.0')).rozPick(stockRozApi(), go); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); }
 }
 // roz.js ke liye andar ka saman (sirf parhna + wahi kaam jo buttons karte hain)
 export function stockRozApi() {
@@ -782,7 +782,7 @@ export function stockRozApi() {
 let farqMod = null;
 const farqCan = () => seeStock() && (isOwner() || can('stock.farq'));
 async function farqOpenNow() { if (!farqCan()) { notice('⚖️ Stock farq — ijazat nahi (malik se kahein)'); return; } start(true); if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  try { farqMod = farqMod || await import('./farq.js?v=2.596.0'); recentPush({ key: 'farq', icon: '⚖️', label: 'Stock farq', open: { kind: 'stock', screen: 'farq' } }); farqMod.farqOpen(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
+  try { farqMod = farqMod || await import('./farq.js?v=2.597.0'); recentPush({ key: 'farq', icon: '⚖️', label: 'Stock farq', open: { kind: 'stock', screen: 'farq' } }); farqMod.farqOpen(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
 // sab jagah (jo gini) ka asal farq — is round ki ginti
 function oxNet(id) { let net = 0, k = false, z = false, n = 0, pr = 0; for (const b of brInfo().branches) { const it = itemAt(b, id); if (!it) continue; const c = countOf(b, it); if (!c) continue; const f = r3(countedPcs(c) - Number(sysOf(c, it))); net += f; n++; if (f < -0.001) k = true; if (f > 0.001) z = true; pr = Number(it.prate) || pr; } return n ? { net: r3(net), rs: net * pr, both: k && z, n } : null; }
 const oxCan = (r, c, diff) => !!c && farqCan() && pickedBranch !== JAMA && Math.abs(Number(diff) || 0) >= 0.001 && brInfo().branches.some(b => { if (b === pickedBranch) return false; const it = itemAt(b, String(r.id)); return !!it && !isHidden(it); });
@@ -835,7 +835,7 @@ function qtrGinti(b, id) {
     return Math.abs(f) > 0.0005 ? { f: r3(f), round } : null; } catch { return null; }
 }
 async function qtrGo(o) { if (!qtrCan()) { notice('⇄ Transfer — ijazat nahi (malik se kahein)'); return; } start(true); if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  try { qtrMod = qtrMod || await import('./qtr.js?v=2.596.0'); qtrMod.qtrOpen(qtrApi(), o); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
+  try { qtrMod = qtrMod || await import('./qtr.js?v=2.597.0'); qtrMod.qtrOpen(qtrApi(), o); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
 // jagah badli: sab se bara KAM (yahan maal kam = POS zyada) → sab se bari ZYADTI, tadad = dono mein chhoti
 function oxPair(id) {
   let k = null, z = null; for (const b of brInfo().branches) { const it = itemAt(b, id); if (!it) continue; const c = countOf(b, it); if (!c) continue; const f = r3(countedPcs(c) - Number(sysOf(c, it)));
@@ -4688,7 +4688,14 @@ function rkMineNote() {
 }
 document.addEventListener('click', e => { if (!e.target.closest?.('[data-rk-mine0]') || !rk) return; rkMineSet('pct', null); rkMineSet('lo', null); rk.man.clear(); rkPaint(); notice('↺ Malik wala % / hadd — aap ke phone par bhi'); });
 const rkHdName = v => v === 0.25 ? '¼ ctn' : v === 0.5 ? '½ ctn' : 'khali';
-function rkSynth(id) { const P = agPool(), it = P.byId.get(String(id)); if (!it) return null; const { branches } = collect(), gods = branches.filter(b => b !== 1);
+// ================= v2.597.0: KAI ITEMS EK SAATH "IS GODAM SE HATAO" (malik 28 Dec 2026: "kuch items is godam ki nahi, doosre godam ki hain — select kar ke hata sake, ek hi click mein" -> namoona -> "Ok") =================
+//   Data: blueAccess/stockConfig.rackNG { '<item id>_<branch>': 1 } — us item ki line SIRF us godam ki list mein nahi aati; doosre godam mein maal ho to wahan aati hai. POS / stock par kuch nahi.
+//   Purana "Rack par nahi" (rack[id].off) = har godam se, wo wahi hai. 🔍 se "Lao" (add / force) dabaya ho to hataya hua bhi aata hai.
+const rkHid = (id, g) => !!itemCfg?.rackNG?.[String(id) + '_' + Number(g)];
+const rkStAt = (id, g) => Number(saleStockItem(Number(g), String(id))?.stock) || 0;
+function rkAltG(id) { const L = collect().branches.filter(b => b !== 1 && !rkHid(id, b)).map(b => [b, rkStAt(id, b)]).filter(z => z[1] > 0); return L.find(z => z[0] === rk?.g) || L.sort((a, b) => b[1] - a[1])[0] || null; }   // hataye hue ki jagah: pehle chuna hua godam, warna sab se zyada maal wala
+const rkMove = x => { const a = rkAltG(x.i); return a ? { ...x, g: a[0], gs: a[1] } : null; };
+function rkSynth(id, any) { const P = agPool(), it = P.byId.get(String(id)); if (!it) return null; const { branches } = collect(), gods = branches.filter(b => b !== 1 && (any || !rkHid(id, b)));
   const gl = gods.map(b => [b, Number(saleStockItem(b, id)?.stock) || 0]), g = (rk?.g && gl.find(z => z[0] === rk.g && z[1] > 0)) || gl.sort((a, b) => b[1] - a[1])[0]; const sI = saleStockItem(1, id), pk = Number(it.pack) || 0;   // v2.103.80: chuna hua godam pehle
   return { i: String(id), n: it.name, pk, g: g ? g[0] : 0, gs: g ? g[1] : 0, ss: Number(sI?.stock) || 0, w: 0, s: 0, m: pk > 1 ? pk : 1, fc: 1, add: 1 }; }
 // Abhi list mein nahi — kyun? (search ke neeche; do lafz mein asal wajah + "Lao")
@@ -4696,6 +4703,7 @@ function rkWhy(id) { id = String(id); const names = collect().names || {}, x = r
   const gst = gods.map(b => [b, Number(saleStockItem(b, id)?.stock) || 0]).filter(z => z[1] > 0), ss = Number(saleStockItem(1, id)?.stock) || 0, any = gst.length > 0;   // v2.103.80: godam mein maal ho to lao hamesha
   const Q = (v, pk) => rkQty(r3(v), pk);
   if (cf.off) return { w: 'Rack par nahi aane wale mein hai', can: true, any };
+  if (rk?.g && rkHid(id, rk.g)) return { w: `${esc(nxNm(branchName(rk.g, names)))} ki list se hataya hua hai`, can: true, any };
   if (!any) return { w: 'Kisi godam mein stock nahi', can: false };
   if (pkCfg(id)) return { w: `Packet abhi hadd se zyada hain. Dukan ${num(r3(ss))} ${esc(u)}`, can: true, any };
   if (rackSent.get(id) > (Number(x?.w) || 0)) return { w: 'Abhi note nikla hai, 30 minute baad wapas aayega', can: false, any };
@@ -4708,8 +4716,8 @@ function rkWhy(id) { id = String(id); const names = collect().names || {}, x = r
 function rackDue() {
   const now = Date.now(); for (const [k, t] of rackSent) if (now - t > 30 * 60000) rackSent.delete(k);
   const src = rackSrc(), ex = rk?.extra || new Map(), have = new Set(src.map(x => String(x.i)));
-  const L = src.map(x => ex.has(String(x.i)) ? { ...x, add: 1 } : x);
-  for (const id of ex.keys()) if (!have.has(id)) { const x = rkSynth(id); if (x) { L.push(x); have.add(id); } }
+  const L = src.map(x => ex.has(String(x.i)) ? { ...x, add: 1 } : rkHid(x.i, x.g) ? rkMove(x) : x).filter(Boolean);
+  for (const id of ex.keys()) if (!have.has(id)) { const x = rkSynth(id, 1); if (x) { L.push(x); have.add(id); } }
   // v2.105.4: 🔒 100% lock wale items bhi — PC list mein na hon (aamad ke baad bika hi nahi) phir bhi dukan abhi / poora % hadd par aaye to KHUD list mein
   for (const id of rkLockedIds()) if (!have.has(id)) { const x = rkSynth(id); if (x) L.push({ ...x, add: 0, lk: 1 }); }
   const TR = rkTransit(), rank = (c, x) => c.add ? 9 : TR.has(String(x.i)) ? -1 : c.khali ? 3 : c.lo ? 2 : 0;   // v2.103.82: 🔍 search se laya = sab se upar · v2.103.87: 🚚 raste wale neeche
@@ -4746,14 +4754,15 @@ function pkDue() {
   const out = [];
   const fx = rk?.pkx || new Set(); for (const r of rackPk) { const cf = pkCfg(r.i), force = fx.has(String(r.i)); if (!cf) continue; if (!force && pkSent.get(String(r.i)) > (Number(r.from) || 0)) continue;   // v2.103.82: "Rack bhara?" (larke ka ✓) hataya; 🔍 search se laya = force
     if (!force && rackCfg(r.i)?.off) continue;   // v2.103.72: 🚫 nahi lana (packet wale bhi)
-    const it = saleStockItem(1, String(r.i)) || saleStockItem(Number(r.g), String(r.i)), gI = saleStockItem(Number(cf.g || r.g), String(r.i)), gs = gI ? Number(gI.stock) || 0 : Number(r.gs) || 0;
+    let gd = Number(cf.g || r.g), mv = 0; if (!force && rkHid(r.i, gd)) { const a = rkAltG(r.i); if (!a) continue; gd = a[0]; mv = 1; }   // v2.597.0: is godam se hataya hua = doosre godam se (maal ho to), warna list mein nahi
+    const it = saleStockItem(1, String(r.i)) || saleStockItem(Number(r.g), String(r.i)), gI = saleStockItem(gd, String(r.i)), gs = gI ? Number(gI.stock) || 0 : mv ? 0 : Number(r.gs) || 0;
     const packs = Object.entries(cf.p || {}).map(([z, o]) => { const zz = Number(z); const sold = Number(r.sold?.[z] ?? r.sold?.[String(zz)]) || 0, n = Math.max(1, Number(o?.n) || 10), b = Number(o?.b) || 0, pct = pkQ(), L = pkLeft(o, r, z, cf.at), a = L ? L.lao : Math.max(1, Number(o?.a) || n);
       return { z: zz, sold, n, a, b, pct, left: L ? L.left : null, due: L ? L.due : sold >= n, lao: a, name: pkName(zz, it) }; });
     let packsDue = packs.filter(p => p.due); if (force && !packsDue.length) packsDue = (packs.some(p => p.b > 0) ? packs.filter(p => p.b > 0) : packs).map(p => ({ ...p, a: Math.max(1, Number(p.lao) || 1) }));   // v2.103.82 · v2.103.67: POS se milana HATA diya — malik: "app ka apna data (barcode-war sale) chalega, POS mein sirf kul hai"
 
     if (!packsDue.length) continue;
     if (!force && (gs <= 0.0005 || gs < Math.min(...packsDue.map(p => p.z)) - 1e-9)) continue;   // v2.103.72: godam khali (1 packet bhi nahi banta) → list mein nahi
-    out.push({ r, cf, it, g: Number(cf.g || r.g), gs, packs: packsDue, force, name: r.n || it?.name || 'Item ' + r.i });
+    out.push({ r, cf, it, g: gd, gs, packs: packsDue, force, name: r.n || it?.name || 'Item ' + r.i });
   }
   const TRp = rkTransit(); return out.sort((a, b) => (b.force ? 1 : 0) - (a.force ? 1 : 0) || (TRp.has(String(a.r.i)) ? 1 : 0) - (TRp.has(String(b.r.i)) ? 1 : 0));
 }
@@ -4948,7 +4957,7 @@ function rackOpen() {
   if (!rackDoneStop && cloud?.listenRackDone) rackDoneStop = cloud.listenRackDone(d => { rackDone = d || {}; if (rk && $('rkBody')) rkPaint(); }); tcStart();
   if (!roDmStop && cloud?.listenDemands) roDmStop = cloud.listenDemands(l => { roDm = l || []; if (rk && $('rkBody')) rkPaint(); });   // v2.103.45
   const d = $('dialog'); if (!d) return; d.classList.remove('search-dialog'); d.classList.add('full-dialog'); $('dialogTitle').textContent = 'Rack bharo';
-  $('dialogBody').innerHTML = `<div class="nxd rkn" id="rkBody" data-nx-mn="1"><div class="nx nx-top"></div><div class="nx nx-mid"></div><div class="nx nx-ft"><div class="nx-fr"><span class="nx-fs"><b></b><small></small></span><label class="rkn-lb"><input type="checkbox" data-rk-lball="1"><span>Barcode</span></label><button type="button" class="nx-go" data-rk-goall="1" disabled>${nxIc('prn', 24, 2.2)}<span>Print</span></button></div></div><div class="nx"><div class="nx-gone"></div></div></div>`;
+  $('dialogBody').innerHTML = `<div class="nxd rkn" id="rkBody" data-nx-mn="1"><div class="nx nx-top"></div><div class="nx nx-mid"></div><div class="nx nx-ft"><div class="rkn-un" aria-live="polite"></div><div class="nx-fr rkn-hf"></div><div class="nx-fr rkn-pf"><span class="nx-fs"><b></b><small></small></span><label class="rkn-lb"><input type="checkbox" data-rk-lball="1"><span>Barcode</span></label><button type="button" class="nx-go" data-rk-goall="1" disabled>${nxIc('prn', 24, 2.2)}<span>Print</span></button></div></div><div class="nx"><div class="nx-gone"></div></div></div>`;
   if (!d.open) d.showModal(); nxKeyboard($('rkBody')); rkPaint();
 }
 // v2.103.88: ⚡ 🛒 Mangwao ka bhari data (posStats/reorder) sirf jab Mangwao tab khula ho; khirki band = listener band
@@ -4969,7 +4978,8 @@ function pkSabEntry(id) {   // ☐ Sab items: packet item jo abhi hadd tak nahi 
   const P = agPool(), it0 = P.byId.get(String(id)), sI = saleStockItem(1, String(id)), r0 = (rackPk || []).find(z => String(z.i) === String(id));
   const r = r0 ? { ...r0 } : { i: id, n: it0?.name || 'Item ' + id, g: Number(cf.g) || 0, gs: 0, ss: 0, sold: {}, from: 0, kh: 0 }; r.ss = sI ? Number(sI.stock) || 0 : Number(r.ss) || 0;
   const gods = collect().branches.filter(b => b !== 1), st = g => { const s = saleStockItem(Number(g), String(id)); return s ? Number(s.stock) || 0 : (Number(g) === Number(r.g) ? Number(r.gs) || 0 : 0); };
-  let g = rk?.g || 0; if (!g) { const c0 = Number(cf.g || r.g) || 0; g = st(c0) > 0 ? c0 : (gods.map(b => [b, st(b)]).sort((a, b) => b[1] - a[1]).find(x => x[1] > 0)?.[0] || c0); }
+  // v2.597.0: is godam mein maal 0 ho to line nahi (pehle "Sab items" mein har packet item har godam mein aa jata tha — "Godam: 0") · hataya hua bhi nahi
+  const ok = b => !rkHid(id, b) && st(b) > 0; let g = rk?.g || 0; if (g) { if (!ok(g)) return null; } else { const c0 = Number(cf.g || r.g) || 0; g = ok(c0) ? c0 : (gods.filter(ok).map(b => [b, st(b)]).sort((a, b) => b[1] - a[1])[0]?.[0] || 0); if (!g) return null; }
   const it = sI || it0, packs = Object.entries(cf.p || {}).map(([z, o]) => { const zz = Number(z), L = pkLeft(o, r, z, cf.at); return { z: zz, sold: Number(r.sold?.[z] ?? r.sold?.[String(zz)]) || 0, n: Math.max(1, Number(o?.n) || 10), a: 0, b: Number(o?.b) || 0, pct: pkQ(), left: L ? L.left : null, due: false, lao: 0, name: pkName(zz, it) }; }).filter(p => p.z > 0).sort((a, b) => b.z - a.z);
   return packs.length ? { r, cf, it, g, gs: st(g), packs, sab: 1, name: r.n || it?.name || 'Item ' + id } : null;
 }
@@ -5005,8 +5015,18 @@ function rknSub(r) { const y = r.y, T = rkTr().get(r.id); if (T) return `Raste m
   if (r.k === 'r') { const g = `Godam: ${rknQ(y.c.gs, y.c.pk, r.id)}`; return esc(r.pct === 0 ? `Khali · ${g}` : `Dukan ${rknD(y.c.ss, r.id)} · ${g}`); }
   const L = y.packs.filter(p => p.b > 0 && p.left != null), g = `Godam: ${rknD(y.gs, r.id)}`; if (!L.length) return esc(`Dukan ${rknD(y.r.ss, r.id)} · ${g}`);
   return esc(`${L.map(p => `${num(p.left)}/${num(p.b)}`).join(' · ')} bache${L.length === 1 ? ' · ' + g : ''}`); }
-function rknRow(r, q) { const open = rk.x2 === (r.k === 'r' ? 'r:' : 'p:') + r.id, T = rkTr().has(r.id), cls = T ? ' amb' : r.pct === 0 && !r.y.sab ? ' kh' : '';
-  const h = `<div class="rkn-r${cls}"><button type="button" class="rkn-n" data-rk2-x="${r.k === 'r' ? 'r' : 'p'}:${esc(r.id)}" aria-expanded="${open}">${nxDonut(r.pct)}<span class="rkn-t"><b>${q ? hlName(r.name, q) : esc(r.name)}</b><small>${rknSub(r)}</small></span></button>${rknBoxes(r)}</div>`;
+// ---- chunne wali line: poori line dabao = tick; neeche har godam ka maal likha taake pata chale item asal mein kahan ka hai ----
+const rkhCan = () => isOwner() || can('stock.rackhide');
+const rkhKey = r => `${r.id}_${r.g}`;
+const rkhGod = () => rk?.g ? nxNm(branchName(rk.g, collect().names || {})) : '';
+function rkhStk(r) { const it = agPool().byId.get(r.id) || saleStockItem(1, r.id), N = collect().names || {}, G = collect().branches.filter(b => b !== 1), t = b => `${nxNm(branchName(b, N))}: ${trStk(rkStAt(r.id, b), { pack: it?.pack, uName: it?.uName })}`;
+  return [r.g, ...G.filter(b => b !== r.g && rkStAt(r.id, b) > 0)].map(t).join(' · '); }
+const rkhMore = r => { const a = rkStAt(r.id, r.g); return collect().branches.some(b => b !== 1 && b !== r.g && rkStAt(r.id, b) > a); };   // doosre godam mein is se zyada maal
+const rknSelRow = (r, q) => ({ h: `<button type="button" class="rkn-r rkn-sl" data-rkh-t="${esc(rkhKey(r))}" aria-pressed="${rk.hs.has(rkhKey(r))}"><span class="rkn-cb">${nxIc('ok', 19, 3.2)}</span><span class="rkn-t"><b>${q ? hlName(r.name, q) : esc(r.name)}</b><small>${esc(rkhStk(r))}</small></span></button>` });
+function rkhQuick(rows) { const M = rows.filter(rkhMore); if (!M.length) { rk.hq = []; return ''; } rk.hq = M.map(rkhKey); const all = rk.hq.every(k => rk.hs.has(k));
+  return `<button type="button" class="rkn-hq" data-rkh-q="1" aria-pressed="${all}"><span class="rkn-cb">${nxIc('ok', 19, 3.2)}</span><span>Jin ka maal doosre godam mein zyada hai, sab chuno</span><b>${num(M.length)}</b></button>`; }
+function rknRow(r, q) { if (rk.hs) return rknSelRow(r, q); const open = rk.x2 === (r.k === 'r' ? 'r:' : 'p:') + r.id, T = rkTr().has(r.id), cls = T ? ' amb' : r.pct === 0 && !r.y.sab ? ' kh' : '';
+  const h = `<div class="rkn-r${cls}"><button type="button" class="rkn-n" data-rk2-x="${r.k === 'r' ? 'r' : 'p'}:${esc(r.id)}" data-rkh-k="${esc(rkhKey(r))}" aria-expanded="${open}">${nxDonut(r.pct)}<span class="rkn-t"><b>${q ? hlName(r.name, q) : esc(r.name)}</b><small>${rknSub(r)}</small></span></button>${rknBoxes(r)}</div>`;
   return open ? { op: 1, h: `<div class="nx-op">${h}<div class="rkn-d">${rkTransitHTML(r.id)}${r.k === 'r' ? rknOpenN(r) : rknOpenP(r)}</div></div>` } : { h }; }
 const rknBar = (a, b, pct) => `<p><span>${a}</span><span>${b}</span></p>${pct == null ? '' : `<div><i${pct <= 30 ? ' class="lo"' : ''} style="width:${Math.max(0, Math.min(100, pct))}%"></i></div>`}`;
 const rknAct = (ic, lab, attr, cls = '') => `<button type="button" class="${cls}" ${attr}>${nxIc(ic, 22)}<span>${lab}</span></button>`;
@@ -5039,7 +5059,8 @@ const rknN = n => `${num(n)} item${n === 1 ? '' : 's'}`;
 function rknLane(names, lane) {
   const q = rk.q.trim(), old = rackAt && Date.now() - rackAt > 10 * 60000 ? '<div class="rkn-warn">PC ka rack data 10 minute se purana hai. Dukan ka PC on hai?</div>' : '', all = rknRowsOf(lane);
   if (q) {
-    const rows = rk.qid ? all.filter(r => r.id === rk.qid) : smartSearch(all, q, 60), inL = new Set(rows.map(r => r.id)), H = rk.qid ? (rows.length ? [] : [agPool().byId.get(rk.qid)].filter(Boolean)) : smartSearch(agPool().list.filter(it => !inL.has(String(it.id))), q, 8);
+    const rows = rk.qid ? all.filter(r => r.id === rk.qid) : smartSearch(all, q, 60); if (rk.hs) return rows.length ? rkhQuick(rows) + rknSec('List mein', `${num(rows.length)} mil${rows.length === 1 ? 'a' : 'e'}`) + nxCards(rows.map(r => rknRow(r, rk.qid ? '' : q))) : `<div class="nx-card nx-e"><b>"${esc(q)}" is list mein nahi</b>Naam badal kar dekhein</div>`;
+    const inL = new Set(rows.map(r => r.id)), H = rk.qid ? (rows.length ? [] : [agPool().byId.get(rk.qid)].filter(Boolean)) : smartSearch(agPool().list.filter(it => !inL.has(String(it.id))), q, 8);
     return `${old}${rows.length ? rknSec('List mein', `${num(rows.length)} mil${rows.length === 1 ? 'a' : 'e'}`) + nxCards(rows.map(r => rknRow(r, rk.qid ? '' : q))) : ''}${H.length ? rknSec('Abhi list mein nahi', 'wajah ke saath') + `<div class="nx-card">${H.map(it => { const w = rkWhy(it.id); return `<div class="rkn-w"><span class="rkn-t"><b>${rk.qid ? esc(it.name) : hlName(it.name, q)}</b><small>${w.w}</small></span>${w.can || w.any ? `<button type="button" data-rk-add="${esc(String(it.id))}">${nxIc('plus', 20, 2.8)}Lao</button>` : ''}</div>`; }).join('')}</div>` : rows.length ? '' : `<div class="nx-card nx-e"><b>"${esc(q)}" nahi mila</b>Naam ya code dobara dekh lein</div>`}`;
   }
   const due = all.filter(r => !r.sab), sab = all.filter(r => r.sab).sort((a, b) => String(a.name).localeCompare(String(b.name))), G = new Map();
@@ -5048,7 +5069,7 @@ function rknLane(names, lane) {
   const body = [...G].map(([g, L]) => { const A = L.filter(r => r.add), K = L.filter(r => !r.add && !r.tr && r.pct === 0), B = L.filter(r => !r.add && (r.tr || r.pct !== 0));
     return `${g ? `<div class="nx-h rkn-gh">${nxRing(branchName(g, names), false, 'm')}<b>${esc(nxNm(branchName(g, names)))}</b><span>${rknN(L.length)}</span></div>` : ''}${A.length ? rknSec('Abhi laye', rknN(A.length)) + cards(A) : ''}${K.length ? rknSec('Rack khali', rknN(K.length), 1) + cards(K) : ''}${B.length ? rknSec('Kam bacha', rknN(B.length)) + cards(B) : ''}`; }).join('');
   const sb = sab.slice(0, 300), sH = sab.length ? rknSec('Baqi items', `${rknN(sab.length)}, tadad 0`) + nxCards(sb.map(r => rknRow(r, ''))) + (sab.length > sb.length ? `<div class="nx-e">${num(sab.length - sb.length)} aur hain, upar naam likhein</div>` : '') : '';
-  return `${old}${body}${sH}${due.length || sab.length ? '' : `<div class="nx-card nx-e">${rackAt || irData ? '<b>Abhi kuch lana nahi</b>Koi item phir bhi lana ho to upar naam likhein' : '<b>PC data aa raha hai</b>2 se 5 minute lagte hain'}</div>`}`;
+  return `${old}${rk.hs ? rkhQuick(all) : ''}${body}${sH}${due.length || sab.length ? '' : `<div class="nx-card nx-e">${rackAt || irData ? '<b>Abhi kuch lana nahi</b>Koi item phir bhi lana ho to upar naam likhein' : '<b>PC data aa raha hai</b>2 se 5 minute lagte hain'}</div>`}`;
 }
 function rkOffIds() { const nm = new Map(rackSrc().map(x => [String(x.i), x.n])); return Object.entries(itemCfg?.rack || {}).filter(([, v]) => v?.off).map(([id]) => ({ id, name: agPool().byId.get(id)?.name || nm.get(id) || '' })).filter(x => x.name).sort((a, b) => a.name.localeCompare(b.name)); }
 function rknPanHTML() {   // ⋮ se khule hisse: Qaida · Rack par nahi aane wale · Carton 0 wale
@@ -5056,17 +5077,18 @@ function rknPanHTML() {   // ⋮ se khule hisse: Qaida · Rack par nahi aane wal
   if (rk.pan === 'set') return `<div class="nx-pan">${head('Qaida')}<div class="rkn-kv"><div class="rkn-c"><span>Rack mein itna ya kam bache to lao</span>${[[0, 'Sab'], ...RK_PCTS.map(v => [v, v + '%'])].map(([v, l]) => `<button type="button" class="${rackPct() === v ? 'is-in' : ''}" data-rk-pct="${v}"${dis}>${l}</button>`).join('')}</div>
     <div class="rkn-c"><span>Carton wala item dukan mein itna reh jaye to bhi lao</span>${[[0, 'Khali'], [0.25, '¼ ctn'], [0.5, '½ ctn']].map(([v, l]) => `<button type="button" class="${rackLo() === v ? 'is-in' : ''}" data-rk-hd="${v}"${dis}>${l}</button>`).join('')}</div><small class="rkn-nt">${rkMineNote()}</small></div></div>`;
   if (rk.pan === 'offs') { const L = rkOffIds(); return `<div class="nx-pan">${head('Rack par nahi aane wale')}${L.map(x => `<div class="rkn-of"><span>${esc(x.name)}</span>${isOwner() ? `<button type="button" data-rk-on="${esc(x.id)}">Wapas lao</button>` : ''}</div>`).join('') || '<small class="rkn-nt">Koi item nahi</small>'}</div>`; }
+  if (rk.pan === 'ng') { const L = rkhList(), N = collect().names || {}; return `<div class="nx-pan">${head(rk.g ? esc(rkhGod()) + ' se hataye hue' : 'Godam se hataye hue')}${L.map(x => `<div class="rkn-of"><span>${esc(x.name)}${rk.g ? '' : `<small> · ${esc(nxNm(branchName(x.g, N)))}</small>`}</span>${rkhCan() ? `<button type="button" data-rkh-bk="${esc(x.k)}">Wapas lao</button>` : ''}</div>`).join('') || '<small class="rkn-nt">Koi item nahi</small>'}${L.length > 1 && rkhCan() ? `<div class="rkn-c rkn-ba"><button type="button" data-rkh-bk="*">Sab ${num(L.length)} wapas lao</button></div>` : ''}</div>`; }
   if (rk.pan === 'zero') return `<div class="nx-pan">${head('Carton mein 0 piece likha hai')}<small class="rkn-nt">POS mein in ka bill "Divide by zero" rok sakta hai. POS ke Item master mein packing kam az kam 1 likhein.</small>${rackZero.slice(0, 60).map(x => `<div class="rkn-of"><span>${esc(x.n)}</span><small>${x.s ? `30 din mein ${num(x.s)} bike` : ''}</small></div>`).join('')}</div>`;
   return '';
 }
 // ⋮ ke andar ke kaam (chhupe button — shell.js inhi ko dabata hai)
 function rknMenu(cnt) {
   const T = (k, v, t, s, n) => `<button type="button" class="${rk.tab === k && !rk.pset ? 'is-in' : ''}" data-rk-tab="${k}" data-mn="rk.${k}" data-mn-v="${v}" data-mn-t="${t}" data-mn-s="${s}" data-mn-n="${n}" data-mn-g="Kaun si list">x</button>`, pc = rackPct(), P = (k, v, t, s, n = '') => `<button type="button" class="${rk.pan === k ? 'is-in' : ''}" data-rkn-pan="${k}" data-mn="rk.p${k}" data-mn-v="${v}" data-mn-t="${t}" data-mn-s="${s}" data-mn-n="${n}" data-mn-g="Setting">x</button>`;
-  const far = rk.tab === 'pct' ? pkAllRows().filter(x => Math.abs(x.far) > 0.0005).length : 0, off = isOwner() ? rkOffIds().length : 0;
+  const far = rk.tab === 'pct' ? pkAllRows().filter(x => Math.abs(x.far) > 0.0005).length : 0, off = isOwner() ? rkOffIds().length : 0, ng = rkhCan() ? rkhList().length : 0;
   return `${T('lane', 'rack', 'Lane wale', 'Godam se jo aaj lana hai', cnt.lane)}${T('pct', 'box', 'Packet %', 'Har packet ka rack poora aur bacha', cnt.pct)}${can('stock.mangwao') ? T('ro', 'cart', 'Mangwao', 'Supplier se mangwane wale', cnt.ro) : ''}
     ${rk.tab === 'lane' && !rk.pset ? `${rkSabOk() ? `<button type="button" class="${rkSabOn() ? 'is-in' : ''}" data-rkn-sab="1" data-mn="rk.sab" data-mn-v="list" data-mn-sw="1" data-mn-t="Sab items dikhao" data-mn-s="Zaroorat wale upar, baqi par 0" data-mn-g="Tadad">x</button>` : ''}<button type="button" data-rk-zero="1" data-mn="rk.zero0" data-mn-v="zero" data-mn-t="${rk.z0 ? 'Tadad wapas' : 'Sab zero'}" data-mn-s="${rk.z0 ? 'Pehle wali tadad wapas' : 'Sab ki tadad 0, dobara dabao to wapas'}" data-mn-g="Tadad">x</button>` : ''}
     ${rk.tab === 'pct' ? `<button type="button" class="${rk.plFar ? 'is-in' : ''}" data-rkp-plfar="${rk.plFar ? 0 : 1}" data-mn="rk.far" data-mn-v="warn" data-mn-sw="1" data-mn-t="Sirf farq wale" data-mn-s="Packet jama aur POS barabar nahi" data-mn-n="${far || ''}" data-mn-g="Packet %">x</button>` : ''}
-    ${rk.tab !== 'ro' ? P('set', 'gear', pc ? `Qaida: ${pc}% ya kam bache to lao` : 'Qaida: % ki shart nahi', 'Badalne ke liye dabayein') : ''}${off ? P('offs', 'ban', 'Rack par nahi aane wale', 'Yahan se wapas la sakte hain', off) : ''}${rackZero.length && isOwner() ? P('zero', 'warn', 'Carton mein 0 piece', 'POS bill rok sakta hai', rackZero.length) : ''}${isOwner() ? `<button type="button" class="${rk.pset ? 'is-in' : ''}" data-rkp-set="${rk.pset ? 0 : 1}" data-mn="rk.pset" data-mn-v="box" data-mn-t="Packet items chunein" data-mn-s="Purana packet hisaab" data-mn-g="Setting">x</button>` : ''}`;
+    ${rk.tab !== 'ro' ? P('set', 'gear', pc ? `Qaida: ${pc}% ya kam bache to lao` : 'Qaida: % ki shart nahi', 'Badalne ke liye dabayein') : ''}${rk.tab === 'lane' && !rk.pset && rkhCan() ? `<button type="button" class="${rk.hs ? 'is-in' : ''}" data-rkh-on="1" data-mn="rk.hon" data-mn-v="bin" data-mn-t="Items hatao" data-mn-s="Tick laga kar ${rk.g ? esc(rkhGod()) + ' ki' : 'godam ki'} list se, ek saath" data-mn-g="Setting">x</button>` : ''}${ng ? P('ng', 'swap', rk.g ? esc(rkhGod()) + ' se hataye hue' : 'Godam se hataye hue', 'Yahan se wapas la sakte hain', ng) : ''}${off ? P('offs', 'ban', 'Rack par nahi aane wale', 'Har godam ki list se hataye hue', off) : ''}${rackZero.length && isOwner() ? P('zero', 'warn', 'Carton mein 0 piece', 'POS bill rok sakta hai', rackZero.length) : ''}${isOwner() ? `<button type="button" class="${rk.pset ? 'is-in' : ''}" data-rkp-set="${rk.pset ? 0 : 1}" data-mn="rk.pset" data-mn-v="box" data-mn-t="Packet items chunein" data-mn-s="Purana packet hisaab" data-mn-g="Setting">x</button>` : ''}`;
 }
 // v2.357.0 (malik 23 Nov: 'ek chip — Sab zero'): list ki har item (aam + har packet) ki tadad 0; dobara dabao = pehle wali tadad wapas.
 function rkZero() {
@@ -5082,17 +5104,35 @@ function rknSum(lane) { let c = 0, k = 0; const U = new Map(); if (!lane) return
   for (const y of lane.N) { const v = rkVal(y); if (!(v > 0)) continue; let p = v; if (y.c.pk) { c += Math.floor(v / y.c.pk); p = r3(v % y.c.pk); } if (p > 0) { const u = rknU(y.x.i); U.set(u, r3((U.get(u) || 0) + p)); } }
   for (const y of lane.P) for (const v of pkQOf(y).q.values()) if (v > 0) k += v;
   return [c ? num(c) + ' ctn' : '', ...[...U].map(([u, v]) => `${num(v)} ${u}`), k ? num(k) + ' packet' : ''].filter(Boolean).join(' + '); }
-function rkFootPaint() { const b = document.querySelector('#rkBody [data-rk-goall]'); if (!b || !rk) return; const n = rkCount(rk._lane), f = b.closest('.nx-fr'), B = f?.querySelector('.nx-fs b'), s = f?.querySelector('.nx-fs small'), lb = f?.querySelector('[data-rk-lball]');
+// ---- neeche ki patti (chunte waqt) · ek click · 12 second "Wapas lao" ----
+function rkhList() { const O = itemCfg?.rackNG || {}, P = agPool(), src = new Map(rackSrc().map(x => [String(x.i), x.n])); return Object.keys(O).filter(k => O[k]).map(k => { const i = k.lastIndexOf('_'), id = k.slice(0, i), g = Number(k.slice(i + 1)); return { k, id, g, name: P.byId.get(id)?.name || src.get(id) || 'Item ' + id }; }).filter(x => !rk?.g || x.g === rk.g).sort((a, b) => a.name.localeCompare(b.name)); }
+function rkhFoot() { const el = $('rkBody'), f = el?.querySelector('.rkn-hf'), u = el?.querySelector('.rkn-un'); if (!f || !u || !rk) return; el.classList.toggle('is-hs', !!rk.hs);
+  if (!rk.hs) f.innerHTML = ''; else { if (!f.firstChild) f.innerHTML = `<button type="button" class="rkn-hx" data-rkh-x="1" data-dlg-back="1" aria-label="Chunna band karo">${nxIc('x', 22, 2.4)}</button><button type="button" class="rkn-hg" data-rkh-go="1">${nxIc('bin', 23, 2.1)}<span></span></button>`;
+    const n = rk.hs.size, b = f.querySelector('.rkn-hg'); b.disabled = !n; b.querySelector('span').textContent = n ? `${rkhGod() || 'Apne godam'} se hatao (${num(n)})` : 'Item par tick lagayein'; }
+  const U = rk.un; u.innerHTML = U ? `<span>${num(U.keys.length)} item ${esc(U.nm)} ki list se hat ${U.keys.length === 1 ? 'gaya' : 'gaye'}</span><button type="button" data-rkh-un="1">Wapas lao</button>` : ''; u.classList.toggle('is-in', !!U); }
+function rkhStart(key) { if (!rk || rk.busy || !rkhCan()) return; try { document.activeElement?.blur?.(); } catch {} rk.hs = new Set(key ? [key] : []); rk.x2 = ''; rk.ed = ''; rk.pan = ''; rk.un = null; rkPaint(); if (key && navigator.vibrate) try { navigator.vibrate(25); } catch {} }
+function rkhStop() { if (!rk?.hs) return; rk.hs = null; rkPaint(); }
+function rkhTick(keys, on) { for (const k of keys) { if (on) rk.hs.add(k); else rk.hs.delete(k); } for (const b of document.querySelectorAll('#rkBody [data-rkh-t]')) b.setAttribute('aria-pressed', String(rk.hs.has(b.dataset.rkhT))); const q = document.querySelector('#rkBody [data-rkh-q]'); if (q) q.setAttribute('aria-pressed', String((rk.hq || []).every(k => rk.hs.has(k)))); rkhFoot(); }   // sirf tick ka rang — list dobara nahi
+async function rkhSave(keys, on) {   // pehle screen, phir server; na ho to wapas wahi
+  if (!cloud?.setRackNG) { notice('App update karein'); return false; }
+  const put = v => { const m = { ...(itemCfg?.rackNG || {}) }; for (const k of keys) { if (v) m[k] = 1; else delete m[k]; } itemCfg = { ...(itemCfg || {}), rackNG: m }; if (rk && $('rkBody')) rkPaint(); };
+  put(on); try { await cloud.setRackNG(keys, on); return true; } catch (er) { put(!on); if (rk) { rk.un = null; rkhFoot(); } notice(/permission|insufficient/i.test(String(er?.message || er)) ? '🔐 Save nahi hua: Firebase rules 2.146 abhi nahi lagi (dukan ka PC 5 minute mein khud lagata hai)' : 'Save nahi hua: ' + (er?.message || er)); return false; } }
+function rkhGo() { if (!rk?.hs?.size) return; const keys = [...rk.hs], U = { keys, nm: rkhGod() || 'apne godam' };
+  for (const k of keys) { const id = k.slice(0, k.lastIndexOf('_')); rk.sel.delete(id); rk.extra.delete(id); rk.pkx?.delete(id); for (const p of [...(rk.pQ?.keys() || [])]) if (p.startsWith(id + '|')) rk.pQ.delete(p); }
+  rk.hs = null; rk.un = U; rkhSave(keys, true); setTimeout(() => { if (rk?.un === U) { rk.un = null; rkhFoot(); } }, 12000); }
+function rkFootPaint() { rkhFoot(); const b = document.querySelector('#rkBody [data-rk-goall]'); if (!b || !rk) return; const n = rkCount(rk._lane), f = b.closest('.nx-fr'), B = f?.querySelector('.nx-fs b'), s = f?.querySelector('.nx-fs small'), lb = f?.querySelector('[data-rk-lball]');
   b.disabled = !n || !!rk.busy; if (B) B.textContent = n ? rknN(n) : 'Koi item nahi'; if (s) s.textContent = rk.busy ? 'PC note bana raha hai…' : n ? rknSum(rk._lane) : 'Tadad likhein'; if (lb) lb.checked = !!rk.lbAll; }
 const RKN_Q = { lane: ['data-rk-q="1"', () => rk.q, 'Item dhoondo ya scan karo'], pct: ['data-rkp-plq="1"', () => rk.plq, 'Packet item dhoondo'], ro: ['data-ro-q="1"', () => rk.roQs, 'Item dhoondo'] };
 function rkPaint(only) { if (rk?.tab === 'ro') roWatch();
   const el = $('rkBody'); if (!el || !rk) return;
+  if (rk.hs && (rk.tab !== 'lane' || rk.pset)) rk.hs = null;
   if (!only && document.activeElement?.matches?.('#rkBody .rkn-q input, #rkBody .rkn-d input[type=number]')) { rk.dirty = true; return; }   // v2.119.0: likhte waqt list dobara nahi (khana / Enter na toote) — chhorte hi
   rk.dirty = false; rk._tr = rkTransit(); const names = collect().names || {}, tab = rk.tab === 'pct' || rk.tab === 'ro' ? rk.tab : 'lane', lane = tab === 'lane' ? rkLaneRows() : null; rk._lane = lane;
   if (only === 'pk') { const t = document.createElement('div'); t.innerHTML = rk.pset ? pkSetHTML(names) : ''; const a = t.querySelector('#rkPkList'), b = el.querySelector('#rkPkList'); if (a && b) b.innerHTML = a.innerHTML; return; }
   if (el.dataset.t !== tab) {   // sirf list badle to upar ka hissa dobara (warna search ka keyboard toot jata)
     if (scanBox?._host) finishScan(); el.dataset.t = tab; const [at, v, ph] = RKN_Q[tab]; el.querySelector('.nx-top').innerHTML = `${nxSearch({ attr: at, ph, val: v() || '', mic: 'data-rkn-mic="1"', cam: camMissing() ? '' : 'data-rkn-cam="1"' })}<div class="tnn-cam" data-scan-host="1"></div>`;
-    $('dialogTitle').textContent = { lane: 'Rack bharo', pct: 'Packet %', ro: 'Mangwao' }[tab]; el.querySelector('.nx-mid').scrollTop = 0; }
+    el.querySelector('.nx-mid').scrollTop = 0; }
+  { const tt = rk.hs ? 'Chunein' : { lane: 'Rack bharo', pct: 'Packet %', ro: 'Mangwao' }[tab], T = $('dialogTitle'); if (T && T.textContent !== tt) T.textContent = tt; }
   if (!only) {
     const gods = collect().branches.filter(b => b !== 1), h = document.querySelector('#dialog .dialog-head'); let ch = h?.querySelector('.rkn-gd'); if (h && !ch) { ch = document.createElement('label'); ch.className = 'rkn-gd'; h.insertBefore(ch, $('dlgMn') || $('close') || null); }
     if (ch) ch.innerHTML = `${rk.g ? nxRing(branchName(rk.g, names), false, 's') : ''}<b>${rk.g ? esc(nxNm(branchName(rk.g, names))) : 'Sab godam'}</b>${nxIc('dn', 17, 2.6)}<select data-rkn-g="1" aria-label="Kaun sa godam">${[...gods, 0].map(b => `<option value="${b}"${rk.g === b ? ' selected' : ''}>${b ? esc(nxNm(branchName(b, names))) : 'Sab godam'}</option>`).join('')}</select>`;
@@ -5133,6 +5173,23 @@ function rknFind(it) {   // scan / code se mila item seedha list mein
 function rknGun(code) { const f = trCodeItem(code); if (f) { rknFind(f.it); return; } notice(`${code} nahi mila`); if (navigator.vibrate) navigator.vibrate([60, 60, 60]); }
 function rknScan(code) { const f = trCodeItem(code), now = Date.now(); if (!f) { if (rknScan.c === code && now - rknScan.t < 4000) rknScan.n++; else { rknScan.c = code; rknScan.n = 1; } rknScan.t = now; if (rknScan.n < 3) return { skip: true }; rknScan.n = 0; return { ok: false, text: `${code} nahi mila` }; }   // camera kabhi ghalat parhta hai — 3 dafa wahi aaye tab "nahi mila"
   rknFind(f.it); return { ok: true, text: `✓ ${f.it.name}` }; }
+// v2.597.0: item ko ½ second daba kar rakho = chunna shuru (wohi item chuna hua) · line par tap = tick
+let rkhT = 0, rkhXY = null, rkhLp = false;
+const rkhClr = () => { clearTimeout(rkhT); rkhT = 0; };
+document.addEventListener('pointerdown', e => { rkhClr(); if (!rk || rk.hs || e.button > 0 || !rkhCan()) return; const b = e.target.closest?.('#rkBody .rkn-n[data-rkh-k]'); if (!b) return; const k = b.dataset.rkhK; rkhXY = [e.clientX, e.clientY]; rkhT = setTimeout(() => { rkhT = 0; if (!rk || rk.hs) return; rkhLp = true; rkhStart(k); }, 500); }, true);
+document.addEventListener('pointermove', e => { if (rkhT && rkhXY && Math.hypot(e.clientX - rkhXY[0], e.clientY - rkhXY[1]) > 10) rkhClr(); }, true);
+for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => { rkhClr(); if (rkhLp) setTimeout(() => { rkhLp = false; }, 80); }, true);
+document.addEventListener('click', e => { if (rkhLp && e.target.closest?.('#rkBody')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+document.addEventListener('click', e => { if (rk?.hs && e.target.closest?.('#close') && $('rkBody')) { e.preventDefault(); e.stopImmediatePropagation(); rkhStop(); } }, true);   // chunte waqt upar ka ‹ = sirf chunna band (poori khirki nahi)
+document.addEventListener('contextmenu', e => { if (rk && (rkhLp || rkhT || rk.hs) && e.target.closest?.('#rkBody .rkn-r')) e.preventDefault(); }, true);
+document.addEventListener('click', e => { const t = e.target.closest?.('[data-rkh-t],[data-rkh-q],[data-rkh-on],[data-rkh-x],[data-rkh-go],[data-rkh-un],[data-rkh-bk]'); if (!t || !rk || !t.closest('#rkBody')) return; const d = t.dataset;
+  if (d.rkhT != null) { if (rk.hs) rkhTick([d.rkhT], !rk.hs.has(d.rkhT)); return; }
+  if (d.rkhQ != null) { if (rk.hs) rkhTick(rk.hq || [], !(rk.hq || []).every(k => rk.hs.has(k))); return; }
+  if (d.rkhOn != null) { if (rk.hs) rkhStop(); else rkhStart(); return; }
+  if (d.rkhX != null) { rkhStop(); return; }
+  if (d.rkhGo != null) { rkhGo(); return; }
+  if (d.rkhUn != null) { const U = rk.un; rk.un = null; if (U) rkhSave(U.keys, false); return; }
+  if (d.rkhBk != null) { const all = d.rkhBk === '*', keys = all ? rkhList().map(x => x.k) : [d.rkhBk]; if (all && !confirm(`${num(keys.length)} items wapas list mein laayein?`)) return; rkhSave(keys, false); } });
 function rknCam() { if (scanBox?._host) { finishScan(); return; } if (scanBox) finishScan(); try { document.activeElement?.blur?.(); } catch {} const b = () => document.querySelector('#rkBody [data-rkn-cam]'); b()?.classList.add('is-in'); pickCancel = null; pickMulti = { host: true, done: () => b()?.classList.remove('is-in') }; pickHook = rknScan; openScanner(); }
 document.addEventListener('click', e => { const t = e.target.closest?.('[data-rk2-x],[data-rk-goall],[data-rk-zero],[data-rkn-pan],[data-rkn-sab],[data-rkn-lb],[data-rkn-pk],[data-rkn-mic],[data-rkn-cam]'); if (!t || !rk || !t.closest('#rkBody')) return; const d = t.dataset;
   if (d.rkZero != null) { rkZero(); return; }
@@ -5144,7 +5201,7 @@ document.addEventListener('click', e => { const t = e.target.closest?.('[data-rk
   if (d.rknPk) { const it = agPool().byId.get(d.rknPk); rk.tab = 'pct'; rk.plFar = false; rk.plq = it?.name || ''; rk.plEd = d.rknPk; rkPaint(); rkRecent(); return; }
   if (d.rknMic) { if (!voiceSearch(x => { t.classList.remove('is-in'); const q = document.querySelector('#rkBody .nx-top input[type=search]'); if (!q) return; q.value = x; q.dispatchEvent(new Event('input', { bubbles: true })); }, 'en-IN')) notice('Is phone mein bol kar likhna nahi chalta'); else { t.classList.add('is-in'); setTimeout(() => t.classList.remove('is-in'), 6000); } return; }
   if (d.rknCam) rknCam(); });
-document.addEventListener('change', e => { const t = e.target; if (!rk || !t?.matches?.('[data-rkn-g]')) return; rk.g = Number(t.value) || 0; try { localStorage.setItem('sam-rk-g', String(rk.g)); } catch {} rk.x2 = ''; rkPaint(); const m = document.querySelector('#rkBody .nx-mid'); if (m) m.scrollTop = 0; rkRecent(); });   // v2.103.37: godam chip
+document.addEventListener('change', e => { const t = e.target; if (!rk || !t?.matches?.('[data-rkn-g]')) return; rk.g = Number(t.value) || 0; try { localStorage.setItem('sam-rk-g', String(rk.g)); } catch {} rk.x2 = ''; if (rk.hs) rk.hs = new Set(); rk.un = null; rkPaint(); const m = document.querySelector('#rkBody .nx-mid'); if (m) m.scrollTop = 0; rkRecent(); });   // v2.103.37: godam chip
 document.addEventListener('input', e => { const t = e.target; if (rk && t?.matches?.('#rkBody .rkn-q input')) rkQtySet(t); });
 document.addEventListener('focusin', e => { const t = e.target; if (rk && t?.matches?.('#rkBody .rkn-q input')) setTimeout(() => { try { if (document.activeElement === t) t.select(); } catch {} }, 0); });
 document.addEventListener('keydown', e => { if (e.key !== 'Enter' || !rk || kbIsScan(performance.now())) return; const t = e.target, F = () => [...document.querySelectorAll('#rkBody .rkn-q input:not([disabled])')], go = i => { i.focus({ preventScroll: true }); try { i.select(); } catch {} i.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
@@ -5640,8 +5697,8 @@ document.addEventListener('click', e => { if (e.target.closest?.('#wdDlg') || (e
   if (k === 'bc' || k === 'irep' || k === 'larka') { try { window.ntFromTransfer?.(k === 'bc' ? 'barcode' : k); } catch {} return; }   // v2.111.0: ‹ wapas = Transfer
   if (k === 'pk') { try { window.ntPkOpen?.(); } catch {} return; }   // v2.132.0: 📦 Godam 2 packet report
   if (k === 'gate') { try { window.ntGateOpen?.(); } catch {} return; }   // v2.164.0: 🚪 gate pass ka record
-  if (k === 'pack') { import('./pack-report.js?v=2.596.0').then(m => m.pkrOpen({ cloud, notice, owner: isOwner, can, name: nameOf, godams: stockGodams, notes: stockPackNotes, pdf: regPdfOf })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.487.0: 📦 Packing report
-  if (k === 'tnwa') { import('./tnwa.js?v=2.596.0').then(m => m.tnwOpen({ cloud, notice, owner: isOwner, brInfo })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.429.0: 📦📲 transfer note WhatsApp ki setting (sirf malik)
+  if (k === 'pack') { import('./pack-report.js?v=2.597.0').then(m => m.pkrOpen({ cloud, notice, owner: isOwner, can, name: nameOf, godams: stockGodams, notes: stockPackNotes, pdf: regPdfOf })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.487.0: 📦 Packing report
+  if (k === 'tnwa') { import('./tnwa.js?v=2.597.0').then(m => m.tnwOpen({ cloud, notice, owner: isOwner, brInfo })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.429.0: 📦📲 transfer note WhatsApp ki setting (sirf malik)
   if (k === 'rack') { rackOpen(); return; }   // v2.103.14
   if (k === 'g2m') { gmOpen(); return; }   // v2.103.26
   if (k === 'new') { if (trEdit) { trEdit = null; trLines = []; } openTransfer(); } else if (k === 'tc') openTransferCheck(); else openRegister(); });
@@ -5779,8 +5836,8 @@ export const stockCanItem = () => ({ edit: canEditItem(), add: canNewItem() });
 // v2.103.47: 🧩 AGENT ACTIONS — malik: "agent ko poori app ka access: har chip, har qaida; likh kar kaam". Har action WAHI function jo button
 //   chalata hai (sab purane check khud). read = foran; baqi = card → ✓ (agent.js). Naya feature = yahan uska action bhi (CLAUDE.md qaida).
 // ============================================================================================================
-import { agentRegister } from './agent.js?v=2.596.0';
-import { recentPush } from './recent.js?v=2.596.0';   // v2.103.61: 🕘 haal hi ki khirkiyan
+import { agentRegister } from './agent.js?v=2.597.0';
+import { recentPush } from './recent.js?v=2.597.0';   // v2.103.61: 🕘 haal hi ki khirkiyan
 const RK_TABN = { lane: 'Lane wale', pend: 'Rack bhara?', pct: 'Packet %', ro: 'Mangwao' };
 function rkRecent() { if (!rk) return; recentPush({ key: 'rack', icon: '🧺', label: 'Rack · ' + (RK_TABN[rk.tab] || rk.tab) + (rk.g ? ' · ' + branchName(rk.g, collect().names) : ''), open: { kind: 'stock', screen: 'rack', g: rk.g || 0, tab: rk.tab } }); }
 // v2.103.61: 🕘 recent chip se khirki wapas (app.js window.ntRecentOpen → yahan)

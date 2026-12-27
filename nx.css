@@ -286,6 +286,26 @@ html body #dialogBody .rkn .rkn-kv>label input[type=number]{width:92px;height:44
 html body #dialogBody .rkn .rkn-of{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;font-size:15.5px;font-weight:500}
 html body #dialogBody .rkn .rkn-of+.rkn-of{border-top:1px solid var(--nx-line)}
 html body #dialogBody .rkn .rkn-of button{flex:none;height:39px;padding:0 13px!important;border-radius:12px!important;background:var(--nx-soft)!important;color:var(--nx-navy)!important;font-size:14.5px;font-weight:700}
+/* v2.597.0: kai items chun kar "is godam se hatao" */
+html body #dialogBody .rkn button.rkn-n{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html body #dialogBody .rkn button.rkn-sl{width:100%;min-height:58px!important;padding:7px 12px!important;gap:12px;flex-wrap:nowrap;text-align:left;user-select:none;-webkit-user-select:none}
+html body #dialogBody .rkn .nx-card>button.rkn-sl+button.rkn-sl{border-top:1px solid var(--nx-line)!important}
+html body #dialogBody .rkn button.rkn-sl .rkn-t small{white-space:normal;line-height:1.35}
+html body #dialogBody .rkn .rkn-cb{flex:none;box-sizing:border-box;width:29px;height:29px;border-radius:9px;border:2px solid var(--nx-bd2);background:var(--nx-card);color:transparent;display:flex;align-items:center;justify-content:center}
+html body #dialogBody .rkn button[aria-pressed="true"]>.rkn-cb{background:#b3261e;border-color:#b3261e;color:#fff}
+html body #dialogBody .rkn button.rkn-sl[aria-pressed="true"]{background:var(--nx-redb)!important}
+html body #dialogBody .rkn button.rkn-hq{width:100%;min-height:52px!important;border-radius:15px!important;background:var(--nx-ambb)!important;color:var(--nx-amb)!important;padding:8px 13px 8px 12px!important;display:flex;align-items:center;gap:12px;text-align:left;font-size:15px;font-weight:600;line-height:1.3}
+html body #dialogBody .rkn button.rkn-hq>span:nth-child(2){flex:1 1 auto;min-width:0}
+html body #dialogBody .rkn button.rkn-hq>b{flex:none;font-size:17px;font-weight:700}
+html body #dialogBody .rkn.is-hs>.nx-ft>.rkn-pf,html body #dialogBody .rkn:not(.is-hs)>.nx-ft>.rkn-hf{display:none}
+html body #dialogBody .rkn button.rkn-hx{flex:none;width:54px;height:54px;border-radius:50%!important;background:var(--nx-soft)!important;color:var(--nx-navy)!important;display:flex;align-items:center;justify-content:center}
+html body #dialogBody .rkn button.rkn-hg{flex:1 1 auto;min-width:0!important;height:54px;border-radius:16px!important;background:#b3261e!important;color:#fff!important;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17.5px;font-weight:700;white-space:nowrap;padding:0 10px!important}
+html body #dialogBody .rkn button.rkn-hg:disabled{background:#8a97ab!important;opacity:.8}
+html body #dialogBody .rkn .rkn-un{display:none;align-items:center;justify-content:space-between;gap:10px;max-width:760px;margin:0 auto 9px;background:var(--nx-okb);color:var(--nx-ok);border-radius:14px;padding:6px 6px 6px 14px;font-size:15px;font-weight:600;line-height:1.3}
+html body #dialogBody .rkn .rkn-un.is-in{display:flex}
+html body #dialogBody .rkn .rkn-un button{flex:none;height:42px;padding:0 15px!important;border-radius:12px!important;background:var(--nx-card)!important;color:var(--nx-ok)!important;font-size:15px;font-weight:700}
+html body #dialogBody .rkn .rkn-of small{font-size:14px;color:var(--nx-ink2)}
+html body #dialogBody .rkn .rkn-ba{margin-top:9px}
 html body #dialogBody .rkn .rkn-warn{background:var(--nx-redb);color:var(--nx-red);border-radius:13px;padding:9px 13px;font-size:14.5px;font-weight:600;line-height:1.35}
 /* Packet % / Mangwao: andar ka purana hissa waisa hi (.nx ke bahar), sirf upar naya header */
 html body #dialogBody .rkn>.nx-mid.old{background:#f6f7fb}
