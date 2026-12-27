@@ -1,4 +1,5 @@
 // =========================================================
+//  (2026-12-27: tl-slip.js v1.2 — tally parchi par carton + piece; yeh file sirf dobara chalne ke liye chhui)
 //  (2026-12-27: tl-slip.js v1.1 — tally parchi Urdu ke liye itemId + feed aate hi foran; yeh file sirf dobara chalne ke liye chhui)
 //  v2.29 (2026-12-22, malik: 'minus wala bill bhi mujhe WhatsApp par bhej diya jaye'): ↩ rt-wa.js v1.0 — har Sale Return + minus line wala sale bill = malik ko tasveer
 //  v2.28 (2026-12-22, malik: 'wholesale ke bill ke lafz kam karo, picture bhejta jao, picture par sab kuch, narration na ho'): 🖼 ws-wa.js v1.1 — wholesale bill malik ko

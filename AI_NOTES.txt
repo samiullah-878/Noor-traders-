@@ -12436,3 +12436,10 @@ PCS rate badlo = sirf piece (l.rate). Sirf malik likh sakta hai. Bina carton wal
 Dhyan: POS ko rate fi piece 2 hindse jata hai, is liye jo carton rate pack par poora taqseem na ho (5,200 / 12) woh khana chhorte hi asal (5,199.96) dikhta hai.
 Files: sale.js (rowHTML slim + input / change handler), style.css (.sl-f+.sl-f), tools/jaal/run.cjs (salek, sirf malik). PC / rules nahi badle. AI nahi.
 Test: jaal salek (carton rate 16,000 x 2 ctn + 1 pcs = total sahi, piece rate wahi; piece rate badla = carton wahi). Asal phone par azmaya nahi.
+
+=== v2.587.0 (27 Dec 2026) — scanner ek dafa ke baad chup + tally parchi carton / piece ===
+Malik: 'Aik scan karne ke baad dosra scan nahi hota ... kaha pr bi scanner chal raha ha us har jagha' · 'Cotton pieces jaise ana chahie' -> namoona A (ek khana) / B (do khane) -> 'Ok' (B, mera mashwara).
+SCANNER: pos-stock.js scanBusy (module ka global) scanPick ke kamyab scan par true hi reh jata tha (return se pehle wapas nahi) -> har screen ka camera chup. Ab myBox (khirki ka apna loop), safeDetector (2 s hadd, naya detector, phir ZXing),
+scanPick(cb, cancel) + pickCancel (camera band / na khule = form wapas), item form aur factory ka camera form ke peeche nahi, showPad pick mode mein band, .scan-done / .scan-close chaurai calc(100% - 20px). vpost.js + hazri.js detect par 2 s hadd.
+TALLY: tl-slip PackQty -> qatar [naam, tadad, raqam, id, pack]; nt-parchi ctnPcs / ctnTxt / tlSum, ROW_CS (NtRow2) + ROW_PS; th-drv rw; pos-khata-sync printTl (counter wali hi parchi).
+Test: naqli camera (Sale, Purchase, Stock, Transfer, WhatsApp Sale, Naya item, purani item, PC) sab theek; purani app par wohi test 4 jagah FAIL. PowerShell 7 + mono. Asal phone / printer par nahi. AI nahi.

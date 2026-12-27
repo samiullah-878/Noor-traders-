@@ -1,5 +1,5 @@
 // =========================================================
-//  tl-slip.js v1.1 (2026-12-27, app v2.584.0: URDU parchi ke liye har qatar mein itemId [naam, tadad, raqam, id] + TEZ: feed aate hi foran (1 s ka intezar nahi)) · v1.0 (app v2.580.0) — 🧾 BILL TALLY PARCHI (har counter + server)
+//  tl-slip.js v1.2 (2026-12-27, app v2.587.0: har qatar mein carton size bhi [naam, tadad, raqam, id, PackQty] — parchi par CTN + PCS) · v1.1 (2026-12-27, app v2.584.0: URDU parchi ke liye har qatar mein itemId [naam, tadad, raqam, id] + TEZ: feed aate hi foran (1 s ka intezar nahi)) · v1.0 (app v2.580.0) — 🧾 BILL TALLY PARCHI (har counter + server)
 //  malik: "jo NT print sab systems par laga ho wahan sale ka bill tally karne ke liye — print ki raseed jaise hi print hui to alehda alehda sab se print aaye"
 //  + "fonts zyada bare na karo · jis tarteeb se items parchi par hain usi tarteeb se · option: items ko ikattha kar ke bhi print kar sake".
 //  pos-sales-dekho.js (server) har badlaav par feed(day, rows) deta hai. Yahan apni line (har 1 s): POS ka chhapa sale bill (SystemNotes "at PC:<host>", cancel nahi,
@@ -12,7 +12,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const VER = '1.1';
+const VER = '1.2';
 const GAP = 3 * 60000, STUCK = 2 * 60000, KEEP_D = 3, MAXL = 150;
 
 const hostOf = sn => ((String(sn || '').match(/at PC:\s*([A-Za-z0-9_.-]+)/i) || [])[1] || '').toUpperCase();
@@ -34,7 +34,7 @@ function plan(m, rows) {
 // qataren [[naam, tadad, raqam]] -> wohi item ikatthi (pehli dafa wali jagah par; pure)
 function merge(L) {
   const by = new Map(), out = [];
-  for (const [n, q, a, id] of L || []) { const k = String(n).toLowerCase(); if (by.has(k)) { const x = by.get(k); x[1] = r3(x[1] + q); x[2] = r2(x[2] + a); } else { const x = [n, q, a, id || 0]; by.set(k, x); out.push(x); } }
+  for (const [n, q, a, id, pk] of L || []) { const k = String(n).toLowerCase(); if (by.has(k)) { const x = by.get(k); x[1] = r3(x[1] + q); x[2] = r2(x[2] + a); } else { const x = [n, q, a, id || 0, pk || 0]; by.set(k, x); out.push(x); } }
   return out.filter(x => x[1] !== 0 || x[2] !== 0);
 }
 function summary(docs, now) {
@@ -53,8 +53,8 @@ const biz = () => O.db.collection('businesses').doc(O.BUSINESS_ID);
 
 async function linesOf(id) {
   const p = await O.getPool(), rq = p.request(); rq.input('s', O.sql.Int, Number(id));
-  const rs = (await rq.query(`SELECT d.SaleDetailID, d.ItemID, i.ItemName, d.Qty, d.Rate FROM dbo.SaleDetail d LEFT JOIN dbo.Items i ON i.ItemID = d.ItemID WHERE d.SaleID = @s ORDER BY d.SaleDetailID`)).recordset;
-  return rs.map(r => [String(r.ItemName || '?').trim().slice(0, 60), r3(r.Qty), r2((Number(r.Qty) || 0) * (Number(r.Rate) || 0)), Number(r.ItemID) || 0]);
+  const rs = (await rq.query(`SELECT d.SaleDetailID, d.ItemID, i.ItemName, i.PackQty, d.Qty, d.Rate FROM dbo.SaleDetail d LEFT JOIN dbo.Items i ON i.ItemID = d.ItemID WHERE d.SaleID = @s ORDER BY d.SaleDetailID`)).recordset;
+  return rs.map(r => [String(r.ItemName || '?').trim().slice(0, 60), r3(r.Qty), r2((Number(r.Qty) || 0) * (Number(r.Rate) || 0)), Number(r.ItemID) || 0, Number(r.PackQty) > 1 ? Number(r.PackQty) : 0]);
 }
 function watchDay(day) {
   if (day === today) return;

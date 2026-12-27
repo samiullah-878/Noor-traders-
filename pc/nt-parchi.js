@@ -1,5 +1,6 @@
 // ============================================================
-//  nt-parchi.js  v1.8 (2026-12-27, app v2.584.0: 🧾 tally parchi URDU — har item ek qatar ki tasveer (NtRow1.dll alag, na bane = purana tareeqa), tlParts) · v1.6 (2026-12-20, app v2.541.0: 📋 WHOLESALE QR PARCHI — malik: 'har wholesale bill ke saath QR, scan kare to wholesale rate list'. Link pakka hai is liye QR
+//  nt-parchi.js  v1.9 (2026-12-27, app v2.587.0: 🧾 tally parchi mein CARTON + PIECE alag khane (malik ki photo: 'cotton pieces jaise ana chahie', namoona B) — NtRow2.dll, ROW_PS server (th-drv) bhi yahi istemal karta hai)
+//  v1.8 (2026-12-27, app v2.584.0: 🧾 tally parchi URDU — har item ek qatar ki tasveer (NtRow1.dll alag, na bane = purana tareeqa), tlParts) · v1.6 (2026-12-20, app v2.541.0: 📋 WHOLESALE QR PARCHI — malik: 'har wholesale bill ke saath QR, scan kare to wholesale rate list'. Link pakka hai is liye QR
 //                     pehle se bana (segno, version 4, ECC M) — WSQR_M qataren; qrRaster(dots) = GS v 0 tasveer (poori chaurai, QR beech mein, 7 dot fi khana); wsQrJob(o) = counter (NT-PRINT)
 //                     ki Seg parchi. Server (pos-khata-sync) apni likhai mein wahi qrRaster + WSQR lafz. AI nahi.)
 //  nt-parchi.js  v1.5 (2026-12-02: 🛒 purchase table ki qatar {p, pn, pb, pa, ps, pz} (urdu-names v2.0 prow) — Epson driver (th-drv) tasveer banata hai; is purane RAW raaste par saadi likhai (urdu-names prowPlain), item kabhi gayab nahi).
@@ -13,6 +14,60 @@ const fs = require('fs');
 const path = require('path');
 const { execFile, spawn } = require('child_process');
 
+// v1.9 (2026-12-27): 🧾 TALLY KI QATAR — malik: "cotton pieces jaise ana chahie" (namoona B): 4 khane آئٹم | کارٹن | پیس | رقم. EK jagah: counter (upar PS1) + server (th-drv.js v1.9) dono yahi C#.
+// NtRow2.Row(ur, en, fonts, px, width, ctn, pcs, raqam, flags): flags 1 = kaala KUL dabba (naam daayein, raqam baayein) · 2 = upar bhi lakeer · 4 = kaali sar-khi (charon khane Urdu).
+// C# badlo to DLL ka NAYA naam (NtRow3…). DLL na bane = Urdu tasveer + saadi likhai (x) — item kabhi gayab nahi. C# 5 tak (PowerShell 5.1), andar dollar / backtick nahi.
+const ROW_CS = String.raw`using System;using System.Collections.Generic;using System.Drawing;using System.Drawing.Text;using System.Runtime.InteropServices;
+public class NtRow2{
+ static Dictionary<string,string> FC=new Dictionary<string,string>();
+ static string Pick(string list){string r;if(FC.TryGetValue(list,out r))return r;r="Arial";var inst=new InstalledFontCollection();foreach(var n in list.Split(',')){string t=n.Trim();bool hit=false;foreach(var ff in inst.Families)if(string.Equals(ff.Name,t,StringComparison.OrdinalIgnoreCase)){r=ff.Name;hit=true;break;}if(hit)break;}FC[list]=r;return r;}
+ static Font Fit(Graphics g,string t,string fam,float px,float maxW){float p=px;Font f=new Font(fam,p,FontStyle.Bold,GraphicsUnit.Pixel);while(p>12&&g.MeasureString(t,f).Width>maxW){f.Dispose();p-=2;f=new Font(fam,p,FontStyle.Bold,GraphicsUnit.Pixel);}return f;}
+ static bool Ur(string t){foreach(char c in t)if(c>=0x0600&&c<=0x06FF)return true;return false;}
+ static byte[] Raster(Bitmap bmp,int width,int h){
+  int bw=(width+7)/8;var o=new List<byte>();o.AddRange(new byte[]{0x1b,0x61,0x00,0x1d,0x76,0x30,0x00,(byte)(bw&255),(byte)(bw>>8),(byte)(h&255),(byte)(h>>8)});
+  var bd=bmp.LockBits(new Rectangle(0,0,width,h),System.Drawing.Imaging.ImageLockMode.ReadOnly,System.Drawing.Imaging.PixelFormat.Format32bppArgb);int st=bd.Stride;byte[] pb=new byte[st*h];Marshal.Copy(bd.Scan0,pb,0,pb.Length);bmp.UnlockBits(bd);
+  for(int y=0;y<h;y++)for(int xb=0;xb<bw;xb++){int v=0;for(int k=0;k<8;k++){int x=xb*8+k;if(x<width){int p=y*st+x*4;if(pb[p]+pb[p+1]+pb[p+2]<384)v|=0x80>>k;}}o.Add((byte)v);}
+  return o.ToArray();}
+ static void Mid(Graphics g,string t,string fonts,float px,Brush ink,float x,float w,float h){
+  if(t.Length==0)return;bool u=Ur(t);using(var f=Fit(g,t,u?Pick(fonts):"Arial",px,w-4)){
+   var c=new StringFormat();c.Alignment=StringAlignment.Center;c.LineAlignment=StringAlignment.Center;c.FormatFlags|=StringFormatFlags.NoWrap;if(u)c.FormatFlags|=StringFormatFlags.DirectionRightToLeft;
+   g.DrawString(t,f,ink,new RectangleF(x,0,w,h),c);}}
+ public static byte[] Row(string ur,string en,string fonts,float px,int width,string q,string q2,string a,int flags){
+  bool inv=(flags&1)!=0,top=(flags&2)!=0,head=(flags&4)!=0;if(ur==null)ur="";if(en==null)en="";if(q==null)q="";if(q2==null)q2="";if(a==null)a="";
+  int aW=inv?(int)(width*0.62):(int)(width*0.235),kW=inv?0:(int)(width*0.135),nW=width-aW-kW*2,pad=6;
+  if(head){int hh=46;using(var bmp=new Bitmap(width,hh))using(var g=Graphics.FromImage(bmp)){g.Clear(Color.Black);g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
+    Mid(g,ur.Length>0?ur:en,fonts,px,Brushes.White,0,nW,hh);Mid(g,q,fonts,px,Brushes.White,nW,kW,hh);Mid(g,q2,fonts,px,Brushes.White,nW+kW,kW,hh);Mid(g,a,fonts,px,Brushes.White,nW+kW*2,aW,hh);return Raster(bmp,width,hh);}}
+  string name=ur.Length>0?ur:en;bool rtl=ur.Length>0;
+  float np=rtl?px:(float)Math.Round(px*0.62);float one;
+  using(var b1=new Bitmap(10,10))using(var g1=Graphics.FromImage(b1)){while(true){using(var ft=new Font(rtl?Pick(fonts):"Arial",np,FontStyle.Bold,GraphicsUnit.Pixel)){one=g1.MeasureString(name,ft).Width;}if(one<=nW-pad*2||np<=(rtl?26:18))break;np-=2;}}
+  bool fits=one<=nW-pad*2;
+  using(var fn=new Font(rtl?Pick(fonts):"Arial",np,FontStyle.Bold,GraphicsUnit.Pixel)){
+   var sf=new StringFormat();sf.Alignment=rtl?StringAlignment.Center:StringAlignment.Near;sf.LineAlignment=StringAlignment.Center;if(rtl)sf.FormatFlags|=StringFormatFlags.DirectionRightToLeft;
+   int h;using(var b0=new Bitmap(10,10))using(var g0=Graphics.FromImage(b0)){h=(int)Math.Ceiling(g0.MeasureString(name,fn,nW-pad*2,sf).Height)+6;}
+   if(rtl&&fits&&!inv){int hc=(int)Math.Ceiling(np*1.85);if(h>hc)h=hc;}
+   if(h<40)h=40;
+   using(var bmp=new Bitmap(width,h))using(var g=Graphics.FromImage(bmp)){
+    g.Clear(inv?Color.Black:Color.White);g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
+    Brush ink=inv?Brushes.White:Brushes.Black;
+    int nx=inv?aW:0;
+    if(rtl&&fits){float tw=(float)Math.Ceiling(one)+4;g.DrawString(name,fn,ink,new RectangleF(nx+nW-pad-tw,0,tw,h),sf);}else g.DrawString(name,fn,ink,new RectangleF(nx+pad,0,nW-pad*2,h),sf);
+    var r=new StringFormat();r.Alignment=inv?StringAlignment.Near:StringAlignment.Far;r.LineAlignment=StringAlignment.Center;r.FormatFlags|=StringFormatFlags.NoWrap;
+    if(!inv){Mid(g,q,fonts,30,ink,nW,kW,h);Mid(g,q2,fonts,30,ink,nW+kW,kW,h);}
+    if(a.Length>0){using(var fa=Fit(g,a,"Arial",inv?34:26,aW-pad*2)){g.DrawString(a,fa,ink,new RectangleF(inv?pad:nW+kW*2+pad,0,aW-pad*2,h),r);}}
+    if(!inv){using(var pen=new Pen(Color.Black,3)){g.DrawLine(pen,1,0,1,h);g.DrawLine(pen,width-2,0,width-2,h);g.DrawLine(pen,nW,0,nW,h);g.DrawLine(pen,nW+kW,0,nW+kW,h);g.DrawLine(pen,nW+kW*2,0,nW+kW*2,h);g.DrawLine(pen,0,h-2,width,h-2);if(top)g.DrawLine(pen,0,1,width,1);}}
+    return Raster(bmp,width,h);}}}
+}`;
+// PowerShell: NtRowOk (DLL ek dafa bane) · NtRow2Bytes (qatar -> ESC/POS tasveer; DLL na ho to null)
+const ROW_PS = String.raw`$script:rowOk=$null
+function NtRow2Bytes($s){
+ if($script:rowOk -eq $null){ try{ $rd=Join-Path $PSScriptRoot 'NtRow2.dll'
+   if(!(Test-Path $rd)){ Add-Type -ReferencedAssemblies System.Drawing -OutputAssembly $rd -TypeDefinition @"
+` + ROW_CS + String.raw`
+"@ }
+   Add-Type -Path $rd; $script:rowOk=$true } catch { $script:rowOk=$false } }
+ if($script:rowOk){ try{ return ,([NtRow2]::Row([string]$s.u,[string]$s.e,[string]$s.f,[float]$s.px,[int]$s.w,[string]$s.q,[string]$s.q2,[string]$s.m,[int]$s.v)) } catch {} }
+ return $null
+}`;
 function make(opts = {}) {
   const DIR = opts.dir || __dirname;
   const W = Math.max(24, Math.min(64, Number(opts.width) || 32));
@@ -30,7 +85,7 @@ function Seg() {
     raw(t) { buf += t; },
     ln(t = '') { t = String(t); if (ascii(t)) buf += t + '\r\n'; else { flush(); a.push({ i: t, f: FONT_UR, px: 24, b: false, w: DOTS, a: 0 }); } },
     img(t, px, bold, align = 1, font = FONT_UR) { flush(); a.push({ i: String(t), f: font, px, b: !!bold, w: DOTS, a: align }); },
-    row(o) { flush(); a.push({ rw: 1, u: String(o.u || ''), e: String(o.e || ''), q: String(o.q || ''), m: String(o.a || ''), v: Number(o.v) || 0, f: FONT_UR, px: Number(o.px) || 34, w: DOTS }); },   // v1.8: table ki qatar (Urdu naam | tadad | raqam) ek tasveer
+    row(o) { flush(); a.push({ rw: 1, u: String(o.u || ''), e: String(o.e || ''), q: String(o.q || ''), q2: String(o.p || ''), x: String(o.x || ''), m: String(o.a || ''), v: Number(o.v) || 0, f: FONT_UR, px: Number(o.px) || 34, w: DOTS }); },   // v1.8: table ki qatar (Urdu naam | tadad | raqam) ek tasveer
     end() { buf += '\r\n\r\n' + GS + 'V' + '\x42' + '\x00'; flush(); return { s: a }; }   // v1.2 (2026-10-27): kaghaz kam — GS V 66 khud kaatne tak le jata hai
   };
 }
@@ -86,48 +141,12 @@ public class NtPrint3{
 }
 "@ }
 Add-Type -Path $dll
-$script:rowOk=$null
+${ROW_PS}
 function NtRowBytes($s){
- if($script:rowOk -eq $null){ try{ $rd=Join-Path $PSScriptRoot 'NtRow1.dll'
-   if(!(Test-Path $rd)){ Add-Type -ReferencedAssemblies System.Drawing -OutputAssembly $rd -TypeDefinition @"
-using System;using System.Collections.Generic;using System.Drawing;using System.Drawing.Text;using System.Runtime.InteropServices;
-public class NtRow1{
- static Dictionary<string,string> FC=new Dictionary<string,string>();
- static string Pick(string list){string r;if(FC.TryGetValue(list,out r))return r;r="Arial";var inst=new InstalledFontCollection();foreach(var n in list.Split(',')){string t=n.Trim();bool hit=false;foreach(var ff in inst.Families)if(string.Equals(ff.Name,t,StringComparison.OrdinalIgnoreCase)){r=ff.Name;hit=true;break;}if(hit)break;}FC[list]=r;return r;}
- static Font Fit(Graphics g,string t,string fam,float px,float maxW){float p=px;Font f=new Font(fam,p,FontStyle.Bold,GraphicsUnit.Pixel);while(p>12&&g.MeasureString(t,f).Width>maxW){f.Dispose();p-=2;f=new Font(fam,p,FontStyle.Bold,GraphicsUnit.Pixel);}return f;}
- public static byte[] Row(string ur,string en,string fonts,float px,int width,string q,string a,int flags){
-  bool inv=(flags&1)!=0,top=(flags&2)!=0;if(ur==null)ur="";if(en==null)en="";if(q==null)q="";if(a==null)a="";
-  int aW=inv?(int)(width*0.62):(int)(width*0.25),qW=inv?0:(int)(width*0.15),nW=width-aW-qW,pad=6;
-  string name=ur.Length>0?ur:en;bool rtl=ur.Length>0;
-  float np=rtl?px:(float)Math.Round(px*0.62);float one;
-  using(var b1=new Bitmap(10,10))using(var g1=Graphics.FromImage(b1)){while(true){using(var ft=new Font(rtl?Pick(fonts):"Arial",np,FontStyle.Bold,GraphicsUnit.Pixel)){one=g1.MeasureString(name,ft).Width;}if(one<=nW-pad*2||np<=(rtl?26:18))break;np-=2;}}
-  bool fits=one<=nW-pad*2;
-  using(var fn=new Font(rtl?Pick(fonts):"Arial",np,FontStyle.Bold,GraphicsUnit.Pixel)){
-   var sf=new StringFormat();sf.Alignment=rtl?StringAlignment.Center:StringAlignment.Near;sf.LineAlignment=StringAlignment.Center;if(rtl)sf.FormatFlags|=StringFormatFlags.DirectionRightToLeft;
-   int h;using(var b0=new Bitmap(10,10))using(var g0=Graphics.FromImage(b0)){h=(int)Math.Ceiling(g0.MeasureString(name,fn,nW-pad*2,sf).Height)+6;}
-   if(rtl&&fits&&!inv){int hc=(int)Math.Ceiling(np*1.85);if(h>hc)h=hc;}
-   if(h<40)h=40;
-   using(var bmp=new Bitmap(width,h))using(var g=Graphics.FromImage(bmp)){
-    g.Clear(inv?Color.Black:Color.White);g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
-    Brush ink=inv?Brushes.White:Brushes.Black;
-    int nx=inv?aW:0;
-    if(rtl&&fits){float tw=(float)Math.Ceiling(one)+4;g.DrawString(name,fn,ink,new RectangleF(nx+nW-pad-tw,0,tw,h),sf);}else g.DrawString(name,fn,ink,new RectangleF(nx+pad,0,nW-pad*2,h),sf);
-    var c=new StringFormat();c.Alignment=StringAlignment.Center;c.LineAlignment=StringAlignment.Center;c.FormatFlags|=StringFormatFlags.NoWrap;
-    var r=new StringFormat();r.Alignment=inv?StringAlignment.Near:StringAlignment.Far;r.LineAlignment=StringAlignment.Center;r.FormatFlags|=StringFormatFlags.NoWrap;
-    if(!inv&&q.Length>0){using(var fq=Fit(g,q,"Arial",28,qW-4)){g.DrawString(q,fq,ink,new RectangleF(nW,0,qW,h),c);}}
-    if(a.Length>0){using(var fa=Fit(g,a,"Arial",inv?34:26,aW-pad*2)){g.DrawString(a,fa,ink,new RectangleF(inv?pad:nW+qW+pad,0,aW-pad*2,h),r);}}
-    if(!inv){using(var pen=new Pen(Color.Black,3)){g.DrawLine(pen,1,0,1,h);g.DrawLine(pen,width-2,0,width-2,h);g.DrawLine(pen,nW,0,nW,h);g.DrawLine(pen,nW+qW,0,nW+qW,h);g.DrawLine(pen,0,h-2,width,h-2);if(top)g.DrawLine(pen,0,1,width,1);}}
-    int bw=(width+7)/8;var o=new List<byte>();o.AddRange(new byte[]{0x1b,0x61,0x00,0x1d,0x76,0x30,0x00,(byte)(bw&255),(byte)(bw>>8),(byte)(h&255),(byte)(h>>8)});
-    var bd=bmp.LockBits(new Rectangle(0,0,width,h),System.Drawing.Imaging.ImageLockMode.ReadOnly,System.Drawing.Imaging.PixelFormat.Format32bppArgb);int st=bd.Stride;byte[] pb=new byte[st*h];Marshal.Copy(bd.Scan0,pb,0,pb.Length);bmp.UnlockBits(bd);
-    for(int y=0;y<h;y++)for(int xb=0;xb<bw;xb++){int v=0;for(int k=0;k<8;k++){int x=xb*8+k;if(x<width){int p=y*st+x*4;if(pb[p]+pb[p+1]+pb[p+2]<384)v|=0x80>>k;}}o.Add((byte)v);}
-    return o.ToArray();}}}
-}
-"@ }
-   Add-Type -Path $rd; $script:rowOk=$true } catch { $script:rowOk=$false } }
- if($script:rowOk){ try{ return ,([NtRow1]::Row([string]$s.u,[string]$s.e,[string]$s.f,[float]$s.px,[int]$s.w,[string]$s.q,[string]$s.m,[int]$s.v)) } catch {} }
+ $b1=NtRow2Bytes $s; if($null -ne $b1){ return ,$b1 }
  $ms2=New-Object System.IO.MemoryStream
- if(([string]$s.u).Length -gt 0){ $b2=[NtPrint3]::Img([string]$s.u,[string]$s.f,[float]$s.px,$true,[int]$s.w,2); $ms2.Write($b2,0,$b2.Length) }
- $t2=([string]$s.e + '   ' + [string]$s.q + '   ' + [string]$s.m).Trim() + [string][char]13 + [string][char]10
+ if(([string]$s.u).Length -gt 0 -and [int]$s.v -ne 4){ $b2=[NtPrint3]::Img([string]$s.u,[string]$s.f,[float]$s.px,$true,[int]$s.w,2); $ms2.Write($b2,0,$b2.Length) }
+ $t2=([string]$s.e + '   ' + [string]$s.x).Trim() + [string][char]13 + [string][char]10
  $b3=[Text.Encoding]::ASCII.GetBytes($t2); $ms2.Write($b3,0,$b3.Length)
  return ,($ms2.ToArray())
 }
@@ -241,6 +260,7 @@ function rowsPlain(jobs) {
 function sendJobs(jobs, printer) {   // -> null (theek) ya Error
   jobs = compactJobs(jobs);   // v1.2 (2026-10-27): har parchi chhoti
   let TD = null; try { TD = require('./th-drv.js'); } catch { TD = null; }   // v1.3
+  if (TD && TD.RW && TD.isDrv(printer)) return TD.sendJobs(jobs, printer, 'NT parchi');   // v1.9: th-drv khud yahi qatar (NtRow2) banata hai
   if (TD && TD.isDrv(printer)) return TD.sendJobs(jobs.map(j => (j && Array.isArray(j.s) && j.s.some(g => g && g.rw)) ? { ...j, s: j.s.map(g => g && g.rw ? { t: 2, u: g.u, e: g.e, q: (g.v & 1) ? g.m : g.q, q2: (g.v & 1) ? '' : g.m, f: g.f, w: g.w } : g) } : j), printer, 'NT parchi');   // v1.8: driver wale printer par qatar th-drv ki
   jobs = rowsPlain(jobs);   // v1.4: purane C# (NtPrint3) ko qatar nahi aati
   const run = async () => {
@@ -287,10 +307,12 @@ const warm = () => { try { if (process.platform === 'win32' && opts.worker !== f
     s.img('\u0628\u0644 \u0679\u06cc\u0644\u06cc', 52, true, 1);
     for (const t of P.head) s.ln(t);
     s.raw(ESC + 'a\x00');
-    P.L.forEach((r, i) => { let u = ''; try { u = String(U.item(r[3], r[0]) || ''); } catch {} if (!/[\u0600-\u06ff]/.test(u)) u = '';
-      s.row({ u, e: u ? '' : P.asc(r[0]) || '?', q: P.q0(r[1]), a: P.n0(r[2]), v: i ? 0 : 2 }); });
+    s.row({ u: '\u0622\u0626\u0679\u0645', q: '\u06a9\u0627\u0631\u0679\u0646', p: '\u067e\u06cc\u0633', a: '\u0631\u0642\u0645', v: 4, px: 26, x: 'ITEM   CTN + PCS   RAQAM' });   // v1.9: آئٹم | کارٹن | پیس | رقم
+    P.L.forEach(r => { let u = ''; try { u = String(U.item(r[3], r[0]) || ''); } catch {} if (!/[\u0600-\u06ff]/.test(u)) u = '';
+      const [c, p] = ctnPcs(r[1], r[4]), a = P.n0(r[2]);
+      s.row({ u, e: u ? '' : P.asc(r[0]) || '?', q: c ? P.q0(c) : '-', p: p || !c ? P.q0(p) : '-', a, x: ctnTxt(c, p, P.q0) + '   ' + a }); });
     for (const t of P.mid) s.ln(t);
-    s.row({ u: '\u06a9\u0644', q: '', a: 'Rs ' + P.n0(P.j.t), v: 1, px: 40 });
+    s.row({ u: '\u06a9\u0644', a: 'Rs ' + P.n0(P.j.t), v: 1, px: 40, x: 'KUL   Rs ' + P.n0(P.j.t) });
     for (const t of P.tail) s.ln(t);
     return s.end();
   }
@@ -312,6 +334,14 @@ function qrRaster(dots = 512, maxSc = 7) {
 const dmy = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) ? String(d).slice(8, 10) + '-' + String(d).slice(5, 7) + '-' + String(d).slice(0, 4) : '';
 // v1.7 (2026-12-27): 🧾 BILL TALLY PARCHI ki likhai (counter + server dono isi se) — d = tlSlip doc {no, d, pc, j JSON {p, by, t, c, cr, tm, mg, more, L:[[naam, tadad, raqam]]}}.
 // Aam (chhoti) likhai, sirf sar-khi + kul moti. Items usi tarteeb mein jo bill mein. Sirf ASCII. cols = ek line ke harf (Font A).
+// v1.9: tadad -> [carton, khule pcs] (pack = POS PackQty; 1 / khali = sab pcs). Minus line dono minus. 1000 / 50 = [20, 0] · 50 / 16 = [3, 2]
+function ctnPcs(q, pk) {
+  q = Math.round((Number(q) || 0) * 1000) / 1000; pk = Number(pk) || 0; if (!(pk > 1)) return [0, q];
+  const s = q < 0 ? -1 : 1, a = Math.abs(q), c = Math.floor(a / pk + 1e-9), p = Math.round((a - c * pk) * 1000) / 1000;
+  return [c ? s * c : 0, p ? s * p : 0];
+}
+const ctnTxt = (c, p, q0) => c && p ? q0(c) + ' CTN + ' + q0(p) + ' PCS' : c ? q0(c) + ' CTN' : q0(p) + ' PCS';
+const tlSum = L => { let c = 0, p = 0; for (const r of L) { const x = ctnPcs(r[1], r[4]); c += x[0]; p += x[1]; } return [Math.round(c * 1000) / 1000, Math.round(p * 1000) / 1000]; };
 function tlLines(d, cols) {
   const E = '\x1b', C = E + 'a\x01', Lf = E + 'a\x00', B1 = E + 'E\x01', B0 = E + 'E\x00';
   cols = Math.max(30, Number(cols) || 42);
@@ -328,18 +358,16 @@ function tlLines(d, cols) {
   if (who) out.push(who.slice(0, cols));
   const cu = asc(j.p); out.push(two(cu ? cu.slice(0, cols - 8) : 'Counter sale', j.cr ? 'UDHAAR' : 'CASH'));
   out.push('-'.repeat(cols));
-  const QW = 7, AW = 10, IW = 3, NW = cols - IW - QW - AW;
-  out.push(' # ' + 'Item'.padEnd(NW) + 'Qty'.padStart(QW) + 'Amount'.padStart(AW));
-  let pcs = 0;
+  const CW = 5, QW = 7, AW = 10, IW = 3, NW = cols - IW - CW - QW - AW;   // v1.9: Ctn | Pcs alag
+  out.push(' # ' + 'Item'.padEnd(NW) + 'Ctn'.padStart(CW) + 'Pcs'.padStart(QW) + 'Amount'.padStart(AW));
   L.forEach((r, i) => {
-    const nm = asc(r[0]) || '?', q = q0(r[1]).padStart(QW), a = n0(r[2]).padStart(AW), ix = String(i + 1).padStart(2) + ' ';
-    pcs += Number(r[1]) || 0;
+    const nm = asc(r[0]) || '?', [c, p] = ctnPcs(r[1], r[4]), q = (c ? q0(c) : '-').padStart(CW) + (p || !c ? q0(p) : '-').padStart(QW), a = n0(r[2]).padStart(AW), ix = String(i + 1).padStart(2) + ' ';
     if (nm.length <= NW) out.push(ix + nm.padEnd(NW) + q + a);
     else { const w = cols - IW; for (let k = 0; k < nm.length && k < w * 3; k += w) out.push((k ? ' '.repeat(IW) : ix) + nm.slice(k, k + w)); out.push(' '.repeat(IW + NW) + q + a); }
   });
   if (Number(j.more) > 0) out.push('   ... aur ' + j.more + ' item (parchi par nahi)');
   out.push('-'.repeat(cols));
-  out.push(two('Items ' + (L.length + (Number(j.more) || 0)) + '  Tadad ' + q0(pcs) + (j.mg ? '  (ikatthi)' : ''), ''));
+  { const [c, p] = tlSum(L); out.push(two('Items ' + (L.length + (Number(j.more) || 0)) + '  ' + ctnTxt(c, p, q0) + (j.mg ? '  (ikatthi)' : ''), '')); }
   out.push(B1 + two('KUL', 'Rs ' + n0(j.t)) + B0);
   if (j.cr) out.push(two('Cash mila', n0(j.c)));
   out.push('', two('[  ] Tally', 'Dastakhat: ________'));
@@ -359,11 +387,11 @@ function tlParts(d, cols) {
   const head = [C + B1 + ('Bill # ' + asc(d.no) + (tx ? '   ' + tx : '')).slice(0, cols) + B0];
   const who = [d.pc ? 'PC: ' + asc(d.pc) : '', asc(j.by), j.cr ? 'UDHAAR' : 'CASH'].filter(Boolean).join('  -  ');
   head.push(who.slice(0, cols)); const cu = asc(j.p); if (cu && !/^counter sale$/i.test(cu)) head.push(cu.slice(0, cols));
-  let pcs = 0; for (const r of L) pcs += Number(r[1]) || 0;
+  const [sc, sp] = tlSum(L);
   const mid = []; if (Number(j.more) > 0) mid.push('   ... aur ' + j.more + ' item (parchi par nahi)');
-  mid.push('Items ' + (L.length + (Number(j.more) || 0)) + '  Tadad ' + q0(pcs) + (j.mg ? '  (ikatthi)' : ''));
+  mid.push('Items ' + (L.length + (Number(j.more) || 0)) + '  ' + ctnTxt(sc, sp, q0) + (j.mg ? '  (ikatthi)' : ''));
   const tail = []; if (j.cr) tail.push(two('Cash mila', n0(j.c)));
   tail.push('', two('[  ] Tally', 'Dastakhat: ________'));
   return { head, L, mid, tail, j, asc, n0, q0, two };
 }
-module.exports = { make, qrRaster, WSQR, dmy, tlLines, tlParts };
+module.exports = { make, qrRaster, WSQR, dmy, tlLines, tlParts, ctnPcs, ROW_CS, ROW_PS };

@@ -23,7 +23,7 @@
 // v2.426.0 (1 Dec raat, malik: 'kaam wale reminder ki tasveer mein multiple pics · sab larkon ki selfie bhi saath mein aaye · card print par bhi' +
 //   'Larkon ke khate mein naam sahi se nahi aa raha'): 🙂 hzPic/<code> (hazri app ki profile tasveer, PC hz-card v1.3) -> list / scan / cards / khate mein gol
 //   tasveer + card (PDF / print) par baayein tasveer · 📋 kaam: 5 tak tasveerein (hzKaamLog.pn + /p, kholne par) · khate: mashware neeche apni line mein. AI nahi.
-import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.586.0';
+import { counts, parse, ymNow, ymAdd, ymLabel, MARK, HEX, rotiOf, ROTI_MAX } from './hz-cal.js?v=2.587.0';
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -240,7 +240,7 @@ function loop() {
   clearTimeout(K.timer); if (!K.on) return;
   K.timer = setTimeout(async () => {
     const v = $('hzVid');
-    if (v && v.readyState >= 2 && K.det) { try { const r = await K.det.detect(v); if (r && r[0] && r[0].rawValue) onCode(String(r[0].rawValue)); } catch {} }
+    if (v && v.readyState >= 2 && K.det) { try { const r = await Promise.race([K.det.detect(v), new Promise(ok => setTimeout(() => ok(null), 2000))]); if (!r) K.det = await detector(); if (r && r[0] && r[0].rawValue) onCode(String(r[0].rawValue)); } catch {} }
     loop();
   }, 160);
 }

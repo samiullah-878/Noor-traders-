@@ -1,3 +1,4 @@
+// 2026-12-27 (ap): 🧾 tally parchi par CARTON + PIECE alag khane (app v2.587.0, malik: 'cotton pieces jaise ana chahie') — server wali parchi ab bilkul counter wali (nt-parchi tlJob, qatar NtRow2); Urdu band = saadi English. AI nahi.
 // 2026-12-26 (am): 🔒 PURCHASE KI DOBARA PARCHI SIRF MALIK (app v2.573.0) — printJobs 'PUR:' / cash purchase ka CPV = dobara-ok.js jaanch (malik, ya app.purredo ka tick), warna 'malik ko call karein'.
 //   + bill EDIT par chhoti PURCHASE - CASH / UDHAR parchi dobara nahi: sync.js har edit par entry poori dobara likhta tha = posPrintedAt mit jata tha = yahan 'nayi' lagti (malik). Ab nishan bachta hai
 //   (sync.js v8) aur PC par bhi yaad (pu-slip.json, 3 din). Gahak ki payment / wasooli / kharcha ka dobara print pehle jaisa. AI nahi.
@@ -2321,6 +2322,7 @@ async function runWsQr() {
 }
 // 2026-12-27 (an): 🧾 BILL TALLY PARCHI — sirf is PC (server wala counter) ke chhape bill. Counter PCs par NT-PRINT chhapta hai. Likhai nt-parchi tlLines.
 const tlJobs = new Map(), tlSeen = new Set();
+const printTl = (P, job) => withPrinter(async () => { if (!AUTO_PRINT || DRY) return false; const e = await P.sendJobs([job], PRINTER_NAME); lastPrintErr = e ? String(e.message || e).slice(0, 160) : ''; return !e; }, false).catch(e => { lastPrintErr = String(e?.message || e).slice(0, 160); return false; });   // printer ki ghalti = dobara nahi
 function listenTl() {
   const HOSTU = os.hostname().toUpperCase();
   biz.collection('tlSlip').where('h', '==', HOSTU).where('st', '==', 'new').onSnapshot(s => {
@@ -2339,14 +2341,9 @@ async function runTl() {
         if (age > 3 * 60000) { tx.update(ref, { st: 'old', why: 'purana (' + Math.round(age / 60000) + ' min) - chhapa nahi', pk: 'server', pt: Date.now() }); return -1; }
         tx.update(ref, { st: 'wk', pk: 'server' }); return 1; });
       if (r !== 1) { if (r === -1) log(`🧾 Tally parchi #${ascii(d.no)}: purana hukum — chhapa nahi`); continue; }
-      let txt = '';   // (ao) 2026-12-27: URDU tally parchi — har item UR.row qatar (Urdu naam | tadad, neeche raqam); Urdu band / masla = purani English
-      try { if (UR.isOn()) { const NP = require('./nt-parchi.js'), P = NP.tlParts(d, 42), o = ['\x1b@']; const dl = UR.dateLine ? UR.dateLine(d.d, 44) : ''; if (dl) o.push(dl);
-        o.push(UR.line('\u0628\u0644 \u0679\u06cc\u0644\u06cc', 52, 1), ...P.head.slice(0, -1), P.head[P.head.length - 1] + '\x1ba\x00', UR.row({ k: 1, u: '', e: 'ITEM', q: 'TADAD' }));
-        for (const r of P.L) { let u = ''; try { u = String(UR.item(r[3], r[0]) || ''); } catch {} if (!/[\u0600-\u06ff]/.test(u)) u = ''; o.push(UR.row({ k: 2, u, e: u ? '' : P.asc(r[0]) || '?', q: P.q0(r[1]), q2: 'Rs ' + P.n0(r[2]) })); }
-        o.push(...P.mid, '\x1dB\x01\x1b!\x18' + P.two(' KUL', 'Rs ' + P.n0(P.j.t) + ' ') + '\x1b!\x00\x1dB\x00', ...P.tail);
-        txt = o.join('\r\n') + '\r\n\r\n\x1dV\x42\x00'; } } catch (e) { txt = ''; log('🧾 Tally Urdu parchi nahi bani (' + e.message + ') — English'); }
-      if (!txt) txt = '\x1b@' + require('./nt-parchi.js').tlLines(d, 42).join('\r\n') + '\r\n\r\n\x1dV\x42\x00';
-      const ok = await printReceipt(txt, false);
+      let ok = null;   // (ap) 2026-12-27: bilkul counter wali parchi (nt-parchi tlJob: naam | carton | piece | raqam); Urdu band / job na bane = saadi English
+      try { if (UR.isOn()) { const P = getParchi(), job = P.tlJob(d, { item: (i, n) => UR.item(i, n), date: UR.dateUr ? UR.dateUr(new Date(Number(JSON.parse(d.j || '{}').tm) || Date.now())).t : '' }); ok = await printTl(P, job); } } catch (e) { ok = null; log('🧾 Tally Urdu parchi nahi bani (' + e.message + ') — English'); }
+      if (ok === null) ok = await printReceipt('\x1b@' + require('./nt-parchi.js').tlLines(d, 42).join('\r\n') + '\r\n\r\n\x1dV\x42\x00', false);
       await ref.update(ok ? { st: 'ok', pt: Date.now(), pr: String(PRINTER_NAME || '').slice(0, 40) } : { st: 'err', pt: Date.now(), why: String(lastPrintErr || 'print nahi hua').slice(0, 120) });
       log(ok ? `🧾 Tally parchi #${ascii(d.no)} chhap gayi` : `🧾 Tally parchi #${ascii(d.no)} NAHI chhapi: ${lastPrintErr || ''}`);
     } catch (e) { log('🧾 Tally parchi masla: ' + e.message); try { await ref.update({ st: 'err', pt: Date.now(), why: String(e.message || e).slice(0, 120) }); } catch {} }

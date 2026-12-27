@@ -241,7 +241,7 @@ function loop() {
   if (!cam || !cam.on) return;
   cam.t = setTimeout(async () => {
     const v = $('vpVid');
-    if (cam && v && v.readyState >= 2 && cam.det) { try { const r = await cam.det.detect(v); if (r && r[0] && r[0].rawValue) onCode(String(r[0].rawValue)); } catch {} }
+    if (cam && v && v.readyState >= 2 && cam.det) { try { const r = await Promise.race([cam.det.detect(v), new Promise(ok => setTimeout(() => ok(null), 2000))]); if (!r && cam) cam.det = await detector(); if (r && r[0] && r[0].rawValue) onCode(String(r[0].rawValue)); } catch {} }
     loop();
   }, 160);
 }

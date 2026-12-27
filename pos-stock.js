@@ -1,8 +1,8 @@
 // pos-stock.js — POS ka stock (posStock collection) app mein dikhata hai
 // Data sirf padha jata hai. Likhne ka kaam PC par chalne wala sync-stock.js karta hai.
 
-import { smartSearch, setAliases, aliasOf, noteHit, voiceSearch, hlName, smartHit, fold, topItems } from './smart-search.js?v=2.586.0';
-import { liveLabelsHTML } from './barcode.js?v=2.586.0';   // v2.97: 🖨 label live + ✕ cancel (wahi module jo app.js — ek hi nusqha)
+import { smartSearch, setAliases, aliasOf, noteHit, voiceSearch, hlName, smartHit, fold, topItems } from './smart-search.js?v=2.587.0';
+import { liveLabelsHTML } from './barcode.js?v=2.587.0';   // v2.97: 🖨 label live + ✕ cancel (wahi module jo app.js — ek hi nusqha)
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -748,13 +748,13 @@ export function stockRozChip() {
 export async function stockRozOpen(k) {
   if (!cloud) return; start();
   if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  if (isOwner() && !k) { try { (await import('./roz.js?v=2.586.0')).rozDash(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } return; }
+  if (isOwner() && !k) { try { (await import('./roz.js?v=2.587.0')).rozDash(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } return; }
   const L = rozLocs().filter(rozCan);
   if (!rozCfg().on) { notice('📋 Roz ki ginti malik ne band rakhi hai'); return; }
   if (!L.length) { notice('🔒 Roz ki ginti ki ijazat nahi (malik: Settings → Mulazim → 📋 Roz ki ginti)'); return; }
   const go = x => { try { window.ntRecentOpen?.({ open: { kind: 'stock', screen: 'roz', k: x } }); } catch { rozEnter(x); } };
   if (k || L.length === 1) { go(k || L[0].k); return; }
-  try { (await import('./roz.js?v=2.586.0')).rozPick(stockRozApi(), go); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); }
+  try { (await import('./roz.js?v=2.587.0')).rozPick(stockRozApi(), go); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); }
 }
 // roz.js ke liye andar ka saman (sirf parhna + wahi kaam jo buttons karte hain)
 export function stockRozApi() {
@@ -778,7 +778,7 @@ export function stockRozApi() {
 let farqMod = null;
 const farqCan = () => seeStock() && (isOwner() || can('stock.farq'));
 async function farqOpenNow() { if (!farqCan()) { notice('⚖️ Stock farq — ijazat nahi (malik se kahein)'); return; } start(true); if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  try { farqMod = farqMod || await import('./farq.js?v=2.586.0'); recentPush({ key: 'farq', icon: '⚖️', label: 'Stock farq', open: { kind: 'stock', screen: 'farq' } }); farqMod.farqOpen(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
+  try { farqMod = farqMod || await import('./farq.js?v=2.587.0'); recentPush({ key: 'farq', icon: '⚖️', label: 'Stock farq', open: { kind: 'stock', screen: 'farq' } }); farqMod.farqOpen(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
 // sab jagah (jo gini) ka asal farq — is round ki ginti
 function oxNet(id) { let net = 0, k = false, z = false, n = 0, pr = 0; for (const b of brInfo().branches) { const it = itemAt(b, id); if (!it) continue; const c = countOf(b, it); if (!c) continue; const f = r3(countedPcs(c) - Number(sysOf(c, it))); net += f; n++; if (f < -0.001) k = true; if (f > 0.001) z = true; pr = Number(it.prate) || pr; } return n ? { net: r3(net), rs: net * pr, both: k && z, n } : null; }
 const oxCan = (r, c, diff) => !!c && farqCan() && pickedBranch !== JAMA && Math.abs(Number(diff) || 0) >= 0.001 && brInfo().branches.some(b => { if (b === pickedBranch) return false; const it = itemAt(b, String(r.id)); return !!it && !isHidden(it); });
@@ -831,7 +831,7 @@ function qtrGinti(b, id) {
     return Math.abs(f) > 0.0005 ? { f: r3(f), round } : null; } catch { return null; }
 }
 async function qtrGo(o) { if (!qtrCan()) { notice('⇄ Transfer — ijazat nahi (malik se kahein)'); return; } start(true); if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  try { qtrMod = qtrMod || await import('./qtr.js?v=2.586.0'); qtrMod.qtrOpen(qtrApi(), o); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
+  try { qtrMod = qtrMod || await import('./qtr.js?v=2.587.0'); qtrMod.qtrOpen(qtrApi(), o); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
 // jagah badli: sab se bara KAM (yahan maal kam = POS zyada) → sab se bari ZYADTI, tadad = dono mein chhoti
 function oxPair(id) {
   let k = null, z = null; for (const b of brInfo().branches) { const it = itemAt(b, id); if (!it) continue; const c = countOf(b, it); if (!c) continue; const f = r3(countedPcs(c) - Number(sysOf(c, it)));
@@ -1654,7 +1654,7 @@ async function subSend(r, op, x, msgEl, btn) {
 async function scanOnce(input) {
   if (!navigator.mediaDevices?.getUserMedia || !(await camCheck())) { notice('🔫 Is device par camera nahi — barcode scanner gun se seedha khane mein scan karein, ya code likhein.'); try { input.focus(); } catch {} return; }
   let det;
-  if ('BarcodeDetector' in window) { try { det = new BarcodeDetector(); } catch {} }
+  if ('BarcodeDetector' in window) { try { det = safeDetector(new BarcodeDetector(), () => new BarcodeDetector()); } catch {} }
   if (!det) { try { det = await zxingDetector(); } catch { notice('Barcode library load nahi hui'); return; } }
   const box = document.createElement('div'); box.className = 'sub-scan';
   box.innerHTML = '<video playsinline muted autoplay></video><div class="scan-line"></div><button type="button" class="sub-scan-x">✕ Band</button>';
@@ -3143,7 +3143,10 @@ document.addEventListener('click', e => {
     return; }
   const isc = e.target.closest?.('[data-item-scan]');
   if (isc) { const form = isc.closest('form'), id = form.dataset.itemForm, v = itemRead(form);
-    itemDraft.set(id, v); scanPick(code => { const r = id === 'new' ? null : rowCache.get(String(id)); itemForm(r, { ...itemDraft.get(id), code }); }); return; }
+    v._fac = !!form.elements.fac?.checked; v._pack = !!form.elements.pk?.checked;
+    itemDraft.set(id, v); const job = form.dataset.jobId || '', back = x => itemForm(id === 'new' ? null : rowCache.get(String(id)), { ...itemDraft.get(id), ...x }, job);
+    try { $('dialog').close(); } catch {}   // v2.587.0: form khula rehta tha to camera us ke PEECHE chhup jata tha
+    scanPick(code => back({ code }), () => back({})); return; }
   if (e.target.closest?.('[data-stock-mic]')) {   // v2.4.5: awaz se search (sale jaisa)
     const ok = voiceSearch(t => { const s = $('search'); if (s) { s.value = t; s.dispatchEvent(new Event('input', { bubbles: true })); } });
     if (!ok) alert('Is phone/browser mein awaz se search nahi chalti'); return;
@@ -3581,7 +3584,7 @@ document.addEventListener('keydown', e => {
 // ============================================================
 let scanHit = null;
 let scanList = [];        // scan kiye hue item ids (tarteeb se)
-let scanStream = null, scanTimer = null, scanBox = null, scanBusy = false;
+let scanStream = null, scanTimer = null, scanBox = null;
 const camSz = () => { let n = 2; try { n = Number(localStorage.getItem('sam-scan-camsz')) || 2; } catch {} return Math.min(5, Math.max(1, n)); };   // v2.192.0: 📐 camera khirki size 1-5
 let scanCamOff = false; try { scanCamOff = localStorage.getItem('sam-scan-camoff') === '1'; } catch {}   // v2.40: 📷 camera band/chalu (phone yaad rakhta hai)
 function camOffBtn(tools) { const b = document.createElement('button'); b.type = 'button'; b.className = 'scan-camoff'; b.textContent = scanCamOff ? '📷 Camera chalu' : '📷 Camera band';
@@ -3593,8 +3596,9 @@ let camRetry = 0, audioCtx = null;            // v1.57: kaala camera dobara chal
 if (typeof document !== 'undefined') document.addEventListener('keydown', () => { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state !== 'running') audioCtx.resume(); } catch {} }, true);
 // v1.74: "ek barcode chuno" mode — wohi bara scanner (Focus/Zoom/Camera/Light) sirf ek code parh kar wapas
 let pickHook = null, pickMulti = null;   // v2.17: pickMulti = { done } — camera khula rahe, har code par cb (transfer note)
-export function scanPick(cb) { pickMulti = null; pickHook = cb; if (scanBox) finishScan(); openScanner(); }
-export function scanPickMany(cb, done) { if (scanBox) finishScan(); pickMulti = { done }; pickHook = cb; openScanner(); }
+let pickCancel = null;   // v2.587.0: camera band kiya / khula hi nahi = form wapas (likhai samet)
+export function scanPick(cb, cancel) { if (scanBox) finishScan(); pickMulti = null; pickHook = cb; pickCancel = cancel || null; openScanner(); }
+export function scanPickMany(cb, done) { if (scanBox) finishScan(); pickMulti = { done }; pickHook = cb; pickCancel = null; openScanner(); }
 // v1.59: camera ka jawab 4 sec mein na aaye to intezar khatam (baad mein mila stream foran band, taake camera na phanse)
 function gumT(c, ms = 4000) {
   return new Promise((res, rej) => {
@@ -3656,10 +3660,10 @@ function closeScanner() {
 
 function finishScan() {
   camRetry = 0;
-  const wasPick = !!pickHook, many = pickMulti; pickHook = null; pickMulti = null;
+  const wasPick = !!pickHook, many = pickMulti, pc = pickCancel; pickHook = null; pickMulti = null; pickCancel = null;
   closeScanner();
   if (many) { try { many.done?.(); } catch {} return; }   // v2.17: kai code wala chunao khatam
-  if (wasPick) return;   // v1.74: sirf code chunna tha — sale/ginti ko haath na lagao
+  if (wasPick) { try { pc?.(); } catch {} return; }   // v1.74: sirf code chunna tha — sale/ginti ko haath na lagao
   if (saleRoot()) { saleSeen = []; rerender(); return; }
   if (!scanList.length) return;
   rerender();
@@ -3703,6 +3707,22 @@ function addScanned(code) {
   scanList.push(item.id);
   scanHit = item.id; skOpen = String(item.id);   // v2.330.0: scan = wohi item khula
   return { state: 'added', item };
+}
+
+// v2.587.0: barcode parhne wala (phone ka apna) kabhi jawab hi nahi deta — pehle us ke intezar mein scanner hamesha ke liye chup ho jata tha.
+// Ab 2 s jawab na aaye = naya parhne wala; lagatar 2 dafa atke (ya 25 dafa ghalti de) = ZXing library se. fresh() = naya detector.
+function safeDetector(det, fresh) {
+  let hang = 0, errs = 0, soft = false;
+  const swap = async lib => { try { const d = await (lib ? zxingDetector() : fresh()); if (d) { det = d; soft = soft || lib; } } catch {} };
+  return { detect: async v => {
+    let t; const late = new Promise(r => { t = setTimeout(() => r(null), 2000); });
+    try {
+      const got = await Promise.race([det.detect(v), late]);
+      if (got) { hang = 0; errs = 0; return got; }
+      hang++; await swap(hang >= 2 && !soft); return [];
+    } catch (e) { if (++errs >= 25 && !soft) { errs = 0; await swap(true); } return []; }
+    finally { clearTimeout(t); }
+  } };
 }
 
 // ---------- v1.69: iPhone ke liye barcode parhna (ZXing, vendor/zxing.min.js — pehli dafa aa kar phone mein mehfooz) ----------
@@ -3771,7 +3791,8 @@ async function openScanner() {
   else if ('BarcodeDetector' in window) {   // Android Chrome: phone ka apna tez tareeqa
     let formats = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'code_93', 'itf', 'codabar', 'qr_code'];
     try { const sup = await BarcodeDetector.getSupportedFormats(); formats = formats.filter(f => sup.includes(f)); } catch {}
-    try { detector = new BarcodeDetector({ formats }); } catch { detector = new BarcodeDetector(); }
+    const mk = () => { try { return new BarcodeDetector({ formats }); } catch { return new BarcodeDetector(); } };
+    detector = safeDetector(mk(), mk);
   } else {                              // v1.69: iPhone (Safari / iPhone Chrome) — ZXing library se
     try { detector = await zxingDetector(); }
     catch { notice('Barcode parhne wali library load nahi hui (internet check karein) — code search mein likhein.'); return; }
@@ -3991,6 +4012,7 @@ async function openScanner() {
   });
   const pad = scanBox.querySelector('.scan-pad'), padName = scanBox.querySelector('.scan-pad-name');
   const showPad = () => {
+    if (pickHook) { pad.hidden = true; return; }   // v2.587.0: sirf code chunna ho to pichhle bill ki item ka 1-2-3 nahi
     if (v2) pad.classList.toggle('idle', !lastScan);   // v2.179.0: 123 ki patti hamesha search ke neeche (item na ho to halki)
     if (!lastScan) { pad.hidden = !v2; return; }
     pad.hidden = false;
@@ -4150,6 +4172,7 @@ async function openScanner() {
     notice('Camera nahi khula: ' + (e?.name === 'NotAllowedError' ? 'camera ki ijazat dein (browser settings)'
       : e?.name === 'Timeout' || e?.name === 'NotReadableError' ? 'camera kahin aur khula hai — Chrome ke doosre tabs / doosri apps (call, camera) band karke dobara kholein'
       : (e?.message || e)));
+    if (pickCancel) finishScan();
     return;
   }
   if (!scanBox) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; return; }
@@ -4222,13 +4245,14 @@ async function openScanner() {
   }
   if (tools.children.length) (scanBox.querySelector('.scan-left') || msg).append(tools);   // v1.63: camera ke buttons LEFT patti mein
 
+  const myBox = scanBox;   // v2.587.0: har khuli khirki ka apna chakkar — pehle ek 'masroof' nishan poori app ka tha, ek dafa phansa to har jagah ka camera chup
   const loop = async () => {
-    if (!scanBox) return;
+    if (!scanBox || scanBox !== myBox) return;
     let wait = 0;
-    if (!scanBusy && video.readyState >= 2) {
-      scanBusy = true;
+    if (video.readyState >= 2) {
       try {
         const found = await detector.detect(video);
+        if (scanBox !== myBox) return;   // is dauran khirki band / dobara khuli — purana jawab nayi khirki mein nahi
         const code = found.map(f => String(f.rawValue || '').trim()).find(Boolean);
         const now = Date.now();
         // v1.62: jab tak wahi barcode camera ke saamne hai, dobara na gino (warna har 1.5 sec nayi line banti)
@@ -4251,7 +4275,7 @@ async function openScanner() {
             // v1.56: camera kabhi ek-do frame ghalat parhta hai. "Nahi mila" tabhi jab wahi code 3 dafa lagataar aaye
             // aur abhi (2.5 sec) koi sahi item add na hua ho — warna chupchaap agla frame dekho.
             if (code === badCode) badN++; else { badCode = code; badN = 1; }
-            if (badN < 3 || now - lastGoodAt < 2500) { scanBusy = false; scanTimer = setTimeout(loop, 60); return; }
+            if (badN < 3 || now - lastGoodAt < 2500) { scanTimer = setTimeout(loop, 60); return; }
             badN = 0; lastCode = code; lastCodeAt = now;
           }
           if (r.state === 'added' || r.state === 'again') { lastScan = r.item; const k = String(r.line || r.item.id); lastKey = k;   // v1.62: sale mein har scan nayi line
@@ -4278,7 +4302,6 @@ async function openScanner() {
           }
         }
       } catch {}
-      scanBusy = false;
     }
     scanTimer = wait ? setTimeout(loop, wait) : requestAnimationFrame(loop);
   };
@@ -5505,8 +5528,8 @@ document.addEventListener('click', e => { if (e.target.closest?.('#wdDlg') || (e
   if (k === 'bc' || k === 'irep' || k === 'larka') { try { window.ntFromTransfer?.(k === 'bc' ? 'barcode' : k); } catch {} return; }   // v2.111.0: ‹ wapas = Transfer
   if (k === 'pk') { try { window.ntPkOpen?.(); } catch {} return; }   // v2.132.0: 📦 Godam 2 packet report
   if (k === 'gate') { try { window.ntGateOpen?.(); } catch {} return; }   // v2.164.0: 🚪 gate pass ka record
-  if (k === 'pack') { import('./pack-report.js?v=2.586.0').then(m => m.pkrOpen({ cloud, notice, owner: isOwner, can, name: nameOf, godams: stockGodams, notes: stockPackNotes, pdf: regPdfOf })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.487.0: 📦 Packing report
-  if (k === 'tnwa') { import('./tnwa.js?v=2.586.0').then(m => m.tnwOpen({ cloud, notice, owner: isOwner, brInfo })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.429.0: 📦📲 transfer note WhatsApp ki setting (sirf malik)
+  if (k === 'pack') { import('./pack-report.js?v=2.587.0').then(m => m.pkrOpen({ cloud, notice, owner: isOwner, can, name: nameOf, godams: stockGodams, notes: stockPackNotes, pdf: regPdfOf })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.487.0: 📦 Packing report
+  if (k === 'tnwa') { import('./tnwa.js?v=2.587.0').then(m => m.tnwOpen({ cloud, notice, owner: isOwner, brInfo })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.429.0: 📦📲 transfer note WhatsApp ki setting (sirf malik)
   if (k === 'rack') { rackOpen(); return; }   // v2.103.14
   if (k === 'g2m') { gmOpen(); return; }   // v2.103.26
   if (k === 'new') { if (trEdit) { trEdit = null; trLines = []; } openTransfer(); } else if (k === 'tc') openTransferCheck(); else openRegister(); });
@@ -5644,8 +5667,8 @@ export const stockCanItem = () => ({ edit: canEditItem(), add: canNewItem() });
 // v2.103.47: 🧩 AGENT ACTIONS — malik: "agent ko poori app ka access: har chip, har qaida; likh kar kaam". Har action WAHI function jo button
 //   chalata hai (sab purane check khud). read = foran; baqi = card → ✓ (agent.js). Naya feature = yahan uska action bhi (CLAUDE.md qaida).
 // ============================================================================================================
-import { agentRegister } from './agent.js?v=2.586.0';
-import { recentPush } from './recent.js?v=2.586.0';   // v2.103.61: 🕘 haal hi ki khirkiyan
+import { agentRegister } from './agent.js?v=2.587.0';
+import { recentPush } from './recent.js?v=2.587.0';   // v2.103.61: 🕘 haal hi ki khirkiyan
 const RK_TABN = { lane: 'Lane wale', pend: 'Rack bhara?', pct: 'Packet %', ro: 'Mangwao' };
 function rkRecent() { if (!rk) return; recentPush({ key: 'rack', icon: '🧺', label: 'Rack · ' + (RK_TABN[rk.tab] || rk.tab) + (rk.g ? ' · ' + branchName(rk.g, collect().names) : ''), open: { kind: 'stock', screen: 'rack', g: rk.g || 0, tab: rk.tab } }); }
 // v2.103.61: 🕘 recent chip se khirki wapas (app.js window.ntRecentOpen → yahan)

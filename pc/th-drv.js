@@ -1,4 +1,5 @@
 // ============================================================
+//  th-drv.js  v1.9 (2026-12-27): 🧾 bill tally ki qatar (rw: naam | carton | piece | raqam) — NtRow2.dll (nt-parchi se), ps1 srv4 / one4; baqi parchiyan bilkul wahi.
 //  th-drv.js  v1.8 (2026-12-16, malik: 'carton rate chhota kar do, piece rate bara'): PRow — carton item par upar wali (bari, 24) patti '1 pc' rate, neeche chhoti (17) patti 'ctn' rate · DLL NtDrv9 · ps1 srv3 / one3
 //  th-drv.js  v1.7 (2026-12-14, malik: 'purchase bill parchi jaisa ho jo WhatsApp par aa raha hai · lambi parchi PDF mein'): SaveOut(prefix, maxH, oneMax, q) —
 //    wohi parchi PRINTER KE BAGHAIR tasveer: ek doc + oonchai <= oneMax = JPEG ('J|file|w|h'), warna har doc maxH ke hisson mein (kaat = table ki lakeer / khali qatar)
@@ -32,8 +33,8 @@
 //  Aakhri parchi ka haal th-drv-last.json (doctor app ke 🖨 dabbe mein dikhata hai). AI nahi. POS / printer ki setting nahi chhoota.
 // ============================================================
 const fs = require('fs'), path = require('path'), { spawn, execFile } = require('child_process');
-const DIR = __dirname, VER = '1.8';
-const SRV = path.join(DIR, 'th-drv-srv3.ps1'), ONE = path.join(DIR, 'th-drv-one3.ps1'), LAST = path.join(DIR, 'th-drv-last.json');
+const DIR = __dirname, VER = '1.9';
+const SRV = path.join(DIR, 'th-drv-srv4.ps1'), ONE = path.join(DIR, 'th-drv-one4.ps1'), LAST = path.join(DIR, 'th-drv-last.json');
 
 // ---------- C# — ESC/POS parhne wala + tasveer + driver print (DLL ka naam badlo jab C# badlo: NtDrv8) ----------
 const CS = String.raw`using System;using System.Collections.Generic;using System.Drawing;using System.Drawing.Drawing2D;using System.Drawing.Imaging;using System.Drawing.Printing;using System.Drawing.Text;using System.Runtime.InteropServices;using System.Text;
@@ -326,14 +327,17 @@ public class NtDrvR{
 `;
 
 // ---------- PowerShell (worker + ek dafa wala) ----------
+// v1.9: 🧾 tally ki qatar (rw) — wohi C# jo counter par (nt-parchi ROW_PS → NtRow2.dll alag); na mile = purani Row. NtDrv9 ka C# nahi badla.
+let ROW_PS = 'function NtRow2Bytes($s){ return $null }'; try { ROW_PS = require('./nt-parchi.js').ROW_PS || ROW_PS; } catch {}
 const DLL_PART = String.raw`$dll=Join-Path $PSScriptRoot 'NtDrv9.dll'
 if(!(Test-Path $dll)){ Add-Type -ReferencedAssemblies System.Drawing -OutputAssembly $dll -TypeDefinition @"
 ` + CS + String.raw`
 "@ }
 Add-Type -Path $dll
+` + ROW_PS + String.raw`
 function Run-Jobs($o){
  $r=New-Object NtDrvR
- foreach($job in $o.jobs){ foreach($s in $job.s){ if($s.r){ $r.Feed([Convert]::FromBase64String([string]$s.r)) } elseif($s.p){ $r.PRow([int]$s.p,[string]$s.pn,[string]$s.pb,[string]$s.pa,[string]$s.ps,[string]$s.pz,[string]$s.pp,[string]$s.pq) } elseif($s.t){ $r.Row([int]$s.t,[string]$s.u,[string]$s.e,[string]$s.q,[string]$s.q2,[string]$s.f) } elseif($s.i){ $r.Img([string]$s.i,[string]$s.f,[float]$s.px,[bool]$s.b,[int]$s.w,[int]$s.a) } }; $r.EndJob() }
+ foreach($job in $o.jobs){ foreach($s in $job.s){ if($s.r){ $r.Feed([Convert]::FromBase64String([string]$s.r)) } elseif($s.rw){ $rb=$null; try{ $rb=NtRow2Bytes $s } catch { $rb=$null }; if($null -ne $rb){ $r.Feed([byte[]]$rb) } elseif([int]$s.v -ne 4){ $r.Row(2,[string]$s.u,([string]$s.e+' '+[string]$s.x).Trim(),'','',[string]$s.f) } } elseif($s.p){ $r.PRow([int]$s.p,[string]$s.pn,[string]$s.pb,[string]$s.pa,[string]$s.ps,[string]$s.pz,[string]$s.pp,[string]$s.pq) } elseif($s.t){ $r.Row([int]$s.t,[string]$s.u,[string]$s.e,[string]$s.q,[string]$s.q2,[string]$s.f) } elseif($s.i){ $r.Img([string]$s.i,[string]$s.f,[float]$s.px,[bool]$s.b,[int]$s.w,[int]$s.a) } }; $r.EndJob() }
  if($o.out){ return $r.SaveOut([string]$o.out,[int]$o.mh,[int]$o.om,[int]$o.jq) }
  return $r.PrintAll([string]$o.printer,[string]$o.doc)
 }
@@ -426,4 +430,4 @@ function renderOut(jobs, prefix, o = {}) {
   };
   const p = q.then(run, run); q = p.catch(() => {}); return p;
 }
-module.exports = { isDrv, sendJobs, sendBuf, sendText, renderOut, CS, VER, LAST };
+module.exports = { RW: 1, isDrv, sendJobs, sendBuf, sendText, renderOut, CS, VER, LAST };

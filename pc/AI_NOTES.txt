@@ -8269,3 +8269,10 @@ PC ki koi file nahi badli (sirf app: sale.js / style.css). Tafseel root AI_NOTES
 
 === 27 Dec 2026 — app v2.586.0 (Nayi Sale: carton ka alag rate) ===
 PC ki koi file nahi badli (sirf app: sale.js / style.css). Tafseel root AI_NOTES.txt mein.
+
+=== v2.587.0 (27 Dec 2026) — scanner ek dafa ke baad chup + tally parchi carton / piece ===
+Malik: 'Aik scan karne ke baad dosra scan nahi hota ... kaha pr bi scanner chal raha ha us har jagha' · 'Cotton pieces jaise ana chahie' -> namoona A (ek khana) / B (do khane) -> 'Ok' (B, mera mashwara).
+SCANNER: pos-stock.js scanBusy (module ka global) scanPick ke kamyab scan par true hi reh jata tha (return se pehle wapas nahi) -> har screen ka camera chup. Ab myBox (khirki ka apna loop), safeDetector (2 s hadd, naya detector, phir ZXing),
+scanPick(cb, cancel) + pickCancel (camera band / na khule = form wapas), item form aur factory ka camera form ke peeche nahi, showPad pick mode mein band, .scan-done / .scan-close chaurai calc(100% - 20px). vpost.js + hazri.js detect par 2 s hadd.
+TALLY: tl-slip PackQty -> qatar [naam, tadad, raqam, id, pack]; nt-parchi ctnPcs / ctnTxt / tlSum, ROW_CS (NtRow2) + ROW_PS; th-drv rw; pos-khata-sync printTl (counter wali hi parchi).
+Test: naqli camera (Sale, Purchase, Stock, Transfer, WhatsApp Sale, Naya item, purani item, PC) sab theek; purani app par wohi test 4 jagah FAIL. PowerShell 7 + mono. Asal phone / printer par nahi. AI nahi.
