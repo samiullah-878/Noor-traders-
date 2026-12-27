@@ -4,9 +4,9 @@
 // Counter = R rate (COUNTER SALE, cash) · Wholesale = W rate ("whole sale" party, udhaar + cash ka CRV)
 // Malik rate badal sakta hai; mulazim ka rate fix (PC bhi mulazim ki sale POS ke rate se hi banata hai).
 
-import { saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload } from './pos-stock.js?v=2.585.0';
-import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.585.0';
-import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.585.0';   // v2.180.0: 👦 larka (POS SP Man) chip
+import { saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload } from './pos-stock.js?v=2.586.0';
+import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.586.0';
+import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.586.0';   // v2.180.0: 👦 larka (POS SP Man) chip
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -507,18 +507,21 @@ export function renderSale() {
     const pcs = linePcs(l), short = it && pcs > Number(it.stock), block = short && lg !== SALE_BRANCH;   // v1.72: godam mein rok
     const gsel = s.branches.filter(b => b !== 0).length > 1 ? `<div class="sale-lgc"><small>Godam</small>${s.branches.filter(b => b !== 0).map(b => `<button type="button" data-sale-lgc="${i}:${b}" title="${esc(s.branchName(b, s.names))}"${b === lg ? ' class="on"' : ''}>${gLabel(b)}</button>`).join('')}</div>` : '';   // v2.95: chips
     if (SL) {
-      const op = l.k === slOpen, neg = linePcs(l) < 0, multi = s.branches.filter(b => b !== 0).length > 1;
+      const op = l.k === slOpen, neg = linePcs(l) < 0, multi = s.branches.filter(b => b !== 0).length > 1, ctnL = Number(l.pack) > 1;
       const warn = block ? '<b class="red">⛔ godam mein stock nahi — godam badlein</b>' : short ? '<span class="red">stock kam hai</span>' : '';
       const stp = (u, v, extra) => `<span class="sl-in"><button type="button" data-sl-step="${i}:${u}:-1" aria-label="kam">−</button><input type="number" step="${u === 'ctn' ? '1' : 'any'}" inputmode="${u === 'ctn' ? 'numeric' : 'decimal'}" data-sale-${u}="${i}" value="${v || ''}"${extra || ''}><button type="button" data-sl-step="${i}:${u}:1" aria-label="zyada">+</button></span>`;
       return `<div class="sale-line sl-r${op ? ' is-in' : ''}${neg ? ' neg' : ''}${block || short ? ' wr' : ''}${i === cart.length - 1 && Date.now() - lastAddAt < 1800 ? ' fresh' : ''}" data-sale-line="${i}">
       <button type="button" class="sl-h" data-sl-row="${i}"><i>${i + 1}</i><span class="sl-m"><b>${esc(l.name)}</b><small><span id="saleQ${i}">${slQty(l)}</span>${!op && warn ? ' · ' + warn : ''}</small></span>${multi ? `<em class="sl-g${lg !== SALE_BRANCH ? ' gd' : ''}">${gLabel(lg)}</em>` : ''}<strong id="saleAmt${i}">${num(lineTotal(l))}</strong></button>
       ${op ? `<div class="sl-x">
-        <small class="sl-st">${esc(l.code)}${it ? ' · stock ' + num(it.stock) + ' (' + esc(s.branchName(lg, s.names)) + ')' : ''}${Number(l.pack) > 1 ? ' · ' + esc(l.cName) + ' rate ' + num(r2(crateOf(l) * Number(l.pack))) : ''}${warn ? ' · ' + warn : ''}</small>
+        <small class="sl-st">${esc(l.code)}${it ? ' · stock ' + num(it.stock) + ' (' + esc(s.branchName(lg, s.names)) + ')' : ''}${warn ? ' · ' + warn : ''}</small>
         <div class="sl-f">
           <label>${esc(l.uName)}${stp('pcs', l.pcs)}</label>
-          ${Number(l.pack) > 1 ? `<label>${esc(l.cName)} (${num(l.pack)})${stp('ctn', l.ctn)}</label>` : ''}
-          <label class="sl-rt">Rate${l.edited ? ' ✎' : ''}<input type="number" min="0" step="any" inputmode="decimal" data-sale-rate="${i}" value="${l.rate}"${owner ? '' : ' readonly'}></label>
+          <label class="sl-rt">${ctnL ? esc(l.uName) + ' rate' : 'Rate'}${(ctnL ? Math.abs((Number(l.rate) || 0) - (Number(l.std) || 0)) > 0.004 : l.edited) ? ' ✎' : ''}<input type="number" min="0" step="any" inputmode="decimal" data-sale-rate="${i}"${ctnL ? ' data-sl-own="1"' : ''} value="${l.rate}"${owner ? '' : ' readonly'}></label>
         </div>
+        ${ctnL ? `<div class="sl-f">
+          <label>${esc(l.cName)} (${num(l.pack)})${stp('ctn', l.ctn)}</label>
+          <label class="sl-rt">${esc(l.cName)} rate${Math.abs(crateOf(l) - (Number(l.cstd ?? l.std) || 0)) > 0.004 ? ' ✎' : ''}<input type="number" min="0" step="any" inputmode="decimal" data-sale-crate="${i}" value="${r2(crateOf(l) * Number(l.pack))}"${owner ? '' : ' readonly'}></label>
+        </div>` : ''}
         <div class="sl-c">${multi ? s.branches.filter(b => b !== 0).map(b => `<button type="button" data-sale-lgc="${i}:${b}" title="${esc(s.branchName(b, s.names))}"${b === lg ? ' class="is-in"' : ''}>${gLabel(b)}</button>`).join('') : ''}<button type="button" class="sl-wp${neg ? ' is-in' : ''}" data-sale-neg="${i}">${neg ? '↩ Wapsi' : '± Wapsi'}</button><button type="button" class="sl-del" data-sale-del="${i}" aria-label="Hatao">✕ Hatao</button></div>
       </div>` : ''}
     </div>`;
@@ -577,11 +580,18 @@ document.addEventListener('input', e => {
   let i;
   if ((i = t.dataset.saleCtn) != null) { cart[i].ctn = Math.trunc(Number(t.value) || 0); cash = null; }   // v2.95: minus bhi
   else if ((i = t.dataset.salePcs) != null) { cart[i].pcs = Number(t.value) || 0; cash = null; }
-  else if ((i = t.dataset.saleRate) != null) { if (!isOwner()) return; cart[i].rate = Math.max(0, Number(t.value) || 0); cart[i].crate = cart[i].rate; cart[i].edited = cart[i].rate !== cart[i].std; cash = null; }   // malik ka apna rate: carton par bhi wohi
+  else if ((i = t.dataset.saleRate) != null) { if (!isOwner()) return; const l = cart[i]; l.rate = Math.max(0, Number(t.value) || 0); if (t.dataset.slOwn) l.edited = l.rate !== l.std || Math.abs(crateOf(l) - (Number(l.cstd ?? l.std) || 0)) > 0.004; else { l.crate = l.rate; l.edited = l.rate !== l.std; } cash = null; }   // malik ka apna rate: carton par bhi wohi
+  else if ((i = t.dataset.saleCrate) != null) { if (!isOwner()) return; const l = cart[i], pk = Number(l.pack) > 1 ? Number(l.pack) : 1; l.crate = r2(Math.max(0, Number(t.value) || 0) / pk); l.edited = l.rate !== l.std || Math.abs(l.crate - (Number(l.cstd ?? l.std) || 0)) > 0.004; cash = null; }
   else if (t.dataset.saleCash != null) { cash = t.value === '' ? 0 : Math.max(0, Number(t.value) || 0); }
   else if (t.dataset.saleNote != null) { note = t.value.slice(0, 100); }
   else return;
   keepDraft(); refreshTotals();
+});
+
+// v2.586.0: carton ka apna rate — khana chhorte hi asal (fi piece 2 hindse) wala carton rate dikhao
+document.addEventListener('change', e => {
+  const t = e.target, i = t?.dataset?.saleCrate; if (i == null || !cart[i]) return;
+  const l = cart[i]; t.value = r2(crateOf(l) * (Number(l.pack) > 1 ? Number(l.pack) : 1));
 });
 
 document.addEventListener('change', e => {

@@ -12428,3 +12428,11 @@ Files: sale.js, style.css (aakhir mein sl-* block), tools/jaal/run.cjs (salec, s
 Test: jaal (asal app, farzi data): bill 6 items, - + , Wapsi, 3 dot ka Counter · printer. Asal phone par azmaya nahi.
 Yaad: isi din tally parchi Urdu (PC nt-print v1.44) gayi — counter PC par asal parchi ki photo abhi nahi aayi; malik ke phone par '💤 Chuna hua PC band' ka
 paigham aaya tha (server PC par v1.44 chal raha tha, counter ka haal yahan se nahi dikhta) — NT-PRINT dabbe ki photo maangi hai.
+
+=== 27 Dec 2026 — v2.586.0: Nayi Sale (phone) mein carton ka ALAG rate ===
+Malik: patli Sale screen ki photo (shafee ghee 10 CTN x 6,680, Rate khane mein 420) — 'Rate par click karne se cotton ka rate change kar sake'. Plan diya, 'Oo' (OK).
+Kya bana: khule item mein carton wale item ki do qatar — PCS - + | PCS rate, CTN - + | CTN rate (poore carton ka). CTN rate badlo = sirf carton (l.crate = r2(likha / pack)),
+PCS rate badlo = sirf piece (l.rate). Sirf malik likh sakta hai. Bina carton wala item = ek hi Rate. Purani screen + PC Sale screen pehle jaisi (ek Rate, carton par bhi wohi).
+Dhyan: POS ko rate fi piece 2 hindse jata hai, is liye jo carton rate pack par poora taqseem na ho (5,200 / 12) woh khana chhorte hi asal (5,199.96) dikhta hai.
+Files: sale.js (rowHTML slim + input / change handler), style.css (.sl-f+.sl-f), tools/jaal/run.cjs (salek, sirf malik). PC / rules nahi badle. AI nahi.
+Test: jaal salek (carton rate 16,000 x 2 ctn + 1 pcs = total sahi, piece rate wahi; piece rate badla = carton wahi). Asal phone par azmaya nahi.

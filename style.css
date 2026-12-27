@@ -10608,6 +10608,7 @@ html body #list .sl-r.neg .sl-h>strong{color:#b3261e}
 html body #list .sl-r .sl-x{padding:0 10px 9px}
 html body #list .sl-r .sl-st{display:block;margin:0 0 6px 24px;font-size:12px;line-height:1.3;color:#5c6a88}
 html body #list .sl-r .sl-f{display:flex;gap:6px;align-items:flex-end;min-width:0}
+html body #list .sl-r .sl-f+.sl-f{margin-top:6px}
 html body #list .sl-r .sl-f label{flex:1 1 0;min-width:0;display:grid;gap:2px;margin:0;font-size:11.5px;font-weight:700;color:#5c6a88;white-space:nowrap;overflow:hidden}
 html body #list .sl-r .sl-in{display:flex;align-items:center;min-width:0;height:40px;padding:0 3px;border:1px solid #cfd6e6;border-radius:11px;background:#fbfcff}
 html body #list .sl-r .sl-in button{flex:0 0 28px;width:28px;height:28px;min-height:28px!important;padding:0!important;border:0!important;border-radius:50%!important;box-shadow:none!important;background:#e6ecf7!important;color:#1f3a6e!important;font-size:18px;font-weight:800;line-height:1}

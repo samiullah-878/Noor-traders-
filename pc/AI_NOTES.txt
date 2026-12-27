@@ -8266,3 +8266,6 @@ AGLA: malik ko sab screens ki tasveerein ek safhe par dikhani hain (naqli data l
 
 === 27 Dec 2026 — app v2.585.0 (Nayi Sale patli, phone) ===
 PC ki koi file nahi badli (sirf app: sale.js / style.css). Tafseel root AI_NOTES.txt mein.
+
+=== 27 Dec 2026 — app v2.586.0 (Nayi Sale: carton ka alag rate) ===
+PC ki koi file nahi badli (sirf app: sale.js / style.css). Tafseel root AI_NOTES.txt mein.
