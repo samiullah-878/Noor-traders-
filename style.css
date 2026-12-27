@@ -7024,6 +7024,15 @@ html.dk body div.dy-e.dy-hbl .dy-e1 strong{color:#fca5a5!important}html.dk body 
 html body .sheet-entries>div.dy-e.dy-wa,html body div.dy-e.dy-wa{background:linear-gradient(90deg,#dbeafe,#eff6ff)!important;border-left:4px solid #2563eb!important;padding-left:8px!important}
 html body div.dy-e.dy-wa .dy-e1 strong{color:#1d4ed8!important}
 html.dk body div.dy-e.dy-wa{background:linear-gradient(90deg,rgba(37,99,235,.26),rgba(37,99,235,.07))!important}html.dk body div.dy-e.dy-wa .dy-e1 strong{color:#93c5fd!important}
+/* v2.591.0 📒 Daily Sale: purchase bill JAMNI + hisson ki patli patti (dyListHTML): 🧾 Kharcha · 🏦 Bank · 🛒 Purchase bill */
+html body .sheet-entries>div.dy-e.dy-pur,html body div.dy-e.dy-pur{background:linear-gradient(90deg,#ede4ff,#f8f4ff)!important;border-left:4px solid #7c3aed!important;padding-left:8px!important}
+html body div.dy-e.dy-pur .dy-e1 strong{color:#6d28d9!important}
+html.dk body div.dy-e.dy-pur{background:linear-gradient(90deg,rgba(139,92,246,.28),rgba(139,92,246,.08))!important}html.dk body div.dy-e.dy-pur .dy-e1 strong{color:#c4b5fd!important}
+html body .sheet-entries>div.dy-g{display:flex!important;flex-wrap:nowrap!important;align-items:center;justify-content:space-between;gap:6px!important;margin:8px 0 3px!important;padding:3px 9px!important;border:0!important;border-radius:999px;font-size:12px;font-weight:800;line-height:1.5;white-space:nowrap;min-width:0}
+html body .sheet-entries>div.dy-g:first-child{margin-top:2px!important}
+html body .dy-g>span{min-width:0;overflow:hidden;text-overflow:ellipsis}html body .dy-g>b{flex:none;font:inherit;color:inherit}
+html body .dy-g.g0{background:#e8edf6;color:#334155}html body .dy-g.g1{background:#fde8c8;color:#8a4b08}html body .dy-g.g2{background:#7c3aed;color:#fff}
+html.dk body .dy-g.g0{background:rgba(255,255,255,.1);color:#dbe6ff}html.dk body .dy-g.g1{background:rgba(217,119,6,.28);color:#fcd9a0}html.dk body .dy-g.g2{background:#6d28d9;color:#fff}
 html body .dy-e.is-in .dy-ex{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px;cursor:default}
 html body .dy-e.is-in .dy-ex .dy-xn{flex-basis:100%;font-size:12.5px;color:#334155;white-space:normal}
 html body .dy-e.is-in .dy-ex>button,html body .dy-e.is-in .dy-ex .prn-box button,html body .dy-e.is-in .dy-ex button[data-receipt]{min-height:32px!important;padding:3px 11px!important;font-size:12.5px!important;border-radius:999px!important;margin:0!important}

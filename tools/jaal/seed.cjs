@@ -46,6 +46,9 @@ module.exports.seed=function seed(now,opt){opt=opt||{};const S={},put=(c,id,d)=>
  [['pos-9011','p-s4',150000,6],['pos-9012','p-s6',50000,5],['pos-9013','p-s6',49800,4]].forEach(([id,pid,rs,ago])=>{const at=now-ago*DAY;put('blueKhata',id,{id,type:'entry',partyId:pid,kind:'borrow',amount:rs*100,date:dayOf(at),note:'POS Purchase 0000'+id.slice(4),purchase:true,posStatus:1,by:'pos-sync',updatedBy:'pos-sync',createdAt:at,updatedAt:at,rev:1})});
  [['cp-1','p-s4',147000,7],['cp-2','p-s6',49000,5],['cp-3','p-s2',33000,8],['cp-4','p-s5',893760,0],['cp-5','p-s2',31000,0]].forEach(([id,pid,rs,ago],i)=>{const at=now-ago*DAY-(i+1)*600e3;put('blueKhata',id,{id,type:'entry',partyId:pid,kind:'purchaseCash',purchase:true,amount:rs*100,date:dayOf(at),note:i%2?'':'maal',...st(at)})});
 
+ /* v2.591.0: aaj bank khate ki 2 payment (Daily ki tarteeb: kharcha → bank → purchase bill) */
+ [['bk-d1',85000,1],['bk-d2',40000,4]].forEach(([id,rs,h])=>{const at=now-h*3600e3-240e3;put('blueKhata',id,{id,type:'entry',partyId:'p-b1',kind:'payment',amount:rs*100,date:today,note:'bank mein jama',posCode:'CPV-46'+h,...st(at)})});
+ {const at=now-5*3600e3;put('blueKhata','bk-d3',{id:'bk-d3',type:'entry',partyId:'p-b1',kind:'payment',dailyIncluded:false,amount:2350000,date:today,note:'galle se nahi',...st(at)})}   /* 📒 Sirf khata: bank */
  /* v2.589.0: cp-5 (aaj) par samaan + bill ki farzi tasveer (tools/jaal/pics.json) + 🤖 bill pehle se parha hua (billAi, bill-pre.js) */
  {const PX=require('./pics.json'),e=S[B+'blueKhata/cp-5'];e.pn={photos:0,goodsPhotos:1,billPhotos:1};put('entryPhotos','cp-5',{goodsPhotos:[PX.goods],billPhotos:[PX.bill],by:UID,at:now-3600e3});
   const ln=(name,itemId,ctn,rate,total,y)=>({name,roman:'',itemId,qty:0,size:0,mr:0,y,sn:0,page:1,ctn,pcs:0,rate,free:0,gross:0,net:0,total,unsure:false});

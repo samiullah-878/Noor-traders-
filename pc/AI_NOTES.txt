@@ -8302,3 +8302,10 @@ aiRows ki rows wahi rehti hain; jama rows ka key ek line, r.pt {c ctn, p pcs} = 
 restoreExtras: purana jd bill dobara khule to jama rows usi ek POS line par (was map). jBillTotals distinct lines. cartBillOrder pehli row ki jagah.
 Phone line: .pp-in (bill ka naam / pehle), khane chaure, fitRows() = lambi raqam chhoti likhai; godam khali = laal ghera har theme.
 Test: jaal ppsame + JAAL_EXTRA ke 9 (draft, save, dobara khula, PC, 340-412 px). Asal phone par nahi. PC / rules nahi badle.
+
+=== v2.591.0 (27 Dec 2026) — Daily Sale: Kharcha -> Bank -> Purchase bill ===
+Malik: 'Purchase ke bills ka daily sale mein colours change ho aur wo sab bilkul end par, us se upar bank ki payment, us se upar baqaya / akhrajat' -> namoona -> 'Ok'.
+app.js: DY_BANK, dyRank(e) (0 baqi, 1 bank khata, 2 purchase), dyOrd(rows), dyListHTML(rows, first, row) = hisse + .dy-g patti (ginti + kul; sirf ek hissa aur wo bhi kharcha ho to patti nahi); dyBkCls purchase = ' dy-pur' (WhatsApp neela pehle).
+  Lagaya: dailySheet Akhrajat · dyOut dono jagah (upar ki chip ki list + PC section) · dyTpData L / two (sirf expense) · report() daily (Akhrajat + Sirf Khata khane; pdfCell 'purple').
+style.css: .dy-pur, .dy-g g0 g1 g2 (+ andheri theme). tools/jaal: seed bk-d1..3 (HBL Namoona), screen dyord.
+Hisaab wahi. Test: jaal poora + thermal JSON + PDF table ki tarteeb dekhi. Asal phone / printer par nahi. PC / rules nahi badle. AI nahi.
