@@ -12476,3 +12476,11 @@ app.js: DY_BANK, dyRank(e) (0 baqi, 1 bank khata, 2 purchase), dyOrd(rows), dyLi
   Lagaya: dailySheet Akhrajat · dyOut dono jagah (upar ki chip ki list + PC section) · dyTpData L / two (sirf expense) · report() daily (Akhrajat + Sirf Khata khane; pdfCell 'purple').
 style.css: .dy-pur, .dy-g g0 g1 g2 (+ andheri theme). tools/jaal: seed bk-d1..3 (HBL Namoona), screen dyord.
 Hisaab wahi. Test: jaal poora + thermal JSON + PDF table ki tarteeb dekhi. Asal phone / printer par nahi. PC / rules nahi badle. AI nahi.
+
+=== v2.592.0 (27 Dec 2026) — Daily Sale: NAYI SCREEN (daily-naya.js) ===
+Malik: 'puri Daily Sale ko naye siray se layout banao, preview do' -> 'theek hai, is se bhi acha socho' -> doosra preview -> 'Oo'.
+daily-naya.js (dnz-*): dnzOn (sam-dy-old '1' = purani) · dnzSetup(api) · dnzRender({d,date,day,rows,out}) · dnzLeave · dnzFilter(k) · readAmount / readLine (likhai -> raqam, khata, note, taraf).
+  strips() = Aaya / Gaya pattiyan (flex = raqam, min-width likhai jitna; gaya zyada = 'Kam') · listHTML() = G ki tarteeb was g0 g1 g2 out, filter sale / chg / chk · bar() + card() = neeche ka khana (#dnzBar, ek dafa banta hai, render par nahi mit-ta) · mini() = #dnzMini · kb() = keyboard ke upar · listen() = 🎤.
+Asal app file: renderSurface ki daily shaakh dnzOn() par yahan, warna purana sab waisa; sheetFormHTML(kind,label) aur dyExHTML(e,kind) nikale (dono screen ek); dnzBadOf · dnzSave (kharchaResolve / wzTake / save) · dyTpData x0 x1 x2 (Kharcha / Bank / Purchase ka alag print, t 'x' + q).
+style.css: aakhir mein dnz hissa; PC wala '@media screen and' (tools/pcm.py isay na badle). perm-bar ki likhai halki theme mein.
+Test: jaal dyord (nayi tarteeb, ginti, galla) · dylikh (likh kar save: wasooli + kharcha, ek dafa) · dysale · dypurani; JAAL_EXTRA: chip se khata, Enter par shak, change save, edit, dhoondo, mic (naqli), 330 px, 4 theme, PC. node: 23 likhai ke namoone. Asal phone / printer / asal awaz par nahi. PC / rules nahi badle. AI nahi.
