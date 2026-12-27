@@ -1,7 +1,9 @@
 // =========================================================
+//  v1.2 (2026-12-27) — 🏬 DEFAULT GODAM 2 (malik ki WhatsApp photo: 'Godam 2 par default rahe, ye option na aaye' -> plan -> 'Ok'): '50 t' = seedha Godam 2 se, 'kis godam se?' ka sawal NAHI.
+//    't1' / 't3' = doosra godam · app mein larke ka chuna godam ho to wohi. Sawal sirf jab POS mein 'Godam 2' naam ki jagah hi na mile. Ghalat number (t9) = saaf paigham, note nahi.
 //  v1.1 (2026-12-27) — 🧾 TRANSFER NOTE bhi: malik 'label ke saath transfer note bhi ban jaye jis ke saath hum code likhein' -> plan -> 'Ok'.
 //    '12 t' = 12 label + transfer note · '12 t2' = Godam 2 se · sirf 't' = abhi abhi chhape labels ka note. Kai tasveerein = aakhir mein EK note (sab items). To = dukan (naam se).
-//    Godam: likha hua number (NAAM 'Godam N' se, POS ka branch number nahi) -> malik ki setting blueAccess/lblWa.g {number: branch | 'x' = is ko note mana} -> warna larke se poochho.
+//    Godam: likha hua number (NAAM 'Godam N' se, POS ka branch number nahi) -> malik ki setting blueAccess/lblWa.g {number: branch | 'x' = is ko note mana} -> warna Godam 2 (DEF_G).
 //    Note WAHI transferJobs (transfer-sync.js: POS procedure, parchi, group tasveer, mazdoori). Godam mein maal kam / item band = note nahi, saaf wajah; label phir bhi chhapte hain.
 //    'bas' / 10 min guzre (adhoori list) = note khud NAHI, larka 't' likhe. Dohra nahi: ek list = ek note. AI nahi.
 //  label-wa.js  v1.0 (2026-12-26) — 🏷 BARCODE KI TASVEER -> URDU MEIN "KITNE LABEL?" -> LABEL PRINT (wa-out.js ka hissa — alag service nahi)
@@ -17,7 +19,7 @@
 //  Haal: blueAccess/lblWaSt {at, v, rd, err, j}. Number / naam log mein nahi — sirf code. AI: haan, sirf jab PC barcode na parh sake.
 // =========================================================
 const fs = require('fs'), path = require('path');
-const VERS = '1.1';
+const VERS = '1.2', DEF_G = 2;   // DEF_G = 'Godam N' (NAAM se), jab larka number na likhe aur malik ne us ka alag na chuna ho
 const { forms } = require('./bc-read.js');
 const PKG = '@undecaf/zbar-wasm@0.11.0 jpeg-js@0.4.4';
 const T = {
@@ -222,11 +224,13 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
   }
   async function finish(o, half) {   // half = 'bas' (adhoori list): note khud nahi banta
     const D = o.I.filter(i => i.st === 'done').sort((a, b) => a.ord - b.ord), all = o.I.length; S.delete(o.ph); FIN.set(o.ph, now()); LAST.delete(o.ph); if (D.length) LAST.set(o.ph, { at: now(), jid: o.jid, I: D.map(lite), tn: 0 }); save(); clearTimeout(o.t);
-    const tl = !o.tn || !D.length ? '' : '\n\n' + (half ? T.tHint : T.tGo);
+    const tl0 = !o.tn || !D.length ? '' : '\n\n' + (half ? T.tHint : tGoOf(o.ph, o.tg)); const tl = tl0.trim() ? tl0 : '';
     if (D.length === 1) await say(o.jid, T.one(nmUr(D[0]), D[0].n) + tl); else if (D.length) await say(o.jid, `*${T.ho}*\n` + D.map(i => `${nmUr(i)}: ${i.n}`).join('\n') + tl); else if (all) await say(o.jid, T.none);
     if (o.tn && D.length && !half) await tnGo(o.ph, o.tg);
   }
   // ---------- 🧾 transfer note (v1.1) ----------
+  const pickG = (G, ph, k) => k ? G.L.find(x => x.k === k) : G.L.find(x => x.b === Number(cfg.g[ph])) || G.L.find(x => x.k === DEF_G && new RegExp('godam\\D{0,3}' + DEF_G + '\\b', 'i').test(x.n)) || (G.L.length === 1 ? G.L[0] : null);
+  const tGoOf = (ph, k) => { if (cfg.g[ph] === 'x') return ''; const g = STK && STK.G && pickG(STK.G, ph, k); return g ? `${g.u} سے ${T.tGo}` : k ? '' : T.tGo; };   // kis godam se = usi waqt nazar aaye
   function tFlag(o, P) { o.tn = 1; if (P.g) o.tg = P.g; save(); }
   const r3 = x => Math.round((Number(x) || 0) * 1000) / 1000, pkNm = (z, u) => { const l = String(u || '').toLowerCase(), kg = /kg|kilo/.test(l) || !l || l === 'pcs'; return kg && z < 1 ? `${Math.round(z * 1000)} gm` : `${r3(z)} ${u || (kg ? 'kg' : '')}`.trim(); };   // = app ka pkName
   function tnLines(X, I) {   // ek item = ek line; packet (sub-barcode) ho to pk [{z, n, nm}] — app ke transfer jaisi shakal
@@ -234,14 +238,14 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
     return [...M.values()].map(a => { const f = a[0], s = X.by.get(f.code) || {}, u = f.u || s.u || 'Pcs', qty = r3(a.reduce((t, i) => t + i.n * i.qty, 0)), pk = a.some(i => i.qty !== 1) ? a.reduce((L, i) => { const p = L.find(y => y.z === i.qty); if (p) p.n += i.n; else L.push({ z: i.qty, n: i.n, nm: pkNm(i.qty, u).slice(0, 24) }); return L; }, []) : null;
       return { itemId: f.id, name: f.name, qty, ctn: 0, pcs: qty, pack: s.pack || 0, cName: s.cn || 'Ctn', uName: u, ...(pk ? { pk: pk.slice(0, 8) } : {}) }; });
   }
-  // LAST[ph] ki list ka note. k = likha hua godam number (0 = setting / poochho)
+  // LAST[ph] ki list ka note. k = likha hua godam number (0 = larke ki setting, warna Godam 2)
   async function tnGo(ph, k) {
     const la = LAST.get(ph), w = who(ph); if (!la || !w || la.tn) return; la.tn = 1; const fail = async t => { la.tn = 0; la.at = now(); save(); if (t) await say(la.jid, `${T.tFail}\n${t}\n\n${T.tAgain}`); };
     try {
       const mine = cfg.g[ph]; if (mine === 'x') { await fail(''); await say(la.jid, T.tMana); return; }
       const X = await stock(), G = X.G || { shop: 0, L: [] }; if (!G.shop || !G.L.length) return await fail(T.fail);
-      const g = k ? G.L.find(x => x.k === k) : G.L.find(x => x.b === Number(mine)) || (G.L.length === 1 ? G.L[0] : null);
-      if (!g) { la.tn = 0; la.at = now(); const t = { at: now(), qid: '' }; TA.set(ph, t); t.qid = await say(la.jid, (k ? T.tNoG + '\n' : '') + `*${T.tAsk}*\n` + G.L.map(x => `${x.k} = ${x.u}`).join('\n') + '\n0 = نہیں'); save(); return; }
+      const g = pickG(G, ph, k); if (!g && k) return await fail(T.tNoG);
+      if (!g) { la.tn = 0; la.at = now(); const t = { at: now(), qid: '' }; TA.set(ph, t); t.qid = await say(la.jid, `*${T.tAsk}*\n` + G.L.map(x => `${x.k} = ${x.u}`).join('\n') + '\n0 = نہیں'); save(); return; }
       let hid = {}; try { const h = await biz.collection('stockCount').doc('_hidden').get(); hid = (h.exists && (h.data() || {}).items) || {}; } catch {}
       const B0 = la.I.filter(i => hid[i.id]); if (B0.length) return await fail(B0.map(i => `${nmUr(i)}: ${T.tBand}`).join('\n'));
       la.k = (la.k || 0) + 1; const lines = tnLines(X, la.I), id = 'wat' + (String((la.I[0] || {}).pid || '').replace(/[^A-Za-z0-9]/g, '').slice(-20) || now().toString(36)) + 'x' + la.k;
@@ -297,7 +301,7 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
     if (!P.n || P.n.length !== 1) return false; const n = P.n[0];
     if (i.st === 'done') { await say(jid, T.did(i.n)); return true; } if (n > MAXN) { await say(jid, T.big); return true; }
     if (o && o.I.includes(i)) { await apply(o, i, n, mid, 0); save(); await pump(o); return true; }
-    i.st = 'new'; await apply({ ph, jid }, i, n, mid, 0); if (i.st === 'done') { await say(jid, T.one(nmUr(i), n) + (P.t ? '\n\n' + T.tGo : '')); if (P.t || !o) LAST.set(ph, { at: now(), jid, I: [lite(i)], tn: 0 }); if (P.t) await tnGo(ph, P.g || 0); } save(); return true;   // waqt guzra hua sawal, reply se pakka
+    i.st = 'new'; await apply({ ph, jid }, i, n, mid, 0); if (i.st === 'done') { await say(jid, T.one(nmUr(i), n) + (P.t ? ('\n\n' + tGoOf(ph, P.g || 0)).trimEnd() : '')); if (P.t || !o) LAST.set(ph, { at: now(), jid, I: [lite(i)], tn: 0 }); if (P.t) await tnGo(ph, P.g || 0); } save(); return true;   // waqt guzra hua sawal, reply se pakka
   }
   async function many(o, P, mid, jid) {
     if (!o || S.get(o.ph) !== o) return true; const L = open(o), Wt = o.P.filter(p => p.st === 'wait').length + missing(o);
