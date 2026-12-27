@@ -4,9 +4,9 @@
 // Counter = R rate (COUNTER SALE, cash) · Wholesale = W rate ("whole sale" party, udhaar + cash ka CRV)
 // Malik rate badal sakta hai; mulazim ka rate fix (PC bhi mulazim ki sale POS ke rate se hi banata hai).
 
-import { saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload } from './pos-stock.js?v=2.584.0';
-import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.584.0';
-import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.584.0';   // v2.180.0: 👦 larka (POS SP Man) chip
+import { saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload } from './pos-stock.js?v=2.585.0';
+import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.585.0';
+import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.585.0';   // v2.180.0: 👦 larka (POS SP Man) chip
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -110,7 +110,7 @@ const COUNTERS = { some: f => allCounters().some(f), find: f => allCounters().fi
 let crates = 1;   // v2.72: token parchiyan (har crate ki ek)   // v2.68: kis counter ke printer par bill + gate pass
 let counter = 'abdurehman'; try { const c = localStorage.getItem('sam-sale-counter'); if (BASE_COUNTERS.some(x => x[0] === c) || isPC(c)) counter = c; } catch {}
 const counterName = k => isPC(k) ? '💻 ' + String(pcOf(k)?.name || 'PC') : (COUNTERS.find(x => x[0] === k) || COUNTERS[0])[1];
-const setCounter = (k, force) => { if (!COUNTERS.some(x => x[0] === k) && !isPC(k)) return; if (!force && isPC(k) && isPC(counter) && String(k).split(':').length === 2 && String(counter).split(':')[1] === String(k).split(':')[1]) k = counter; const wasPC = isPC(counter); counter = k; try { localStorage.setItem('sam-sale-counter', k); } catch {} if ((isPC(k) || wasPC) && PCS.length) pcsChanged(PCS); document.querySelectorAll('[data-sale-counter]').forEach(x => x.classList.toggle('on', x.dataset.saleCounter === k)); document.querySelectorAll('[data-f5c]').forEach(x => x.classList.toggle('on', x.dataset.f5c === k)); };
+const setCounter = (k, force) => { if (!COUNTERS.some(x => x[0] === k) && !isPC(k)) return; if (!force && isPC(k) && isPC(counter) && String(k).split(':').length === 2 && String(counter).split(':')[1] === String(k).split(':')[1]) k = counter; const wasPC = isPC(counter); counter = k; try { localStorage.setItem('sam-sale-counter', k); } catch {} if ((isPC(k) || wasPC) && PCS.length) pcsChanged(PCS); document.querySelectorAll('[data-sale-counter]').forEach(x => x.classList.toggle('on', x.dataset.saleCounter === k)); document.querySelectorAll('[data-f5c]').forEach(x => x.classList.toggle('on', x.dataset.f5c === k)); slWarnPaint(); };
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-sale-counter]'); if (b) setCounter(b.dataset.saleCounter); });   // v2.57: F5 -> sirf '1 ya 2 print?'
 // v2.89: 🚪 GATE PASS switch — on ho to saari lines us godam se (default NOOR TRADERS) aur gate pass HAMESHA chhape (branch wala bhi)
 let gate = 0; try { gate = Number(localStorage.getItem('sam-sale-gate')) || 0; } catch {}
@@ -128,6 +128,7 @@ function pcsChanged(list) {   // v2.78: chips jagah par badlo (poora render nahi
   document.querySelectorAll('.sale-prn').forEach(el => el.remove());
   document.querySelectorAll('.sale-counter').forEach(el => { const t = document.createElement('div'); t.innerHTML = counterDiv() + printerDiv(); el.replaceWith(...t.children); });
   const f = document.querySelector('.f5-ctr'); if (f) f.innerHTML = f5Chips() + f5Prn();
+  slWarnPaint();
 }
 const f5Chips = () => COUNTERS.map(([k, n]) => `<button type="button" data-f5c="${k}" class="${isPC(k) ? 'pc-chip' + (pcLive(pcOf(k)) ? '' : ' off') : ''}${counter === k ? ' on' : ''}"><kbd>${k === 'local' ? 'D' : isPC(k) ? '💻' : n[0]}</kbd> ${isPC(k) ? n.replace(/^(💻|💤) /, '') : n}</button>`).join('');
 const f5Prn = () => { const d = printerDiv(); return d ? d.replace(/data-sale-printer=/g, 'data-f5p=').replace('class="sale-copies sale-prn"', 'class="f5-prn"') : ''; };
@@ -135,6 +136,26 @@ setInterval(() => { if (PCS.length) pcsChanged(PCS); }, 60000);
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-sale-copies]'); if (!b) return; copies = Number(b.dataset.saleCopies) || 1; try { localStorage.setItem('sam-sale-copies', String(copies)); } catch {} document.querySelectorAll('[data-sale-copies]').forEach(x => x.classList.toggle('on', Number(x.dataset.saleCopies) === copies)); });
 let qtyFocusNext = false;   // v2.62: PC — nayi line ki tadad par cursor
 const finePtr = window.matchMedia ? window.matchMedia('(pointer:fine)') : { matches: false };
+// v2.585.0: 📏 NAYI SALE PATLI (sirf phone; malik 27 Dec: 'ek item aadhi screen leta hai — better se better'): har item 2 patli line,
+//   tap = wohi khule (PCS · CTN · Rate · godam · Wapsi · hatao), upar ek patli line, 📷 🎤 search ke andar, neeche ek patti (✕ · kul · Save).
+//   Counter / printer / gate pass / bill print = ⋮ (data-mn-box sale.prn). Purani screen: ⋮ → 'Purani screen' (sam-sale-old, is phone par). PC wahi.
+const slPhone = () => { try { return window.innerWidth < 1100 && !window.ntPcm; } catch { return false; } };
+const slimOn = () => { try { return slPhone() && localStorage.getItem('sam-sale-old') !== '1'; } catch { return false; } };
+let slOpen = null;   // khuli line (l.k) — ek waqt ek
+const slDef = '📷 scan ya naam / code likhein (Enter)';
+function slQty(l) {
+  const c = Number(l.ctn) || 0, p = Number(l.pcs) || 0, pk = Number(l.pack) || 0, neg = linePcs(l) < 0, out = [];
+  if (c && pk > 1) out.push(`${num(Math.abs(c))} ${esc(l.cName || 'Ctn')} (${num(pk)}) x ${num(r2(crateOf(l) * pk))}`);
+  if (p || !out.length) out.push(`${num(Math.abs(p))} ${esc(l.uName || 'Pcs')} x ${num(Number(l.rate) || 0)}`);
+  return (neg ? '↩ Wapsi · ' : '') + out.join(' + ');
+}
+function slSearch(on) {   // 🎤 📷 search ke dabbe ke andar (daayein); Sale se nikalte hi hat jate hain (neeche observer)
+  const lab = $('search')?.closest('label.search'); if (!lab) return; const b = lab.querySelector('.sl-sbtn');
+  if (!on) { b?.remove(); lab.classList.remove('sl-has'); return; }
+  if (!b) { lab.insertAdjacentHTML('beforeend', '<span class="sl-sbtn"><button type="button" class="sl-mic" data-sale-mic="1" title="Daba kar bolo" aria-label="Daba kar bolo">🎤</button><button type="button" data-sale-camera="1" title="Camera se barcode scan" aria-label="Barcode scan">📷</button></span>'); lab.classList.add('sl-has'); }
+}
+function slWarnPaint() { const w = document.querySelector('[data-sl-prn]'); if (w) w.hidden = !(PCS.length && isPC(counter) && !pcLive(pcOf(counter))); }
+try { new MutationObserver(() => { if (!document.querySelector('[data-sale-root]')) slSearch(false); }).observe(document.getElementById('summary') || document.body, { childList: true }); } catch {}
 function addItem(it, qtyPcs = 1) {
   lastAddAt = Date.now(); qtyFocusNext = true;
   noteHit(it.id);   // v1.75: ranking ke liye
@@ -149,6 +170,7 @@ function addItem(it, qtyPcs = 1) {
     if (pk > 1 && nl.pcs >= pk) { nl.ctn = Math.floor(nl.pcs / pk); nl.pcs = r3(nl.pcs % pk); }
   }
   cash = null; keepDraft();
+  slOpen = cart[cart.length - 1].k;   // v2.585.0: patli screen par nayi line khuli (tadad foran badal sakein)
   return cart[cart.length - 1];
 }
 
@@ -303,7 +325,9 @@ function vbRelease() {             // ungli uthi — aakhri lafz ke liye 0.6s ru
   vbPaint();
 }
 function vbStop() { vbHold = false; vbOn = false; vbSeq++; clearTimeout(vbStopT); if (vbRec) { try { vbRec.onend = null; vbRec.abort(); } catch {} vbRec = null; } vbPaint(); }
-function vbPaint() { const b = document.querySelector('[data-sale-mic]'); if (!b) return; b.classList.toggle('on', vbOn); b.textContent = vbOn ? (vbHold ? '🎤 ' + (vbHeard ? vbRoman(vbHeard).slice(-26) : 'Bolein…') : '⏳') : '🎤 Daba kar bolo'; }
+function vbPaint() { const b = document.querySelector('[data-sale-mic]'); if (!b) return; b.classList.toggle('on', vbOn);
+  if (b.classList.contains('sl-mic')) { const si = $('search'); if (si) si.placeholder = vbOn ? '🎤 ' + (vbHold ? (vbHeard ? vbRoman(vbHeard).slice(-26) : 'Bolein…') : '⏳') : slDef; return; }   // v2.585.0: search ke andar wala gol mic — suni hui likhai search mein
+  b.textContent = vbOn ? (vbHold ? '🎤 ' + (vbHeard ? vbRoman(vbHeard).slice(-26) : 'Bolein…') : '⏳') : '🎤 Daba kar bolo'; }
 
 // v2.95: module scope (pehle function ke andar tha -> scan screen ke godam chips ReferenceError se chhup jate the)
 const gShort = b => { const st = saleStock(); const nm = String((st.branchName ? st.branchName(b, st.names) : '') || st.names?.[b] || b); const m = nm.match(/(\d+)\s*$/); return m ? m[1] : nm.slice(0, 3); };
@@ -416,7 +440,28 @@ export function renderSale() {
   if (!owner) cart.forEach(l => { const it = s.items.find(r => String(r.id) === String(l.id)); if (it) { setStd(l, it); l.edited = false; } });
 
   // v1.54: godam ke buttons hata diye — bill hamesha main branch se; line ke andar godam badla ja sakta hai
-  $('summary').innerHTML = `<div class="stock-head sale-head" data-sale-root="1">
+  const SL = slimOn();
+  const oldBtn = slPhone() ? (SL ? '<button class="sh-wide" type="button" data-sl-old="1" data-mn="sale.old" data-mn-i="↩" data-mn-t="Purani screen" data-mn-s="pehle wala bara card" data-mn-g="🧾 Sale">↩ Purani screen</button>'
+    : '<button class="sh-wide" type="button" data-sl-old="0" data-mn="sale.old" data-mn-i="📏" data-mn-t="Nayi patli screen" data-mn-s="ek screen par 9 items" data-mn-g="🧾 Sale">📏 Nayi patli screen</button>') : '';
+  slSearch(SL);
+  if (SL && slOpen && !cart.some(l => l.k === slOpen)) slOpen = null;
+  $('summary').innerHTML = SL ? `<div class="stock-head sale-head sl-head" data-sale-root="1">
+    ${editing ? `<div class="sale-edit-bar"><b>✏️ Bill #${esc(String(editing.saleNo || ''))} edit ho raha hai</b><small>Purana Rs ${num(editing.oldTotal)} · items badlein, phir "Bill badlo"</small><button type="button" data-sale-edit-x="1">✕ Edit chhoro</button></div>` : ''}
+    <div class="sl-top">
+      <div class="sl-seg" data-mn-seg="sale.mode" data-mn-keep="1" data-mn-i="🛒" data-mn-t="Sale ki qism" data-mn-g="🧾 Sale">
+        <button type="button" class="sale-mode${mode === 'counter' ? ' selected' : ''}" data-sale-mode="counter">Counter</button>
+        ${can('sale.wholesale') ? `<button type="button" class="sale-mode${mode === 'wholesale' ? ' selected' : ''}" data-sale-mode="wholesale">Wholesale</button>` : ''}
+      </div>
+      ${smChipHTML()}
+      <button type="button" class="sl-warn" data-sl-prn="1" data-mn-keep="1"${PCS.length && isPC(counter) && !pcLive(pcOf(counter)) ? '' : ' hidden'}>💤 PC band — badlein</button>
+    </div>
+    <div class="account-tools sale-tl">
+      <button class="sh-wide" id="saleTodayBtn" data-sale-today="1" data-mn="sale.today" data-mn-i="📋" data-mn-t="Aaj ke bills" data-mn-s="app se bane · POS haalat" data-mn-g="🧾 Sale">${todayLabel()}</button>
+      ${can('sale.vpost') ? '<button class="sh-wide" type="button" data-vp-open="1" data-mn="sale.vpost" data-mn-i="📌" data-mn-t="Voucher posting" data-mn-s="bill scan = khud POS mein post" data-mn-g="🧾 Sale">📌 Voucher posting</button>' : ''}
+      <button class="sh-wide" type="button" data-demand="1" data-mn="sale.demand" data-mn-i="📢" data-mn-t="Demand" data-mn-g="🧾 Sale">📢 Demand</button>
+      ${oldBtn}
+    </div>
+  </div>` : `<div class="stock-head sale-head" data-sale-root="1">
     ${editing ? `<div class="sale-edit-bar"><b>✏️ Bill #${esc(String(editing.saleNo || ''))} edit ho raha hai</b><small>Purana Rs ${num(editing.oldTotal)} · items badlein, phir "Bill badlo" — POS mein wahi bill (number wahi) badlega</small><button type="button" data-sale-edit-x="1">✕ Edit chhoro</button></div>` : ''}
     <div class="account-tools sale-modes" data-mn-seg="sale.mode" data-mn-keep="1" data-mn-i="🛒" data-mn-t="Sale ki qism" data-mn-g="🧾 Sale">
       <button class="sale-mode${mode === 'counter' ? ' selected' : ''}" data-sale-mode="counter">🛒 Counter Sale</button>
@@ -428,9 +473,11 @@ export function renderSale() {
       ${smChipHTML()}
       <button class="sh-wide" id="saleTodayBtn" data-sale-today="1" data-mn="sale.today" data-mn-i="📋" data-mn-t="Aaj ke bills" data-mn-s="app se bane · POS haalat" data-mn-g="🧾 Sale">${todayLabel()}</button>
       ${can('sale.vpost') ? '<button class="sh-wide" type="button" data-vp-open="1" data-mn="sale.vpost" data-mn-i="📌" data-mn-t="Voucher posting" data-mn-s="bill scan = khud POS mein post" data-mn-g="🧾 Sale">📌 Voucher posting</button>' : ''}
+      ${oldBtn}
     </div>
   </div>`;
-  const si = $('search'); if (si) si.placeholder = '📷 scan ya naam / code likhein (Enter)';
+  $('actions').classList.toggle('sl-foot', SL);
+  const si = $('search'); if (si) si.placeholder = SL ? (vbOn ? si.placeholder : 'scan ya naam / code likhein') : slDef;
 
   if (s.failed) { $('list').innerHTML = `<div class="empty"><strong>Stock nahi mila</strong><p>${esc(s.failed)}</p></div>`; $('actions').innerHTML = ''; return; }
   if (!s.loaded) { $('list').innerHTML = stockWaitHTML(); $('actions').innerHTML = ''; return; }
@@ -438,15 +485,18 @@ export function renderSale() {
   const q = norm(si?.value || '');
   if (liveStopped()) { const b = document.createElement('div'); b.className = 'live-stop'; b.innerHTML = `<b>⛔ Nigrani ne roka</b> — crate camera ko dikhayein. Bill save nahi hoga jab tak clear na ho.${esc(liveDoc.stop.name || '')} ${liveDoc.stop.at ? new Date(liveDoc.stop.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : ''}${isOwner() ? ' <button type="button" data-live-clear="1">✓ Theek hai</button>' : ''}`; $('list').prepend(b); }
   let found = '';
-  const camRow = `<div class="sale-camrow"><button type="button" class="sale-cam${camMissing() ? ' gun' : ''}" data-sale-camera="1" title="${camMissing() ? 'Is PC par camera nahi — scanner gun se scan karein' : 'Camera se barcode scan'}">${camMissing() ? '🔫 Scanner gun' : '📷 Scan'}</button><button type="button" class="sale-mic dm-btn" data-demand="1" title="Demand">📢</button><button type="button" class="sale-mic${vbOn ? ' on' : ''}" data-sale-mic="1" title="Daba kar bolo">${vbOn ? '🎤 Bolein…' : '🎤 Daba kar bolo'}</button><span class="stat-note">Naam likhein ya scan karein</span></div>`;
-  if (!q && searchFocused) {   // v1.75: khali search par aksar bikne wale items
+  const camRow = SL ? '' : `<div class="sale-camrow"><button type="button" class="sale-cam${camMissing() ? ' gun' : ''}" data-sale-camera="1" title="${camMissing() ? 'Is PC par camera nahi — scanner gun se scan karein' : 'Camera se barcode scan'}">${camMissing() ? '🔫 Scanner gun' : '📷 Scan'}</button><button type="button" class="sale-mic dm-btn" data-demand="1" title="Demand">📢</button><button type="button" class="sale-mic${vbOn ? ' on' : ''}" data-sale-mic="1" title="Daba kar bolo">${vbOn ? '🎤 Bolein…' : '🎤 Daba kar bolo'}</button><span class="stat-note">Naam likhein ya scan karein</span></div>`;
+  if (SL && !q && (searchFocused || !cart.length)) {   // v2.585.0: chhote chips (khali bill par hamesha; bill ho to search chhoone par ek qatar)
+    const top = topItems(s.items, 10);
+    if (top.length) found = `<div class="sl-ak${cart.length ? ' one' : ''}">${cart.length ? '' : '<p>Aksar bikne wale — tap = bill mein</p>'}<div>${top.map(r => `<button type="button" data-sale-add="${esc(r.id)}">${esc(r.name)}<em>${num(rateFor(r))}</em></button>`).join('')}</div></div>`;
+  } else if (!q && searchFocused) {   // v1.75: khali search par aksar bikne wale items
     const top = topItems(s.items, 10);
     if (top.length) found = `<div class="sale-found"><p class="stat-note" style="margin:0 0 4px">Aksar bikne wale</p>${top.map(r => `<button type="button" class="sale-hit" data-sale-add="${esc(r.id)}">${saleTh(r.id)}<b>${esc(r.name)}</b><small>${esc(r.code || '')} · R ${num(r.rate)} · stock ${num(r.stock)}</small></button>`).join('')}</div>`;
   }
   if (q) {
     const codeKey = r => { const c = String(r.code || '').trim(); const n = Number(c); return Number.isFinite(n) && c !== '' ? String(n).padStart(20, '0') : c; };
     const hits = smartSearch(s.items, q, 25);   // v1.75: smart search (spelling, tarteeb, alias, zyada bikne wale pehle)
-    found = `<div class="sale-found">${hits.length ? hits.map(r => `<button type="button" class="sale-hit" data-sale-add="${esc(r.id)}">
+    found = `<div class="sale-found${SL ? ' sl-found' : ''}">${hits.length ? hits.map(r => `<button type="button" class="sale-hit" data-sale-add="${esc(r.id)}">
         ${saleTh(r.id)}<b>${esc(r.name)}</b><small>${esc(r.code || '')} · R ${num(r.rate)}${r.wrate ? ' · W ' + num(r.wrate) : ''} · stock ${num(r.stock)}${Number(r.pack) > 1 ? ' · 1 ' + esc(r.cName || 'Ctn') + ' = ' + num(r.pack) : ''}</small>
       </button>`).join('') : '<p class="stat-note">Koi item nahi mila</p>'}</div>`;
   }
@@ -456,6 +506,23 @@ export function renderSale() {
     const it = itemIn(lg, l.id) || s.items.find(r => String(r.id) === String(l.id));
     const pcs = linePcs(l), short = it && pcs > Number(it.stock), block = short && lg !== SALE_BRANCH;   // v1.72: godam mein rok
     const gsel = s.branches.filter(b => b !== 0).length > 1 ? `<div class="sale-lgc"><small>Godam</small>${s.branches.filter(b => b !== 0).map(b => `<button type="button" data-sale-lgc="${i}:${b}" title="${esc(s.branchName(b, s.names))}"${b === lg ? ' class="on"' : ''}>${gLabel(b)}</button>`).join('')}</div>` : '';   // v2.95: chips
+    if (SL) {
+      const op = l.k === slOpen, neg = linePcs(l) < 0, multi = s.branches.filter(b => b !== 0).length > 1;
+      const warn = block ? '<b class="red">⛔ godam mein stock nahi — godam badlein</b>' : short ? '<span class="red">stock kam hai</span>' : '';
+      const stp = (u, v, extra) => `<span class="sl-in"><button type="button" data-sl-step="${i}:${u}:-1" aria-label="kam">−</button><input type="number" step="${u === 'ctn' ? '1' : 'any'}" inputmode="${u === 'ctn' ? 'numeric' : 'decimal'}" data-sale-${u}="${i}" value="${v || ''}"${extra || ''}><button type="button" data-sl-step="${i}:${u}:1" aria-label="zyada">+</button></span>`;
+      return `<div class="sale-line sl-r${op ? ' is-in' : ''}${neg ? ' neg' : ''}${block || short ? ' wr' : ''}${i === cart.length - 1 && Date.now() - lastAddAt < 1800 ? ' fresh' : ''}" data-sale-line="${i}">
+      <button type="button" class="sl-h" data-sl-row="${i}"><i>${i + 1}</i><span class="sl-m"><b>${esc(l.name)}</b><small><span id="saleQ${i}">${slQty(l)}</span>${!op && warn ? ' · ' + warn : ''}</small></span>${multi ? `<em class="sl-g${lg !== SALE_BRANCH ? ' gd' : ''}">${gLabel(lg)}</em>` : ''}<strong id="saleAmt${i}">${num(lineTotal(l))}</strong></button>
+      ${op ? `<div class="sl-x">
+        <small class="sl-st">${esc(l.code)}${it ? ' · stock ' + num(it.stock) + ' (' + esc(s.branchName(lg, s.names)) + ')' : ''}${Number(l.pack) > 1 ? ' · ' + esc(l.cName) + ' rate ' + num(r2(crateOf(l) * Number(l.pack))) : ''}${warn ? ' · ' + warn : ''}</small>
+        <div class="sl-f">
+          <label>${esc(l.uName)}${stp('pcs', l.pcs)}</label>
+          ${Number(l.pack) > 1 ? `<label>${esc(l.cName)} (${num(l.pack)})${stp('ctn', l.ctn)}</label>` : ''}
+          <label class="sl-rt">Rate${l.edited ? ' ✎' : ''}<input type="number" min="0" step="any" inputmode="decimal" data-sale-rate="${i}" value="${l.rate}"${owner ? '' : ' readonly'}></label>
+        </div>
+        <div class="sl-c">${multi ? s.branches.filter(b => b !== 0).map(b => `<button type="button" data-sale-lgc="${i}:${b}" title="${esc(s.branchName(b, s.names))}"${b === lg ? ' class="is-in"' : ''}>${gLabel(b)}</button>`).join('') : ''}<button type="button" class="sl-wp${neg ? ' is-in' : ''}" data-sale-neg="${i}">${neg ? '↩ Wapsi' : '± Wapsi'}</button><button type="button" class="sl-del" data-sale-del="${i}" aria-label="Hatao">✕ Hatao</button></div>
+      </div>` : ''}
+    </div>`;
+    }
     return `<div class="sale-line${linePcs(l) < 0 ? ' neg' : ''}${i === cart.length - 1 && Date.now() - lastAddAt < 1800 ? ' fresh' : ''}" data-sale-line="${i}">
       <div class="sale-line-top"><b>${esc(l.name)}</b><button type="button" class="danger sale-x" data-sale-del="${i}" aria-label="Hatao">✕</button></div>
       <small>${esc(l.code)}${it ? ' · stock ' + num(it.stock) + ' (' + esc(s.branchName(lg, s.names)) + ')' : ''}${block ? ' · <b class="red">⛔ godam mein stock nahi — godam badlein</b>' : short ? ' · <span class="red">stock kam hai</span>' : ''}</small>
@@ -472,16 +539,20 @@ export function renderSale() {
   }).join('');
 
   const due = r2(total - cashNow());
-  const pay = cart.length ? `<div class="sale-pay">
-      <label>${mode === 'wholesale' ? 'Cash mila (baqi whole sale khate mein udhaar)' : 'Cash mila'}
+  const pay = cart.length ? `<div class="sale-pay${SL ? ' sl-pay' : ''}">
+      <label>${mode === 'wholesale' && !SL ? 'Cash mila (baqi whole sale khate mein udhaar)' : 'Cash mila'}
         <input type="number" min="0" step="any" inputmode="decimal" data-sale-cash="1" value="${cashNow()}"></label>
       <p id="saleDue" class="stat-note">${dueText(due)}</p>
-      <label>Note (ikhtiyari)<input maxlength="100" data-sale-note="1" value="${esc(note)}"></label>
+      <label>${SL ? 'Note' : 'Note (ikhtiyari)'}<input maxlength="100" data-sale-note="1" value="${esc(note)}"></label>
     </div>` : '';
 
-  $('list').innerHTML = camRow + found + (cart.length ? `<div class="sale-cart">${rows}</div>${pay}${copyChips()}` :
+  const prnBox = `<div class="sl-prn" data-mn-box="sale.prn" data-mn-i="🖨" data-mn-t="Counter · printer" data-mn-s="gate pass · bill print" data-mn-g="🧾 Sale">${copyChips()}</div>`;
+  $('list').innerHTML = SL ? found + (cart.length ? `<div class="sale-cart sl-cart">${rows}</div>${pay}` : (q ? '' : '<p class="sl-emp">Scan karein, naam likhein ya upar se chunein</p>')) + prnBox
+    : camRow + found + (cart.length ? `<div class="sale-cart">${rows}</div>${pay}${copyChips()}` :
     (q ? '' : `<div class="empty"><strong>Naya bill</strong><p>Upar item ka naam likhein ya 📷 se scan karein.</p></div>`));
   if (Date.now() - lastAddAt < 1800 && lastAddAt !== lastScrolled) { lastScrolled = lastAddAt; requestAnimationFrame(() => keepScan(document.querySelector('.sale-line.fresh'))); }   // scan box upar rahe (nayi line us ke neeche)
+  if (SL) { $('actions').innerHTML = cart.length ? `<button type="button" class="give sl-nb" data-sale-clear="1" aria-label="Naya bill" title="Naya bill">✕</button><div class="sl-tot"><small id="slCnt">${num(cart.length)} items</small><b id="saleTotal">Rs ${num(total)}</b></div>
+    <button class="got" data-sale-save="1"${saving ? ' disabled' : ''}>${saving ? 'Save ho raha hai…' : (editing ? '✏️ Bill badlo' : '💾 Save + Print')}</button>` : ''; return; }
   $('actions').innerHTML = cart.length ? `<button class="give" data-sale-clear="1">✕ Naya bill</button><button data-sale-camera="1" title="Barcode scan">${camMissing() ? '🔫' : '📷'}</button>
     <button class="got" data-sale-save="1"${saving ? ' disabled' : ''}>${saving ? 'Save ho raha hai…' : (editing ? '✏️ Bill badlo · Rs ' : '💾 Save + Print · Rs ') + num(total)}</button>` : '';
 }
@@ -493,11 +564,11 @@ function dueText(due) {
 function refreshTotals() {
   const total = cartTotal();
   const t = $('saleTotal'); if (t) t.textContent = 'Rs ' + num(total);
-  cart.forEach((l, i) => { const a = $('saleAmt' + i); if (a) a.textContent = num(lineTotal(l)); });
+  cart.forEach((l, i) => { const a = $('saleAmt' + i); if (a) a.textContent = num(lineTotal(l)); const q = $('saleQ' + i); if (q) q.innerHTML = slQty(l); });
   const c = document.querySelector('[data-sale-cash]');
   if (c && cash == null && document.activeElement !== c) c.value = total;
   const d = $('saleDue'); if (d) d.innerHTML = dueText(r2(total - cashNow()));
-  const b = document.querySelector('[data-sale-save]'); if (b && !saving) b.textContent = (editing ? '✏️ Bill badlo · Rs ' : '💾 Save + Print · Rs ') + num(total);
+  const b = document.querySelector('[data-sale-save]'); if (b && !saving) b.textContent = $('actions')?.classList.contains('sl-foot') ? (editing ? '✏️ Bill badlo' : '💾 Save + Print') : (editing ? '✏️ Bill badlo · Rs ' : '💾 Save + Print · Rs ') + num(total);
 }
 
 // ---------- events ----------
@@ -544,8 +615,19 @@ document.addEventListener('contextmenu', e => { if (e.target.closest?.('[data-sa
 document.addEventListener('click', async e => {
   const mic = e.target.closest?.('[data-sale-mic]');
   if (mic) { if (!vbOn && !vbHold) notice('🎤 Button DABA KAR RAKHEIN, item bolein, phir chhor dein — line lag jayegi'); return; }   // v2.94.0: hold se chalta hai
-  const t = e.target.closest?.('[data-sale-mode],[data-sale-godam],[data-sale-add],[data-sale-del],[data-sale-clear],[data-sale-save],[data-sale-today],[data-sale-reprint],[data-sale-camera],[data-sale-lgc],[data-sale-neg],[data-sale-edit-x]');
+  const t = e.target.closest?.('[data-sale-mode],[data-sale-godam],[data-sale-add],[data-sale-del],[data-sale-clear],[data-sale-save],[data-sale-today],[data-sale-reprint],[data-sale-camera],[data-sale-lgc],[data-sale-neg],[data-sale-edit-x],[data-sl-row],[data-sl-step],[data-sl-old],[data-sl-prn]');
   if (!t) return;
+  if (t.dataset.slRow != null) { const l = cart[Number(t.dataset.slRow)]; if (l) { slOpen = slOpen === l.k ? null : l.k; rerender(); } return; }   // v2.585.0: tap = wohi line khule / band
+  if (t.dataset.slStep) {   // − / + : sirf wohi khana + raqam badle (screen dobara nahi banti)
+    const [i, u, d] = t.dataset.slStep.split(':'); const l = cart[Number(i)]; if (!l || (u !== 'pcs' && u !== 'ctn')) return;
+    const neg = linePcs(l) < 0, cur = Number(l[u]) || 0; let v = r3(cur + (neg ? -1 : 1) * Number(d));
+    if (neg ? v > 0 : v < 0) v = 0;
+    l[u] = u === 'ctn' ? Math.trunc(v) : v; cash = null; keepDraft();
+    const inp = document.querySelector(`[data-sale-${u}="${Number(i)}"]`); if (inp) inp.value = l[u] || '';
+    refreshTotals(); return;
+  }
+  if (t.dataset.slOld != null) { try { if (t.dataset.slOld === '1') localStorage.setItem('sam-sale-old', '1'); else localStorage.removeItem('sam-sale-old'); } catch {} rerender(); return; }
+  if (t.dataset.slPrn) { try { window.ntShellFocus?.('sale.prn'); } catch {} return; }
   if (t.dataset.saleEditX) { if (confirm('Edit chhor dein? Bill waisa hi rahega.')) cancelEdit(); return; }
   if (t.dataset.saleLgc) { const [i, b] = t.dataset.saleLgc.split(':'); const l = cart[Number(i)]; if (l) setLineGodam(l, b); return; }
   if (t.dataset.saleNeg != null) { const l = cart[Number(t.dataset.saleNeg)]; if (l) { if (!(Number(l.pcs) || Number(l.ctn))) l.pcs = 1; l.pcs = -(Number(l.pcs) || 0); l.ctn = -(Number(l.ctn) || 0); cash = null; keepDraft(); rerender(); } return; }

@@ -12418,3 +12418,13 @@ AGLA: malik ko sab screens ki tasveerein ek safhe par dikhani hain (naqli data l
 
 === PC nt-print v1.44 / tl-slip v1.1 (27 Dec 2026) ===
 - **🧾 Tally parchi URDU + tez (PC nt-print v1.44 + nt-parchi v1.8 + tl-slip v1.1 + pos-khata-sync ao, 27 Dec 2026)** (malik ki pehli tally parchi ki photo: 'Bill tally ko qaida ke mutabiq Urdu mein banao, speed PC speed se nikle' -> plan -> preview A / B -> 'B' = sirf Urdu): upar Urdu tareekh + 'بل ٹیلی', har item EK qatar ki tasveer (Urdu naam | tadad | raqam; Urdu naam na ho = English usi qatar mein), neeche kaala 'کل' dabba, Tally + dastakhat. Counter: nt-parchi `Seg.row` -> PowerShell `NtRowBytes` -> ALAG `NtRow1.dll` (C# Row; purani NtPrint3.dll nahi chheri — naya C# na bane to wohi qatar purane tareeqe se: Urdu tasveer + likhai, baqi print kabhi na rukein). Counter ki nayi tasveer wali cheez isi tarah ALAG DLL mein, purani DLL ka C# mat badlo. Urdu ki jagah khud naap kar (tight dabba, Center) — GDI+ ka RTL Near / Far Windows aur mono par ulta hai. Server (pos-khata-sync): `tlParts` + `UR.row` (tadad bari, neeche Rs). Urdu naam counter / server apni `UR.item(id, naam)` se — tlSlip ki qatar ab [naam, tadad, raqam, itemId]. Urdu band (UR.isOn) = purani English parchi. TEZ: tl-slip feed aate hi foran (1 s ka chakkar sirf hifazat) · counter par transaction nahi (umar snapshot ke server waqt se, 'wk' peeche se) — pehle print. C# mcs -langversion:5 + mono se tasveer bani, PowerShell ka parse 0 ghalti; ASAL Windows / printer par azmaya NAHI (pwsh yahan Add-Type nahi chala pata — libssl) — pehli parchi malik ki photo se. App nahi badli. AI nahi.
+
+=== 27 Dec 2026 — v2.585.0: Nayi Sale patli (phone) ===
+Malik: Nayi Sale ki photo (ek item aadhi screen) -> 'better se better, preview do' -> namoona (3 phone) -> 'Ok'.
+Kya bana: sale.js slimOn() (sirf phone). Upar ek patli line (Counter / Wholesale · Larka · PC band ki laal chip), mic + camera search ke andar,
+har item 2 patli line + tap = khule (PCS / CTN - + · Rate · godam · Wapsi · Hatao), khali bill par Aksar bikne wale chips, Cash mila + Note ek qatar,
+Counter / printer / gate pass / bill print + Demand = 3 dot, neeche ek patti (X · kul · Save + Print). 3 dot 'Purani screen' se wapas (sam-sale-old).
+Files: sale.js, style.css (aakhir mein sl-* block), tools/jaal/run.cjs (salec, salep). PC scripts / rules nahi badle. AI nahi.
+Test: jaal (asal app, farzi data): bill 6 items, - + , Wapsi, 3 dot ka Counter · printer. Asal phone par azmaya nahi.
+Yaad: isi din tally parchi Urdu (PC nt-print v1.44) gayi — counter PC par asal parchi ki photo abhi nahi aayi; malik ke phone par '💤 Chuna hua PC band' ka
+paigham aaya tha (server PC par v1.44 chal raha tha, counter ka haal yahan se nahi dikhta) — NT-PRINT dabbe ki photo maangi hai.
