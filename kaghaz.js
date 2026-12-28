@@ -1,4 +1,4 @@
-// kaghaz.js — v1.2 (app v2.598.0, 28 Dec 2026: upar EK patli line — W Ctn · W Pcs · Discount · Mazdoori · Kiraya; har item ka apna godam) — v1.1 (v2.596.0, 27 Dec 2026: khule item mein "1 Ctn" aur "1 Pcs" dono ke rate saamne) — v1.0 (v2.593.0) 📄 KAGHAZ: phone ki Purchase screen = bill ka apna kaghaz.
+// kaghaz.js — v1.3 (app v2.604.0, 29 Dec 2026: laal sawal ke andar 'khud likhoon · item badlo · line hatao' + '➕ Naya item'; carton wale item ki PIECE ginti saamne; back = pehle line band) — v1.2 (app v2.598.0, 28 Dec 2026: upar EK patli line — W Ctn · W Pcs · Discount · Mazdoori · Kiraya; har item ka apna godam) — v1.1 (v2.596.0, 27 Dec 2026: khule item mein "1 Ctn" aur "1 Pcs" dono ke rate saamne) — v1.0 (v2.593.0) 📄 KAGHAZ: phone ki Purchase screen = bill ka apna kaghaz.
 //   malik ne 3 namoonon mein se chuna ("Ok"): bill ki har line ki ASAL likhai (photo ka tukda), usi ke neeche hamari item · pakki line par hara ✓,
 //   shak wali par laal "?" + laal daira. Line dabao = wahin khule (sawal + button, ya khareed / wholesale / parchoon + − ginti +). Neeche EK button:
 //   "Laal nishan dabayein (N)" → sab theek → malik "Thappa lagao: Post", mulazim "POS mein bhejo".
@@ -18,6 +18,7 @@ export function kgSetup(c) {
   let t = 0; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { const p = document.querySelector('.kg-paper'); if (p && Math.abs(p.clientWidth - W0) > 4) kgPaint(); }, 150); });
 }
 export const kgReset = () => { open = ''; full = false; gdAsk = false; };
+export function kgBack() { if (!open && !gdAsk) return false; const k = open; open = ''; full = false; gdAsk = false; repaint(k); return true; }   // v1.3: phone ka back
 
 /* ---------- sawal ---------- */
 const lineOf = k => k[0] === 'c' ? C.cart().find(l => 'c' + l.k === k) || null : C.lineAt(rows()[Number(k.slice(1))]);
@@ -42,7 +43,7 @@ function sugg(r) {                       // item na mila: naam se, warna naam ke
 export function kgQ(i) {                 // is line ka agla sawal, ya null = pakki ✓
   const r = rows()[i]; if (!r || r.skip) return null;
   const l = C.lineAt(r), a = r.kgA || {}, nm = esc(C.nameOf(r.ai) || r.ai.name || '');   // t = HTML (naam pehle hi esc)
-  if (!l) return { k: 'none', t: `Bill par "${nm}" likha hai. Yeh kaun si item hai?`, o: [...sugg(r).map(x => [`pick:${x.id}`, x.name]), ['find', '🔍 Koi aur item'], ['skip', 'Yeh line chhoro']] };
+  if (!l) return { k: 'none', t: `Bill par "${nm}" likha hai. Yeh kaun si item hai?`, o: [...sugg(r).map(x => [`pick:${x.id}`, x.name]), ['find', '🔍 Koi aur item'], ['newit', '➕ Naya item'], ['skip', 'Yeh line chhoro']] };
   if ((r.memFz || (!r.byAi && !r.mem)) && !a.item) return { k: 'item', t: `Bill par "${nm}" likha hai. Yeh <b>${esc(l.name)}</b> hi hai?`, o: [['item', 'Haan, yehi', 1], ['find', 'Nahi, koi aur']] };
   const first = C.rowsOf(l)[0] === r, why = r.j?.why || [];
   if (!(C.linePcs(l) > 0)) return { k: 'qty', t: 'Ginti khali hai. Kitna maal aaya?', o: [], f: 1 };
@@ -102,11 +103,12 @@ function panel(k, r, l) {
   let h = '';
   if (r?.skip) return `<div class="kg-pn"><div class="kg-os">${btn(k, ['unskip', '↩ Yeh line wapas lao', 1])}</div></div>`;
   if (q) h += `<div class="kg-q">${q.t}</div>${q.o.length ? `<div class="kg-os${q.o.length === 1 ? ' one' : ''}">${q.o.map(o => btn(k, o)).join('')}</div>` : ''}`;
+  if (q && l && !q.f && !full) h += `<div class="kg-mr"><button type="button" data-kg="full" data-k="${k}">✎ Khud likhoon</button>${q.k === 'item' ? '' : `<button type="button" data-kg="find" data-k="${k}">✏️ Item badlo</button>`}<button type="button" data-kg="skip" data-k="${k}">✕ Line hatao</button></div>`;   // v1.3 (P3): 'theek hai' kahe baghair bhi raasta
   if (l && (!q || q.f || full)) {
     const pk = C.packOf(l), merged = r && C.rowsOf(l).length > 1;
     h += full ? `<div class="kg-all">${C.rowHTML(i)}</div>`
       : `${rates(l, i)}
-      <div class="kg-st"><button type="button" class="kg-pm" data-kg="dn" data-k="${k}" aria-label="Kam">−</button><label><input type="number" min="0" step="${pk ? 1 : 'any'}" inputmode="${pk ? 'numeric' : 'decimal'}" data-pp-${pk ? 'ctn' : 'pcs'}="${i}" value="${Number(pk ? l.ctn : l.pcs) || ''}" aria-label="Ginti"><small>${esc(pk ? P(l) : U(l))}${pk && Number(l.pcs) ? ' + ' + num(l.pcs) : ''}</small></label><button type="button" class="kg-pm" data-kg="up" data-k="${k}" aria-label="Zyada">+</button><button type="button" class="kg-ok" data-kg="shut" data-k="${k}">Theek</button></div>${merged ? '<p class="kg-mg">🔗 Yeh item bill par do jagah hai, POS mein ek line: ginti dono ki mila kar.</p>' : ''}${gdRow(k, l)}`;
+      <div class="kg-st"><button type="button" class="kg-pm" data-kg="dn" data-k="${k}" aria-label="Kam">−</button><label><input type="number" min="0" step="${pk ? 1 : 'any'}" inputmode="${pk ? 'numeric' : 'decimal'}" data-pp-${pk ? 'ctn' : 'pcs'}="${i}" value="${Number(pk ? l.ctn : l.pcs) || ''}" aria-label="Ginti"><small>${esc(pk ? P(l) : U(l))}</small></label><button type="button" class="kg-pm" data-kg="up" data-k="${k}" aria-label="Zyada">+</button>${pk ? `<label class="kg-lp"><input type="number" min="0" step="any" inputmode="decimal" data-pp-pcs="${i}" value="${Number(l.pcs) || ''}" placeholder="0" aria-label="${esc(U(l))} ginti"><small>${esc(U(l))}</small></label>` : ''}<button type="button" class="kg-ok" data-kg="shut" data-k="${k}">Theek</button></div>${merged ? '<p class="kg-mg">🔗 Yeh item bill par do jagah hai, POS mein ek line: ginti dono ki mila kar.</p>' : ''}${gdRow(k, l)}`;
     h += `<div class="kg-mr"><button type="button" data-kg="full" data-k="${k}">${full ? '▴ Kam khane' : '▾ Sab khane'}</button>${r ? `<button type="button" data-kg="find" data-k="${k}">✏️ Item badlo</button><button type="button" data-kg="skip" data-k="${k}">✕ Line hatao</button>` : `<button type="button" data-kg="del" data-k="${k}">✕ Line hatao</button>`}</div>`;
   }
   return `<div class="kg-pn">${h}</div>`;
@@ -159,7 +161,7 @@ export function kgFlowHTML(F) {
 }
 export function kgFlowFoot(F) {
   const T = { send: '⏳ Bhej raha hoon…', wait: '⏳ POS mein bill ban raha hai…', post: '⏳ Post ho raha hai…' }[F.st];
-  return T ? `<button type="button" class="kg-go w" disabled>${T}</button><button type="button" class="kg-x" data-kg="hide" aria-label="Peeche chalne do" title="Peeche chalne do">✕</button>` : `<button type="button" class="kg-go${F.st === 'bad' ? ' q' : ''}" data-kg="fin">${F.st === 'bad' ? 'Theek hai' : 'Agla bill'}</button>`;
+  return T ? `<button type="button" class="kg-go w" disabled>${T}</button><button type="button" class="kg-x" data-kg="hide" aria-label="Peeche chalne do" title="Peeche chalne do">✕</button>` : `<button type="button" class="kg-go${F.st === 'bad' ? ' q' : ''}" data-kg="fin">${F.st === "bad" ? "Theek hai" : (window.ntPpBack?.() || "Agla bill")}</button>`;
 }
 
 /* ---------- photo ke tukde ---------- */
@@ -263,6 +265,7 @@ async function onClick(e) {
   if (act === 'skip') { open = ''; full = false; C.skip(i); return; }
   if (act === 'unskip') { open = ''; C.unskip(i); return; }
   if (act === 'find') { C.pick(i); return; }
+  if (act === 'newit') { C.newItem(i); return; }
   if (act === 'pick') { open = k; full = false; await C.picked(i, arg); after(); return; }
   if (act === 'item') { ansOf(r).item = 1; C.learn(r); C.keep(); after(); return; }
   if (act === 'fixq' || act === 'fixr') { C.fix(i, act === 'fixq' ? 'q' : 'r'); ansOf(r).fix = 1; if (kgQ(i)?.k === 'chk') ansOf(r).chk = 1; C.keep(); after(); return; }

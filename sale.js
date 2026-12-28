@@ -4,10 +4,10 @@
 // Counter = R rate (COUNTER SALE, cash) · Wholesale = W rate ("whole sale" party, udhaar + cash ka CRV)
 // Malik rate badal sakta hai; mulazim ka rate fix (PC bhi mulazim ki sale POS ke rate se hi banata hai).
 
-import { saleStock, setSaleScanHook, setSaleStepHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload, salePkItem } from './pos-stock.js?v=2.603.0';
-import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.603.0';
-import { winKey } from './win.js?v=2.603.0';   // v2.601.0: 🪟 har khirki ka apna adhoora bill
-import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.603.0';   // v2.180.0: 👦 larka (POS SP Man) chip
+import { saleStock, setSaleScanHook, setSaleStepHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload, salePkItem } from './pos-stock.js?v=2.604.0';
+import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.604.0';
+import { winKey } from './win.js?v=2.604.0';   // v2.601.0: 🪟 har khirki ka apna adhoora bill
+import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.604.0';   // v2.180.0: 👦 larka (POS SP Man) chip
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,6 +24,7 @@ const DRAFT_KEY = 'sam-sale-draft';
 
 let cloud = null, rerender = () => {}, notice = () => {}, isOwner = () => false, uidOf = () => '', nameOf = () => '';
 let mode = 'counter', godam = null, cart = [], cash = null, note = '', saving = false;
+let holds = [];   // v2.604.0: ⏸ ruke hue bill [{t, mode, godam, cart, cash, note, a}] — a 1 = Edit / Wapsi khulte waqt khud rakha
 let editing = null;   // v2.95: ✏️ bill edit {posId, saleNo, appId, credit, oldTotal}
 let salePdf = null; export function setSalePdf(fn) { salePdf = fn; }
 let sales = [], salesDay = '', stopSales = null, salesErr = '';
@@ -37,12 +38,27 @@ export function saleSetup(o) {
   isOwner = o.owner || isOwner; uidOf = o.uid || uidOf; learnOf = o.learn || learnOf; nameOf = o.name || nameOf;
   try {
     const d = JSON.parse(localStorage.getItem(winKey(DRAFT_KEY)) || 'null');
-    if (d && d.day === todayStr()) { editing = d.editing || null; cart = d.cart || []; mode = cart.length ? (d.mode || 'counter') : 'counter'; godam = cart.length ? (d.godam ?? null) : SALE_BRANCH; cash = d.cash ?? null; note = d.note || ''; }   // v2.63: khali bill = hamesha Counter
+    if (d && d.day === todayStr()) { editing = d.editing || null; cart = d.cart || []; mode = cart.length ? (d.mode || 'counter') : 'counter'; godam = cart.length ? (d.godam ?? null) : SALE_BRANCH; cash = d.cash ?? null; note = d.note || ''; holds = Array.isArray(d.holds) ? d.holds : []; }   // v2.63: khali bill = hamesha Counter
   } catch {}
 }
 function keepDraft() {
-  try { localStorage.setItem(winKey(DRAFT_KEY), JSON.stringify({ day: todayStr(), t: Date.now(), mode, godam, cart, cash, note, editing })); } catch {}
+  try { localStorage.setItem(winKey(DRAFT_KEY), JSON.stringify({ day: todayStr(), t: Date.now(), mode, godam, cart, cash, note, editing, holds })); } catch {}
 }
+// v2.604.0 (malik: "sab theek kar do" — insaan jaanch): ⏸ BILL ROK LO — doosra gahak aa jaye, ya purana bill Edit / Wapsi ke liye khule to screen ka adhoora bill GUM na ho.
+const freshBill = () => { editing = null; cart = []; cash = null; note = ''; mode = 'counter'; godam = SALE_BRANCH; };
+function holdBill(auto) {
+  if (!cart.length || editing) return true;
+  if (holds.length >= 8) { notice('8 bill pehle hi ruke hue hain — pehle unhein nipta lein'); return false; }
+  holds.push({ t: Date.now(), mode, godam, cart, cash, note, a: auto ? 1 : 0 }); freshBill(); keepDraft(); return true;
+}
+function takeHold(i) {
+  const h = holds[i]; if (!h || editing) return;
+  holds.splice(i, 1);
+  if (cart.length) holds.push({ t: Date.now(), mode, godam, cart, cash, note, a: 0 });
+  cart = h.cart || []; mode = h.mode || 'counter'; godam = h.godam ?? SALE_BRANCH; cash = h.cash ?? null; note = h.note || ''; keepDraft();
+}
+const backHold = () => { const i = holds.findIndex(h => h.a); if (i >= 0 && !cart.length && !editing) { takeHold(i); return true; } return false; };   // Edit / Wapsi khatam = apna bill wapas
+const holdHTML = () => holds.length && !editing ? holds.map((h, i) => { const n = (h.cart || []).length, t = r2((h.cart || []).reduce((x, l) => x + lineTotal(l), 0)); return `<button type="button" class="sl-hold" data-sale-unhold="${i}"><b>⏸ Ruka hua bill</b><span>${num(n)} item · Rs ${num(t)} · ${esc(new Date(h.t || 0).toLocaleTimeString('en-PK', { hour: 'numeric', minute: '2-digit' }))}</span><u>Wapas lao</u></button>`; }).join('') : '';
 
 // ---------- data ----------
 function stock() {
@@ -57,7 +73,8 @@ function stock() {
 const can = k => { try { return typeof window.ntCan === 'function' ? window.ntCan(k) : true; } catch { return true; } };   // v2.99.24
 const rateFor = (it, m = mode) => r2(m === 'wholesale' ? (Number(it.wrate) || Number(it.rate) || 0) : (Number(it.rate2) || Number(it.rate) || 0));
 const crateFor = (it, m = mode) => r2(m === 'wholesale' ? (Number(it.wrate) || Number(it.rate) || 0) : (Number(it.rate) || 0));
-const setStd = (l, it) => { l.rate = rateFor(it); l.std = l.rate; l.crate = crateFor(it); l.cstd = l.crate; };
+// v2.604.0: purane bill se aayi line (Edit / Wapsi) = rate WAHI jo us bill mein tha (l.bk: p = piece ka, c = carton ka, dono fi piece) — aaj ka rate us par nahi lagta
+const setStd = (l, it) => { l.rate = rateFor(it); l.std = l.rate; l.crate = crateFor(it); l.cstd = l.crate; if (l.bk) { if (l.bk.p != null) l.rate = l.std = Number(l.bk.p); if (l.bk.c != null) l.crate = l.cstd = Number(l.bk.c); } };
 const linePcs = l => r3((Number(l.ctn) || 0) * (Number(l.pack) > 1 ? Number(l.pack) : 0) + (Number(l.pcs) || 0));
 const ctnPcsOf = l => r3((Number(l.ctn) || 0) * (Number(l.pack) > 1 ? Number(l.pack) : 0));
 const crateOf = l => Number(l.crate ?? l.rate) || 0;
@@ -417,14 +434,14 @@ const todayLabel = () => {
   const all = billsDataOf(sales, posSales), wait = sales.filter(s => s.status === 'new' || s.status === 'posting').length, un = all.filter(b => b.ps === 1 && !b.cancelled && !b.farq).length;
   return `📋 Aaj ke bills (${num(all.length)})${un ? ' · ⏳ ' + num(un) + ' un-posted' : ''}${wait ? ' · ' + num(wait) + ' intezar' : ''}`;
 };
-function openToday() {   // v2.95: mobile par bhi wahi "Aaj ke bills" (PC + app, rang, posted / un-posted, edit, print)
+function openToday(openId) {   // v2.95: mobile par bhi wahi "Aaj ke bills" (PC + app, rang, posted / un-posted, edit, print)
   const d = $('dialog'); if (!d) return;
   d.classList.remove('search-dialog');
   $('dialogTitle').textContent = '🧾 Bills';
   $('dialogBody').innerHTML = '<div class="nb-wrap nb-dlg"></div>';
   d.classList.add('full-dialog');   // v2.137.0: poori screen
   if (!d.open) d.showModal();
-  mountBills($('dialogBody').querySelector('.nb-wrap'), { chips: true });
+  mountBills($('dialogBody').querySelector('.nb-wrap'), { chips: true, open: typeof openId === 'string' ? openId : '' });
 }
 function qtyText(l) {
   const pk = Number(l.pack) || 0, q = Number(l.qty) || 0;
@@ -459,6 +476,7 @@ function liveWatch() {
 }
 const liveStopped = () => !!liveDoc?.stop && liveDoc.counter === counter;
 setInterval(() => { try { if (document.querySelector('.sale-camrow')) { liveWatch(); liveSync(); } } catch {} }, 800);
+const editBar = () => `<div class="sale-edit-bar"><b>✏️ Bill #${esc(String(editing.saleNo || '').replace(/^0+(?=\d{4})/, ''))} edit</b><small>${editing.credit ? 'Wholesale' : 'Counter'} · purana Rs ${num(editing.oldTotal)}</small><button type="button" data-sale-edit-x="1">✕ Chhoro</button></div>`;   // v2.604.0: patla
 export function renderSale() {
   installSaleHooks(); watchSales();
   const s = stock();
@@ -476,25 +494,27 @@ export function renderSale() {
   const scanBtn = SL && !camMissing() ? (scOld ? '<button class="sh-wide" type="button" data-sl-scan="0" data-mn="sale.scan" data-mn-i="📷" data-mn-t="Naya scan" data-mn-s="camera isi screen ke andar" data-mn-g="🧾 Sale">📷 Naya scan</button>'
     : '<button class="sh-wide" type="button" data-sl-scan="1" data-mn="sale.scan" data-mn-i="↩" data-mn-t="Purana scan" data-mn-s="scan ki alag screen" data-mn-g="🧾 Sale">↩ Purana scan</button>') : '';
   if (SL && slOpen && !cart.some(l => l.k === slOpen)) slOpen = null;
+  const holdBtn = cart.length && !editing ? '<button class="sh-wide" type="button" data-sale-hold="1" data-mn="sale.hold" data-mn-i="⏸" data-mn-t="Bill rok lo" data-mn-s="doosra gahak aa gaya — yeh bill baad mein wapas" data-mn-g="🧾 Sale">⏸ Bill rok lo</button>' : '';
   $('summary').innerHTML = SL ? `<div class="stock-head sale-head sl-head" data-sale-root="1">
-    ${editing ? `<div class="sale-edit-bar"><b>✏️ Bill #${esc(String(editing.saleNo || ''))} edit ho raha hai</b><small>Purana Rs ${num(editing.oldTotal)} · items badlein, phir "Bill badlo"</small><button type="button" data-sale-edit-x="1">✕ Edit chhoro</button></div>` : ''}
-    <div class="sl-top">
+    ${editing ? editBar() : ''}
+    ${editing ? '' : `<div class="sl-top">
       <div class="sl-seg" data-mn-seg="sale.mode" data-mn-keep="1" data-mn-i="🛒" data-mn-t="Sale ki qism" data-mn-g="🧾 Sale">
         <button type="button" class="sale-mode${mode === 'counter' ? ' selected' : ''}" data-sale-mode="counter">Counter</button>
         ${can('sale.wholesale') ? `<button type="button" class="sale-mode${mode === 'wholesale' ? ' selected' : ''}" data-sale-mode="wholesale">Wholesale</button>` : ''}
       </div>
-      ${smChipHTML()}
+      ${editing ? '' : smChipHTML()}
       <button type="button" class="sl-warn" data-sl-prn="1" data-mn-keep="1"${PCS.length && isPC(counter) && !pcLive(pcOf(counter)) ? '' : ' hidden'}>💤 PC band — badlein</button>
-    </div>
+    </div>`}
     <div class="account-tools sale-tl">
       <button class="sh-wide" id="saleTodayBtn" data-sale-today="1" data-mn="sale.today" data-mn-i="📋" data-mn-t="Aaj ke bills" data-mn-s="app se bane · POS haalat" data-mn-g="🧾 Sale">${todayLabel()}</button>
       ${can('sale.vpost') ? '<button class="sh-wide" type="button" data-vp-open="1" data-mn="sale.vpost" data-mn-i="📌" data-mn-t="Voucher posting" data-mn-s="bill scan = khud POS mein post" data-mn-g="🧾 Sale">📌 Voucher posting</button>' : ''}
+      ${holdBtn}
       <button class="sh-wide" type="button" data-demand="1" data-mn="sale.demand" data-mn-i="📢" data-mn-t="Demand" data-mn-g="🧾 Sale">📢 Demand</button>
       ${oldBtn}
       ${scanBtn}
     </div>
   </div>` : `<div class="stock-head sale-head" data-sale-root="1">
-    ${editing ? `<div class="sale-edit-bar"><b>✏️ Bill #${esc(String(editing.saleNo || ''))} edit ho raha hai</b><small>Purana Rs ${num(editing.oldTotal)} · items badlein, phir "Bill badlo" — POS mein wahi bill (number wahi) badlega</small><button type="button" data-sale-edit-x="1">✕ Edit chhoro</button></div>` : ''}
+    ${editing ? editBar() : ''}
     <div class="account-tools sale-modes" data-mn-seg="sale.mode" data-mn-keep="1" data-mn-i="🛒" data-mn-t="Sale ki qism" data-mn-g="🧾 Sale">
       <button class="sale-mode${mode === 'counter' ? ' selected' : ''}" data-sale-mode="counter">🛒 Counter Sale</button>
       ${can('sale.wholesale') ? `<button class="sale-mode${mode === 'wholesale' ? ' selected' : ''}" data-sale-mode="wholesale">📦 Wholesale</button>` : ''}
@@ -502,7 +522,8 @@ export function renderSale() {
     <div class="sale-total"><small>${mode === 'wholesale' ? 'Wholesale (W rate)' : 'Counter (R rate)'} · ${num(cart.length)} items</small>
       <strong id="saleTotal">Rs ${num(total)}</strong></div>
     <div class="account-tools sale-tl">
-      ${smChipHTML()}
+      ${editing ? '' : smChipHTML()}
+      ${holdBtn}
       <button class="sh-wide" id="saleTodayBtn" data-sale-today="1" data-mn="sale.today" data-mn-i="📋" data-mn-t="Aaj ke bills" data-mn-s="app se bane · POS haalat" data-mn-g="🧾 Sale">${todayLabel()}</button>
       ${can('sale.vpost') ? '<button class="sh-wide" type="button" data-vp-open="1" data-mn="sale.vpost" data-mn-i="📌" data-mn-t="Voucher posting" data-mn-s="bill scan = khud POS mein post" data-mn-g="🧾 Sale">📌 Voucher posting</button>' : ''}
       ${oldBtn}
@@ -578,18 +599,25 @@ export function renderSale() {
       <label>${mode === 'wholesale' && !SL ? 'Cash mila (baqi whole sale khate mein udhaar)' : 'Cash mila'}
         <input type="number" min="0" step="any" inputmode="decimal" data-sale-cash="1" value="${cashNow()}"></label>
       <p id="saleDue" class="stat-note">${dueText(due)}</p>
-      <label>${SL ? 'Note' : 'Note (ikhtiyari)'}<input maxlength="100" data-sale-note="1" value="${esc(note)}"></label>
+      ${editing ? '' : `<label>${SL ? 'Note' : 'Note (ikhtiyari)'}<input maxlength="100" data-sale-note="1" value="${esc(note)}"></label>`}
     </div>` : '';
 
   const prnBox = `<div class="sl-prn" data-mn-box="sale.prn" data-mn-i="🖨" data-mn-t="Counter · printer" data-mn-s="gate pass · bill print" data-mn-g="🧾 Sale">${copyChips()}</div>`;
-  $('list').innerHTML = SL ? found + (cart.length ? `<div class="sale-cart sl-cart">${rows}</div>${pay}` : (q ? '' : '<p class="sl-emp">Scan karein, naam likhein ya upar se chunein</p>')) + prnBox
-    : camRow + found + (cart.length ? `<div class="sale-cart">${rows}</div>${pay}${copyChips()}` :
+  const hold = q ? '' : holdHTML(), lastB = !SL || q || cart.length ? '' : lastBillHTML();
+  $('list').innerHTML = SL ? hold + found + (cart.length ? `<div class="sale-cart sl-cart">${rows}</div>${pay}` : (q ? '' : `<p class="sl-emp">Scan karein, naam likhein ya upar se chunein</p>${lastB}`)) + prnBox
+    : camRow + hold + found + (cart.length ? `<div class="sale-cart">${rows}</div>${pay}${copyChips()}` :
     (q ? '' : `<div class="empty"><strong>Naya bill</strong><p>Upar item ka naam likhein ya 📷 se scan karein.</p></div>`));
   if (Date.now() - lastAddAt < 1800 && lastAddAt !== lastScrolled) { lastScrolled = lastAddAt; requestAnimationFrame(() => keepScan(document.querySelector('.sale-line.fresh'))); }   // scan box upar rahe (nayi line us ke neeche)
   if (SL) { $('actions').innerHTML = cart.length ? `<button type="button" class="give sl-nb" data-sale-clear="1" aria-label="Naya bill" title="Naya bill">✕</button><div class="sl-tot"><small id="slCnt">${num(cart.length)} items</small><b id="saleTotal">Rs ${num(total)}</b></div>
     <button class="got" data-sale-save="1"${saving ? ' disabled' : ''}>${saving ? 'Save ho raha hai…' : (editing ? '✏️ Bill badlo' : '💾 Save + Print')}</button>` : ''; return; }
   $('actions').innerHTML = cart.length ? `<button class="give" data-sale-clear="1">✕ Naya bill</button><button data-sale-camera="1" title="Barcode scan">${camMissing() ? '🔫' : '📷'}</button>
     <button class="got" data-sale-save="1"${saving ? ' disabled' : ''}>${saving ? 'Save ho raha hai…' : (editing ? '✏️ Bill badlo · Rs ' : '💾 Save + Print · Rs ') + num(total)}</button>` : '';
+}
+// v2.604.0: khali screen par abhi ka bana bill — ghalti yaad aaye to ek tap mein wahi bill khule (Edit / Wapsi / Print)
+function lastBillHTML() {
+  const x = sales.find(z => z.by === uidOf()); if (!x || Date.now() - (x.createdAt || 0) > 3 * 3600000) return '';
+  const st = x.status === 'done' ? '✓' : x.status === 'failed' ? '⚠ nahi bana' : '⏳ ban raha hai';
+  return `<button type="button" class="sl-last${x.status === 'failed' ? ' bad' : ''}" data-sale-last="${esc(x.id)}">Pichhla bill <b>${x.saleNo ? '#' + esc(String(x.saleNo).replace(/^0+(?=\d{4})/, '')) : ''} Rs ${num(x.total)}</b> <i>${st}</i><u>Kholo ›</u></button>`;
 }
 function dueText(due) {
   if (cartTotal() < 0) return `<b class="red">↩ Wapsi bill — customer ko Rs ${num(-cartTotal())} wapas</b>`;   // v2.95
@@ -657,7 +685,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest?.('[data-sa
 document.addEventListener('click', async e => {
   const mic = e.target.closest?.('[data-sale-mic]');
   if (mic) { if (!vbOn && !vbHold) notice('🎤 Button DABA KAR RAKHEIN, item bolein, phir chhor dein — line lag jayegi'); return; }   // v2.94.0: hold se chalta hai
-  const t = e.target.closest?.('[data-sale-mode],[data-sale-godam],[data-sale-add],[data-sale-del],[data-sale-clear],[data-sale-save],[data-sale-today],[data-sale-reprint],[data-sale-camera],[data-sale-lgc],[data-sale-neg],[data-sale-edit-x],[data-sl-row],[data-sl-step],[data-sl-old],[data-sl-prn]');
+  const t = e.target.closest?.('[data-sale-mode],[data-sale-godam],[data-sale-add],[data-sale-del],[data-sale-clear],[data-sale-save],[data-sale-today],[data-sale-reprint],[data-sale-camera],[data-sale-lgc],[data-sale-neg],[data-sale-edit-x],[data-sale-hold],[data-sale-unhold],[data-sale-last],[data-sl-row],[data-sl-step],[data-sl-old],[data-sl-prn]');
   if (!t) return;
   if (t.dataset.slRow != null) { const l = cart[Number(t.dataset.slRow)]; if (l) { slOpen = slOpen === l.k ? null : l.k; rerender(); } return; }   // v2.585.0: tap = wohi line khule / band
   if (t.dataset.slStep) {   // − / + : sirf wohi khana + raqam badle (screen dobara nahi banti)
@@ -671,6 +699,9 @@ document.addEventListener('click', async e => {
   if (t.dataset.slScan != null) { try { if (t.dataset.slScan === '1') localStorage.setItem('sam-scan-old', '1'); else localStorage.removeItem('sam-scan-old'); } catch {} notice(t.dataset.slScan === '1' ? '↩ Purana scan — 📷 dabayein' : '📷 Naya scan — camera isi screen ke andar'); rerender(); return; }   // v2.588.0
   if (t.dataset.slOld != null) { try { if (t.dataset.slOld === '1') localStorage.setItem('sam-sale-old', '1'); else localStorage.removeItem('sam-sale-old'); } catch {} rerender(); return; }
   if (t.dataset.slPrn) { try { window.ntShellFocus?.('sale.prn'); } catch {} return; }
+  if (t.dataset.saleHold) { if (holdBill(false)) { notice('⏸ Bill rok liya — naya gahak shuru karein, yeh upar "Wapas lao" se aa jayega'); rerender(); } return; }   // v2.604.0
+  if (t.dataset.saleUnhold != null) { takeHold(Number(t.dataset.saleUnhold)); rerender(); return; }
+  if (t.dataset.saleLast) { openToday(t.dataset.saleLast); return; }
   if (t.dataset.saleEditX) { if (confirm('Edit chhor dein? Bill waisa hi rahega.')) cancelEdit(); return; }
   if (t.dataset.saleLgc) { const [i, b] = t.dataset.saleLgc.split(':'); const l = cart[Number(i)]; if (l) setLineGodam(l, b); return; }
   if (t.dataset.saleNeg != null) { const l = cart[Number(t.dataset.saleNeg)]; if (l) { if (!(Number(l.pcs) || Number(l.ctn))) l.pcs = 1; l.pcs = -(Number(l.pcs) || 0); l.ctn = -(Number(l.ctn) || 0); cash = null; keepDraft(); rerender(); } return; }
@@ -696,7 +727,7 @@ document.addEventListener('click', async e => {
     return;
   }
   if (t.dataset.saleDel != null) { cart.splice(Number(t.dataset.saleDel), 1); cash = null; keepDraft(); rerender(); return; }
-  if (t.dataset.saleClear) { if (!confirm(editing ? 'Edit chhor dein? Bill waisa hi rahega.' : 'Yeh bill saaf kar dein?')) return; editing = null; cart = []; cash = null; note = ''; mode = 'counter'; godam = SALE_BRANCH; keepDraft(); rerender(); return; }   // v2.63: Naya bill = Counter
+  if (t.dataset.saleClear) { if (!confirm(editing ? 'Edit chhor dein? Bill waisa hi rahega.' : 'Yeh bill saaf kar dein?')) return; if (editing) { cancelEdit(); return; } freshBill(); backHold(); keepDraft(); rerender(); return; }   // v2.63: Naya bill = Counter
   if (t.dataset.saleCamera) { openSaleCamera(); return; }
   if (t.dataset.saleToday) { openToday(); return; }
   if (t.dataset.saleReprint) {
@@ -756,7 +787,7 @@ async function saveEdit(lines, total, paid) {
     let un = null; un = cloud.listenSaleEdit?.(id, d => { if (!d) return;
       if (d.status === 'done') { notice('✅ Bill #' + ed.saleNo + ' badal gaya — Rs ' + num(d.total ?? total)); if (ed.posId) lineCache.delete(Number(ed.posId)); try { un?.(); } catch {} }
       else if (d.status === 'failed') { alert('❌ Bill #' + ed.saleNo + ' NAHI badla:\n' + (d.error || '') + '\n\nPOS mein bill waisa hi hai.'); try { un?.(); } catch {} } });
-    editing = null; cart = []; cash = null; note = ''; mode = 'counter'; godam = SALE_BRANCH; keepDraft();
+    freshBill(); backHold(); keepDraft();   // v2.604.0: jo adhoora bill Edit se pehle khula tha wo wapas
     setTimeout(() => scanReload(true), 50);
     p.catch(err => alert('Edit PC tak NAHI gaya: ' + (err?.message || err)));
   } catch (err) { notice('Nahi hua: ' + (err?.message || err)); }
@@ -823,9 +854,10 @@ async function save() {
     if (counter === 'local') localQueue(doc.id, copies, doc.crates);   // v2.72: bill bante hi isi device par print
     if (isPC(counter) && !pcLive(pcOf(counter))) setTimeout(() => notice('💤 Chuna hua PC abhi band hai / NT-PRINT nahi chal raha — bill ban jayega magar print nahi hoga. Doosra counter chunein.'), 1200);   // v2.78
     crates = 1;
-    cart = []; cash = null; note = ''; mode = 'counter'; godam = SALE_BRANCH; keepDraft();   // v2.90: godam wapas NOOR TRADERS · v2.63: Wholesale bill ke baad wapas Counter
+    freshBill(); const back = backHold(); keepDraft();   // v2.90: godam wapas NOOR TRADERS · v2.63: Wholesale bill ke baad wapas Counter
     notice('Sale save ho gayi — PC bill bana kar print karega');
-    setTimeout(() => { if (!scanNewBill()) { const se = $('search'); if (se) { se.value = ''; se.focus(); } } }, 60);   // v2.59: foran naya bill
+    if (back) setTimeout(() => notice('⏸ Aap ka pehla adhoora bill wapas khul gaya'), 1500);
+    setTimeout(() => { if (back) { scanReload(true); return; } if (!scanNewBill()) { const se = $('search'); if (se) { se.value = ''; se.focus(); } } }, 60);   // v2.59: foran naya bill
     p.catch(err => {
       // server ne mana kar diya: bill wapas screen par le aao (khoye nahi)
       if (!cart.length) {
@@ -931,9 +963,9 @@ function billsDataOf(sales, posSales) {
   const app = sales.map(s => { const pb = posByApp.get(s.id);
     return { id: s.id, src: 'app', saleNo: s.saleNo || pb?.no || '', posId: Number(s.saleId || pb?.id) || 0, total: Number(pb ? pb.t : s.total) || 0, cash: Number(s.cash) || 0,
       credit: s.mode === 'wholesale', status: s.status, error: s.error || '', cancelled: !!pb?.x, ps: pb ? Number(pb.ps) || 0 : 0, pt: Number(pb?.pt) || 0, farq: false,
-      createdAt: s.createdAt || 0, where: '📱 App · ' + String(counterName(s.counter) || '').replace(/^💻 /, ''), by: '', party: '', lines: s.lines || [], edited: !!s.editedAt }; });
+      createdAt: s.createdAt || 0, where: '📱 App · ' + String(counterName(s.counter) || '').replace(/^💻 /, ''), by: '', party: '', lines: s.lines || [], edited: !!s.editedAt || saleEds.some(e => e.status === 'done' && Number(e.posId) === (Number(s.saleId || pb?.id) || -1)) }; });
   const pos = posSales.filter(b => !b.app).map(b => ({ id: 'pos-' + b.id, src: 'pos', saleNo: b.no, posId: Number(b.id) || 0, total: Number(b.t) || 0, cash: b.cr ? Number(b.c) || 0 : Number(b.t) || 0,
-    credit: !!b.cr, status: 'done', cancelled: !!b.x, ps: Number(b.ps) || 0, pt: Number(b.pt) || 0, farq: isFarq(b), createdAt: b.tm || 0, where: '💻 ' + (b.pc || 'POS'), by: b.by || '', party: b.p || '', n: b.n || 0 }));
+    credit: !!b.cr, status: 'done', cancelled: !!b.x, ps: Number(b.ps) || 0, pt: Number(b.pt) || 0, farq: isFarq(b), createdAt: b.tm || 0, where: '💻 ' + (b.pc || 'POS'), by: b.by || '', party: b.p || '', n: b.n || 0, edited: saleEds.some(e => e.status === 'done' && Number(e.posId) === Number(b.id)) }));
   const ord = b => b.posId || 9e15;   // POS mein na pohancha (intezar / ghalti) sab se upar
   return [...app, ...pos].sort((a, b) => (ord(b) - ord(a)) || ((b.createdAt || 0) - (a.createdAt || 0)));
 }
@@ -989,12 +1021,128 @@ function nbDetHTML(b, filter) {
   const L = (b.posId && lineCache.get(b.posId)) || (b.src === 'app' ? (b.lines || []).map(l => ({ n: l.name, q: l.qty, r: l.rate })) : null);
   return `<div class="nb-det">${b.status === 'failed' ? `<p class="red">⚠ ${esc(b.error)}</p>` : ''}${L ? L.map((l, li) => { const wi = filter === 'ws' ? wsInfo(b)?.per?.[li] : null; return `<p${wi?.small ? ' class="ws-sm"' : ''}><span>${esc(l.n)}</span><span>${num(l.q)} × ${num(l.r)}${wi && wi.retail > l.r * 1.005 ? ` <s class="ws-rt">retail ${num(wi.retail)}</s>` : ''} = <b>${num(r2(l.q * l.r))}</b></span></p>`; }).join('') : (b.posId && lineTried.has(b.posId) ? '<p class="stat-note">Items abhi PC se nahi aaye (PC sync chalu hai?) — thori dair baad kholein</p>' : '<p class="stat-note">Items aa rahe hain…</p>')}
           <p class="nb-pay">${b.credit ? `Cash Rs ${num(b.cash)}${b.total - b.cash > 0.5 ? ` · <b class="red">Udhaar Rs ${num(b.total - b.cash)}</b>` : ''}` : 'Cash · poora'}</p>
-          <div class="nb-acts">${canEditBill(b) ? `<button type="button" class="nb-edit" data-nb-edit="${esc(b.id)}">✏️ Edit</button>` : b.ps === 2 ? '<small>📌 Post ho chuka — edit band</small>' : ''}${b.src === 'app' && b.status === 'done' ? `<button type="button" data-nb-print="${esc(b.id)}">🖨 Dobara print</button>` : ''}</div></div>`;
+          ${edHTML(b)}${wapOf(b)}
+          <div class="nb-acts">${billActs(b)}</div></div>`;
+}
+// ---------- v2.604.0: BILL KI PAKKI QATAR — ✏️ Edit · ↩ Wapsi · 🖨 Print (har bill par ek hi jagah; jo na ho sake us ki WAJAH + ab kya karna hai) ----------
+// Malik (28 Dec 2026): "sale bill edit karne ka option hi nahi … AI kitni cheezein bhool jata hai" -> insaan jaanch -> "sab theek kar do". AI nahi.
+let saleEds = [], edStop = [], edDays = '';
+function watchEdits() {   // aaj ki edits + jis din ke bill khule hain (kis ne, kab, pehle -> ab)
+  if (!cloud?.listenSaleEdits) return;
+  const days = [...new Set([todayStr(), viewDay()])], k = days.join('|'); if (k === edDays) return;
+  edStop.forEach(f => { try { f?.(); } catch {} }); edStop = []; edDays = k; const by = new Map();
+  for (const d of days) edStop.push(cloud.listenSaleEdits(d, list => { by.set(d, list || []); saleEds = [...by.values()].flat().sort((a, b) => (a.at || 0) - (b.at || 0)); billsRepaint(); }));
+}
+const edsOf = b => b.posId ? saleEds.filter(e => Number(e.posId) === b.posId) : [];
+function edHTML(b) {
+  const L = edsOf(b); if (!L.length) return '';
+  return `<div class="nb-eds">${L.slice(-6).map(e => { const t = new Date(e.at || 0).toLocaleTimeString('en-PK', { hour: 'numeric', minute: '2-digit' }), who = esc(e.byName || (e.role === 'owner' ? 'Malik' : 'Mulazim'));
+    if (e.status === 'failed') return `<p class="bad">✕ ${t} · ${who} ne badla — NAHI hua: ${esc(e.error || '')}</p>`;
+    if (e.status !== 'done') return `<p>⏳ ${t} · ${who} · PC bill badal raha hai…${Date.now() - (e.at || 0) > 60000 ? ' <b class="red">(PC chup hai)</b>' : ''}</p>`;
+    return `<p>✏️ ${t} · ${who} · ${e.old != null ? `Rs ${num(e.old)} → ` : ''}Rs ${num(e.total)}${Array.isArray(e.ch) && e.ch.length ? `<small>${e.ch.map(esc).join(' · ')}</small>` : ''}</p>`; }).join('')}</div>`;
+}
+const wapNo = b => String(b.saleNo || '').trim();
+function wapOf(b) {   // isi bill ki app se bani wapsi (note mein number)
+  const no = wapNo(b); if (!no) return '';
+  const R = sales.concat(billsDay ? pastSales : []).filter(x => x.status !== 'failed' && Number(x.total) < 0 && String(x.note || '').includes('Wapsi bill #' + no));
+  return R.length ? `<div class="nb-eds"><p>↩ Is bill ki wapsi ho chuki: ${R.map(x => `<b>Rs ${num(-x.total)}</b>${x.saleNo ? ' (bill #' + esc(String(x.saleNo).replace(/^0+(?=\d{4})/, '')) + ')' : ''}`).join(' · ')}</p></div>` : '';
+}
+const canWapsi = b => can('sale.wapsi') && !b.cancelled && !b.farq && b.posId > 0 && b.status === 'done' && b.total > 0 && (!b.credit || can('sale.wholesale'));
+function billActs(b) {
+  const wait = edsOf(b).some(e => e.status === 'new' || e.status === 'posting');
+  let why = '';
+  if (b.status === 'failed') why = 'Yeh bill POS mein bana hi nahi — items wapas lao, theek karo, dobara Save.';
+  else if (b.status === 'new' || b.status === 'posting') why = '⏳ PC bana raha hai — bante hi ✏️ Edit yahan aa jayega.';
+  else if (wait) why = '⏳ Ek badlaav PC par ho raha hai — poora hote hi dobara Edit.';
+  else if (b.ps === 2 && !b.cancelled && !b.farq) why = '📌 Post ho chuka, is liye Edit band. Badalna hi ho to POS mein un-post karein — ✏️ yahin khul jayega. Maal wapas aaya ho to ↩ Wapsi.';
+  else if (!b.cancelled && !b.farq && b.ps === 1 && !can('sale.edit')) why = '✏️ Edit ki ijazat nahi — malik se kahein.';
+  const x = esc(b.id);
+  return `${b.status === 'failed' && b.src === 'app' && b.lines?.length ? `<button type="button" class="nb-edit" data-nb-redo="${x}">↺ Items wapas screen par</button>` : ''}${canEditBill(b) && !wait ? `<button type="button" class="nb-edit" data-nb-edit="${x}">✏️ Edit</button>` : ''}${canWapsi(b) ? `<button type="button" data-nb-ret="${x}">↩ Wapsi</button>` : ''}${b.src === 'app' && b.status === 'done' ? `<button type="button" data-nb-print="${x}">🖨 Print</button>` : b.src === 'pos' && b.posId && !b.farq && can('sale.copy') ? `<button type="button" data-nb-copy="${x}">🖨 Print</button>` : ''}${why ? `<small class="nb-why">${why}</small>` : ''}`;
+}
+async function billAct(e) {   // dono bill screens (Bills + Item wale bills) ka EK handler — sach = kaam ho gaya
+  const t = e.target.closest('[data-nb-edit],[data-nb-print],[data-nb-ret],[data-nb-copy],[data-nb-redo]'); if (!t) return false;
+  e.stopPropagation(); const d = t.dataset, id = d.nbEdit || d.nbPrint || d.nbRet || d.nbCopy || d.nbRedo, b = billsData().find(x => x.id === id); if (!b) return true;
+  if (d.nbEdit) editBill(b);
+  else if (d.nbRet) openWapsi(b);
+  else if (d.nbRedo) redoBill(b);
+  else if (t.disabled) return true;
+  else {
+    t.disabled = true; setTimeout(() => { t.disabled = false; }, 4000);   // do dafa tap = do parchi na nikle
+    if (d.nbCopy) await copyPrint(b);
+    else { const sl = salesOfView().find(x => x.id === id); try { if (counter === 'local' && sl) printLocal(sl, copies, sl.crates || 1); else { await cloud.reprintAppSale(id, copies, counter); notice('🖨 Print ka hukam bhej diya'); } } catch (er) { notice('Print nahi hua: ' + (er?.message || er)); } }
+  }
+  return true;
+}
+// purane bill ki line -> cart: carton carton hi dikhe, rate us bill wala (l.bk). q = kitni tadad (wapsi mein minus)
+function billCartLine(x, m, q) {
+  const g = Number(x.g) || SALE_BRANCH, it = itemIn(g, x.i) || itemIn(SALE_BRANCH, x.i), r = Number(x.r) || 0, pk = Number(it?.pack) || 0, n = r3(q == null ? x.q : q);
+  const rp = it ? rateFor(it, m) : r, rc = it ? crateFor(it, m) : r, near = (a, b) => Math.abs(a - b) < 0.006;
+  const l = { k: newKey(), id: String(x.i), code: it?.code || '', name: it?.name || x.n, pack: pk, cName: it?.cName || 'Ctn', uName: it?.uName || 'Pcs', godam: g, ctn: 0, pcs: n, rate: r, std: r, crate: r, cstd: r, edited: false, bk: { p: r, c: r } };
+  if (!(pk > 1)) return l;
+  const c = Math.trunc(n / pk + (n < 0 ? -1e-7 : 1e-7)), p = r3(n - c * pk);
+  if (!c || (near(r, rp) && !near(r, rc))) { l.crate = l.cstd = rc; l.bk = { p: r }; return l; }   // khule piece ka rate
+  l.ctn = c; l.pcs = p;
+  if (!p && !near(r, rp)) { l.rate = l.std = rp; l.bk = { c: r }; }   // poore carton: khula piece jore to aaj ka piece rate
+  return l;
+}
+const closeBills = () => { const D = $('dialog'); if (D?.open) D.close(); };
+// ↩ WAPSI — bill ki items saamne, kitna wapas aaya likho -> minus wala naya bill (counter: cash wapas · wholesale: khate mein). Khud kuch save nahi: Save + Print malik / larka dabata hai.
+async function openWapsi(b) {
+  if (!canWapsi(b)) return;
+  notice('↩ Bill #' + wapNo(b) + ' ke items…');
+  const L = (await billLines(b)).filter(x => Number(x.q) > 0 && Number(x.i) > 0);
+  if (!L.length) { notice('Is bill ke items nahi mile — 1 minute baad dobara'); return; }
+  const R = L.map(() => 0), no = esc(wapNo(b).replace(/^0+(?=\d{4})/, ''));
+  const sum = () => r2(L.reduce((n, x, i) => n + R[i] * (Number(x.r) || 0), 0));
+  const d = saleModal('↩ Wapsi — bill #' + wapNo(b).replace(/^0+(?=\d{4})/, ''), `<div class="rt"><p class="stat-note">Jo maal wapas aaya us ki tadad likhein. Rate isi bill wala.</p>
+    ${wapOf(b)}${L.map((x, i) => `<div class="rt-r" data-rt-r="${i}"><span class="rt-n"><b>${esc(x.n)}</b><small>bika ${num(x.q)} × ${num(x.r)}</small></span><span class="sl-in"><button type="button" data-rt-s="${i}:-1" aria-label="kam">−</button><input type="number" min="0" max="${Number(x.q)}" step="any" inputmode="decimal" data-rt-q="${i}" placeholder="0"><button type="button" data-rt-s="${i}:1" aria-label="zyada">+</button></span><button type="button" class="rt-all" data-rt-a="${i}">Sab</button></div>`).join('')}
+    <button type="button" class="got rt-go" data-rt-go="1" disabled>Pehle tadad likhein</button></div>`);
+  if (!d) return;
+  const body = $('dialogBody'), go = body.querySelector('[data-rt-go]');
+  const paint = () => { const t = sum(), n = R.filter(v => v > 0).length; go.disabled = !n; go.textContent = n ? `Wapsi bill banao · Rs ${num(t)} ${b.credit ? 'khate se kam' : 'wapas'}` : 'Pehle tadad likhein'; };
+  const put = (i, v, inp) => { v = Math.min(Number(L[i].q), Math.max(0, r3(v))); R[i] = v; if (inp) inp.value = v || ''; body.querySelector(`[data-rt-r="${i}"]`)?.classList.toggle('is-in', v > 0); paint(); };
+  body.oninput = e => { const q = e.target.closest?.('[data-rt-q]'); if (!q) return; const i = Number(q.dataset.rtQ), v = Number(q.value) || 0; put(i, v, v > Number(L[i].q) ? q : null); };
+  body.onclick = e => {
+    const st = e.target.closest?.('[data-rt-s]'), al = e.target.closest?.('[data-rt-a]');
+    if (st) { const [i, k] = st.dataset.rtS.split(':').map(Number); put(i, R[i] + k, body.querySelector(`[data-rt-q="${i}"]`)); return; }
+    if (al) { const i = Number(al.dataset.rtA); put(i, R[i] >= Number(L[i].q) ? 0 : Number(L[i].q), body.querySelector(`[data-rt-q="${i}"]`)); return; }
+    if (!e.target.closest?.('[data-rt-go]') || go.disabled) return;
+    if (!holdBill(true)) return;
+    body.oninput = body.onclick = null;
+    if (editing) freshBill();
+    mode = b.credit ? 'wholesale' : 'counter'; godam = SALE_BRANCH; cash = null; note = 'Wapsi bill #' + wapNo(b);
+    cart = L.map((x, i) => R[i] > 0 ? billCartLine(x, mode, -R[i]) : null).filter(Boolean);
+    keepDraft(); closeBills(); rerender(); setTimeout(() => scanReload(true), 80);
+    notice('↩ Wapsi tayyar — dekh kar "Save + Print" dabayein');
+  };
+}
+function redoBill(b) {   // ⚠ jo app bill POS mein bana hi nahi — items wapas screen par
+  if (!holdBill(true)) return;
+  if (editing) freshBill();
+  const s0 = salesOfView().find(x => x.id === b.id) || {};
+  mode = b.credit ? 'wholesale' : 'counter'; godam = SALE_BRANCH; cash = b.credit ? (Number(s0.cash) || 0) : null; note = String(s0.note || '');
+  cart = (b.lines || []).map(l => { const x = billCartLine({ i: l.id, n: l.name, q: l.qty, r: l.rate, g: l.godam }, mode); if (!/^Wapsi bill #/.test(note)) { delete x.bk; const it = itemIn(x.godam, x.id); if (it && !isOwner()) setStd(x, it); } return x; });
+  keepDraft(); closeBills(); rerender(); setTimeout(() => scanReload(true), 80); notice('↺ Items wapas — theek kar ke dobara Save karein');
+}
+async function copyPrint(b) {   // counter (POS) ke bill ki COPY — dukan ke thermal par (khataPrints 'txt', wahi raasta jo item report ka)
+  const L = await billLines(b); if (!L.length) { notice('Is bill ke items nahi mile — 1 minute baad dobara'); return; }
+  const asc = t => String(t ?? '').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim(), two = (a, z) => { a = asc(a); z = asc(z); return a.slice(0, Math.max(0, 41 - z.length)).padEnd(42 - z.length) + z; };
+  const at = new Date(b.createdAt || 0), out = ['*** COPY ***', two('Bill #' + wapNo(b), at.toLocaleDateString('en-GB') + ' ' + at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })), two(b.where, b.by || '')];
+  if (b.party && !/counter\s*sale/i.test(b.party)) out.push(asc(b.party));
+  out.push('-'.repeat(42));
+  for (const l of L) out.push(asc(l.n).slice(0, 42), two('  ' + num(l.q) + ' x ' + num(l.r), num(r2(l.q * l.r))));
+  out.push('-'.repeat(42), two('KUL', 'Rs ' + num(b.total))); if (b.credit) out.push(two('Cash', num(b.cash)), two('Udhaar', num(r2(b.total - b.cash))));
+  try {
+    const id = await cloud.requestKhataPrint({ j: JSON.stringify({ k: 'txt', t: 'BILL KI COPY', x: out.join('\n') }), name: 'Bill #' + wapNo(b) + ' copy', byName: nameOf() });
+    let done = false; const un = cloud.watchKhataPrint?.(id, x => { const st = x?.status; if (!st || st === 'new' || done) return; done = true; try { un?.(); } catch {} notice(st === 'done' ? '🖨 Bill ki copy chhap gayi' : '✕ Nahi chhapi: ' + (x.err || st)); });
+    setTimeout(() => { if (done) return; done = true; try { un?.(); } catch {} notice('⚠️ 45 s mein PC ka jawab nahi aaya — shop PC chal raha hai?'); }, 45000);
+    notice('🖨 Copy dukan ke printer ko bheji');
+  } catch (er) { notice('Print nahi hua: ' + (er?.message || er)); }
 }
 const mounts = new Set();
 // v2.362.0: ⚡ Bills ki list sirf tab dobara bane jab us ki likhai waqai badli ho (wohi snapshot / sirf PC ki raftar badli = DOM nahi chhoota)
 const nbH = el => ({ set innerHTML(h) { if (el.__nbh !== h || !el.firstChild) { el.__nbh = h; el.innerHTML = h; } } });
-function billsRepaint() { for (const m of [...mounts]) { if (!m.box.isConnected) { mounts.delete(m); continue; } m.paint(); } const b = $('saleTodayBtn'); if (b) b.textContent = todayLabel(); }
+function billsRepaint() { if (mounts.size) watchEdits(); for (const m of [...mounts]) { if (!m.box.isConnected) { mounts.delete(m); continue; } m.paint(); } const b = $('saleTodayBtn'); if (b) b.textContent = todayLabel(); }
 const FILTERS = [['all', 'Sab'], ['un', '○ Un-posted'], ['po', '✓ Posted'], ['pd', '🟢 Paid'], ['up', '🔴 Udhaar'], ['pc', '💻 PC'], ['app', '📱 App']];
 // v2.137.0: 🧾 BILLS CHIPS (malik: "ek poori screen mein jitne bill hain chips ki shakal mein bare lafzon mein · upar search · neeche 20 bill,
 //   naya aaye to purana hat-ta jaye · 10 / 15 / 20 / 25 / 35 three dots ke andar · Posted laal, Un-posted neela"). Sirf "🧾 Bills" khirki (openToday);
@@ -1026,7 +1174,7 @@ function nbDing() {
   for (const [f, d] of [[880, 0], [1320, 0.12]]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.22, t + d + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.35); o.connect(g); g.connect(ac.destination); o.start(t + d); o.stop(t + d + 0.4); }
 }
 function mountBills(box, opt = {}) {
-  let open = '', filter = 'all';
+  let open = opt.open || '', filter = 'all';
   const chips = !!opt.chips;
   try { filter = localStorage.getItem('sam-bills-f') || 'all'; } catch {}
   box.classList.add('nb-wrap');
@@ -1125,13 +1273,13 @@ function mountBills(box, opt = {}) {
     if (e.target.closest('[data-nb-cal]')) { try { dateIn.showPicker(); } catch { try { dateIn.focus(); dateIn.click(); } catch {} } return; }
     if (e.target.closest('[data-nb-unp]')) { printUnposted(); return; }
     if (e.target.closest('[data-nb-ib]')) { openItemBills(); return; }   // v2.146.0: 🔎 Item wale bills (alag screen)
-    const ed = e.target.closest('[data-nb-edit]'); if (ed) { e.stopPropagation(); const b = billsData().find(x => x.id === ed.dataset.nbEdit); if (b) editBill(b); return; }
-    const pr = e.target.closest('[data-nb-print]'); if (pr) { e.stopPropagation(); const sl = salesOfView().find(x => x.id === pr.dataset.nbPrint); try { if (counter === 'local' && sl) printLocal(sl, copies, sl.crates || 1); else { await cloud.reprintAppSale(pr.dataset.nbPrint, copies, counter); notice('🖨 Print ka hukam bhej diya'); } } catch (er) { notice('Print nahi hua: ' + (er?.message || er)); } return; }
+    if (e.target.closest('.nb-acts')) { await billAct(e); return; }   // v2.604.0: Edit / Wapsi / Print ek hi jagah
     const c = e.target.closest('[data-nb]'); if (!c) return;
     open = open === c.dataset.nb ? '' : c.dataset.nb; paint();
     if (open) { const b = billsData().find(x => x.id === open); if (b && b.posId && !lineCache.has(b.posId)) { lineTried.delete(b.posId); await billLines(b); paint(); } }
   });
-  const m = { box, paint }; mounts.add(m); paint();
+  const m = { box, paint }; mounts.add(m); watchEdits(); paint();
+  if (open) (async () => { const b = billsData().find(x => x.id === open); if (b?.posId && !lineCache.has(b.posId)) { await billLines(b); paint(); } box.querySelector('.nb-cdet')?.scrollIntoView?.({ block: 'center' }); })();
   return setInterval(() => { if (!box.isConnected) return; syncEl.innerHTML = syncHTML(); syncEl.className = 'nb-sync' + (posSyncAt && Date.now() - posSyncAt > 90000 ? ' old' : ''); }, 5000);
 }
 // ---------- 🔎 ITEM WALE BILLS (v2.146.0) — malik: "alag screen ⋮ ke andar · jin bills mein wo items hon · bill ke chips ke upar un items ke naam (jaise
@@ -1235,11 +1383,11 @@ function mountItemBills(box) {
     if (e.target.closest('[data-nb-more]')) { box.classList.toggle('nb-open'); return; }
     const nn = e.target.closest('[data-nb-n]'); if (nn) { nbN = Number(nn.dataset.nbN) || 20; try { localStorage.setItem('sam-bills-n', String(nbN)); } catch {} billsRepaint(); return; }
     if (e.target.closest('[data-nb-cal]')) { try { dateIn.showPicker(); } catch { try { dateIn.focus(); dateIn.click(); } catch {} } return; }
-    const ed = e.target.closest('[data-nb-edit]'); if (ed) { e.stopPropagation(); const b = billsData().find(x => x.id === ed.dataset.nbEdit); if (b) editBill(b); return; }
+    if (e.target.closest('.nb-acts')) { await billAct(e); return; }
     const c = e.target.closest('[data-nb]'); if (!c) return;
     open = open === c.dataset.nb ? '' : c.dataset.nb; paint();
   });
-  const m = { box, paint }; mounts.add(m); paint();
+  const m = { box, paint }; mounts.add(m); watchEdits(); paint();
 }
 // ---------- 📄 ITEM REPORT (v2.574.0) — malik 26 Dec: "report jis mein item ka naam aur tadad upar, us ke against jitna bhi bika un ki report,
 //   time aur system name ke saath". Isi 🔎 Item wale bills ki CHUNI items + CHUNA din: har item = upar naam + kul tadad, neeche har bill ki qatar
@@ -1313,21 +1461,19 @@ setInterval(() => { if (salesDay && salesDay !== todayStr()) { watchSales(); if 
 // ✏️ un-posted bill -> wahi scan screen par items ke saath. Save = PC (sale-post) POS mein ISI bill ko badalta hai.
 async function editBill(b) {
   if (!canEditBill(b)) { notice(b.ps === 2 ? '📌 Bill post ho chuka — edit nahi ho sakta' : 'Ye bill edit nahi ho sakta'); return; }
-  if (cart.length && !editing && !confirm('Screen par abhi wala bill hat jayega. Bill #' + b.saleNo + ' edit karein?')) return;
+  if (editing && Number(editing.posId) !== b.posId && !confirm('Bill #' + editing.saleNo + ' ka edit adhoora hai — chhor kar #' + b.saleNo + ' kholein?')) return;
   notice('✏️ Bill #' + b.saleNo + ' khul raha hai…');
   const L = await billLines(b);
   if (!L.length) { notice('Is bill ke items nahi mile — 1 minute baad dobara koshish karein'); return; }
-  const owner = isOwner();
-  cart = L.map(x => { const g = Number(x.g) || SALE_BRANCH, it = itemIn(g, x.i) || itemIn(SALE_BRANCH, x.i); const std = it ? rateFor(it, b.credit ? 'wholesale' : 'counter') : Number(x.r) || 0;
-    return { k: newKey(), id: String(x.i), code: it?.code || '', name: it?.name || x.n, pack: Number(it?.pack) || 0, cName: it?.cName || 'Ctn', uName: it?.uName || 'Pcs', godam: g,
-      ctn: 0, pcs: Number(x.q) || 0, rate: Number(x.r) || 0, std, crate: Number(x.r) || 0, cstd: it ? crateFor(it, b.credit ? 'wholesale' : 'counter') : Number(x.r) || 0, edited: owner && Math.abs((Number(x.r) || 0) - std) > 0.004 }; });
+  if (!holdBill(true)) return;   // v2.604.0: adhoora bill gum nahi — edit ke baad khud wapas
+  cart = L.map(x => billCartLine(x, b.credit ? 'wholesale' : 'counter'));
   mode = b.credit ? 'wholesale' : 'counter'; cash = b.credit ? b.cash : null; note = '';
   editing = { posId: b.posId, saleNo: b.saleNo, appId: b.src === 'app' ? b.id : '', credit: b.credit, oldTotal: b.total };
   keepDraft();
   if ($('dialog')?.open && $('dialogTitle')?.textContent.startsWith('🧾')) $('dialog').close();
-  rerender(); setTimeout(() => scanReload(), 80);
+  rerender(); setTimeout(() => scanReload(true), 80);   // v2.604.0: camera khud nahi khulta
 }
-function cancelEdit() { editing = null; cart = []; cash = null; note = ''; mode = 'counter'; godam = SALE_BRANCH; keepDraft(); rerender(); setTimeout(() => scanReload(true), 50); }
+function cancelEdit() { freshBill(); backHold(); keepDraft(); rerender(); setTimeout(() => scanReload(true), 50); }
 
 // 🖨 tamam un-posted bills EK report mein (har bill alag hissa: no, PC, kisne, waqt, items, raqam) — PDF kholo / bhejo / print
 async function printUnposted() {

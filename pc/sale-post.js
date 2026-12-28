@@ -3,6 +3,8 @@
 // ============================================================
 // 2026-11-30 shaam: th-drv v1.1 (thermal parchi ki likhai moti, Epson jaisi) — yeh service dobara shuru ho taake nayi th-drv lage.
 //  sale-post.js — Blue Khata app ki "Nayi Sale" -> POS Sale bill (v1)
+//  v1.19 (2026-12-29): ✏️ mulazim ka bill Edit = bill ka apna rate rehta hai (aaj ka POS rate nahi lagta) · saleEdits par "old" + "ch" (kya badla) ·
+//                     ↩ "Wapsi bill #N" wali sale = us bill ke rates, bike se zyada wapas nahi
 //  v1.18 (2026-11-30): 🖨 thermal Epson driver wala (Generic nahi) = rasid th-drv.js se tasveer ban kar driver se (nt-parchi v1.3 + yahan purana raasta bhi).
 //  v1.17 (2026-11-09): 🚚 sale rasid ke upar delivery patti — DELIVERY AVAILABLE HAR GAON + charges, Urdu bari (urdu-names v1.8 dlv; app 🖨 Print setting)
 //  v1.16 (2026-11-07): 🧾 rasid table 5 khane — Items | PCS | CTN | Rate | Amt ek qatar, Font B (malik: POS bill jaisa)
@@ -148,8 +150,25 @@ async function larkaOf(p, s) {   // app ka chuna larka — POS list mein ho to h
   return null;
 }
 
+// v1.19: mulazim ka purana bill Edit / Wapsi = us bill ka APNA rate chalta hai (pehle aaj ka POS rate lag jata tha — bina kahe total badal jata).
+//   keep = Map(ItemID -> [us bill ke rates]); app ka rate in mein se ho tabhi, warna POS ka rate (pehle jaisa). negOnly = sirf minus (wapsi) lines par.
+const rateMap = rows => { const m = new Map(); for (const r of rows) { const a = m.get(Number(r.ItemID)) || []; a.push(Number(r.Rate) || 0); m.set(Number(r.ItemID), a); } return m; };
+const keptRate = (keep, l) => { const a = keep && keep.get(Number(l.id)), r = Number(l.rate); return a && r > 0 ? a.find(x => Math.abs(x - r) < 0.006) : undefined; };
+// v1.19: ↩ Wapsi bill (note "Wapsi bill #<number>") — us bill ke rates + bike se zyada wapas nahi
+async function returnOf(p, s) {
+  const no = (String(s.note || '').match(/Wapsi bill #\s*([A-Za-z0-9\/-]{1,30})/) || [])[1];
+  if (!no || !(s.lines || []).some(l => Number(l.qty) < 0)) return null;
+  const h = (await p.request().input('n', sql.VarChar(50), no).query('SELECT TOP 1 SaleID FROM dbo.Sale WHERE LTRIM(RTRIM(SaleNo)) = @n AND DocStatusID <> 3 ORDER BY SaleID DESC')).recordset[0];
+  if (!h) { log(`  Wapsi: bill #${no} POS mein nahi mila — aaj ke rate`); return null; }
+  const rows = (await p.request().input('id', sql.Int, h.SaleID).query('SELECT ItemID, Qty, Rate FROM dbo.SaleDetail WHERE SaleID = @id')).recordset;
+  const sold = new Map(), back = new Map(), nm = new Map();
+  rows.forEach(r => sold.set(Number(r.ItemID), r3((sold.get(Number(r.ItemID)) || 0) + (Number(r.Qty) || 0))));
+  for (const l of s.lines) { const q = Number(l.qty) || 0, i = Number(l.id); if (q < 0) { back.set(i, r3((back.get(i) || 0) - q)); nm.set(i, l.name); } }
+  for (const [i, q] of back) if (q > (sold.get(i) || 0) + 0.001) throw new Error(`Bill #${no} mein "${nm.get(i)}" sirf ${sold.get(i) || 0} bika — ${q} wapas nahi ho sakta`);
+  return rateMap(rows);
+}
 // v2.95: lines (POS rate / cost) — naya bill aur EDIT dono isi se
-async function buildLines(p, s, godam, wholesale, staff) {
+async function buildLines(p, s, godam, wholesale, staff, keep, negOnly) {
   // lines: POS se item + rate + cost — v1.2: SAB items EK sawal mein (tez)
   const want = (s.lines || []).filter(l => r3(l.qty) !== 0).map(l => ({ id: Number(l.id), g: Number(l.godam) || godam }));
   const itemMap = new Map();
@@ -171,7 +190,9 @@ async function buildLines(p, s, godam, wholesale, staff) {
     const posRate = wholesale ? (Number(it.SaleRate3) || Number(it.SaleRateSize) || Number(it.SaleRate) || 0) : (Number(it.SaleRate) || 0);
     if (Number(it.CurrStock) < qty) log(`  Stock kam: ${String(it.ItemName).trim()} (stock ${it.CurrStock}, sale ${qty})`);
     const base = { ItemID: it.ItemID, name: String(it.ItemName).trim(), cost: Number(it.PurchaseRate) || 0, godam: lg, pack: Number(it.PackQty) || 0 };
-    if (staff && !wholesale) {
+    const kr = staff && (!negOnly || qty < 0) ? keptRate(keep, l) : undefined;
+    if (kr !== undefined) lines.push({ ...base, qty, rate: r2(kr) });
+    else if (staff && !wholesale) {
       // v1.5: POS ki Sale screen jaisa — poore carton "Cotton Rate" (SaleRate fi piece), khule piece "Peice Rate" (SaleRate2)
       const pk = Number(it.PackQty) || 0;
       const ctnRate = r2(Number(it.SaleRate) || 0), pcsRate = r2(Number(it.SaleRate2) || Number(it.SaleRate) || 0);
@@ -210,7 +231,7 @@ async function postSale(s) {
   const godam = Number(s.godam) || 1, branch = Number(s.branch) || 1;
   const staff = s.role !== 'owner';
 
-  const { lines, total, cogs } = await buildLines(p, s, godam, wholesale, staff);
+  const { lines, total, cogs } = await buildLines(p, s, godam, wholesale, staff, staff ? await returnOf(p, s) : null, true);
   const sm = await larkaOf(p, s);   // v1.14: 👦
   const cash = wholesale ? (total < 0 ? 0 : r2(Math.min(Math.max(Number(s.cash) || 0, 0), total))) : total;   // v2.95: wapsi bill (minus) — wholesale khate mein
   if (staff && Math.abs(total - Number(s.total)) > 0.5) log(`  Mulazim ka total ${s.total} tha, POS rate se ${total}`);
@@ -341,6 +362,18 @@ async function execProc(tx, p, name, vals) {
   for (const x of ps) { const k = x.n.replace(/^@/, ''); const key = keys.find(z => z.toLowerCase() === k.toLowerCase()); req.input(k, sqlType(x.t, x.l), key ? vals[key] : null); }
   return req.execute('dbo.' + name);
 }
+// v1.19: edit mein kya badla — app ki bill line par "ghee: 5 -> 3" (kis ne / kab doc mein pehle se)
+function editDiff(old, now) {
+  const m = new Map(), put = (id, n, q, r, k) => { const x = m.get(id) || { n: '', a: 0, b: 0, ra: 0, rb: 0 }; if (n) x.n = String(n).trim(); x[k] = r3(x[k] + q); x['r' + k] += q * r; m.set(id, x); };
+  old.forEach(o => put(Number(o.ItemID), o.ItemName, Number(o.Qty) || 0, Number(o.Rate) || 0, 'a'));
+  now.forEach(l => put(Number(l.ItemID), l.name, l.qty, l.rate, 'b'));
+  const out = [];
+  for (const x of m.values()) {
+    if (Math.abs(x.a - x.b) > 0.0005) out.push(!x.b ? `${x.n}: ${x.a} → hataya` : !x.a ? `${x.n}: naya ${x.b}` : `${x.n}: ${x.a} → ${x.b}`);
+    if (x.a && x.b && Math.abs(x.ra / x.a - x.rb / x.b) > 0.01) out.push(`${x.n}: rate ${r2(x.ra / x.a)} → ${r2(x.rb / x.b)}`);
+  }
+  return out.slice(0, 12).map(t => clip(t, 90));
+}
 async function editSale(e) {
   const p = await getPool();
   const id = Number(e.posId);
@@ -351,9 +384,9 @@ async function editSale(e) {
   if (Number(head.DocStatusID) === 2) throw new Error('Bill POST ho chuka hai — edit nahi ho sakta');
   if (Number(head.DocStatusID) !== 1) throw new Error('Bill cancel / band hai — edit nahi ho sakta');
   const branch = Number(head.BranchID) || 1, wholesale = !!head.IsCreditSale, staff = e.role !== 'owner';
-  const built = await buildLines(p, { ...e, mode: wholesale ? 'wholesale' : 'counter' }, branch, wholesale, staff);
+  const old = (await p.request().input('id', sql.Int, id).query('SELECT d.ItemID, d.Qty, d.Rate, d.GBranchID, i.ItemName FROM dbo.SaleDetail d LEFT JOIN dbo.Items i ON i.ItemID = d.ItemID WHERE d.SaleID = @id')).recordset;
+  const built = await buildLines(p, { ...e, mode: wholesale ? 'wholesale' : 'counter' }, branch, wholesale, staff, rateMap(old), false);
   if (wholesale && built.total > 0 && Number(head.CashReceived) > built.total + 0.5) throw new Error(`Is bill par cash Rs ${head.CashReceived} mila hai — naya total Rs ${built.total} us se kam hai. POS mein khud edit karein`);
-  const old = (await p.request().input('id', sql.Int, id).query('SELECT ItemID, Qty, GBranchID FROM dbo.SaleDetail WHERE SaleID = @id')).recordset;
   const delta = new Map(), add = (i, b, q) => { const k = i + '|' + b; delta.set(k, r3((delta.get(k) || 0) + q)); };
   old.forEach(o => add(o.ItemID, Number(o.GBranchID) || branch, Number(o.Qty) || 0));
   built.lines.forEach(l => add(l.ItemID, Number(l.godam) || branch, -l.qty));
@@ -397,7 +430,7 @@ async function editSale(e) {
     for (const k of keys) { const d = (after.get(k) || 0) - (before.get(k) || 0); if (Math.abs(d) > 0.01) allZero = false; if (Math.abs(d - delta.get(k)) > 0.01) allExp = false; }
     if (!allExp && !allZero) throw new Error('POS ne stock theek se nahi badla — kuch save NAHI kiya (POS se khud edit karein)');
     await tx.commit();
-    return { saleNo: no, total, stock: allExp ? 'theek' : 'un-posted par stock nahi lagta' };
+    return { saleNo: no, total, old: r2(Number(head.TotalSale) || 0), ch: editDiff(old, built.lines), stock: allExp ? 'theek' : 'un-posted par stock nahi lagta' };
   } catch (err) { await tx.rollback().catch(() => {}); throw err; }
 }
 // v1.13 (sale-post): 🧾 DABBE WALI TABLE (malik: "POS wali rasid jaisi side wali lines rasid ke andar") — har item dabbe mein,
@@ -432,7 +465,7 @@ async function handleEdit(doc) {
     if (!ok) return;
     try {
       const r = await editSale(ok);
-      await ref.update({ status: 'done', doneAt: Date.now(), total: r.total, stockNote: r.stock });
+      await ref.update({ status: 'done', doneAt: Date.now(), total: r.total, old: r.old, ch: r.ch, stockNote: r.stock });
       if (ok.appId) await saleCol.doc(String(ok.appId)).update({ lines: ok.lines, total: r.total, editedAt: Date.now(), editedBy: String(ok.byName || '') }).catch(() => {});
       log(`✏️ Bill EDIT: ${r.saleNo} -> Rs ${r.total} (${ok.byName || ok.role}) · stock ${r.stock}`);
     } catch (e) {

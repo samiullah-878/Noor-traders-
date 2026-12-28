@@ -41,14 +41,14 @@
 // banata hai (POS ke apne procedures, DocStatusID 1 — baqi bills jaisa) aur naye rates POS items par lagata hai.
 // POS mein Qty = PIECES, Rate = FI PIECE khareed. Yahan sab RUPAY (paisa nahi).
 
-import { stockNewItemOpen, saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.603.0';
-import { smartSearch, noteHit, voiceSearch, notePartyPick, aliasOf, fold, smartHit } from './smart-search.js?v=2.603.0';
-import { winKey, winFrom } from './win.js?v=2.603.0';   // v2.601.0: 🪟 har khirki ka apna adhoora bill
-import { ghumaUrl, kuch } from './bill-seedha.js?v=2.603.0';   // v2.599.0: 🔄 leti bill tasveer khud seedhi
-import { chhotaNaam } from './bill-naam.js?v=2.603.0';   // v2.599.0: SAM-SHAMPOO LRG -> 3 milte julte items
-import { blurScore, blurText } from './pic-check.js?v=2.603.0';   // v2.103.43: 📷 dhundli check
-import { bqSetup, bqOn, bqPanels, bqPane, bqBar, bqEmptyBar, bqStripBox, bqMenu, bqAfter, bqLater, bqFootGo, bqBill, bqKeep, bqMiss, bqIn, bqFirst, bqOpened, bqSlim, bqLine, bqPrev } from './bill-quick.js?v=2.603.0';   // v2.602.0: ⚡ bill check jaldi (sirf bill · list + bill + tasveer)
-import { kgSetup, kgHTML, kgFoot, kgPaint, kgSnap, kgFlowHTML, kgFlowFoot, kgReset, kgLeft } from './kaghaz.js?v=2.603.0';   // v2.593.0: 📄 kaghaz wali screen (phone)
+import { stockNewItemOpen, saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.604.0';
+import { smartSearch, noteHit, voiceSearch, notePartyPick, aliasOf, fold, smartHit } from './smart-search.js?v=2.604.0';
+import { winKey, winFrom } from './win.js?v=2.604.0';   // v2.601.0: 🪟 har khirki ka apna adhoora bill
+import { ghumaUrl, kuch } from './bill-seedha.js?v=2.604.0';   // v2.599.0: 🔄 leti bill tasveer khud seedhi
+import { chhotaNaam } from './bill-naam.js?v=2.604.0';   // v2.599.0: SAM-SHAMPOO LRG -> 3 milte julte items
+import { blurScore, blurText } from './pic-check.js?v=2.604.0';   // v2.103.43: 📷 dhundli check
+import { bqSetup, bqOn, bqPanels, bqPane, bqBar, bqEmptyBar, bqStripBox, bqMenu, bqAfter, bqLater, bqFootGo, bqBill, bqKeep, bqMiss, bqIn, bqFirst, bqOpened, bqSlim, bqLine, bqPrev } from './bill-quick.js?v=2.604.0';   // v2.602.0: ⚡ bill check jaldi (sirf bill · list + bill + tasveer)
+import { kgSetup, kgHTML, kgFoot, kgPaint, kgSnap, kgFlowHTML, kgFlowFoot, kgReset, kgLeft, kgBack } from './kaghaz.js?v=2.604.0';   // v2.593.0: 📄 kaghaz wali screen (phone)
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -84,7 +84,7 @@ let today = [], todayDay = '', stopToday = null, todayErr = '';
 export function ppSetup(o) {
   cloud = o.cloud; rerender = o.rerender || rerender; notice = o.notice || notice;
   isOwner = o.owner || isOwner; uidOf = o.uid || uidOf; nameOf = o.name || nameOf;
-  partiesOf = o.parties || partiesOf; partyOf = o.party || partyOf; matchesOf = o.accountMatches || matchesOf; canUse = o.canUse || canUse;
+  partiesOf = o.parties ? () => o.parties().filter(p => !(p.kharcha || p.bank || p.card || p.chhoot || p.hzc) || String(p.id) === String(supplier)) : partiesOf; partyOf = o.party || partyOf; matchesOf = o.accountMatches || matchesOf; canUse = o.canUse || canUse;
   rankOf = o.rank || rankOf; billIdsOf = o.billIdsOf || billIdsOf; pcBillsOf = o.pcBills || pcBillsOf;
   photoFormOf = o.photoForm || photoFormOf; aiBillOf = o.aiBill || aiBillOf; cashDupesOf = o.cashDupes || cashDupesOf; learnOf = o.learn || learnOf; larkaOf = o.larka || larkaOf;
   unlearnOf = o.unlearn || unlearnOf; lastRatesOf = o.lastRates || lastRatesOf; saveRatesOf = o.saveRates || saveRatesOf;
@@ -862,8 +862,9 @@ export async function ppOpenFromKhata(id, partyId) {
   const st = Number(b.docStatus ?? b.status);
   if (st === 2 || st === 3 || (!isOwner() && b.date !== todayStr())) return false;
   if (cart.length && (!edit || editSnap !== cartSig()) && !confirm('POS Purchase screen par ek bill adhoora hai (save nahi hua) — usay chhor kar yeh bill kholein?')) return 'cancel';
-  cart = []; edit = null;
-  const m = ppLoadBill(b, { partyId }); if (m === 'cancel') return 'cancel'; if (m) return false;
+  for (let n = 0; n < 48 && !stock().loaded; n++) { if (n === 2) notice('⏳ Items aa rahe hain, bill khulne wala hai…'); await new Promise(r => setTimeout(r, 250)); }   // v2.604.0 (P4): app khulte hi pehla bill — stock 1-2 s baad aata hai
+  const was = { cart, edit }; cart = []; edit = null;
+  const m = ppLoadBill(b, { partyId }); if (m === 'cancel') { ({ cart, edit } = was); return 'cancel'; } if (m) { ({ cart, edit } = was); notice(m.split('\n')[0]); return false; }
   editSnap = cartSig(); keepDraft();
   const t = todayStr(), L = pcBillsOf().filter(r => r.partyId === partyId && !r.posted && (isOwner() || r.date === t))
     .sort((x, y) => String(y.date).localeCompare(String(x.date)) || String(y.billNo).localeCompare(String(x.billNo)))
@@ -872,6 +873,11 @@ export async function ppOpenFromKhata(id, partyId) {
   const bn = window.ntBcNav;   // v2.128.0: ✅ Bill check list se khula = ‹ › usi list ke (check nahi hue) bills, "✓ Check + 📌 Post ›" agla khud
   if (bn && Array.isArray(bn.list) && bn.list.some(n => n.id === id) && Date.now() - (Number(bn.at) || 0) < 120000) { editNav = { list: bn.list.map(n => ({ id: n.id, partyId: n.partyId, minUpd: 0, label: n.label })), i: bn.list.findIndex(n => n.id === id), bc: !bn.pu, pu: !!bn.pu }; }   // v2.309.0: pu = Purchase list (do tap) se
   return true;
+}
+export async function ppUnpostOpen(id, partyId) {   // v2.604.0 (P8): posted bill ki khirki se seedha (malik) — sawal, PC ka jawab, phir bill khula
+  if (!isOwner()) return false;
+  if (cart.length && (!edit || editSnap !== cartSig()) && !confirm('POS Purchase screen par ek bill adhoora hai (save nahi hua) — usay chhor kar yeh bill kholein?')) return false;
+  const ok = await openBillForEdit(id, partyId, 0, false, { force: true }); rerender(); return ok === true;
 }
 function openToday() {
   gallaWatch();   // v2.21: har bill par galla ka haal
@@ -1016,7 +1022,7 @@ const KG = {
   sugg: nm => { const me = norm(partyOf(supplier)?.name || ''); return chhotaNaam(stock().items, nm, 3, { alias: aliasOf, plus: it => me && kgSup?.get(String(it.id))?.some(x => norm(x[0]) === me) ? 0.08 : 0 }); },
   modes: (r, l) => { const l1 = r.pt && rowsOf(l).length > 1 ? { ...l, ctn: r.pt.c, pcs: r.pt.p } : l; return jCandidates(l1, aiOf(r), r.band ? -1 : r.cs).filter(m => m.mode !== r.j?.mode && m.costP > 0 && (m.ctn || m.pcs)); },
   rowHTML: i => { const s = stock(); return `<div class="sale-cart pp-gridc pp-pur">${rowsHTML(s, b => (Number(b) ? '' : '<option value="0" selected disabled>— Godam chunein —</option>') + s.branches.map(x => `<option value="${x}"${Number(x) === Number(b) ? ' selected' : ''}>${esc(s.branchName(x, s.names))}</option>`).join(''), i)}</div>`; },
-  pick: i => aiPickForm(i), picked: (i, id) => aiPicked(i, id), skip: i => jSkip(i), unskip: i => jUnskip(i), learn: r => { learnRow(r); },
+  newItem: i => aiNewItem(i), pick: i => aiPickForm(i), picked: (i, id) => aiPicked(i, id), skip: i => jSkip(i), unskip: i => jUnskip(i), learn: r => { learnRow(r); },
   fix: (i, w) => kgJudge(i, r => { const b = aiOf(r); r.aiFix = w === 'q' ? { ...b, ctn: 0, pcs: 0, qty: r.fixQ } : { ...b, rate: r.fixR }; r.aiFixUser = true; r.fixNote = 'Aap ne bill ke hisaab se lagaya'; r.force = ''; }),
   mode: (i, m) => kgJudge(i, r => { r.force = m; }),
   raiseW: l => { const x = { ...l }; KG.up(x); return x; },
@@ -1130,7 +1136,7 @@ export function renderPP() {
     ${P && !supOpen && (!s.branches.length || Number(godam)) ? '<button type="button" class="pp-hdup" data-pp-hd="0">▴ Form band</button>' : ''}
     </div>
     ${cart.length && !pos && !totIn && !kg ? `<div class="sale-total"><small>Purchase · ${cart.length} items</small><strong id="ppTotal">Rs ${num(total)}</strong></div>` : ''}
-    <div class="account-tools pp-tools">${kg ? '' : bqMenu()}${waiChip()}${kgAble() ? `<button type="button" data-pp-kgsw="1" data-mn="pp.kg" data-mn-i="${kg ? '↩' : '📄'}" data-mn-t="${kg ? 'Purani screen' : 'Kaghaz wali screen'}" data-mn-s="is phone par yaad rahega" data-mn-g="🧾 Purchase — kaam">${kg ? '↩ Purani screen' : '📄 Kaghaz wali screen'}</button>` : ''}${kg && !kgF && isOwner() ? `<button type="button" data-pp-kgsend="1" data-mn="pp.kgsend" data-mn-i="💾" data-mn-t="Sirf POS mein bhejo" data-mn-s="post nahi hoga" data-mn-g="🧾 Purchase — kaam">💾 Sirf POS mein bhejo</button>` : ''}${isPcW() ? `<button type="button" data-pp-mob="1" data-mn="pp.mob" data-mn-i="${ppMob ? '🖥' : '📱'}" data-mn-t="${ppMob ? 'POS jaisa (table)' : 'Mobile jaisa'}" data-mn-s="screen ka dhancha · sirf is PC par" data-mn-g="🧾 Purchase — kaam">${ppMob ? '🖥 POS jaisa' : '📱 Mobile jaisa'}</button>` : ''}<button type="button" data-pp-newitem="1" data-mn="pp.newitem" data-mn-i="➕" data-mn-t="Naya item" data-mn-s="POS mein naya item banao" data-mn-g="🧾 Purchase — kaam">➕ Naya item</button><button class="sh-wide" id="ppTodayBtn" data-pp-today="1" data-mn="pp.today" data-mn-i="📋" data-mn-t="Aaj ke bill" data-mn-s="app se bane · POS haalat" data-mn-n="${today.length || ''}" data-mn-g="🧾 Purchase — kaam">${todayLabel()}</button>${pos && canUse() ? `<button class="sh-wide" data-pp-ai="1" data-mn="pp.ai"${bqE || (bq && bqPane()) ? '' : ' data-mn-keep="1"'} data-mn-i="📄" data-mn-t="Bill ki tasveer" data-mn-s="bill ki photo upar lagao" data-mn-g="🧾 Purchase — kaam">📄 Bill ki tasveer</button>` : aiBillOf && canUse() ? '<button class="sh-wide" data-pp-ai="1" data-mn="pp.ai" data-mn-i="🤖" data-mn-t="Tasveer se" data-mn-s="bill ki photo se items" data-mn-g="🧾 Purchase — kaam">🤖 Bill ki tasveer se items</button>' : ''}${aiRows && aiRows.length && !pos && !kg && !bqSlim() ? `<button class="sh-wide" data-pp-jopen="1" data-mn="pp.jaanch" data-mn-keep="1" data-mn-i="🔎" data-mn-t="Jaanch kholo" data-mn-s="AI ki parhi lines" data-mn-n="${aiRows.filter(r => !r.skip && !r.done).length || ''}" data-mn-g="🧾 Purchase — kaam">🧾 Jaanch kholo (${aiRows.filter(r => !r.skip && !r.done).length} baqi)</button>` : ''}${(() => { try { return typeof window.ntCan !== 'function' || window.ntCan('pur.check'); } catch { return true; } })() ? '<button class="sh-wide" data-bc-screen="1" data-mn="pp.check" data-mn-i="✅" data-mn-t="Bill check" data-mn-s="POS bills check / baqi" data-mn-g="🧾 Purchase — kaam">✅ Bill check</button>' : ''}${canUse() && !edit ? '<button class="sh-wide" data-pp-pcbills="1" data-mn="pp.pcbill" data-mn-i="✏️" data-mn-t="PC ka bill" data-mn-s="POS bill edit karein" data-mn-g="🧾 Purchase — kaam">✏️ PC ka bill edit karein</button>' : ''}${packGaps().length ? `<button data-pp-packs="1" data-mn="pp.packs" data-mn-i="📦" data-mn-t="Carton khali" data-mn-s="carton size likhein" data-mn-n="${packGaps().length}" data-mn-g="🧾 Purchase — kaam">📦 Carton size khali (${packGaps().length})</button>` : ''}${canGrid() && !bqRows() ? `<div class="pp-vseg" data-mn-seg="pp.view" data-mn-i="📊" data-mn-t="Bill ka look" data-mn-g="🧾 Purchase — kaam"><button type="button" class="${isGrid() ? 'is-in' : ''}" data-pp-view="grid">📊 Table</button><button type="button" class="${isRows() ? 'is-in' : ''}" data-pp-view="rows">☰ Lines</button><button type="button" class="${viewNow() === 'card' ? 'is-in' : ''}" data-pp-view="card">🗂 Card</button></div>` : ''}${supplier ? '<button data-pp-copy="1" data-mn="pp.copy" data-mn-i="📑" data-mn-t="Pichhla copy" data-mn-s="isi supplier ka pichhla bill" data-mn-g="🧾 Purchase — kaam">📑 Pichhla bill copy</button>' : ''}</div>
+    <div class="account-tools pp-tools">${kg ? '' : bqMenu()}${waiChip()}${kgAble() ? `<button type="button" data-pp-kgsw="1" data-mn="pp.kg" data-mn-i="${kg ? '↩' : '📄'}" data-mn-t="${kg ? 'Purani screen' : 'Kaghaz wali screen'}" data-mn-s="is phone par yaad rahega" data-mn-g="🧾 Purchase — kaam">${kg ? '↩ Purani screen' : '📄 Kaghaz wali screen'}</button>` : ''}${kg && !kgF && isOwner() ? `<button type="button" data-pp-kgsend="1" data-mn="pp.kgsend" data-mn-i="💾" data-mn-t="Sirf POS mein bhejo" data-mn-s="post nahi hoga" data-mn-g="🧾 Purchase — kaam">💾 Sirf POS mein bhejo</button>` : ''}${isPcW() ? `<button type="button" data-pp-mob="1" data-mn="pp.mob" data-mn-i="${ppMob ? '🖥' : '📱'}" data-mn-t="${ppMob ? 'POS jaisa (table)' : 'Mobile jaisa'}" data-mn-s="screen ka dhancha · sirf is PC par" data-mn-g="🧾 Purchase — kaam">${ppMob ? '🖥 POS jaisa' : '📱 Mobile jaisa'}</button>` : ''}<button type="button" data-pp-newitem="1" data-mn="pp.newitem" data-mn-i="➕" data-mn-t="Naya item" data-mn-s="POS mein naya item banao" data-mn-g="🧾 Purchase — kaam">➕ Naya item</button><button class="sh-wide" id="ppTodayBtn" data-pp-today="1" data-mn="pp.today" data-mn-i="📋" data-mn-t="Aaj ke bill" data-mn-s="app se bane · POS haalat" data-mn-n="${today.length || ''}" data-mn-g="🧾 Purchase — kaam">${todayLabel()}</button>${pos && canUse() ? `<button class="sh-wide" data-pp-ai="1" data-mn="pp.ai"${bqE || (bq && bqPane()) ? '' : ' data-mn-keep="1"'} data-mn-i="📄" data-mn-t="Bill ki tasveer" data-mn-s="bill ki photo upar lagao" data-mn-g="🧾 Purchase — kaam">📄 Bill ki tasveer</button>` : aiBillOf && canUse() ? '<button class="sh-wide" data-pp-ai="1" data-mn="pp.ai" data-mn-i="🤖" data-mn-t="Tasveer se" data-mn-s="bill ki photo se items" data-mn-g="🧾 Purchase — kaam">🤖 Bill ki tasveer se items</button>' : ''}${aiRows && aiRows.length && !pos && !kg && !bqSlim() ? `<button class="sh-wide" data-pp-jopen="1" data-mn="pp.jaanch" data-mn-keep="1" data-mn-i="🔎" data-mn-t="Jaanch kholo" data-mn-s="AI ki parhi lines" data-mn-n="${aiRows.filter(r => !r.skip && !r.done).length || ''}" data-mn-g="🧾 Purchase — kaam">🧾 Jaanch kholo (${aiRows.filter(r => !r.skip && !r.done).length} baqi)</button>` : ''}${(() => { try { return typeof window.ntCan !== 'function' || window.ntCan('pur.check'); } catch { return true; } })() ? '<button class="sh-wide" data-bc-screen="1" data-mn="pp.check" data-mn-i="✅" data-mn-t="Bill check" data-mn-s="POS bills check / baqi" data-mn-g="🧾 Purchase — kaam">✅ Bill check</button>' : ''}${canUse() && !edit ? '<button class="sh-wide" data-pp-pcbills="1" data-mn="pp.pcbill" data-mn-i="✏️" data-mn-t="PC ka bill" data-mn-s="POS bill edit karein" data-mn-g="🧾 Purchase — kaam">✏️ PC ka bill edit karein</button>' : ''}${packGaps().length ? `<button data-pp-packs="1" data-mn="pp.packs" data-mn-i="📦" data-mn-t="Carton khali" data-mn-s="carton size likhein" data-mn-n="${packGaps().length}" data-mn-g="🧾 Purchase — kaam">📦 Carton size khali (${packGaps().length})</button>` : ''}${canGrid() && !kg && !bqRows() ? `<div class="pp-vseg" data-mn-seg="pp.view" data-mn-i="📊" data-mn-t="Bill ka look" data-mn-g="🧾 Purchase — kaam"><button type="button" class="${isGrid() ? 'is-in' : ''}" data-pp-view="grid">📊 Table</button><button type="button" class="${isRows() ? 'is-in' : ''}" data-pp-view="rows">☰ Lines</button><button type="button" class="${viewNow() === 'card' ? 'is-in' : ''}" data-pp-view="card">🗂 Card</button></div>` : ''}${supplier ? '<button data-pp-copy="1" data-mn="pp.copy" data-mn-i="📑" data-mn-t="Pichhla copy" data-mn-s="isi supplier ka pichhla bill" data-mn-g="🧾 Purchase — kaam">📑 Pichhla bill copy</button>' : ''}</div>
   </div>`;
   const si = $('search'); if (si) si.placeholder = '📷 scan ya item ka naam / code (Enter)';
   if (s.failed) { $('list').innerHTML = `<div class="empty"><strong>Items nahi mile</strong><p>${esc(s.failed)}</p></div>`; $('actions').innerHTML = ''; return; }
@@ -1387,8 +1393,11 @@ function waitAppPurchase(id, ms) {
   });
 }
 let fromEntry = null;   // v2.128.0: 📎 larke ki purchase entry se POS bill — {id, partyId, amount (paisa), via, kind, date}; bhejte waqt wahi entry is bill se jur jati hai (PC purchase-post larka)
+// v2.604.0 (P2): isi entry ka apna adhoora bill — button '✍️ adhoora' kehta hai, dabao = wahin se (AI ki list dobara upar nahi chadhti)
+export const ppDraftOf = id => !edit && fromEntry && fromEntry.id === String(id) ? cart.length : 0;
 export function ppOpenFrom(en) {
   if (!en || !en.id || !partyOf(en.partyId)) { notice('Entry ka supplier nahi mila'); return false; }
+  if (ppDraftOf(en.id)) { supOpen = false; if (!billPics.length && Array.isArray(en.pics) && en.pics.length) { billPics = en.pics.slice(0, 4); billIx = 0; billZoom = zDef(); billPin = true; } keepDraft(); return 'draft'; }
   if (cart.length && (!edit || editSnap !== cartSig()) && !confirm('POS Purchase screen par ek bill adhoora hai — usay chhor kar is entry ka bill banayein?')) return false;
   cart = []; edit = null; editNav = null; navCur = 0; editSnap = ''; aiRows = null; openKey = ''; lineFilter = 'all';
   supplier = String(en.partyId); supOpen = false; supQuery = ''; day = ''; invoiceNo = ''; note = '';
@@ -1403,6 +1412,7 @@ let preX = null;
 export const ppPosMode = () => posMode();
 export function ppPre(id, x) {
   if (!fromEntry || fromEntry.id !== String(id) || edit || (preX && preX.id === String(id) && preX.st === 'put')) return;
+  if (cart.length && aiRows && aiRows.length) return;   // v2.604.0 (P2): AI ki lines is adhoore bill mein pehle se lagi hain
   preX = { ...x, id: String(id) };
   if (preX.st === 'ok' && !cart.length) { preGo(); return; }
   prePaint();
@@ -1841,10 +1851,11 @@ document.addEventListener('click', async e => {
     else if (d.ppJclose) { $('dialog')?.close(); }
     else if (d.ppPacks) { packsView(); }
     return; }
-  const al = e.target.closest?.('[data-pp-learn],[data-pp-pick],[data-pp-picked],[data-pp-aiback]');
+  const al = e.target.closest?.('[data-pp-learn],[data-pp-pick],[data-pp-picked],[data-pp-ainew],[data-pp-aiback]');
   if (al) { const d = al.dataset;
     if (d.ppLearn != null) aiLearn(Number(d.ppLearn), al);
     else if (d.ppPick != null) aiPickForm(Number(d.ppPick));
+    else if (d.ppAinew != null) aiNewItem(Number(d.ppAinew));
     else if (d.ppPicked != null) { const [i, id] = d.ppPicked.split('|'); aiPicked(Number(i), id); }
     else aiRender();
     return; }
@@ -2057,6 +2068,14 @@ function ppBack() {
   if (title.startsWith('🤖 Khulasa') && aiRows) { jView = 'list'; jIx = -1; aiRender(); return true; }
   return false;
 }
+export function ppStep() {   // v2.604.0 (P12): phone ka back = pehle khuli line / khuli list band, phir screen
+  if (kgF) return false;
+  if (supOpen && supplier) { supOpen = false; supQuery = ''; rerender(); return true; }
+  if (wOpen || xOpen) { wOpen = ''; xOpen = ''; rerender(); return true; }
+  if (kgOn() && kgBack()) return true;
+  if (openKey && isGrid()) { openKey = ''; rerender(); return true; }
+  return false;
+}
 function billStripHTML() {
   if (!billPics.length) return '';
   return `<div class="pp-pics">${billPics.map((u, i) => `<button type="button" class="pp-pic" data-pp-pic="${i}"><img src="${u}" alt="bill"></button>`).join('')}<button type="button" data-pp-pic="0">📄 Bill dekhein</button><button type="button" class="${billPin ? 'on' : ''}" data-pp-pin="1">${billPin ? '📌 Hata do' : '📌 Upar chipka do'}</button></div>`;
@@ -2148,10 +2167,18 @@ function aiNum(ai) {                          // AI ne jo ginti di: ctn + pcs, y
 // v2.4.2: AI ki line — agar app ne bill ke hisaab se theek ki ho to wahi
 const aiOf = r => r.aiFix || r.ai;
 const jNear = (a, b, t = 0.005) => b > 0 && Math.abs(a - b) / b <= t;
+// v2.604.0 (P5): bill par carton AUR piece alag khane, rate fi carton ya fi piece — raqam se pakka (pehle carton + piece jama kar ke jhoota laal '?' aata tha). Wapas: khareed fi piece, ya 0
+export function bothOf(A, pk) {
+  const c = Number(A?.ctn) || 0, p = Number(A?.pcs) || 0, rate = Number(A?.rate) || 0, T = [Number(A?.amt) || 0, Number(A?.net) || 0, Number(A?.total) || 0].filter(x => x > 0);
+  if (!(pk > 1 && c > 0 && p > 0 && rate > 0) || !T.length) return 0;
+  if (T.some(t => jNear(rate * (c + p / pk), t, 0.01))) return rate / pk;
+  return T.some(t => jNear(rate * (c * pk + p), t, 0.01)) ? rate : 0;
+}
 function jFix(r, ln) {
   if (r.aiFixUser) return;                       // aap ne button se lagaya — chhedo mat
   r.aiFix = null; r.fixNote = ''; r.fixQ = 0; r.fixR = 0;
   if (plusOf(r.ai, ln ? packOf(ln) : 0)) return;   // v2.599.0: "1+0" wala bill — raqam ÷ rate se pakka
+  if (bothOf(r.ai, ln ? packOf(ln) : 0)) return;   // v2.604.0: carton + piece ka hisaab pakka — ginti nahi chhedte
   if (distOf(r.ai, ln)) return;                  // v2.99.0: distributor bill ka hisaab apna (Value ÷ Rate) — ginti / rate nahi chhedte
   const { c, p, n, rate, total } = aiNum(r.ai);
   if (!(total > 0) || !(rate > 0)) return;
@@ -2214,7 +2241,8 @@ function jCandidates(ln, ai, cs0) {
   const size = band ? 0 : (Number(cs0) > 1 ? Number(cs0) : (Number(ai.size) || memSize(ln.id, pk)));
   const out = [{ mode: 'pcs', ctn: 0, pcs: n, costP: rate }];
   if (pk > 1) {
-    if (c > 0 && p > 0 && c !== p) out.push({ mode: 'both', ctn: c, pcs: p, costP: rate / pk });   // "5+3" = 5 ctn 3 pcs
+    const bc = bothOf(ai, pk);   // v2.604.0
+    if (bc || (c > 0 && p > 0 && c !== p)) out.push({ mode: 'both', ctn: c, pcs: p, costP: bc || rate / pk, sure: !!bc });   // "5+3" = 5 ctn 3 pcs
     const whole = Math.floor(n + 1e-9);
     out.push({ mode: 'ctn', ctn: whole, pcs: r3((n - whole) * pk), costP: rate / pk });
   }
@@ -2270,7 +2298,7 @@ function jJudge(r, fmt) {
   for (const cd of cands) {
     const lr = logR(cd.costP, old);
     let s = (lr == null ? 0.5 : lr) + jPrior(cd.mode, fmt);
-    if (cd.mode === 'net' || cd.mode === 'plus') s -= 1;                          // v2.99.0: bill ke apne hisaab (Value ÷ Rate) se pakka
+    if (cd.mode === 'net' || cd.mode === 'plus' || cd.sure) s -= 1;                          // v2.99.0: bill ke apne hisaab (Value ÷ Rate) se pakka
     if (r.force && cd.mode === r.force) s -= 100;           // aap ne khud unit chuna
     if (s < bestS - 1e-9) { bestS = s; best = cd; }
   }
@@ -2303,8 +2331,8 @@ function jJudge(r, fmt) {
     why.push(`✓ Bill par ${num(Number(A.ctn) || 0)}+${num(Number(A.pcs) || 0)} = ${num(d.pieces)} ${P} (raqam ÷ rate)${d.bpk > 1 ? ` · 1 ${K} = ${num(d.bpk)}` : ''}`);
     if (pk > 1 && d.bpk > 1 && d.bpk !== pk) { if (conf === 'g') conf = 'y'; why.push(`Bill ke hisaab se 1 ${K} = ${num(d.bpk)}, POS mein ${num(pk)} — pieces bill se lagaye`); }
   } else if (total > 0 && n > 0 && rate > 0) {                       // hisaab ka pehra (tax / discount ki gunjaish 20%)
-    const calc = n * rate;
-    if (Math.abs(calc - total) / total > 0.20) { conf = 'r'; why.push(`Hisaab nahi milta: ${num(n)} × ${num(rate)} = ${num(calc)}, bill par ${num(total)}`); }
+    const calc = best.mode === 'both' ? r2(linePcs(ln) * (Number(ln.costP) || 0)) : n * rate;   // v2.604.0 (P5)
+    if (Math.abs(calc - total) / total > 0.20) { conf = 'r'; why.push(best.mode === 'both' ? `Hisaab nahi milta: ${num(ln.ctn)} ${esc(ln.cName || 'CTN')} + ${num(ln.pcs)} ${esc(ln.uName || 'PCS')} = ${num(calc)}, bill par ${num(total)}` : `Hisaab nahi milta: ${num(n)} × ${num(rate)} = ${num(calc)}, bill par ${num(total)}`); }
   }
   const man = jMan(A);
   if (man) { why.push(man.t); if (man.k === 'no' && conf === 'g') conf = 'y'; }
@@ -3019,7 +3047,7 @@ function aiPickForm(i) {
     `<label>Item dhoondein<input id="ppPickQ" type="search" autocomplete="off" value="${esc(aiNameOf(r.ai))}"></label>
      <div class="pp-sup-list" id="ppPickList"></div>
      <p class="stat-note">Jo item chunenge, bill ka naam "<b>${esc(r.ai.name || '')}</b>" usi ke "Doosre naam" mein yaad ho jayega.</p>
-     <p><button type="button" data-pp-aiback="1">‹ Wapas list par</button></p>`);
+     <p><button type="button" data-pp-ainew="${i}">➕ Naya item banao</button> <button type="button" data-pp-aiback="1">‹ Wapas list par</button></p>`);
   const paint = () => {
     const q = String($('ppPickQ')?.value || '').trim();
     const l = q ? smartSearch(stock().items, q, 20) : stock().items.slice(0, 20);
@@ -3027,6 +3055,11 @@ function aiPickForm(i) {
   };
   const q = $('ppPickQ'); if (q) q.oninput = paint;
   paint();
+}
+function aiNewItem(i) {   // v2.604.0 (P7): bill ka naam + khareed pehle se bhara
+  const r = aiRows && aiRows[i]; if (!r) return;
+  const A = aiOf(r), pk = Number(A.size) > 1 ? Number(A.size) : 0, c = !pk && Number(A.ctn) > 0 ? 0 : Number(A.rate) || 0;   // bill par carton hain magar size nahi likha = rate khud likhein (carton ka rate piece mein na chala jaye)
+  try { stockNewItemOpen({ name: String(aiNameOf(r.ai) || r.ai.name || '').slice(0, 150), pack: pk, ...(pk ? { costC: r2(c), costP: r2(c / pk) } : { costP: r2(c) }) }); } catch (x) { notice(String(x?.message || x)); }
 }
 async function aiPicked(i, id) {
   const r = aiRows && aiRows[i]; if (!r) return;
@@ -3158,7 +3191,7 @@ async function save(opt = {}) {
     via = { via: FE.via === 'gaari' ? 'gaari' : 'supply', larka: FE.id };
   }
   else if (!auto && !edit && viaOn()) { via = await askVia(p, lines, pay); if (!via) return; }
-  else if (!auto && !opt.direct && !confirm(`${edit ? 'POS BILL ' + edit.billNo + ' — UPDATE' : 'POS PURCHASE BILL'}\n${p.name}\n${lines.length} items · Rs ${num(pay)}${kirTxt}${invoiceNo ? '\nSupplier bill # ' + invoiceNo : ''}\n\n${edit ? 'POS mein yahi bill badlein (purani lines hat kar yeh lagengi) aur naye rates lagayein?' : opt.kgPost ? 'POS mein bill banayein, naye rates lagayein aur POST karein?' : 'POS mein bill banayein aur naye rates lagayein?'}`)) return;
+  else if (!auto && !opt.direct && !confirm(`${edit ? 'POS BILL ' + edit.billNo + ' — UPDATE' : 'POS PURCHASE BILL'}\n${p.name}\n${lines.length} items · Rs ${num(pay)}${kirTxt}${invoiceNo ? '\nSupplier bill # ' + invoiceNo : ''}${edit ? editDiff(pay) : ''}\n\n${edit ? 'POS mein yahi bill badlein (purani lines hat kar yeh lagengi) aur naye rates lagayein?' : opt.kgPost ? 'POS mein bill banayein, naye rates lagayein aur POST karein?' : 'POS mein bill banayein aur naye rates lagayein?'}`)) return;
   const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const doc = { id, date: date2, at: new Date().toISOString(), branch: BILL_BRANCH, godam: Number(godam) || BILL_BRANCH,
     partyId: String(p.id), partyName: String(p.name || '').slice(0, 120), invoiceNo: invoiceNo.trim(), note: note.trim(),
@@ -3317,6 +3350,18 @@ async function loadSupItems(pid) {
 
 // ---------- v1.87: POS ka KHULA bill is screen par (edit) ----------
 // b = posBills doc (sync-bills v5: purchaseId, stamp, posPartyId, invoiceNo, lines[{itemId, qtyPcs, ratePcs, godamId}])
+const payOf0 = b => r2((b.lines || []).reduce((n, x) => n + (Number(x.qtyPcs) || 0) * (Number(x.ratePcs) || 0), 0) - (Number(b.discP) === 0 ? (Number(b.discount) || 0) / 100 : 0));
+// v2.604.0 (P10): UPDATE ke sawal mein 'pehle -> ab' (6 line tak)
+function editDiff(pay) {
+  const o = edit?.o; if (!o || !Array.isArray(o.L)) return ''; const A = new Map(), B = new Map();
+  const add = (M, id, name, q, c) => { const x = M.get(id) || { name, q: 0, v: 0 }; x.q += q; x.v += q * c; M.set(id, x); };
+  for (const [id, n, q, c] of o.L) add(A, id, n, q, c); for (const l of cart) if (linePcs(l) > 0) add(B, String(l.id), l.name, linePcs(l), effCost(l));
+  const T = [], rt = x => x.q ? r2(x.v / x.q) : 0;
+  for (const [id, a] of A) { const b = B.get(id); if (!b) { T.push(`✕ ${a.name} (${num(r3(a.q))}) hata`); continue; } const w = []; if (Math.abs(a.q - b.q) > 0.0005) w.push(`tadad ${num(r3(a.q))} → ${num(r3(b.q))}`); if (Math.abs(rt(a) - rt(b)) > 0.011) w.push(`khareed ${num(rt(a))} → ${num(rt(b))}`); if (w.length) T.push(`${a.name}: ${w.join(' · ')}`); }
+  for (const [id, b] of B) if (!A.has(id)) T.push(`＋ ${b.name} (${num(r3(b.q))} × ${num(rt(b))})`);
+  const tot = Math.abs(o.t - pay) > 0.5 ? `Total Rs ${num(o.t)} → ${num(pay)}` : '';
+  return T.length || tot ? '\n\nKYA BADLA:\n' + [tot, ...T.slice(0, 6), T.length > 6 ? `… aur ${T.length - 6}` : ''].filter(Boolean).join('\n') : '\n\nTadad, khareed aur total wahi hain.';
+}
 export function ppLoadBill(b, ent) {
   if (!b || !Number(b.purchaseId) || !b.stamp || !(b.lines || []).every(l => l.itemId)) return 'Is bill ki poori tafseel PC se abhi nahi aayi.\n\nPC par CHECK-BILLS.bat chalayein (sync-bills v5 chalu karti hai) — 2-3 minute baad dobara kholein.';
   const s = stock();
@@ -3343,7 +3388,7 @@ export function ppLoadBill(b, ent) {
   godam = [...gcount].sort((a, c) => c[1] - a[1])[0]?.[0] ?? BILL_BRANCH;
   supplier = String(ent?.partyId || ''); supOpen = !partyOf(supplier); supQuery = '';
   day = b.date || ''; invoiceNo = String(b.invoiceNo || ''); note = '';
-  edit = { purchaseId: Number(b.purchaseId), billNo: String(b.billNo || ''), stamp: String(b.stamp), partyId: supplier, posPartyId: Number(b.posPartyId) || 0, date: b.date || todayStr(), kirIn: kf < 1 ? r2(kd) : 0 };
+  edit = { o: { t: payOf0(b), L: next.map(l => [String(l.id), l.name, linePcs(l), r4(Number(l.costP) || 0)]) }, purchaseId: Number(b.purchaseId), billNo: String(b.billNo || ''), stamp: String(b.stamp), partyId: supplier, posPartyId: Number(b.posPartyId) || 0, date: b.date || todayStr(), kirIn: kf < 1 ? r2(kd) : 0 };
   navCur = billN(b.billNo);   // v2.310.0: ‹ › isi number se
   aiRows = null; aiBillInfo = null; jView = 'list'; jIx = -1; setBillPics([]); billPin = false;   // v2.19: pichhle bill ki jaanch/tasveer nahi
   keepDraft();

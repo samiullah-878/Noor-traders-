@@ -1,4 +1,4 @@
-/* daily-naya.js — v1.0 (Blue Khata v2.603.0, 27 Dec 2026)
+/* daily-naya.js — v1.0 (Blue Khata v2.604.0, 27 Dec 2026)
    📒 DAILY SALE KI NAYI SCREEN (malik: "poori daily sale ko naye siray se layout banao, preview do" -> pehla preview -> "is ka samne rakh kar is se bhi acha socho" -> doosra preview -> "Oo")
    · Upar: Galle mein hona chahiye (bari raqam) + do pattiyan jin ka har hissa raqam jitna chaura: AAYA (Sale · Wasooli · kal ka change) aur GAYA (Kharcha · Bank · Purchase · aaj ka change · safed = Galla).
      Hissa dabao = list mein sirf wohi, dobara dabao = sab. Sale = POS ka hisaab + haath ki sale + tasveerein. Change = ginti ka khana.
@@ -46,13 +46,17 @@ export function readAmount(tk, skip = () => false) {
   }
   return C.find(c => !c.lab && !c.nm) || (C.length > 1 ? null : C[0]) || C.find(c => !c.nm) || null;
 }
+/* v2.604.0 (D1): likhe naam ka jo lafz khate ke naam mein hai hi nahi ("usman sugar 7000" ka usman) — aise khate mein khud kabhi nahi lagana. od = woh lafz (raqam se PEHLE wale).
+   Kharcha khate par shak nahi (larkon ki roti 500, diesel gujranwala 7200 = note); raqam ke BAAD likha = hamesha note. */
+const IZZAT = new Set(['bhai', 'bhaiya', 'bhaiyya', 'bhayya', 'bhaijan', 'sahib', 'sahab', 'saab', 'sab', 'saib', 'sahb', 'ji', 'jee', 'janab', 'ustad', 'chacha', 'account', 'acc', 'ac', 'cus', 'party']);
+const nmHas = (W, t) => W.some(w => w === t || (t.length > 2 && w.length > 2 && (w.startsWith(t) || t.startsWith(w))));
 /* find(q) = us naam ke khate, behtar pehle [{p, s, u}] · api.pick = haath se chuna khata */
 export function readLine(text, find, pick) {
   const raw = digits(text).replace(/\s+/g, ' ').trim(), low = raw.toLowerCase(); let rest = low, P = null;
   if (pick && low.startsWith(String(pick.name).toLowerCase().trim())) { P = pick; rest = low.slice(String(pick.name).trim().length); }
   const tk = rest.split(/[\s،]+/).map(t => t.replace(/^[,;:]+|[,;:]+$/g, '')).filter(Boolean);
   const words = L => L.filter(t => !numTok(t) && !SKIP.has(t) && !IN.has(t) && !OUT.has(t));
-  let am = readAmount(tk), hits = [], used = [];
+  let am = readAmount(tk), hits = [], used = []; const od = [];
   const parts = () => am ? [tk.slice(0, am.a), tk.slice(am.b + 1)] : [tk, []];
   const rank = (q, all) => find(q).map(h => { const w = String(h.p.name).toLowerCase().split(/[^a-z0-9؀-ۿ]+/); return { ...h, s: h.s + 8 * all.filter(t => w.includes(t)).length }; }).sort((a, b) => b.s - a.s || b.u - a.u || String(a.p.name).length - String(b.p.name).length);
   const seek = L => {   // sab se lamba tukda jo kisi khate se mile (shuru se, phir aage se)
@@ -67,11 +71,16 @@ export function readLine(text, find, pick) {
     if (hits.length && am) { const T = tk.filter(t => /^\d+$/.test(t)), inNm = h => T.filter(t => new RegExp('(^|\\D)' + t + '(\\D|$)').test(String(h.p.name))); const best = hits.slice(0, 12).map(h => [h, inNm(h)]).filter(x => x[1].length)[0];
       if (best) { const a2 = readAmount(tk, t => best[1].includes(t)), only = T.length === best[1].length; hits = [best[0], ...hits.filter(h => h !== best[0])]; used = [...used, ...best[1]]; am = only ? null : a2; } }
   }
+  if (!P && hits.length) {
+    const NM = String(hits[0].p.name).toLowerCase().split(/[^a-z0-9؀-ۿ]+/).filter(Boolean), miss = t => !used.includes(t) && !IZZAT.has(t) && !nmHas(NM, t), [a, b] = parts(), wa = words(a), wb = words(b), k = wa.findIndex(t => used.includes(t));
+    const j = wb.findIndex(t => used.includes(t)); od.push(...(k >= 0 ? wa : [...wa, ...(j > 0 ? wb.slice(0, j) : [])]).filter(miss));
+  }
+  const nm = (() => { const [a, b] = parts(), w = words(a); return (w.length ? w : words(b)).join(' '); })();
   const [l, r] = parts(), left = [...l, ...r], hint = left.reduce((n, t) => n + (IN.has(t) ? 1 : OUT.has(t) ? -1 : 0), 0);
   const nmW = P || !hits.length ? [] : String(hits[0].p.name).toLowerCase().split(/[^a-z0-9؀-ۿ]+/);
   const nt = (P ? left : !hits.length ? [] : left.filter(t => !used.includes(t) && !nmW.includes(t))).filter(t => !IN.has(t) && !OUT.has(t)); while (nt.length && SKIP.has(nt[0])) nt.shift(); while (nt.length && SKIP.has(nt[nt.length - 1])) nt.pop();
   const note = nt.join(' ').trim();
-  return { amt: am ? am.v : 0, hits: P ? [{ p: P, s: 99, u: 0 }] : hits, note: note ? note[0].toUpperCase() + note.slice(1) : '', hint: hint > 0 ? 'in' : hint < 0 ? 'out' : '', said: used.join(' ') || words(left).join(' ') };
+  return { amt: am ? am.v : 0, hits: P ? [{ p: P, s: 99, u: 0 }] : hits, note: note ? note[0].toUpperCase() + note.slice(1) : '', hint: hint > 0 ? 'in' : hint < 0 ? 'out' : '', said: used.join(' ') || words(left).join(' '), od, nm };
 }
 
 // ---------------- hisse ----------------
@@ -141,7 +150,7 @@ function draw() {
 }
 export function dnzLeave() {
   const h = document.documentElement; if (!h.classList.contains('dnz-on')) return;
-  h.classList.remove('dnz-on', 'dnz-q', 'dnz-mini'); $('dnzGal')?.remove(); $('dnzMini')?.remove(); hush(); S.open = false; S.f = ''; S.q = false; S.hl = ''; const b = $('dnzBar'); if (b) { b.hidden = true; b.style.bottom = ''; } X = null;
+  h.classList.remove('dnz-on', 'dnz-q', 'dnz-mini'); $('dnzGal')?.remove(); $('dnzMini')?.remove(); hush(); S.open = false; S.f = ''; S.q = false; S.hl = ''; const b = $('dnzBar'); if (b) { b.hidden = true; b.style.bottom = ''; } $('dnzNo')?.remove(); X = null;
 }
 let mT = 0;
 function mini() { cancelAnimationFrame(mT); mT = requestAnimationFrame(() => { if (!X) return; const s = $('summary'); document.documentElement.classList.toggle('dnz-mini', !!s && s.getBoundingClientRect().bottom < 40); }); }
@@ -161,6 +170,9 @@ function bar() {
     b.addEventListener('submit', ev => { ev.preventDefault(); void go(true); });
     b.addEventListener('pointerdown', ev => { if (ev.target.closest('button') && !ev.target.closest('.dnz-mic')) ev.preventDefault(); });
   }
+  // v2.604.0 (D6): din band / purana din = khana chup-chaap gayab nahi, wajah likhi
+  const why = canW() || !(canIn() || canOut()) || S.f === 'sale' || S.f === 'chg' ? '' : A.locked() ? 'Aaj ka din band hai. Dekh sakte hain, likhne ke liye malik din kholein.' : `Yeh ${dayName(X.date)} ka din hai. Nayi entry aaj mein likhein.`; let nb = $('dnzNo');
+  if (why) { if (!nb) { nb = document.createElement('div'); nb.id = 'dnzNo'; $('list').parentElement.insertBefore(nb, $('list')); } nb.innerHTML = `<span>${esc(why)}</span>${A.locked() ? '' : '<button type="button" data-dnz-aaj>Aaj kholein</button>'}`; } else nb?.remove();
   b.hidden = !canW() || S.f === 'sale' || S.f === 'chg'; b.querySelector('.dnz-mic').hidden = !SR(); const i = $('dnzIn'); if (i.value !== S.t && document.activeElement !== i) i.value = S.t; card();
 }
 let memo = null, cT = 0;
@@ -175,7 +187,9 @@ function look() {
   const hits = way === 'in' ? r.hits.filter(h => kOf(h.p) !== 'x') : r.hits, p = hits[0]?.p || null;
   // naam ek se zyada khaton se milta ho aur koi saaf aage na ho = shak (Enter par dobara poochho)
   const near = hits.length > 1 && !S.pick && hits[0].s - hits[1].s < 4 && String(hits[0].p.name).toLowerCase() !== r.said;
-  return { ...r, hits, way, p, k: kOf(p), near };
+  // v2.604.0 (D1): likhe naam ka ek lafz is khate mein hai hi nahi = khata khud NAHI chunte; neeche naam par ek tap (likhai note mein rehti hai)
+  const k1 = kOf(p), odd = S.pick || !p ? '' : 'kx'.includes(k1 || '-') ? '' : r.od.join(' ');
+  return { ...r, hits, way, p: odd ? null : p, k: odd ? '' : k1, near, odd };
 }
 function balLine(L) {
   if (!L.p) return ''; if (L.k === 'k' || L.k === 'x') return L.k === 'x' ? 'Naya kharcha khata banega' : 'Kharcha khata'; if (L.k === 'b') return 'Bank khata'; if (!A.balOk()) return '';
@@ -184,17 +198,17 @@ function balLine(L) {
 }
 function card() {
   const b = $('dnzBar'); if (!b || !X) return; const c = b.querySelector('.dnz-cd'), show = pcW() || S.open || !!S.t.trim(); b.classList.toggle('is-in', show); b.classList.toggle('has', !!S.t.trim()); c.hidden = !show; if (!show) return;
-  const L = look(), txt = S.t.trim(), oth = txt ? L.hits.filter(h => h.p !== L.p).slice(0, pcW() ? 3 : 4) : A.top(L.way).slice(0, pcW() ? 5 : 6).map(p => ({ p })), day = X.date === A.today() ? '' : ` (${dayName(X.date)})`;
-  const nw = txt && !L.p && L.said && L.way === 'out' && !/^\d+$/.test(L.said), ok = !!(L.p && L.amt), ways = [canIn() && ['in', 'Paisa aaya'], canOut() && ['out', 'Paisa gaya']].filter(Boolean);
+  const L = look(), txt = S.t.trim(), oth = txt ? L.hits.filter(h => h.p !== L.p).slice(0, L.odd ? 2 : pcW() ? 3 : 4) : A.top(L.way).slice(0, pcW() ? 5 : 6).map(p => ({ p })), day = X.date === A.today() ? '' : ` (${dayName(X.date)})`;
+  const nwN = L.odd ? L.nm : L.said, nwOk = !!txt && !L.p && !!nwN && !/^\d+$/.test(nwN), nw = nwOk && canOut() && S.way !== 'in', nk = nwOk && A.newAcc(), ok = !!(L.p && L.amt), ways = [canIn() && ['in', 'Paisa aaya'], canOut() && ['out', 'Paisa gaya']].filter(Boolean);
   c.innerHTML = `<div class="dnz-ag${ways.length < 2 ? ' one' : ''}">${ways.map(([k, t]) => `<button type="button" class="${k}${L.way === k ? ' is-in' : ''}" data-dnz-w="${k}" aria-pressed="${L.way === k}">${t}</button>`).join('')}</div>
-<div class="dnz-who${L.p ? '' : ' no'}"><div><b>${L.p ? esc(L.p.name) : txt && L.said ? 'Khata nahi mila' : 'Kis ka?'}</b><span>${esc([balLine(L), L.note && (L.p || L.amt) ? 'Note: ' + L.note : ''].filter(Boolean).join(' · ') || (txt ? (L.said ? `"${L.said}" naam ka khata nahi` : 'Khate ka naam bhi likhein') : 'Misaal: hamza 5000'))}</span></div><strong class="${L.amt ? '' : 'no'}">${L.amt ? f2(L.amt * 100) : 'Rs ?'}</strong></div>
-${oth.length || nw ? `<div class="dnz-ot">${oth.map(h => `<button type="button" data-dnz-p="${esc(h.p.id)}">${esc(h.p.name)}</button>`).join('')}${nw ? `<button type="button" class="nw" data-dnz-new="${esc(L.said)}">+ "${esc(L.said)}" kharcha khata</button>` : ''}</div>` : ''}
+<div class="dnz-who${L.p ? '' : ' no'}"><div><b>${L.p ? esc(L.p.name) : L.odd ? `"${esc(L.nm)}" ka khata nahi` : txt && L.said ? 'Khata nahi mila' : 'Kis ka?'}</b><span>${esc(L.odd ? 'Neeche se sahi khata chunein' : [balLine(L), L.note && (L.p || L.amt) ? 'Note: ' + L.note : ''].filter(Boolean).join(' · ') || (txt ? (L.said ? `"${L.said}" naam ka khata nahi` : 'Khate ka naam bhi likhein') : 'Misaal: hamza 5000'))}</span></div><strong class="${L.amt ? '' : 'no'}">${L.amt ? f2(L.amt * 100) : 'Rs ?'}</strong></div>
+${oth.length || nw || nk ? `<div class="dnz-ot">${oth.map(h => `<button type="button" data-dnz-p="${esc(h.p.id)}">${esc(h.p.name)}</button>`).join('')}${nk ? `<button type="button" class="nw" data-dnz-nk="${esc(nwN)}">+ Naya khata</button>` : ''}${nw ? `<button type="button" class="nw" data-dnz-new="${esc(nwN)}">+ "${esc(nwN)}" kharcha khata</button>` : ''}</div>` : ''}
 <button type="submit" class="dnz-sv${ok ? '' : ' off'}"${S.busy ? ' disabled' : ''}>${ok ? ic('ok', 21, 2.8) : ''}<span>${S.busy ? 'Save ho raha hai…' : ok ? `Save ${f2(L.amt * 100)}${day}` : !L.p && !L.amt ? 'Naam aur raqam likhein' : !L.p ? 'Khata chunein' : 'Raqam likhein'}</span></button>`;
 }
 const setText = (t, keep) => { S.t = t; const i = $('dnzIn'); if (i) { i.value = t; if (keep) { try { i.focus({ preventScroll: true }); i.setSelectionRange(t.length, t.length); } catch {} } } };
 async function go(btn) {
   if (S.busy) return; if (S.rec) hush(); const L = look();
-  if (!L.p || !L.amt) { A.notice(!S.t.trim() ? 'Naam aur raqam likhein, jaise: hamza 5000' : !L.p ? 'Khate ka naam likhein ya neeche se chunein' : 'Raqam likhein'); $('dnzIn')?.focus({ preventScroll: true }); return; }
+  if (!L.p || !L.amt) { A.notice(!S.t.trim() ? 'Naam aur raqam likhein, jaise: hamza 5000' : L.odd ? `"${L.nm}" naam ka khata nahi. Neeche se sahi khata chunein` : !L.p ? 'Khate ka naam likhein ya neeche se chunein' : 'Raqam likhein'); $('dnzIn')?.focus({ preventScroll: true }); return; }
   if (!btn && L.near && S.sure !== S.t) { S.sure = S.t; A.notice(`${L.p.name}? Sahi hai to dobara Enter, warna doosra khata chunein`); return; }
   S.busy = true; card();
   try {
@@ -217,14 +231,22 @@ function listen() {
 function kb() { const b = $('dnzBar'), v = window.visualViewport; if (!b || !v || b.hidden || pcW()) { if (b) b.style.bottom = ''; return; } const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1, g = window.innerHeight - v.height - v.offsetTop; b.style.bottom = g > 60 && (v.scale || 1) < 1.05 ? Math.round(g / z) + 'px' : ''; }
 try { window.visualViewport?.addEventListener('resize', kb); window.visualViewport?.addEventListener('scroll', kb); } catch {}
 
+/* v2.604.0 (D7): phone ka back = pehle Daily ke andar ek qadam (likhne wala khana · khuli entry · chuna hissa), phir screen badle (app.js popstate) */
+export function dnzBack() {
+  if (!X) return false; if (S.rec) { hush(); card(); return true; }
+  if (!pcW() && (S.open || S.t.trim())) { S.pick = ''; S.way = ''; S.sure = ''; setText(''); S.open = false; $('dnzIn')?.blur(); card(); return true; }
+  if (A.open()) { A.shut(); return true; }
+  if (S.f) { dnzFilter(S.f); return true; } return false;
+}
 // ---------------- dabana ----------------
 export function dnzFilter(k) { if (!X) return; S.f = S.f === k ? '' : k; if (S.f === 'chg') A.chgOpen(); draw(); bar(); mini(); try { const y = $('summary').getBoundingClientRect(); if (y.bottom < 0) window.scrollTo({ top: 0 }); } catch {} }
 document.addEventListener('click', ev => {
-  const t = ev.target.closest?.('[data-dnz-f],[data-dnz-w],[data-dnz-p],[data-dnz-new],[data-dnz-x],[data-dnz-mic],[data-dnz-q],[data-dnz-old],[data-dnz-naya],#dnzMini');
+  const t = ev.target.closest?.('[data-dnz-f],[data-dnz-w],[data-dnz-p],[data-dnz-new],[data-dnz-nk],[data-dnz-x],[data-dnz-mic],[data-dnz-q],[data-dnz-old],[data-dnz-naya],[data-dnz-aaj],#dnzMini');
   if (!t) { if (X && S.open && !pcW() && !S.rec && !(ev.composedPath?.() || []).some(n => n?.id === 'dnzBar' || n?.matches?.('dialog,[popover]')) && !S.t.trim()) { S.open = false; card(); } return; }
   const d = t.dataset;
   if (d.dnzOld != null || d.dnzNaya != null) { try { d.dnzOld != null ? localStorage.setItem(OLD, '1') : localStorage.removeItem(OLD); } catch {} dnzLeave(); A.rerender(); window.scrollTo({ top: 0 }); return; }
   if (!X) return;
+  if (d.dnzAaj != null) { A.setDate(A.today()); return; }
   if (t.id === 'dnzMini') { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if (d.dnzF != null) { dnzFilter(d.dnzF); return; }
   if (d.dnzQ != null) { S.q = !S.q; document.documentElement.classList.toggle('dnz-q', S.q || !!A.q()); if (S.q) setTimeout(() => $('search')?.focus(), 60); return; }
@@ -232,7 +254,8 @@ document.addEventListener('click', ev => {
   if (d.dnzMic != null) { listen(); return; }
   if (d.dnzX != null) { S.pick = ''; S.way = ''; S.sure = ''; setText('', true); card(); return; }
   if (d.dnzP != null) { const a = accts().find(x => x.p.id === d.dnzP); if (!a) return; const L = look(); S.pick = a.p.id; S.sure = ''; setText([a.p.name, L.amt ? L.amt : '', L.note].filter(Boolean).join(' ') + (L.amt ? '' : ' '), true); card(); return; }
-  if (d.dnzNew != null) { const n = d.dnzNew.replace(/\b[a-z]/g, x => x.toUpperCase()); const L = look(); S.nw = n; memo = null; S.pick = 'new:' + n; setText([n, L.amt || '', ''].filter(Boolean).join(' ') + (L.amt ? '' : ' '), true); card(); }
+  if (d.dnzNew != null) { const n = d.dnzNew.replace(/\b[a-z]/g, x => x.toUpperCase()); const L = look(), W = d.dnzNew.toLowerCase().split(' '), nt = L.amt ? String(L.note || '').split(' ').filter(w => w && !W.includes(w.toLowerCase())).join(' ') : ''; S.nw = n; memo = null; S.way = 'out'; S.pick = 'new:' + n; setText([n, L.amt || '', nt].filter(Boolean).join(' ') + (L.amt ? '' : ' '), true); card(); return; }
+  if (d.dnzNk != null) A.newAccOpen(d.dnzNk);
 });
 document.addEventListener('change', ev => { const i = ev.target; if (!X || !i?.matches?.('[data-dnz-date]')) return; const v = i.value; if (!v) return; if (!/^20[2-9]\d-/.test(v)) return; A.setDate(v); });
 document.addEventListener('click', ev => { const i = ev.target.closest?.('.dnz-dt')?.querySelector('input'); if (i && pcW()) { try { i.showPicker(); } catch {} } });

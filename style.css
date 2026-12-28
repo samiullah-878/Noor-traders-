@@ -8036,6 +8036,7 @@ html body:has(.pp-posr) main #list .pp-billbar{position:relative!important;top:a
 html body:has(.pp-posr) main #list .pp-billbar .pp-billwrap{max-height:30vh!important;border-radius:0!important}
 html body:has(.pp-posr) main #list .pp-billbar .pp-billacts{position:absolute;right:22px;top:4px;margin:0!important;display:flex;gap:3px;background:rgba(255,255,255,.85);padding:2px}
 html body:has(.pp-posr) main #list .pp-billbar .pp-billacts button{all:unset;cursor:pointer;border:1px solid #7f9db9;background:#fff;padding:1px 9px;font:400 13px Tahoma,sans-serif;color:#111}
+html body:has(.pp-posr) main #list .pp-billbar .pp-billacts button{background:#fff!important;color:#14213d!important;border-color:#7f9db9!important}   /* v2.604.0 (P14) */
 html body:has(.pp-posr) main #list .pp-billbar.pp-billmin{padding:2px 6px!important}
 html body:has(.pp-posr) #list .pp-tbl tr.sel td{background:#d9ecf7!important}
 html body:has(.pp-posr) #list .pp-tbl :is(th,td).nm{position:static!important;box-shadow:none!important;max-width:none!important}
@@ -10764,6 +10765,7 @@ html body #list .kg-ft input.w{border-color:#eab0bb!important;background:#fff6f7
 @media (max-width:365px){html body #list .kg-ft input{font-size:15px!important}}
 html body #list .kg-ft .kg-pf{margin-top:-4px;font-size:12.5px;font-style:normal;font-weight:700;text-align:center}html body #list .kg-ft .kg-pf.w{color:#a3203b}html body #list .kg-ft .kg-pf.r{color:#1c4fa8}
 html body #list .kg-st{display:grid;grid-template-columns:46px minmax(0,1fr) 46px minmax(0,1.1fr);gap:7px;align-items:center;margin-top:10px}
+html body #list .kg-st:has(.kg-lp){grid-template-columns:42px minmax(0,1fr) 42px minmax(0,1fr) minmax(0,.85fr);gap:5px}
 html body #list .kg-st button{height:46px;min-height:46px!important;padding:0!important;border-radius:11px!important;box-shadow:none!important}
 html body #list .kg-st button.kg-pm{border:1.5px solid #aebfdd!important;background:#fff!important;color:#14213d!important;font-size:22px!important;font-weight:700}
 html body #list .kg-st button.kg-ok{border:0!important;background:#1c3670!important;color:#fff!important;font-size:15px!important;font-weight:700}
@@ -10849,3 +10851,33 @@ html body #list .kg-gl button{flex:1 1 auto;min-width:0;height:32px;min-height:3
 html body #list .kg-gl button.is-in{background:#1c3670!important;border-color:#1c3670!important;color:#fff!important}
 html body #list .kg-ft small.k i{color:#8a4b00}
 html body #list .kg-paper.is-snap .kg-tr{display:none}
+/* v2.604.0: 🧍 insaan jaanch ke sudhaar — Edit na ho to wajah (.dy-why) · Daily: din band / purana din ki patti (#dnzNo) */
+html body .dy-why{flex-basis:100%;display:block;font-size:13px;line-height:18px;font-weight:600;color:#7a4b00;white-space:normal;margin:2px 0}
+html.dk body .dy-why{color:#f3c46b}
+#dnzNo{display:flex;align-items:center;gap:10px;margin:8px 12px;padding:10px 12px;border-radius:12px;background:#fff1cc;color:#4f3500;font-size:14.5px;line-height:20px;font-weight:600}
+#dnzNo>span{flex:1;min-width:0}
+html body #dnzNo>button{flex:none;height:34px!important;min-height:0!important;margin:0!important;padding:0 14px!important;border:0!important;border-radius:999px!important;background:#1b3364!important;color:#fff!important;font-size:13.5px!important;font-weight:700!important;box-shadow:none!important}
+/* v2.604.0: bill ki pakki qatar (Edit · Wapsi · Print + wajah) · edit ka hisaab · wapsi ki khirki · ruka hua bill */
+html body #dialogBody .nb-eds{margin:6px 0 0;padding:6px 9px;border:1px solid #cdd9f1;border-radius:11px;background:#f1f5ff}
+html body #dialogBody .nb-eds p{display:block;margin:2px 0;font-size:13px;line-height:1.4;font-weight:700;color:#1d3b7a;overflow-wrap:anywhere}
+html body #dialogBody .nb-eds p small{display:block;margin:1px 0 0;font-size:12.5px;font-weight:600;color:#3f4d6b}
+html body #dialogBody .nb-eds p.bad{color:#b4231b}
+html body #dialogBody .nb-acts .nb-why{flex:1 1 100%;font-size:13px;line-height:1.4;font-weight:600;color:#3f4d6b!important}
+html body #dialogBody .rt{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+html body #dialogBody .rt .stat-note{margin:0;font-size:13.5px;color:#3f4d6b}
+html body #dialogBody .rt-r{display:grid;grid-template-columns:minmax(0,1fr) 122px 52px;gap:8px;align-items:center;padding:8px 10px;border:1px solid #d5ddef;border-radius:13px;background:#fff}
+html body #dialogBody .rt-r.is-in{border-color:#b4231b;background:#fff4f3}
+html body #dialogBody .rt-n b{display:block;font-size:14.5px;line-height:1.25;color:#10192b;overflow-wrap:anywhere}html body #dialogBody .rt-n small{font-size:12.5px;color:#5c6a88}
+html body #dialogBody .rt .sl-in{display:flex;align-items:center;min-width:0;height:40px;padding:0 3px;border:1px solid #cfd6e6;border-radius:11px;background:#fbfcff}
+html body #dialogBody .rt .sl-in button{flex:0 0 30px;width:30px!important;height:30px;min-height:30px!important;padding:0!important;border:0!important;border-radius:50%!important;box-shadow:none!important;background:#e6ecf7!important;color:#1f3a6e!important;font-size:18px;font-weight:800;line-height:1}
+html body #dialogBody .rt .sl-in input{flex:1 1 auto;min-width:0;width:100%;height:36px;min-height:0!important;margin:0;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important;color:#10192b!important;text-align:center;font-size:17px;font-weight:800;-moz-appearance:textfield;appearance:textfield}
+html body #dialogBody .rt .sl-in input::-webkit-inner-spin-button{appearance:none;margin:0}
+html body #dialogBody .rt-all{width:52px!important;height:34px;min-height:34px!important;padding:0!important;border:1px solid #c9d6ef!important;border-radius:999px;background:linear-gradient(180deg,#fff,#eef3fc)!important;color:#1d3b7a!important;font-size:13px;font-weight:800}
+html body #dialogBody .rt-go{position:sticky;bottom:0;width:100%!important;min-height:48px;border:0!important;border-radius:14px;background:linear-gradient(135deg,#b4231b,#8f1a14)!important;color:#fff!important;font-size:16px;font-weight:800}
+html body #dialogBody .rt-go[disabled]{background:#dfe4ee!important;color:#5c6a88!important;opacity:1}
+html body #list .sl-hold,html body #list .sl-last{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;margin:0 0 7px;padding:5px 12px;border:1px solid #e3b341!important;border-radius:12px;background:linear-gradient(180deg,#fffaf0,#fff0cc)!important;color:#5a3d00!important;font-size:13.5px;font-weight:700;text-align:left}
+html body #list .sl-hold span{flex:1 1 auto;min-width:0;font-weight:600}html body #list .sl-hold b{flex:0 0 auto}
+html body #list .sl-hold u,html body #list .sl-last u{flex:0 0 auto;margin-left:auto;font-weight:800;text-decoration:none;color:#1d3b7a}
+html body #list .sl-last{margin-top:12px;border-color:#cfd6e6!important;background:#fff!important;color:#3f4d6b!important}html body #list .sl-last b{color:#10192b}html body #list .sl-last i{font-style:normal}
+html body #list .sl-last.bad{border-color:#e0a09b!important;color:#b4231b!important}
+html body #summary .sale-edit-bar{grid-template-columns:minmax(0,1fr) auto;margin:0;padding:7px 8px 7px 12px;border-radius:13px}html body #summary .sale-edit-bar b{color:#fff!important;font-size:15px}html body #summary .sale-edit-bar small{color:#fff!important;opacity:1;font-size:13px!important}html body #summary .sale-edit-bar button{min-height:36px!important;padding:0 12px!important;background:#fff!important;color:#3a2c8f!important}

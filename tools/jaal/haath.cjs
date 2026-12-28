@@ -78,7 +78,7 @@ module.exports = () => [{ k: 'haath', t: 'Haath se', go: async p => {
       else if (op === 'likhai') { const t = await p.evaluate(() => { const dl = [...document.querySelectorAll('dialog[open]')].pop(); return ((dl || document.querySelector('main')).innerText || '').replace(/\n\s*\n+/g, '\n').trim(); }); say(t.slice(0, 6000).split('\n').map(x => '      | ' + x).join('\n')); }
       else if (op === 'tasveer') { const f = path.join(OUT, (a || 'qadam' + (++k)).replace(/[^\w-]/g, '_') + '.png'); await p.screenshot({ path: f }); say('      🖼 ' + f); }
       else if (op === 'data') { const d = await p.evaluate(x => { const v = globalThis.__JAAL.get('businesses/noor-traders/' + x); return v === undefined ? 'nahi hai' : JSON.stringify(v, (k, y) => y && y.u instanceof Uint8Array ? 'Bytes(' + y.u.length + ')' : y); }, a); say('      ' + String(d).slice(0, 1500)); }
-      else if (op === 'js') { say('      = ' + JSON.stringify(await p.evaluate(a)).slice(0, 3000)); await after(300); }
+      else if (op === 'js') { say('      = ' + String(JSON.stringify(await p.evaluate(a))).slice(0, 3000)); await after(300); }
       else say('      ❌ anjaan qadam');
     } catch (e) { say('      ❌ ' + String(e.message || e).split('\n')[0].slice(0, 220)); }
   }

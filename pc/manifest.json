@@ -1,6 +1,6 @@
 {
- "version": "2026-12-28.3",
-  "note": "Khule purchase bill ka pichhla rate (app ki bill check screen ke liye) - rate-change v1.14, bill-prev v1.1, sirf parhna",
+ "version": "2026-12-29.1",
+  "note": "Bill edit par purana rate aur kya badla, wapsi usi bill ke rate par - sale-post v1.19. Transfer note chhapa ya nahi, Rok do - transfer-sync v4.27",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "345e5351749b0a5b32fad03ad5dd5207a022b7e8ee14bee72da936732bb9fe92",
@@ -23,7 +23,7 @@
   "rate-auto.bat": "5ef8ee9e5dab8c93513083444c472c8be819e6c5e21973008a31552f8c23152f",
   "rate-lagao.js": "134000e2e4e09310ec4b91127e5259728735c922a689e3be0742fa9287a058b1",
   "sale-auto.bat": "dd778ec2ff7f58d3e8eedc8d0b70cc81713152b919048b8beb8c5b2f5ea4ab5d",
-  "sale-post.js": "843250582474352eec2978f1d048c691a02c3399f5b9001fbc95b25886b69619",
+  "sale-post.js": "69534b40de9f354cbf67bae349d0bf6c9e422ff558e69ead99a2a8baa404a041",
   "sql-config.js": "6e2bf966d0907b5be6c9001a249f1338ecb6f67ced6af9aff5d5921938742ba7",
   "stock-auto.bat": "4d92cfa7495bf9bb0519228443e053537d1d6a096efecc97f3c999178790c47e",
   "subcode-auto.bat": "40d8530886748dc71c8139a70ce768922f2e3c9aae896d2ed13731948e9d9d3a",
@@ -34,7 +34,7 @@
   "transfer-auto.bat": "bc22e9e1dee01b646f4153fb971535dcf5c3fe8d4b84bb0bd55c451971ddb4f7",
   "transfer-dekho-auto.bat": "a7ea0955221df6e712737467a9d39e110c867f1f2526f8572fc76955625156ee",
   "transfer-dekho.js": "028bc5d7b1af68a613298aac398973798ce4fbd3e7287ea38c4cce7f881e5dd8",
-  "transfer-sync.js": "47198be53fa2c613b9f9ccb15875100f83f1f01a4b3a6873c4c78e7bb6bdea2e",
+  "transfer-sync.js": "af294ea52a84def21224b57665648e6704f9ae48e1cd65568b9802f5a10f035a",
   "item-report.js": "0cfb5cde88bcd75878b0e64b7e9dadf2c305ffb91cdcf5aa933018634a134c8c",
   "sales-stats.js": "89bf2b4c0035c0f099e7ec8d10a87073be93ee859e822c4e631770d3cc518052",
   "sales-stats-auto.bat": "d3c9c311652bbc1ecc79264c4ca6fee2b88698dd59003306717926c5cf59d111",

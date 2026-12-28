@@ -8,66 +8,67 @@ Nishan: 🔴 paisa / maal ghalat ya kaam ruk jata · 🟠 lamba raasta · 🟡 c
 
 | Cheez | badalna | hatana / cancel | wapas lana | dobara print | kis ne, pehle -> ab | kal jaisa dobara |
 |---|---|---|---|---|---|---|
-| Khate / Daily ki entry | ✅ malik · larka sirf aaj ki, print se pehle | ✅ | malik ✅ door (D2) · larka ✕ | ✅ | ✅ History | ✕ |
+| Khate / Daily ki entry | ✅ malik · larka sirf aaj ki, print se pehle | ✅ | malik ✅ foran "↩ Wapas" patti · larka ✕ | ✅ | ✅ History | ✕ |
 | Haath ki sale, change | ✅ | ✅ | malik ✅ | ✅ | ✅ | - |
-| ⇄ Transfer (khate se khata) | ✅ khate se | ✅ khate se | ✕ button murda (D3) | ✅ | ✅ | ✕ |
+| ⇄ Transfer (khate se khata) | ✅ khate se | ✅ khate se | malik ✅ | ✅ | ✅ | ✕ |
 | Larke ki purchase entry | ✅ | ✅ | malik ✅ | 🚫 larka | ✅ | - |
-| POS purchase bill, khula | ✅ | ✕ 🖥 | - | 🚫 larka | ✕ (P10) | ✕ |
-| POS purchase bill, posted | lamba raasta (P8) | 🖥 | - | ✅ malik | ✅ | ✕ |
+| POS purchase bill, khula | ✅ | ✕ 🖥 | - | 🚫 larka | sawal mein ✅ · History ✕ (P10) | ✕ |
+| POS purchase bill, posted | malik ✅ "Unpost kar ke edit" | 🖥 | - | ✅ malik | ✅ | ✕ |
 | Supplier ko maal wapas | ✕ | ✕ | ✕ | ✕ | ✕ | ✕ |
-| Sale bill, un-posted | ✅ chhupa (5 tap) | ✕ 🖥 | ✕ | app ka ✅ · counter ka ✕ (S5) | ✕ (S2) | ✕ |
-| Sale bill, posted | 🚫 (v2.95.0) | ✕ 🖥 | ✕ | app ka ✅ · counter ka ✕ | ✅ | ✕ |
-| Gahak ka maal wapas | haath se nayi minus line (S4) | ✕ | ✕ | - | ✅ | - |
-| Transfer note (maal) | malik ✅ · larka ✕ (T2) | malik ✅ · larka ✕ | ✕ (T7) | malik ✅ · larka ⏳ | waqt ✅, naam ✕ (T9) | ✕ (T7) |
-| Adhoora naya note / rack ki tadad | ✅ | ✅ | ✕ app band = gum (T4) | - | - | - |
+| Sale bill, un-posted | ✅ (Save ke baad 1 tap) | ✕ 🖥 | ✕ | ✅ (counter wale ki copy bhi) | ✅ bill ke andar | ✕ |
+| Sale bill, posted | 🚫 (v2.95.0), wajah likhi | ✕ 🖥 | ✕ | ✅ | ✅ | ✕ |
+| Gahak ka maal wapas | ✅ bill se "↩ Wapsi", usi rate par | ✕ | ✕ | - | ✅ | - |
+| Transfer note (maal) | malik ✅ · larka ✕ (T2) | malik ✅ · larka ✕ · bante hue "Rok do" ✅ | ⋮ se cancel hue nazar + "Phir se" ✅ | malik ✅ · larka ⏳ | ✅ | ✅ "Phir se" |
+| Adhoora naya note / rack ki tadad | ✅ | ✅ | ✅ app band ho to bhi yaad | - | - | - |
 
 ## 2. Kamiyan
+v2.604.0 (29 Dec): 44 theek (naqli data par tap kar ke dekhi, asal phone / PC / POS par malik ka pehla nateeja baqi). Khuli: D10 · P9 ⏳ · P10 (History) · T2 ⏳ · S10 ⏳ · larke ka note dobara print ⏳.
 ### Daily Sale + khata
-- **D1 🔴** Neeche wale khane mein aisa naam likho jis ka khata nahi ("usman sugar 7000") -> milte julte khate mein lag jata hai, Save hara, sawal nahi. `daily-naya.js` ka `near` bacha hua lafz nahi ginta. Ilaaj: raqam se pehle ka koi lafz khate ke naam mein na ho to "… hi hai?" ek tap + naya khata chip.
-- **D4 🔴** Din band = larka KOI KHATA KHOL bhi nahi sakta: din-band wali rok (`dayGuard` click, "Aaj ka din band hai") har submit button rokti hai, khate ki qatar bina type ka `<button>` hai. Ilaaj: sirf form ke andar wale submit.
-- **D2 🟠** Ghalti se hatayi entry wapas lana: Settings ke andar 5 tap; delete par "Save bheja gaya" likha aata hai; sawal mein khate ka naam nahi. Ilaaj: neeche "… hata di · ↩ Wapas" kuch second (`.dc-undo` namoona).
-- **D3 🟠** Deleted entries mein transfer ka hara "↩ Wapas layein" murda (wajah sirf `title` mein). Ilaaj: `trashRestoreOne`.
-- **D5 🟠** Khuli entry par Edit na ho to WAJAH nahi likhi; larke ko Daily se "📲 Malik se ijazat" nahi milta (khate mein hai); HBL jora par "HBL screen se ↩" wali line nahi.
-- **D6 🟠** App raat bhar khuli rahe to subah kal ka din khula rehta hai aur likhne wala khana gum, wajah nahi likhi. Din band par bhi khana chup-chaap gum.
-- **D7 🟠** Phone ka back Daily ke andar ek qadam nahi (khana, khuli entry, hissa); doosra back app se bahar.
-- **D8 🟡** Naya kharcha pehli dafa likho: "neeche se chunein" magar neeche kuch nahi jab tak "Paisa gaya" na dabao; khate ke naam mein note ke lafz bhi chale jate hain.
-- **D9 🟡** Khuli entry se us ka khata nahi khulta. **D10 🟡** larka taraf (aaya / gaya) nahi badal sakta. **D11 🟡** "Sab print" ki line mein ab bhi "closing"; "hamza 5000 kal" aaj hi lagta.
+- **D1 ✅ v2.604.0** Neeche wale khane mein aisa naam likho jis ka khata nahi ("usman sugar 7000") -> milte julte khate mein lag jata hai, Save hara, sawal nahi. `daily-naya.js` ka `near` bacha hua lafz nahi ginta. Ilaaj: raqam se pehle ka koi lafz khate ke naam mein na ho to "… hi hai?" ek tap + naya khata chip.
+- **D4 ✅ v2.604.0** Din band = larka KOI KHATA KHOL bhi nahi sakta: din-band wali rok (`dayGuard` click, "Aaj ka din band hai") har submit button rokti hai, khate ki qatar bina type ka `<button>` hai. Ilaaj: sirf form ke andar wale submit.
+- **D2 ✅ v2.604.0** Ghalti se hatayi entry wapas lana: Settings ke andar 5 tap; delete par "Save bheja gaya" likha aata hai; sawal mein khate ka naam nahi. Ilaaj: neeche "… hata di · ↩ Wapas" kuch second (`.dc-undo` namoona).
+- **D3 ✅ v2.604.0** Deleted entries mein transfer ka hara "↩ Wapas layein" murda (wajah sirf `title` mein). Ilaaj: `trashRestoreOne`.
+- **D5 ✅ v2.604.0** Khuli entry par Edit na ho to WAJAH nahi likhi; larke ko Daily se "📲 Malik se ijazat" nahi milta (khate mein hai); HBL jora par "HBL screen se ↩" wali line nahi.
+- **D6 ✅ v2.604.0** App raat bhar khuli rahe to subah kal ka din khula rehta hai aur likhne wala khana gum, wajah nahi likhi. Din band par bhi khana chup-chaap gum.
+- **D7 ✅ v2.604.0** Phone ka back Daily ke andar ek qadam nahi (khana, khuli entry, hissa); doosra back app se bahar.
+- **D8 ✅ v2.604.0** Naya kharcha pehli dafa likho: "neeche se chunein" magar neeche kuch nahi jab tak "Paisa gaya" na dabao; khate ke naam mein note ke lafz bhi chale jate hain.
+- **D9 ✅ v2.604.0** Khuli entry se us ka khata nahi khulta. **D10 🟡** larka taraf (aaya / gaya) nahi badal sakta. **D11 ✅ v2.604.0** "Sab print" ki line mein ab bhi "closing"; "hamza 5000 kal" aaj hi lagta.
 
 ### Purchase
-- **P1 🔴** POS bill ke card par do "✏️ Edit": ⋯ Aur wala Edit aur 🗑 Delete sirf KHATA badalte hain, POS nahi; koi warning nahi, larke ke paas bhi. (`billJaanch` raqam baad mein theek kar sakta hai; hatayi entry nahi.) Ilaaj: POS bill par ⋯ Aur se yeh dono hatao.
-- **P2 🔴** Adhoora kaghaz chhor kar wapas aao to usi entry ka button "5 items tayyar" kehta hai; dabao = pehle kiya kaam ur jata hai. Ilaaj: usi entry ka draft ho to wohi khule, "Adhoora bill · kholo".
-- **P3 🟠** Laal sawal ke andar "item badlo / khud likhoon / line hatao" nahi: ghalat item chuna to pehle "theek hai" kehna parta hai.
-- **P4 🟠** App khulte hi pehla POS bill edit mein nahi khulta (stock abhi aaya nahi, `ppOpenFromKhata` chup-chaap false).
-- **P5 🟠** Carton + piece wali sahi line par jhoota laal sawal (n = carton + piece jama). Us ka button dabao to bill ghalat.
-- **P6 🟠** Kaghaz ki khuli line mein PCS ki GINTI saamne nahi (rate hai, tadad "▾ Sab khane" mein).
-- **P7 🟠** Bilkul nayi item: sawal ke andar "➕ Naya item" nahi; ⋮ wala form khali khulta hai.
-- **P8 🟠** Posted bill theek karna: khirki "pehle Unpost" kehti hai magar button nahi (~9 tap).
+- **P1 ✅ v2.604.0** POS bill ke card par do "✏️ Edit": ⋯ Aur wala Edit aur 🗑 Delete sirf KHATA badalte hain, POS nahi; koi warning nahi, larke ke paas bhi. (`billJaanch` raqam baad mein theek kar sakta hai; hatayi entry nahi.) Ilaaj: POS bill par ⋯ Aur se yeh dono hatao.
+- **P2 ✅ v2.604.0** Adhoora kaghaz chhor kar wapas aao to usi entry ka button "5 items tayyar" kehta hai; dabao = pehle kiya kaam ur jata hai. Ilaaj: usi entry ka draft ho to wohi khule, "Adhoora bill · kholo".
+- **P3 ✅ v2.604.0** Laal sawal ke andar "item badlo / khud likhoon / line hatao" nahi: ghalat item chuna to pehle "theek hai" kehna parta hai.
+- **P4 ✅ v2.604.0** App khulte hi pehla POS bill edit mein nahi khulta (stock abhi aaya nahi, `ppOpenFromKhata` chup-chaap false).
+- **P5 ✅ v2.604.0** Carton + piece wali sahi line par jhoota laal sawal (n = carton + piece jama). Us ka button dabao to bill ghalat.
+- **P6 ✅ v2.604.0** Kaghaz ki khuli line mein PCS ki GINTI saamne nahi (rate hai, tadad "▾ Sab khane" mein).
+- **P7 ✅ v2.604.0** Bilkul nayi item: sawal ke andar "➕ Naya item" nahi; ⋮ wala form khali khulta hai.
+- **P8 ✅ v2.604.0** Posted bill theek karna: khirki "pehle Unpost" kehti hai magar button nahi (~9 tap).
 - **P9 🟠 ⏳** Bill cancel aur supplier ko maal wapas: app mein nahi (POS mein likhna hai, malik se poochho).
-- **P10 🟠** Edit ke sawal aur History mein "pehle -> ab" nahi.
-- **P11 🟠** "Agla bill" Purchase list se aaye ko khali naya bill kholta hai. **P12 🟡** back poori screen band karta hai. **P13 🟡** larka, kal ka bill: ijazat chip card mein nahi. **P14 🟡** PC par "▲ Chhupao" safed par safed. **P15 🟡** supplier list mein kharcha / bank ke khate bhi; kaghaz ke ⋮ mein "Table / Lines / Card" kuch nahi karte.
+- **P10 🟡** Edit ke sawal mein "KYA BADLA: pehle -> ab" ✅ v2.604.0; History mein POS bill ki items ka farq ab bhi nahi.
+- **P11 ✅ v2.604.0** "Agla bill" Purchase list se aaye ko khali naya bill kholta hai. **P12 ✅ v2.604.0** back poori screen band karta hai. **P13 ✅ v2.604.0** larka, kal ka bill: ijazat chip card mein nahi. **P14 ✅ v2.604.0** PC par "▲ Chhupao" safed par safed. **P15 ✅ v2.604.0** supplier list mein kharcha / bank ke khate bhi; kaghaz ke ⋮ mein "Table / Lines / Card" kuch nahi karte.
 - **P16 🟠** (29 Dec) Purchase ke khane mein likhte waqt kisi doosri entry ka data aaye to khana chhoot jata hai, aage ka hindsa gum ('325' ki jagah '32'). Purani screen par bhi. Ilaaj: khane mein ungli ho to list dobara mat banao, baad mein banao.
 
 ### Transfer note + Rack bharo
-- **T1 🔴** Do dafa note: PC der kare (45 s) to "dobara na banayein" likha hai magar button hara; rack mein back kar ke dobara aao to wohi items phir. Dono raaste = 2 note. Ilaaj: hukum jate hi "ban raha hai", jawab tak button band + "Rok do".
+- **T1 ✅ v2.604.0** Do dafa note: PC der kare (45 s) to "dobara na banayein" likha hai magar button hara; rack mein back kar ke dobara aao to wohi items phir. Dono raaste = 2 note. Ilaaj: hukum jate hi "ban raha hai", jawab tak button band + "Rok do".
 - **T2 🔴 ⏳** Larka apna ghalat note na badal sakta hai na malik ko bata sakta hai. Ilaaj: khule note mein "Ghalat hai" -> purana ijazat raasta (`ntIjAsk`).
-- **T3 🔴** Edit aadha fail (purana hat gaya, naya nahi bana) = form mite hue note par atka, lines gum. Ilaaj: `trEdit = null`, lines rahein.
-- **T4 🔴** Adhoora naya note aur rack ki likhi tadad app band / back par gum (Purchase aur Sale mein yaad hai). Ilaaj: `winKey` draft.
-- **T5 🔴** PC banate waqt jori hui item chup-chaap mit jati hai. Ilaaj: sirf bheji hui lines hatao.
-- **T6 🔴** Rack ki parchi printer se na nikle to app phir bhi "Patti printer par" kehti hai, larke ko dobara nahi milti. Dobara print ki ijazat bhi har raaste par ek jaisi nahi dekhi jati.
-- **T7 🟠** Cancel hua note kahin nahi milta, "phir se banao" / kal jaisa nahi. Ilaaj: khule note mein EK chip "Phir se banao".
-- **T8 🟠** Edit se note ki likhai mit jati hai, naya number, aaj ki tareekh; "kis ki jagah" nahi likha.
-- **T9 🟠** Note kis ne banaya: naam nahi (`byName: ''`). **T10 🟠** note bante hi "TN … ban gaya" dabne wali nahi (label ke liye 4 tap).
-- **T11 🟡** "Sab items hatao" ⋮ mein der se aata; note ki likhai search mein nahi; Rack ⋮ se "Packet items chunein" gum (chaabi `rk.pset` dohri).
+- **T3 ✅ v2.604.0** Edit aadha fail (purana hat gaya, naya nahi bana) = form mite hue note par atka, lines gum. Ilaaj: `trEdit = null`, lines rahein.
+- **T4 ✅ v2.604.0** Adhoora naya note aur rack ki likhi tadad app band / back par gum (Purchase aur Sale mein yaad hai). Ilaaj: `winKey` draft.
+- **T5 ✅ v2.604.0** PC banate waqt jori hui item chup-chaap mit jati hai. Ilaaj: sirf bheji hui lines hatao.
+- **T6 ✅ v2.604.0** Rack ki parchi printer se na nikle to app phir bhi "Patti printer par" kehti hai, larke ko dobara nahi milti. Dobara print ki ijazat bhi har raaste par ek jaisi nahi dekhi jati.
+- **T7 ✅ v2.604.0** Cancel hua note kahin nahi milta, "phir se banao" / kal jaisa nahi. Ilaaj: khule note mein EK chip "Phir se banao".
+- **T8 ✅ v2.604.0** Edit se note ki likhai mit jati hai, naya number, aaj ki tareekh; "kis ki jagah" nahi likha.
+- **T9 ✅ v2.604.0** Note kis ne banaya: naam nahi (`byName: ''`). **T10 ✅ v2.604.0** note bante hi "TN … ban gaya" dabne wali nahi (label ke liye 4 tap).
+- **T11 ✅ v2.604.0** "Sab items hatao" ⋮ mein der se aata; note ki likhai search mein nahi; Rack ⋮ se "Packet items chunein" gum (chaabi `rk.pset` dohri).
 - Purane layout se gum: larke ka dobara print (ab `stock.trprint`, band) ⏳ malik se poochho.
 
 ### Nayi Sale + sale bills
-- **S1 🔴** Larka un-posted bill ka Edit kholte hi rate khud badal jate hain (1 carton ka bill 3,984 se 4,164, kuch chhua bhi nahi): `sale.js` `setStd` har line ko aaj ke rate par, carton ko pieces bana kar. Ilaaj: edit mein purani line ka rate wahi (app + PC sale-post).
-- **S2 🔴** Bill kis ne badla, pehle kitna tha: app mein kahin nahi (`saleEdits`, auditLog nahi). Ilaaj: khule bill mein "✏️ waqt · naam · pehle -> ab" + History.
-- **S3 🔴** Posted bill ghalat nikla: sirf "edit band", ab kya karein nahi likha.
-- **S4 🔴 ⏳** Purane bill se wapsi ka chip nahi; haath ki minus line AAJ ka rate leti hai, usi bill ka nahi. Ilaaj: khule bill mein "↩ Wapsi" = us ki items, usi rate par.
-- **S5 🟠** Counter wale bill par 🖨 nahi; edit ke baad nayi parchi nahi. **S6 🟠** ghalti (⚠) wala app bill: sab dobara likho. **S7 🟠** Save ke foran baad us bill tak 5 tap.
-- **S8 🟠** Do gahak: adhoora bill rokne ki jagah nahi; beech mein purana bill edit karo to abhi wala mit jata hai. **S9 🟠** edit mein 👦 larka aur Note khule hain magar badalte nahi. **S10 🟠 ⏳** udhaar bina naam. **S11 🟠** edit ka ⏳ / ❌ bill par nahi dikhta.
-- **S12 🟡** edit patti ki likhai halki; edit kholte hi camera khul jata; cancel bill par kis ne / kab nahi.
+- **S1 ✅ v2.604.0** Larka un-posted bill ka Edit kholte hi rate khud badal jate hain (1 carton ka bill 3,984 se 4,164, kuch chhua bhi nahi): `sale.js` `setStd` har line ko aaj ke rate par, carton ko pieces bana kar. Ilaaj: edit mein purani line ka rate wahi (app + PC sale-post).
+- **S2 ✅ v2.604.0** Bill kis ne badla, pehle kitna tha: app mein kahin nahi (`saleEdits`, auditLog nahi). Ilaaj: khule bill mein "✏️ waqt · naam · pehle -> ab" + History.
+- **S3 ✅ v2.604.0** Posted bill ghalat nikla: sirf "edit band", ab kya karein nahi likha.
+- **S4 ✅ v2.604.0** Purane bill se wapsi ka chip nahi; haath ki minus line AAJ ka rate leti hai, usi bill ka nahi. Ilaaj: khule bill mein "↩ Wapsi" = us ki items, usi rate par.
+- **S5 ✅ v2.604.0** Counter wale bill par 🖨 nahi; edit ke baad nayi parchi nahi. **S6 ✅ v2.604.0** ghalti (⚠) wala app bill: sab dobara likho. **S7 ✅ v2.604.0** Save ke foran baad us bill tak 5 tap.
+- **S8 ✅ v2.604.0** Do gahak: adhoora bill rokne ki jagah nahi; beech mein purana bill edit karo to abhi wala mit jata hai. **S9 ✅ v2.604.0** edit mein 👦 larka aur Note khule hain magar badalte nahi. **S10 🟠 ⏳** udhaar bina naam. **S11 ✅ v2.604.0** edit ka ⏳ / ❌ bill par nahi dikhta.
+- **S12 ✅ v2.604.0** edit patti ki likhai halki; edit kholte hi camera khul jata; cancel bill par kis ne / kab nahi.
 - Sab ka ek hal: khule bill ke andar EK pakki qatar, har haal mein: `✏️ Edit` (ya wajah + ab kya karein) · `↩ Wapsi` · `🖨 Print`.
 
 ## 3. Abhi nahi dekhi gayi screens

@@ -491,6 +491,13 @@ html.dk body :is(.bqk-side,#summary .bqk-drop) button.bqk-r small{color:#b8c5e2!
 html.dk body :is(.bqk-side,#summary .bqk-drop) button.bqk-r.cur.cur{background:#26407e!important}html.dk body :is(.bqk-side,#summary .bqk-drop) button.bqk-r.err.err{background:#4a1f28!important}
 html.dk body #list div.pp-line.bqk-bad select{background:#fff!important;color:#14213d!important}html.dk body #list div.pp-line.bqk-bad .pp-in{color:#46536f!important}
 html.dk body .bqk-rg{background:#1b2c58;border-color:rgba(255,255,255,.12)}html.dk body .bqk-e{color:#c6d2ec}
+/* v2.604.0: transfer note — PC ka jawab (Rok do · Note kholo) · nakaam / parchi nahi chhapi · cancel hue note · "Phir se" */
+html body #dialogBody .tnn .tr-msg .tr-mb{display:inline-flex;align-items:center;height:36px;min-height:36px!important;margin:2px 0 0 4px;padding:0 13px!important;border:1px solid var(--nx-bd2)!important;border-radius:11px!important;background:var(--nx-card)!important;color:var(--nx-navy)!important;font-size:14px;font-weight:700;width:auto!important}
+html body #list .thn .thn-r .thn-jb{flex:0 0 auto;height:34px;min-height:34px!important;margin-left:6px;padding:0 12px!important;border:1px solid var(--nx-bd2)!important;border-radius:11px!important;background:var(--nx-card)!important;color:var(--nx-navy)!important;font-size:13.5px;font-weight:700;width:auto!important;white-space:nowrap}
+html body #list .thn .thn-r.job .sb,html body #list .thn .thn-r.bad .sb{white-space:normal!important;overflow:visible!important}
+html body #list .thn .thn-r.job,html body #list .thn .thn-r.bad{height:auto!important;min-height:59px;padding:8px 12px!important;overflow:visible!important}html body #list .thn .thn-r.cx{opacity:.72}html body #list .thn .thn-r.cx .rt{text-decoration:line-through}html body #list .thn .thn-r.cx .sb b{color:var(--nx-red)}
+html body #list .thn .thn-cxb{display:block;margin:8px auto 0;height:36px;min-height:36px!important;padding:0 14px!important;border:1px solid var(--nx-bd2)!important;border-radius:999px!important;background:transparent!important;color:var(--nx-navy)!important;font-size:13.5px;font-weight:600;width:auto!important}
+html body #dialogBody .rkn .rkn-wt{display:grid;gap:6px;margin:0 0 8px;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
 /* ==== v2.603.0: bill check ki PATLI LINE (malik: "ek screen par kam az kam 6-7") — 2 line fi item, dabao = wahin khule. bqk-cl band · is-in khuli ==== */
 html body #list div.pp-line.bqk-cl{scroll-margin:78px 0 84px;padding:0;margin:0;border-radius:12px;overflow:hidden}
 html body #list .bqk-cl:not(.is-in)>:not(.bqk-s,.bqk-why){display:none!important}

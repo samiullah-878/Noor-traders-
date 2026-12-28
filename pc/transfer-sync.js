@@ -1,3 +1,5 @@
+// v4.27 (2026-12-29, insaan jaanch -> malik: 'sab theek kar do'): note ki parchi chhapi ya nahi = transferJobs.pr 'ok' | 'err' + prErr (app 'Dobara chhapo' dikhati hai;
+//   pehle printer band ho to bhi app 'printer par' kehti thi) · edit aadha fail (purana hata, naya nahi bana) = oldGone 1 · status 'stop' (app ka 'Rok do') = PC uthata hi nahi.
 // v4.26 (2026-12-26, malik: 'dobara print ka option purchase par sirf malik — baqi sab ke liye band, wo bolein to malik ko call karo'): printJobs kind 'purchase' = dobara-ok.js se jaanch (malik, ya mulazim jis par app.purredo ka tick) — warna 'failed' + 'malik ko call karein'. Naye / badle bill ki khud wali parchi wahi. AI nahi.
 // v4.25 (2026-12-24, malik: 'wholesale ki percentage carton aur pieces ki alag alag'): purchase-parchi v1.8 + pur-wa v1.6 + wa-a4.ps1 v1.12 (yeh file dobara shuru ke liye chhui).
 // v4.24 (2026-12-22, malik: 'Transfer notes ki bhi picture bana do same aisi' · 'Dono tick khatam'): tn-wa v1.2 + gate-pic v1.1 — note bante hi WhatsApp par URDU TASVEER (sirf khabar), reply 1 / 2 aur dono tick khatam (yeh file dobara shuru ke liye chhui).
@@ -358,6 +360,7 @@ async function claim(ref, workingStatus) {
     return cur;
   });
 }
+const prMark = (ref, e) => ref.update(e ? { pr: 'err', prErr: String(e.message || e).slice(0, 120), prAt: Date.now() } : { pr: 'ok', prAt: Date.now() }).catch(() => {});   // v4.27
 async function handleTransfer(doc) {
   if (busy.has(doc.id)) return; busy.add(doc.id);
   try {
@@ -372,17 +375,17 @@ async function handleTransfer(doc) {
         log(`✏️ Edit: purana note ${old.transferNo} hataya — naya bana raha hoon`);
         let r;
         try { r = await createTransfer({ ...j, id: doc.id }); }
-        catch (e) { throw new Error(`Purana note ${old.transferNo} cancel ho gaya magar naya NAHI bana: ${e.message} — app se naya note dobara banayein`); }
+        catch (e) { await ref.update({ oldGone: 1, oldNo: old.transferNo }).catch(() => {}); throw new Error(`Purana note ${old.transferNo} cancel ho gaya magar naya NAHI bana: ${e.message} — app se naya note dobara banayein`); }
         await ref.update({ status: 'done', transferId: r.transferId, transferNo: r.transferNo, oldNo: old.transferNo, oldId: Number(j.transferId) || 0, cogs: r.cogs, doneAt: Date.now(), error: FieldValue.delete(), baqi: r.rows.map(x => ({ itemId: x.itemId, f: x.baqiFrom ?? null, t: x.baqiTo ?? null })) });
         log(`✏️ Edit ho gaya: ${old.transferNo} -> naya ${r.transferNo} · ${r.rows.length} items`);
         tnWa(r, j.from, j.to, j.note);   // v4.16
-        { const nC = Math.min(3, Math.max(1, Number(j.copies) || 1)), txt = transferText(r, (j.note ? j.note + ' · ' : '') + 'EDIT (purana ' + old.transferNo + ')'); let e = null; for (let i = 0; i < nC && !e; i++) e = await sendRaw(txt, 'STN ' + r.transferNo); if (e) log('Print masla: ' + e.message); }
+        { const nC = Math.min(3, Math.max(1, Number(j.copies) || 1)), txt = transferText(r, (j.note ? j.note + ' · ' : '') + 'EDIT (purana ' + old.transferNo + ')'); let e = null; for (let i = 0; i < nC && !e; i++) e = await sendRaw(txt, 'STN ' + r.transferNo); if (e) log('Print masla: ' + e.message); await prMark(ref, e); }
       } else {
         const r = await createTransfer({ ...j, id: doc.id });
         await ref.update({ status: 'done', transferId: r.transferId, transferNo: r.transferNo, cogs: r.cogs, doneAt: Date.now(), error: FieldValue.delete(), baqi: r.rows.map(x => ({ itemId: x.itemId, f: x.baqiFrom ?? null, t: x.baqiTo ?? null })) });   // v4.2: baqi save — reprint par bhi dikhe
         log(`Transfer note bana: ${r.transferNo} · ${r.from} -> ${r.to} · ${r.rows.length} items`);
         tnWa(r, j.from, j.to, j.note);   // v4.16: 📦📲 godam ke number par paigham
-        if (AUTO_PRINT || j.print) { const nC = Math.min(3, Math.max(1, Number(j.copies) || 1)), txt = transferText(r, j.note); let e = null; for (let i = 0; i < nC && !e; i++) e = await sendRaw(txt, 'STN ' + r.transferNo); if (e) log('Print masla: ' + e.message); else log('Transfer note print ho gaya' + (nC > 1 ? ' x' + nC : '')); }   // 2026-10-02: copies 1-3
+        if (AUTO_PRINT || j.print) { const nC = Math.min(3, Math.max(1, Number(j.copies) || 1)), txt = transferText(r, j.note); let e = null; for (let i = 0; i < nC && !e; i++) e = await sendRaw(txt, 'STN ' + r.transferNo); if (e) log('Print masla: ' + e.message); else log('Transfer note print ho gaya' + (nC > 1 ? ' x' + nC : '')); await prMark(ref, e); }   // 2026-10-02: copies 1-3
       }
     } catch (e) {
       await ref.update({ status: 'failed', error: String(e.message).slice(0, 250), doneAt: Date.now() });
