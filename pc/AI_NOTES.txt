@@ -8433,3 +8433,7 @@ Yaad: yeh file teen jagah ek jaisi — yeh repo, dukaan-software, Project doc cl
 Malik: 'qaida aur malik ki pasand mujhe do taake sab chats wo parh sakein aur aainda isi mein rehte hue kaam karein aur jo bhi kaam karein us file mein likh dein'.
 Bana: MALIK-KI-PASAND.md mein section 0 (har chat ka tareeqa: git pull -> yeh file -> CLAUDE.md -> kaam -> ek line) + section 10 (kaam ki diary, 40 line tak, ⏳ adhoora kaam nahi mit-ta); CLAUDE.md ke upar us ka hukum. Section 9: naam aaye to pehle memory dekho.
 Baqi: dukaan-software repo aur Project doc ki copy is chat se nahi badli ja saki — wahan section 0 aur 9 ki nayi line dalni hai (section 10 sirf is repo mein). AI nahi.
+
+=== 28 Dec 2026 · MALIK-KI-PASAND: teeno copies ab ek jaisi + diary mein 3 line (app / PC / rules nahi badle) ===
+Malik: 'git pull karo, MALIK-KI-PASAND.md parho aur usi par chalo'.
+Kiya: dukaan-software repo aur Project doc claude/MALIK-KI-PASAND.md mein section 0 + section 9 ki nayi line daal di (section 10 sirf is repo mein, wahan us ka pata likha hai); Project doc claude/MALIK-KE-QAIDE.md = taza CLAUDE.md. Section 10 mein is chat ke adhoore kaam likhe. AI nahi.

@@ -157,6 +157,9 @@ Jab bhi malik toke ("aise nahi", "ye kiya hai", "sahi nahi bani"), USI jawab mei
 
 ## 10. Kaam ki diary (har chat likhe, naya sab se upar)
 Ek kaam = ek line: tareekh · app · kya bana (version) · haal. Haal: ✅ ban gaya · ⏳ adhoora / malik ke Ok ka intezar (kya baqi) · ❌ rad (wajah). Kisi ka naam, number, raqam, chaabi yahan bhi nahi. 40 se zyada ho jayein to sab se purani ✅ line mita do (tafseel notes mein hai), ⏳ kabhi nahi mitani jab tak faisla na ho. Yeh hissa sirf Noor Traders repo mein.
+- 28 Dec · Blue Khata / Stock · sawal: poora stock ek hi din mein kaise ginein · ⏳ tareeqa bata diya, "Ek din ki ginti" screen ka namoona dikhane ko poocha hai, jawab baqi (masla: ek item do racks par ho to doosri Save pehli ko mita deti hai, jab tak "Aur ginna" na dabe)
+- 28 Dec · Bechne wala software · bill badlo, khate ki entry / transfer badlo, Sales nayi screen, update panel ek screen (garments v1.8.0 - 1.9.1, panel v2.0) · ⏳ malik ke Bhejo ka intezar; roz ke backup mein khate daalne ka sawal bhi baqi
+- 28 Dec · Alag cheez (app nahi) · harmonium / piano seekhne ka game · ⏳ pehla chalta namoona diya, aage ka Ok baqi
 - 28 Dec · PC / Purchase · khule bill ki har line ka pichhla khareed / wholesale rate, PC wala hissa (rate-change v1.13, bill-prev v1.0) · ⏳ doosri chat ka chalta kaam: app mein dikhana aur notes baqi (andaza, commit se)
 - 28 Dec · sab chats · section 0 + yeh diary: har chat pehle parhe, baad mein likhe · ✅
 - 28 Dec · Blue Khata · do khirkiyan saath, har ek ka apna adhoora bill, peela dabba hata (v2.601.0) · ✅ · phone + PC dono khule hon to bank ke khud-lagao mein dohre ka khatra baqi, malik se poochhna hai
