@@ -150,8 +150,9 @@ FTH = {"m_classType": "FloatingTextAction", "m_SIGUID": 0, "option": 1, "identif
 def fhl(text):   # 🧮 hisaab ki ⚠️ ghalti (likhte.py) — wohi patti, alag naam
     d = dict(fts(text, 5)); d['identifier'] = 'nthl'; return d
 
-def acts(READ):
-    """likhte.py ke loop ke andar: ct = khane ki likhai (abhi parhi), lt = pichhli dekhi likhai. READ = wohi GetTextByViewId action (dobara parhne ko)."""
+def acts(READ, beat="hlB", pre=(), post=()):
+    """likhte.py ke loop ke andar: ct = khane ki likhai (abhi parhi), lt = pichhli dekhi likhai. READ = wohi GetTextByViewId action (dobara parhne ko).
+    v153 (harapp.py): beat = us loop ki apni dhadkan (global), pre / post = Paste se pehle / baad ke actions. Default = likhte.py wala purana rasta, bilkul wahi."""
     return [
         iff([strne("ct", "{lv=lq}", True), strne("ct", "", True)]),
          sv("lq", "{lv=ct}"),
@@ -160,7 +161,7 @@ def acts(READ):
          iff([strne("tq", "", True)]),
           sv("lt", "{lv=ct}"),
           sv("tx", ""),
-          expr("hlB", "{system_time}+45"),          # tarjume ke 2-35 s mein doosra loop na shuru ho (dhadkan aage ki) — v135: 45 (darkhwast kul 35 s)
+          expr(beat, "{system_time}+45"),          # tarjume ke 2-35 s mein doosra loop na shuru ho (dhadkan aage ki) — v135: 45 (darkhwast kul 35 s)
           sint("tjR", 2),                            # v132: 2 = shaakh chali (Java se pehle) · 3 = Java shuru hua
           fts("⏳ English ban rahi hai…", 40),      # v136: toast keyboard ke peeche chhupta tha — ab upar tairti patti
           {"m_classType": "SetVariableAction", "m_SIGUID": 0, "m_variable": {"m_name": "tjW", "m_type": 2, "isLocalVar": False}, "m_newStringValue": "✕ English nahi bani — droid ka script nahi chala"},   # Java chale to pehli line ise saaf karti hai; na chale = yehi paigham
@@ -184,13 +185,15 @@ def acts(READ):
             END,
           END,
           iff([strne("tx", "", True)]),
+            *pre,
             PASTE,
+            *post,
             sv("lt", "{lv=tx}"),
             FTH,                                   # bana = patti band
           END,
           iff([gstr("tjW")]), FTH, fts("{v=tjW}", 8), END,
           sv("lq", "{lv=lt}"),
-          expr("hlB", "{system_time}"),
+          expr(beat, "{system_time}"),
          END,
         END,
     ]
