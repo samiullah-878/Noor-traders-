@@ -41,10 +41,12 @@
 // banata hai (POS ke apne procedures, DocStatusID 1 — baqi bills jaisa) aur naye rates POS items par lagata hai.
 // POS mein Qty = PIECES, Rate = FI PIECE khareed. Yahan sab RUPAY (paisa nahi).
 
-import { stockNewItemOpen, saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.598.0';
-import { smartSearch, noteHit, voiceSearch, notePartyPick, aliasOf, fold, smartHit } from './smart-search.js?v=2.598.0';
-import { blurScore, blurText } from './pic-check.js?v=2.598.0';   // v2.103.43: 📷 dhundli check
-import { kgSetup, kgHTML, kgFoot, kgPaint, kgSnap, kgFlowHTML, kgFlowFoot, kgReset, kgLeft } from './kaghaz.js?v=2.598.0';   // v2.593.0: 📄 kaghaz wali screen (phone)
+import { stockNewItemOpen, saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.599.0';
+import { smartSearch, noteHit, voiceSearch, notePartyPick, aliasOf, fold, smartHit } from './smart-search.js?v=2.599.0';
+import { ghumaUrl, kuch } from './bill-seedha.js?v=2.599.0';   // v2.599.0: 🔄 leti bill tasveer khud seedhi
+import { chhotaNaam } from './bill-naam.js?v=2.599.0';   // v2.599.0: SAM-SHAMPOO LRG -> 3 milte julte items
+import { blurScore, blurText } from './pic-check.js?v=2.599.0';   // v2.103.43: 📷 dhundli check
+import { kgSetup, kgHTML, kgFoot, kgPaint, kgSnap, kgFlowHTML, kgFlowFoot, kgReset, kgLeft } from './kaghaz.js?v=2.599.0';   // v2.593.0: 📄 kaghaz wali screen (phone)
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -991,6 +993,8 @@ const KG = {
   lineGd: (l, r, g) => { if (r && r.pt && rowsOf(l).length > 1) { mgSplit(l, r); l = lineAt(r); } l.godam = g; mgAll(); keepDraft(); },
   extras: () => { const o = []; if (Number(pct)) o.push(['Har item par', '+' + num(pct) + '%']); if (Number(xtra)) o.push([esc(xtraName || 'Mazdoori'), '+ ' + num(xtra)]); if (Number(disc)) o.push(['Discount', '− ' + num(disc)]); if (Number(kir)) o.push(['Kiraya (humne diya, party ke khate mein nahi)', num(kir)]); return o; },
   totals: () => ({ mine: r2(cart.reduce((n, l) => n + lineTotal(l), 0) + (Number(xtra) || 0) - (Number(disc) || 0)), bill: Number(aiBillInfo?.total) || 0 }), pay: () => payTotal(), others: l => kgOthers(l),
+  slip: () => Number(aiBillInfo?.slip) || 0, slipOk: () => { if (aiBillInfo) aiBillInfo.slip = 0; keepDraft(); }, slipRedo: () => slipRedo(),   // v2.599.0
+  sugg: nm => { const me = norm(partyOf(supplier)?.name || ''); return chhotaNaam(stock().items, nm, 3, { alias: aliasOf, plus: it => me && kgSup?.get(String(it.id))?.some(x => norm(x[0]) === me) ? 0.08 : 0 }); },
   modes: (r, l) => { const l1 = r.pt && rowsOf(l).length > 1 ? { ...l, ctn: r.pt.c, pcs: r.pt.p } : l; return jCandidates(l1, aiOf(r), r.band ? -1 : r.cs).filter(m => m.mode !== r.j?.mode && m.costP > 0 && (m.ctn || m.pcs)); },
   rowHTML: i => { const s = stock(); return `<div class="sale-cart pp-gridc pp-pur">${rowsHTML(s, b => (Number(b) ? '' : '<option value="0" selected disabled>— Godam chunein —</option>') + s.branches.map(x => `<option value="${x}"${Number(x) === Number(b) ? ' selected' : ''}>${esc(s.branchName(x, s.names))}</option>`).join(''), i)}</div>`; },
   pick: i => aiPickForm(i), picked: (i, id) => aiPicked(i, id), skip: i => jSkip(i), unskip: i => jUnskip(i), learn: r => { learnRow(r); },
@@ -1335,8 +1339,8 @@ function preGo(force, n = 0) {
   try {
     aiFmtAuto = ''; jView = 'list'; jIx = -1; jForceAsk = false;
     const no = aiPut(JSON.parse(JSON.stringify(x.bill)));
-    preX = { id: x.id, st: 'put', n: aiRows.length, no };
-    keepDraft(); rerender(); aiRender();
+    preX = { id: x.id, st: 'put', n: aiRows.length, no }; void picSeedhi(x.bill.rot);
+    keepDraft(); rerender(); aiRender(); if (aiBillInfo?.slip) slipSay();
     notice(`🤖 ${aiRows.length - no} lines lag gayin${mgN() ? ' · 🔗 same items jama (' + cart.length + ' items)' : ''}${no ? ' · ❓ ' + no + ' ka item chunein (laal line)' : ''} — dekh kar Save karein`);
   } catch (er) { preX = { id: x.id, st: 'err', why: (er && er.message) || 'Nahi lage' }; prePaint(); }
 }
@@ -2065,6 +2069,7 @@ const jNear = (a, b, t = 0.005) => b > 0 && Math.abs(a - b) / b <= t;
 function jFix(r, ln) {
   if (r.aiFixUser) return;                       // aap ne button se lagaya — chhedo mat
   r.aiFix = null; r.fixNote = ''; r.fixQ = 0; r.fixR = 0;
+  if (plusOf(r.ai, ln ? packOf(ln) : 0)) return;   // v2.599.0: "1+0" wala bill — raqam ÷ rate se pakka
   if (distOf(r.ai, ln)) return;                  // v2.99.0: distributor bill ka hisaab apna (Value ÷ Rate) — ginti / rate nahi chhedte
   const { c, p, n, rate, total } = aiNum(r.ai);
   if (!(total > 0) || !(rate > 0)) return;
@@ -2109,6 +2114,18 @@ function distOf(A, ln) {
   const sure = (pk > 1 && bpk === pk) || (!(c > 0) && p > 0);   // ginti ka unit bill ke hisaab se pakka (POS pack se mila / sirf pieces)
   return { pieces, free, all, bpk, pk, perCtn, sure, rate, gross, net, costP: r4(net / all) };
 }
+// v2.599.0 (malik 28 Dec, Hafiz & Sons): bill par ginti "1+0" / "0+24" = carton + piece, rate FI PIECE. Raqam ÷ rate = kul pieces (poora number hona chahiye):
+//   1+0 × 391.66 = 18,799.68 -> 48 pieces = 1 carton 48 wala. Rate fi CARTON ho to bhi pakra jata hai. Kuch na mile = null (purana tareeqa).
+export function plusOf(A, pk = 0) {
+  if (!A?.plus) return null; const rate = Number(A.rate) || 0, tot = Number(A.amt) || Number(A.total) || 0, c = Number(A.ctn) || 0, p = Number(A.pcs) || 0;
+  if (!(rate > 0 && tot > 0) || !(c + p > 0)) return null;
+  const near = (a, b) => Math.abs(a - b) <= Math.max(1, b * 0.0015);
+  if (c > 0 && pk > 1 && near(rate * (c + p / pk), tot)) return { pieces: r3(c * pk + p), bpk: pk, costP: rate / pk, sure: true };   // rate fi carton
+  const U = tot / rate, n = Math.round(U); if (!(n >= 1) || Math.abs(U - n) > Math.max(0.02, n * 0.0015)) return null;
+  if (!c) return n === Math.round(p) ? { pieces: p, bpk: 0, costP: rate, sure: true } : null;
+  const k = (n - p) / c; if (!(k >= 1) || Math.abs(k - Math.round(k)) > 0.01) return null;
+  return { pieces: n, bpk: Math.round(k) > 1 ? Math.round(k) : 0, costP: rate, sure: Math.round(k) > 1 };
+}
 function jCandidates(ln, ai, cs0) {
   const pk = packOf(ln), { c, p, n, rate } = aiNum(ai);
   const band = Number(cs0) === -1 || (!(Number(cs0) > 1) && Number(memOf(ln.id)?.s) === 1);   // carton band
@@ -2123,6 +2140,9 @@ function jCandidates(ln, ai, cs0) {
     const all = r3(n * size), w = pk > 1 ? Math.floor(all / pk + 1e-9) : 0;   // v2.99.68: POS carton ho to 400 kg = 16 CTN (25)
     out.push({ mode: 'size', ctn: w, pcs: pk > 1 ? r3(all - w * pk) : all, costP: rate / size, size });
   }
+  const u = plusOf(ai, pk);   // v2.599.0
+  if (u) { const w = pk > 1 ? Math.floor(u.pieces / pk + 1e-9) : 0;
+    out.unshift({ mode: 'plus', ctn: w, pcs: pk > 1 ? r3(u.pieces - w * pk) : u.pieces, costP: u.costP, size: !(pk > 1) && u.bpk > 1 ? u.bpk : 0, d: u }); return out; }
   const d = distOf(ai, ln);   // v2.99.0
   if (d) { const w = pk > 1 ? Math.floor(d.all / pk + 1e-9) : 0;
     out.unshift({ mode: 'net', ctn: w, pcs: pk > 1 ? r3(d.all - w * pk) : d.all, costP: d.costP, size: !(pk > 1) && d.bpk > 1 ? d.bpk : 0, d }); }
@@ -2168,13 +2188,13 @@ function jJudge(r, fmt) {
   for (const cd of cands) {
     const lr = logR(cd.costP, old);
     let s = (lr == null ? 0.5 : lr) + jPrior(cd.mode, fmt);
-    if (cd.mode === 'net') s -= 1;                          // v2.99.0: bill ke apne hisaab (Value ÷ Rate) se pakka
+    if (cd.mode === 'net' || cd.mode === 'plus') s -= 1;                          // v2.99.0: bill ke apne hisaab (Value ÷ Rate) se pakka
     if (r.force && cd.mode === r.force) s -= 100;           // aap ne khud unit chuna
     if (s < bestS - 1e-9) { bestS = s; best = cd; }
   }
   if (!best) best = cands[0];
   // purana andaza (naqsha / pichhla khareed dono na hon): pack wale item par ctn di ho to CTN
-  if (!r.force && !(old > 0) && !(fmt && fmt.q) && best.mode !== 'net') {
+  if (!r.force && !(old > 0) && !(fmt && fmt.q) && best.mode !== 'net' && best.mode !== 'plus') {
     const { c } = aiNum(A);
     best = cands.find(x => x.mode === (packOf(ln) && c ? 'ctn' : 'pcs')) || best;
   }
@@ -2189,13 +2209,17 @@ function jJudge(r, fmt) {
     const d = Math.abs(ratio - 1);
     if (d > J_WARN) { conf = 'r'; why.push(`Khareed pichhle se ${ratio > 1 ? num(ratio) + ' guna zyada' : num(1 / ratio) + ' guna kam'} — unit / ginti check karein`); }
     else if (d > J_OK) { conf = 'y'; why.push(`Rate ${ratio > 1 ? '+' : '−'}${Math.round(d * 100)}% badla`); }
-  } else if (best.mode === 'net' && best.d.sure) { why.push(`Pehli dafa — magar bill ka hisaab pakka${best.d.bpk > 1 ? ` (1 ${esc(ln.cName || 'CTN')} = ${num(best.d.bpk)})` : ''}`); }
+  } else if ((best.mode === 'net' || best.mode === 'plus') && best.d.sure) { why.push(`Pehli dafa — magar bill ka hisaab pakka${best.d.bpk > 1 ? ` (1 ${esc(ln.cName || 'CTN')} = ${num(best.d.bpk)})` : ''}`); }
   else { conf = 'y'; why.push('Pichhla khareed maloom nahi (pehli dafa)'); }
   if (best.mode === 'net') {                                   // v2.99.0: distributor bill — Value ÷ Rate = pieces, Net ÷ pieces = khareed
     const d = best.d, q0 = `${num(Number(A.ctn) || 0)} ${esc(ln.cName || 'CTN')}${Number(A.pcs) ? ' + ' + num(A.pcs) + ' ' + esc(ln.uName || 'PCS') : ''}`;
     why.push(`🧾 Distributor bill: ${q0} = ${num(d.pieces)} ${esc(ln.uName || 'PCS')} (Value ${num(d.gross)} ÷ Rate ${num(d.rate)}${d.perCtn ? ' fi carton' : ''})${d.free ? ' + ' + num(d.free) + ' free' : ''} · khareed = Net ${num(d.net)} ÷ ${num(d.all)} = ${num(r2(d.costP))}`);
     if (d.pk > 1 && d.bpk > 1 && d.bpk !== d.pk) { if (conf === 'g') conf = 'y'; why.push(`Bill ke hisaab se 1 ${esc(ln.cName || 'CTN')} = ${num(d.bpk)}, POS mein ${num(d.pk)} — pieces bill se lagaye`); }
     if (!(d.pk > 1) && d.bpk > 1) why.push(`Bill: 1 CTN = ${num(d.bpk)} (POS mein carton size khali — app yaad rakhegi)`);
+  } else if (best.mode === 'plus') {                             // v2.599.0
+    const d = best.d, pk = packOf(ln), P = esc(ln.uName || 'PCS'), K = esc(ln.cName || 'CTN');
+    why.push(`✓ Bill par ${num(Number(A.ctn) || 0)}+${num(Number(A.pcs) || 0)} = ${num(d.pieces)} ${P} (raqam ÷ rate)${d.bpk > 1 ? ` · 1 ${K} = ${num(d.bpk)}` : ''}`);
+    if (pk > 1 && d.bpk > 1 && d.bpk !== pk) { if (conf === 'g') conf = 'y'; why.push(`Bill ke hisaab se 1 ${K} = ${num(d.bpk)}, POS mein ${num(pk)} — pieces bill se lagaye`); }
   } else if (total > 0 && n > 0 && rate > 0) {                       // hisaab ka pehra (tax / discount ki gunjaish 20%)
     const calc = n * rate;
     if (Math.abs(calc - total) / total > 0.20) { conf = 'r'; why.push(`Hisaab nahi milta: ${num(n)} × ${num(rate)} = ${num(calc)}, bill par ${num(total)}`); }
@@ -2220,17 +2244,18 @@ function jJudgeAll() { const fmt = billFmtOf(supplier); for (const r of aiRows |
 // hari lines se naqsha KHUD pakro (aur yaad rakho) — sawal sirf tab jab pakra na ja sake
 function jAutoFmt() {
   if (!aiRows) return;
+  if (aiRows.some(r => !r.skip && r.ai?.plus) && !jForceAsk) aiFmtAuto = 'both';   // v2.599.0: "1+0" likha hai — bill khud batata hai, sawal nahi
   const fmt = supplier ? billFmtOf(supplier) : null; if (fmt && fmt.q) return;   // v2.99.0: supplier na chuna ho to bhi pakro (save baad mein)
-  const modes = new Set(aiRows.filter(r => !r.skip && (r.j?.conf === 'g' || r.j?.mode === 'net')).map(r => r.j.mode === 'size' || r.j.mode === 'both' ? 'ctn' : r.j.mode));
+  const modes = new Set(aiRows.filter(r => !r.skip && (r.j?.conf === 'g' || r.j?.mode === 'net' || r.j?.mode === 'plus')).map(r => r.j.mode === 'plus' ? 'both' : r.j.mode === 'size' || r.j.mode === 'both' ? 'ctn' : r.j.mode));
   if (!modes.size) return;
-  const q = modes.has('net') ? 'dist' : modes.has('pcs') && modes.has('ctn') ? 'both' : [...modes][0];   // v2.99.0: distributor
+  const q = modes.has('net') ? 'dist' : modes.has('both') || (modes.has('pcs') && modes.has('ctn')) ? 'both' : [...modes][0];   // v2.99.0: distributor
   if (supplier) try { Promise.resolve(saveBillFmtOf(supplier, { ...(fmt || {}), q, t: Date.now() })).catch(() => {}); } catch {}
   aiFmtAuto = q;
 }
 let aiFmtAuto = '', jView = 'list', jIx = -1, jForceAsk = false;
 const jMark = c => c === 'g' ? '🟢' : c === 'y' ? '🟡' : '🔴';
 const jUnit = (ln) => ln ? (packOf(ln) && Number(ln.ctn) ? `${num(ln.ctn)} ${esc(ln.cName)}${Number(ln.pcs) ? ' + ' + num(ln.pcs) : ''}` : `${num(linePcs(ln))} ${esc(ln.uName)}`) : '';
-const jModeName = m => ({ pcs: 'PCS', ctn: 'CTN', size: 'سائز', both: 'CTN + PCS', net: '🧾 Net ÷ pieces', dist: '🧾 Distributor (Net ÷ pieces)' }[m] || m);
+const jModeName = m => ({ pcs: 'PCS', ctn: 'CTN', size: 'سائز', both: 'CTN + PCS', plus: 'CTN + PCS', net: '🧾 Net ÷ pieces', dist: '🧾 Distributor (Net ÷ pieces)' }[m] || m);
 function jCounts() {
   const act = (aiRows || []).filter(r => !r.skip);
   return { all: act.length, g: act.filter(r => r.j?.conf === 'g').length, y: act.filter(r => r.j?.conf === 'y').length, r: act.filter(r => r.j?.conf === 'r').length,
@@ -2610,8 +2635,8 @@ function learnFromBill() {
   const act = aiRows.filter(r => !r.skip && r.key && cart.some(l => l.k === r.key));
   if (!act.length) return;
   const old = billFmtOf(supplier) || {};
-  const modes = new Set(act.map(r => r.j?.mode === 'size' || r.j?.mode === 'both' ? 'ctn' : r.j?.mode).filter(Boolean));
-  const q = modes.has('net') ? 'dist' : modes.has('pcs') && modes.has('ctn') ? 'both' : [...modes][0] || old.q || '';   // v2.99.0
+  const modes = new Set(act.map(r => r.j?.mode === 'plus' ? 'both' : r.j?.mode === 'size' || r.j?.mode === 'both' ? 'ctn' : r.j?.mode).filter(Boolean));
+  const q = modes.has('net') ? 'dist' : modes.has('both') || (modes.has('pcs') && modes.has('ctn')) ? 'both' : [...modes][0] || old.q || '';   // v2.99.0
   const g = Math.round(act.filter(r => r.j?.conf === 'g').length * 100 / act.length);
   const b = (Number(old.b) || 0) + 1, avg = Math.round(((Number(old.g) || 0) * (b - 1) + g) / b);
   const ex0 = act.slice(0, 30).map(r => {
@@ -2729,6 +2754,15 @@ function camShow() {                      // li hui photos ki jhalak + agla page
       <button type="button" class="danger" data-pp-camx="1">✕ Chhor dein</button>
     </div>`);
 }
+const slipSay = () => notice('⚠️ Ginti aur rate EK LINE KHISKE lagte hain — save na karein. Bill ki seedhi, saaf photo se dobara parhein.');
+let aiFB = null;   // aiLastFiles kis bill ki hain
+async function slipRedo() {   // ⚠️ laal sawal ka 'Dobara parho': AI wali lines hata kar wohi tasveer 🎯 pakke model se
+  if (aiBusy || !aiBillOf || !billPics.length) { notice(aiBusy ? 'AI abhi bill parh raha hai…' : 'Bill ki tasveer nahi — dobara lagayein'); return; }
+  const files = aiLastFiles && aiFB && aiFB === aiBillInfo ? [...aiLastFiles] : [];   // asal (bari) tasveer ho to wohi
+  if (!files.length) for (const u of billPics.slice(0, 4)) { const b = await (await fetch(u)).blob(); files.push(new File([b], 'bill-' + (files.length + 1) + '.jpg', { type: b.type || 'image/jpeg' })); }
+  const mine = new Set((aiRows || []).map(r => r.key).filter(Boolean)); cart = cart.filter(l => !mine.has(l.k)); kgReset();
+  await aiRead(files, { ai: true, mode: 'pakka' });
+}
 async function picAi() {   // v2.287.0 (malik: 'jo picture bill ki lagi hai wo bhi AI mein use ho sake' · 'sab par'): lagi hui tasveer(en) -> wohi aiRead (phone + PC)
   if (aiBusy) { notice('AI abhi bill parh raha hai…'); return; }
   if (!aiBillOf || !billPics.length) { notice('Pehle bill ki tasveer lagayein'); return; }
@@ -2738,6 +2772,31 @@ async function picAi() {   // v2.287.0 (malik: 'jo picture bill ki lagi hai wo b
     for (const u of billPics.slice(0, 4)) { const b = await (await fetch(u)).blob(); files.push(new File([b], 'bill-' + (files.length + 1) + '.jpg', { type: b.type || 'image/jpeg' })); }
     await aiRead(files, { ai: true });
   } catch (er) { notice('Tasveer nahi parhi gayi: ' + ((er && er.message) || er)); }
+}
+function aiHit(items, memIx, l) {      // bill ki line -> humari item (yaad · AI ka id · naam ki search)
+  const q = aiNameOf(l), memR = memFind(memIx, l), mem = memR ? memR.it : null;   // v2.20: milta-julta bhi
+  const byAi = !mem && l.itemId ? items.find(x => String(x.id) === String(l.itemId)) : null;   // v2.0.0: AI ko humare items ki list di jati hai
+  return { mem, memFz: memR?.how === 'fuzzy', byAi, hit: mem || byAi || (q ? (smartSearch(items, q, 1)[0] || null) : null) };
+}
+/* v2.599.0: ⚠️ KHISKI LINES — AI kabhi naam ek line ka aur ginti / rate / raqam PADOSI line ke utha leta hai. Har line ka hisaab aur bill ka kul phir bhi
+   sahi rehta hai, is liye pakar sirf pichhle rate se: 2 ya zyada LAGATAR items jin ka rate apne pichhle se nahi, padosi (neeche ya upar) wali line se milta ho. */
+export function khiski(L) {             // L = [{old, pk, rate, pg}] bill ki tarteeb mein; wapas: 0 theek · +1 / -1
+  const door = (x, y) => !y || y.pg !== x.pg || !(y.rate > 0) ? 9 : Math.min(Math.abs(Math.log(y.rate / x.old)), x.pk > 1 ? Math.abs(Math.log(y.rate / x.pk / x.old)) : 9);
+  for (const d of [1, -1]) { let run = 0; for (let i = 0; i < L.length; i++) { const x = L[i]; if (!(x.old > 0) || !L[i + d] || L[i + d].pg !== x.pg) continue; const n = door(x, L[i + d]); if (door(x, x) >= 0.08 && n < 0.08) { run += n < 0.03 ? 1.5 : 1; if (run >= 2) return d; } else run = 0; } }
+  return 0;
+}
+function billKhiska(bill) {
+  try {
+    const { items } = stock(), ix = memIndex(items);
+    return khiski(billOrder([...((bill && bill.lines) || [])]).map(l => { const h = aiHit(items, ix, l).hit; return { old: h ? Number(baseOf(h).oldCost) || 0 : 0, pk: h ? Number(h.pack) || 0 : 0, rate: Number(l.rate) || 0, pg: Number(l.page) || 1 }; }));
+  } catch (e) { console.warn('khiski lines', e); return 0; }
+}
+async function picSeedhi(rot, src) {   // v2.599.0: AI ne jis tarah tasveer seedhi ki, app ki tasveer (kaghaz ke tukde, 📄 bill) bhi usi tarah
+  if (!Array.isArray(rot) || !rot.some(kuch)) return;
+  const seq = ++picSeq, L = src ? (await Promise.all([...src].slice(0, 6).map(shrinkPic))) : [...billPics];
+  const out = await Promise.all(L.map((u, i) => u && kuch(rot[i]) ? ghumaUrl(u, rot[i], PIC_MAX).catch(() => u) : u));
+  if (seq !== picSeq || !out.length || out.some(u => !u)) return;
+  oldBlobs.push(...billPics.filter(u => String(u).startsWith('blob:'))); billPics = out; picPut('draft', { pics: out, at: Date.now() }); rerender();
 }
 function aiPut(bill) {   // v2.589.0: AI ka parha bill -> cart ki lines (aiRead + 🤖 pehle se parha hua dono yahin se) — wapas: kitni lines ka item nahi mila
   const lines = (bill && bill.lines) || [];
@@ -2749,11 +2808,7 @@ function aiPut(bill) {   // v2.589.0: AI ka parha bill -> cart ki lines (aiRead 
   lines.splice(0, lines.length, ...billOrder(lines));   // v2.99.2: bill ki line tarteeb (S.No / AI ki tarteeb + door ja giri line wapas) — v2.99.1 sirf page se
   const memIx = memIndex(items);   // v2.19: aap ke yaad karwaye naam — pehli tarjeeh
   for (const l of lines) {
-    const q = aiNameOf(l);
-    const memR = memFind(memIx, l), mem = memR ? memR.it : null, memFz = memR?.how === 'fuzzy';   // v2.20: milta-julta bhi
-    // v2.0.0: AI ko humare items ki list di jati hai — wo khud itemId de de to wahi lagao, warna naam se dhoondo
-    const byAi = !mem && l.itemId ? items.find(x => String(x.id) === String(l.itemId)) : null;
-    const hit = mem || byAi || (q ? (smartSearch(items, q, 1)[0] || null) : null);
+    const { mem, memFz, byAi, hit } = aiHit(items, memIx, l);
     if (!hit) { aiRows.push({ ai: l, key: null, itemId: '', learn: '' }); continue; }
     const ln = addItem(hit, false).line;
     ln.billName = String(l.name || '').slice(0, 60);          // v2.10: bill wala naam line ke saath
@@ -2762,6 +2817,7 @@ function aiPut(bill) {   // v2.589.0: AI ka parha bill -> cart ki lines (aiRead 
   jJudgeAll(); jAutoFmt();
   if (aiFmtAuto) jJudgeAll();          // naya naqsha mila — us ki tarjeeh ke sath dobara
   mgOpen = ''; mgAll();                // v2.590.0: same item + same rate = ek line
+  bill.slip = billKhiska(bill);        // v2.599.0: ⚠️ laal sawal (kaghaz) / paigham
   return aiRows.filter(r => !r.key).length;
 }
 async function aiRead(files, opt = {}) {   // v2.99.7: opt.agent = 🤖 agent se (dialog nahi, status opt.onStatus, galti throw)
@@ -2772,12 +2828,17 @@ async function aiRead(files, opt = {}) {   // v2.99.7: opt.agent = 🤖 agent se
   if (!opt.agent) dlg('🤖 Bill ki tasveer se items', '<p id="ppAiMsg" role="status">Tayyari…</p><div id="ppAiOut"></div>');
   const say = x => { const m = $('ppAiMsg'); if (m) m.textContent = x; try { opt.onStatus?.(x); } catch {} };
   try {
-    const bill = await aiBillOf({ files, onStatus: say, partyId: supplier, mode });
-    const no0 = aiPut(bill);
+    let bill = await aiBillOf({ files, onStatus: say, partyId: supplier, mode });
+    if (mode !== 'pakka' && billKhiska(bill)) {   // v2.599.0: rate ek line khiske lagte hain — EK dafa 🎯 pakke model se
+      say('⚠️ Rate ek line khiske lag rahe hain — dobara parh raha hoon…');
+      try { const b2 = await aiBillOf({ files, onStatus: say, partyId: supplier, mode: 'pakka' }); if (b2?.lines?.length && !billKhiska(b2)) bill = b2; } catch (e) { console.warn('dobara parhna', e); }
+    }
+    const no0 = aiPut(bill); aiFB = aiBillInfo; void picSeedhi(bill.rot, files);
     if (preX && fromEntry && preX.id === fromEntry.id) preX = { id: preX.id, st: 'put', n: aiRows.length, no: no0 };
     keepDraft(); rerender(); aiRender();
     // v2.286.0: naam foran yaad NAHI (page nahi raha — larka ghalat item hata de to ghalat naam chipka na rahe); bill save par jLearnSave
-    if (!opt.agent) { const no = aiRows.filter(r => !r.key).length; notice(`🤖 ${aiRows.length - no} lines bill mein lag gayin${mgN() ? ' · 🔗 same items jama (' + cart.length + ' items)' : ''}${no ? ' · ❓ ' + no + ' ka item chunein (laal line)' : ''} — har item ke neeche likha hai naam yaad hai ya nahi`); }
+    if (!opt.agent && aiBillInfo?.slip) slipSay();
+    else if (!opt.agent) { const no = aiRows.filter(r => !r.key).length; notice(`🤖 ${aiRows.length - no} lines bill mein lag gayin${mgN() ? ' · 🔗 same items jama (' + cart.length + ' items)' : ''}${no ? ' · ❓ ' + no + ' ka item chunein (laal line)' : ''} — har item ke neeche likha hai naam yaad hai ya nahi`); }
   } catch (err) {
     say('❌ ' + ((err && err.message) || 'Nakam'));
     if (opt.agent) throw err;

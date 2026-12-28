@@ -5,6 +5,8 @@
 // v1.81 — sham ka milan: kaapi ki tasveer (AI sirf PARHTA hai) vs Daily Sale (milan yeh code karta hai).
 // AI se hisaab nahi karwaya jata — sirf raqmein parhwai jati hain. Koi entry khud nahi badalti.
 
+import { seedhi, ulta as ultaKaro } from './bill-seedha.js?v=2.599.0';   // v2.599.0: 🔄 leti / tirchhi bill ki tasveer khud seedhi
+
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 
 export const TALLY_PROMPT = [
@@ -236,6 +238,9 @@ export const BILL_PROMPT = [
   '- TARTEEB: "lines" BILKUL usi tarteeb mein do jis mein bill par likhi hain — sab se UPAR wali line pehle, phir us ke foran neeche wali, aakhir tak (Urdu bill mein bhi upar se neeche). Lines ko naam, item, raqam ya rang se aage peeche MAT karo, koi line chhoro mat, do dafa mat likho. Ek se zyada tasveerein hon to pehli tasveer ki saari lines pehle.',
   '- sn: agar bill par alag "S.No" / "Sr" / "#" / "نمبر شمار" / "نمبر" ka khana ho to us line ka wo number, warna 0. Ginti (qty / ctn / pcs) ko sn MAT samjho.',
   '- y: har line tasveer par KAHAN hai — upar se kitni neeche, 0 se 1000 tak (0 = tasveer ka bilkul upar, 1000 = bilkul neeche). page: ek se zyada tasveerein hon to line kis tasveer par hai (1, 2, ...), warna 1.',
+  '- qtxt: ginti ke khane mein us line par jo likha hai BILKUL waisa hi, nishan samet ("0+24", "1+0", "12", "5 Ctn"). "1+0" = 1 carton 0 piece, "0+24" = 0 carton 24 piece.',
+  '- HAR LINE KA NAAM AUR HINDSE EK HI QATAR SE: naam se seedha daayein ja kar ginti, rate, raqam lo. Naam upar wali line ka aur hindse neeche wali ke (ya ulta) KABHI nahi — pehli line aur aakhri line dobara dekh kar jaancho.',
+  '- ulta: jin tasveeron mein likhai ULTI ho (sar neeche) un ke number, jaise [1]. Sab seedhi hon to [].',
   '- xtra: bill ke NEECHE items ke jor ke UPAR jo kharche JAMA kiye gaye hon — labour / لیبر / مزدوری / کرایہ / freight / loading / packing / cartage — har ek {"name": jaisa likha ho, "amount": raqam}. "Advance Tax" / "Further Tax" / 236G / 236H jo lines ke jor ke BAAD JAMA ho kar Net Payable banaye, woh bhi yahan ({"name":"Advance Tax","amount": jo raqam likhi ho}). Discount, trade offer, lines mein shamil sales tax, "previous balance", pichhla baqaya, tax number SHAMIL NA karo. Na hon to [].',
   '- DISTRIBUTOR / COMPANY BILL (jaise Colgate, Unilever, P&G, Nestle ke distributor — khane: Ctn, Pcs, Trade Offer, Retail Price, Trade Price, Value Ex Tax, Disc, Sales Tax, Net Amount): har line par "ctn" aur "pcs" apne apne khane se; "rate" = "Trade Price" / "T.P" column BILKUL waisa jitne decimal likhe hain (248.5133 — gol mat karo; yeh aam taur par FI PIECE hota hai); "gross" = woh raqam jo ginti × rate se banti hai ("Value Ex Tax" / "Gross Amount" / "Value"); "net" = line ki AAKHRI raqam discount, sales tax aur trade offer ke BAAD ("Net Amount" / "Net Rate After T.O" / "Value Incl Tax" — aksar sab se dayen khana); "free" = muft pieces ("Trade Offer Pcs" / "Bonus" / "Scheme" / "FOC" — sirf ginti, Rs wala trade offer nahi); "total" = net hi. Retail Price / MRP ko rate MAT samjho.',
   '- Aam bill (sirf ginti, rate, raqam — discount / tax ke alag khane nahi) par gross = 0, net = 0, free = 0.',
@@ -244,7 +249,7 @@ export const BILL_PROMPT = [
   '- Bill ke upar wale column headings jaisay ke likhe hain: qtyLabel (ginti ka heading), rateLabel (rate ka heading), amtLabel (aakhri raqam ka heading). Na dikhein to "".',
   '- Tareekh, mobile number, address, "previous balance", tax number waghera ko LINES mein SHAMIL NA karo.',
   '- itemId: agar neeche "HUMARE ITEMS" ki list di gayi ho to har line ka sab se milta julta item us list mein se dhoondo aur wahan likha hua id yahan do. Poora yaqeen na ho to itemId "" chhor do — ghalat item lagane se behtar khali chhorna hai. List se bahar ka koi id mat banao.',
-  'Sirf yeh JSON do, aur kuch nahi: {"supplier":"","date":"","total":0,"ctnTotal":0,"pcsTotal":0,"xtra":[{"name":"","amount":0}],"qtyLabel":"","rateLabel":"","amtLabel":"","lines":[{"name":"","roman":"","itemId":"","qty":0,"ctn":0,"pcs":0,"free":0,"size":0,"mr":0,"rate":0,"gross":0,"net":0,"total":0,"sn":0,"y":0,"page":1,"unsure":false}]}'
+  'Sirf yeh JSON do, aur kuch nahi: {"supplier":"","date":"","total":0,"ctnTotal":0,"pcsTotal":0,"xtra":[{"name":"","amount":0}],"qtyLabel":"","rateLabel":"","amtLabel":"","ulta":[],"lines":[{"name":"","roman":"","itemId":"","qtxt":"","qty":0,"ctn":0,"pcs":0,"free":0,"size":0,"mr":0,"rate":0,"gross":0,"net":0,"total":0,"sn":0,"y":0,"page":1,"unsure":false}]}'
 ].join('\n');
 
 // v2.0.0: humare POS items ki list — AI ko saath bhejte hain taake wohi sahi item chun le.
@@ -258,6 +263,11 @@ export function knownItemsText(known) {
   return ['HUMARE ITEMS (shakal: id | naam | doosre naam) — itemId inhi mein se chunna hai:', ...rows].join('\n');
 }
 
+// v2.599.0: "1+0" / "0+24" = carton + piece — bill khud batata hai, supplier ka sawal nahi. plus: 1 = purchase.js plusOf (raqam ÷ rate = kul pieces)
+export function plusQty(t) {
+  const m = String(t || '').trim().match(/^(\d{1,5})\s*\+\s*(\d{1,6})(?:\s*[a-z.]*)?$/i); if (!m) return {};
+  const c = Number(m[1]), p = Number(m[2]); return c || p ? { plus: 1, ctn: c, pcs: p, qty: c + p } : {};
+}
 export function parseBill(text) {
   let raw = String(text || '').replace(/```json|```/g, '').trim();
   const a = raw.indexOf('{'), b = raw.lastIndexOf('}');
@@ -281,13 +291,15 @@ export function parseBill(text) {
     gross: Math.round(Math.max(0, num(l?.gross)) * 100) / 100,   // v2.99.0: ginti × rate wali raqam (Value Ex Tax)
     net: Math.round(Math.max(0, num(l?.net)) * 100) / 100,       // v2.99.0: discount / tax / T.O. ke baad line ki aakhri raqam
     total: Math.round(Math.max(0, num(l?.total))),
+    amt: Math.round(Math.max(0, num(l?.total)) * 100) / 100,     // v2.599.0: paise samet (raqam ÷ rate = pieces ka pakka hisaab)
+    ...plusQty(l?.qtxt),
     unsure: l?.unsure === true
   })).filter(l => l.name || l.total > 0).slice(0, 100);
   for (const l of lines) { if (!l.ctn && !l.pcs) l.ctn = 1; if (!l.total && l.net) l.total = Math.round(l.net); if (!l.total && l.ctn && l.rate) l.total = Math.round(l.ctn * l.rate); }
   return { supplier: String(d.supplier || '').slice(0, 120), date: /^\d{4}-\d{2}-\d{2}$/.test(String(d.date || '')) ? d.date : '', total: Math.round(num(d.total)),
     ctnTotal: Math.max(0, num(d.ctnTotal)), pcsTotal: Math.max(0, num(d.pcsTotal)),   // v2.4.1: bill ke neeche ginti ke total
     xtra: (Array.isArray(d.xtra) ? d.xtra : []).map(x => ({ name: String(x?.name || '').slice(0, 30), amount: Math.round(Math.max(0, num(x?.amount))) })).filter(x => x.amount > 0).slice(0, 5),   // v2.4.6: labour / kiraya
-    qtyLabel: String(d.qtyLabel || '').slice(0, 30), rateLabel: String(d.rateLabel || '').slice(0, 30), amtLabel: String(d.amtLabel || '').slice(0, 30), lines };
+    qtyLabel: String(d.qtyLabel || '').slice(0, 30), rateLabel: String(d.rateLabel || '').slice(0, 30), amtLabel: String(d.amtLabel || '').slice(0, 30), ulta: [...new Set((Array.isArray(d.ulta) ? d.ulta : []).map(Number).filter(n => n >= 1 && n <= 6))], lines };
 }
 
 // v2.99.0: bill par default 'soch kar' (fast = false) — lambi / distributor table zyada sahi parhti hai (20-40 s zyada)
@@ -295,12 +307,22 @@ export async function readPurchaseBill({ key, model, images, onStatus, known = n
   if (!key) throw Error('AI key nahi lagi — malik Settings mein "AI key" save kare.');
   if (!model) throw Error('Model ka naam khali hai — Settings > AI key > Test dabayein.');
   if (!images?.length) throw Error('Bill ki kam az kam 1 picture chunein');
-  const parts = images.map(im => ({ inline_data: { mime_type: im.mime, data: im.data } }));
-  parts.push({ text: BILL_PROMPT });
-  if (note) parts.push({ text: note });       // v2.3.0: is supplier ke bill ka naqsha (app ne seekha hua)
   const list = knownItemsText(known);
-  if (list) parts.push({ text: list });
-  return parseBill(textOf(await generate({ key, model, parts, onStatus, fast, think })));
+  const parho = async imgs => {
+    const parts = imgs.map(im => ({ inline_data: { mime_type: im.mime, data: im.data } }));
+    parts.push({ text: BILL_PROMPT });
+    if (note) parts.push({ text: note });       // v2.3.0: is supplier ke bill ka naqsha (app ne seekha hua)
+    if (list) parts.push({ text: list });
+    return parseBill(textOf(await generate({ key, model, parts, onStatus, fast, think })));
+  };
+  let S = await seedhi(images, (im, q) => { onStatus?.('🔄 Tasveer leti hai — seedhi kar raha hoon…'); return askImage({ key, model, images: im, prompt: q }); });   // v2.599.0
+  let bill = await parho(S.images);
+  if (bill.ulta.length) {                       // AI: "yeh page ulta hai" — 180 ghuma kar EK dafa aur
+    onStatus?.('🔄 Tasveer ulti thi — seedhi kar ke dobara parh raha hoon…');
+    try { const S2 = await ultaKaro(S.images, S.rot, bill.ulta), b2 = await parho(S2.images); if (b2.lines.length && !b2.ulta.length) { bill = b2; S = S2; } } catch (e) { console.warn('ulta bill', e); }
+  }
+  if (S.rot.length) bill.rot = S.rot;           // app apni tasveer (kaghaz ke tukde) bhi isi tarah ghumati hai — purchase.js picSeedhi
+  return bill;
 }
 
 // ---------- v2.7: TOLAI — label ki tasveer se number parhna ----------

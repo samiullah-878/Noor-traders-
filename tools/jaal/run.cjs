@@ -183,7 +183,30 @@ const SCREENS=[
  {k:'set',t:'Settings',go:call('ntSettingsOpen'),want:'dialog[open]'},
  {k:'staff',t:'Settings → Mulazim',go:async p=>{await call('ntSettingsOpen')(p);await p.waitForTimeout(900);await click('#staffList')(p)},want:/Counter ka phone|Namoona Mulazim/,who:'owner'},
  {k:'pc',t:'Settings → PC scripts',go:async p=>{await call('ntSettingsOpen')(p);await p.waitForTimeout(900);await click('#pcBtn')(p)},want:/PC/,who:'owner'},
+ /* v2.599.0: 🔄 LETI bill photo (farzi, yahin banti hai) + naqli Gemini: tasveer khud seedhi -> AI ko khari jaye · pehla jawab EK LINE KHISKA = khud dobara · "1+0" = carton, sawal nahi · chhota naam = mashwara */
+ {k:'ppleta',t:'Purchase: 🔄 leti photo + 1+0',go:async p=>{const G=await letaBill(p,n=>n===1);const s=await letaHaal(p);
+   if(G.bill.length!==2||G.rukh!==1)throw Error('JAAL: AI ko '+G.bill.length+' dafa bill, '+G.rukh+' dafa rukh (2 / 1 chahiye)');if(G.bill.some(x=>x.w>x.h||x.leti))throw Error('JAAL: AI ko tasveer leti gayi '+JSON.stringify(G.bill));
+   if(s.pic!=='khari')throw Error('JAAL: kaghaz ki tasveer '+s.pic);if(/ginti kya hoti hai|KHISKE/.test(s.txt))throw Error('JAAL: faltu sawal: '+s.txt.slice(0,200));
+   if(!/Lux Soap Rose 150gm 1 CTN × 2,184/.test(s.txt)||!/Colgate 150gm 24 PCS × 176\.5/.test(s.txt)||!/Prince Biscuit 2 CTN \+ 6 PCS/.test(s.txt))throw Error('JAAL: ginti / rate ghalat: '+s.txt.slice(0,500));
+   await p.evaluate(()=>{const r=[...document.querySelectorAll('.kg-ls .kg-r')].find(x=>/Item chunein/.test(x.textContent));if(!r)throw Error('JAAL: bina item wali line nahi');r.querySelector('[data-kg="open"]').click()});await p.waitForTimeout(500)},want:/SUN- SHAMP LRG[\s\S]*Sunsilk 360ml/},
+ {k:'ppkhis',t:'Purchase: ⚠️ khiski lines',go:async p=>{await letaBill(p,n=>n<=2);let s=await letaHaal(p);if(!/EK LINE KHISKE/.test(s.txt))throw Error('JAAL: khiski lines ka sawal nahi aaya');const n=s.n;
+   await click('[data-kg="slipre"]')(p);await p.waitForTimeout(4000);s=await letaHaal(p);if(/EK LINE KHISKE/.test(s.txt)||s.n!==n||!/Lux Soap Rose 150gm 1 CTN × 2,184/.test(s.txt))throw Error('JAAL: dobara parhne ke baad '+s.n+' lines (pehle '+n+'): '+s.txt.slice(0,300))},want:/Lux Soap Rose/},
 ];
+/* farzi leta bill: [bill ka naam, itemId, ginti, rate, raqam] */
+const LETA=[['LUX-SOAP ROSE',103,'1+0',45.5,2184],['COLG 150GM',112,'0+24',176.5,4236],['PRINCE BSCT',118,'2+6',22.1,1193.4],['DETOL SOAP',114,'0+12',99,1188],['RIO HR',117,'1+0',33.2,796.8],['SUN- SHAMP LRG','','0+6',612,3672]];
+async function letaBill(p,khis){const G={bill:[],rukh:0};
+ await seq('#purchaseNav','#actions button')(p);await p.waitForTimeout(1200);
+ await p.evaluate(()=>{const k=[...window.__JAAL.db.keys()].find(k=>/\/blueAccess\//.test(k)).replace(/blueAccess\/.*/,'blueAccess/aiConfig');window.__JAAL.db.set(k,{key:'jaal-naqli',model:'gemini-3.5-flash',billModel:'gemini-3.5-pro'})});
+ const png=Buffer.from((await p.evaluate(L=>{const c=document.createElement('canvas');c.width=1000;c.height=1400;const g=c.getContext('2d');g.fillStyle='#8d9092';g.fillRect(0,0,1000,1400);g.fillStyle='#f4f4f1';g.fillRect(140,60,720,1280);g.fillStyle='#111';g.font='bold 44px serif';g.fillText('NAMOONA FOODS',300,150);g.font='26px serif';g.fillText('Bill No 551   26/12/2026',300,200);
+   const row=(y,a,b)=>{g.font=(b?'bold ':'')+'28px serif';[[170,a[0]],[500,a[1]],[600,a[2]],[730,a[3]]].forEach(([x,t])=>g.fillText(String(t),x,y));g.fillRect(160,y+14,680,2)};row(290,['Name of Item','Qty','Rate','Amount'],1);let t=0;L.forEach((x,i)=>{row(350+i*56,[x[0],x[2],x[3],x[4]]);t+=x[4]});row(350+L.length*56+20,['Total','','',t],1);
+   const o=document.createElement('canvas');o.width=1400;o.height=1000;const q=o.getContext('2d');q.translate(1400,0);q.rotate(Math.PI/2);q.drawImage(c,0,0);return o.toDataURL('image/png').split(',')[1]},LETA)),'base64');
+ await p.route('**/generativelanguage.googleapis.com/**',async rt=>{const b=JSON.parse(rt.request().postData()||'{}'),P=b.contents?.[0]?.parts||[],txt=P.map(x=>x.text||'').join(' '),im=P.find(x=>x.inline_data)?.inline_data;let out;
+  if(/EK HI bill teen dafa/.test(txt)){G.rukh++;out={s:'B'}}
+  else{const z=await p.evaluate(async d=>{const i=new Image();i.src='data:image/jpeg;base64,'+d;await i.decode();const v=performance.getEntriesByType('resource').map(x=>x.name).find(x=>/bill-seedha/.test(x)),M=await import(v);return{w:i.naturalWidth,h:i.naturalHeight,leti:M.naapo(i).side}},im.data);G.bill.push(z);const k=khis(G.bill.length)?1:0;
+   out={supplier:'Namoona Foods',date:'2026-12-26',total:13270.2,xtra:[],ulta:[],lines:LETA.map((x,i)=>{const y=LETA[(i+LETA.length-k)%LETA.length];return{name:x[0],roman:'',itemId:String(x[1]),qtxt:y[2],qty:0,ctn:0,pcs:0,rate:y[3],total:y[4],y:250+i*40,page:1}})}}
+  await rt.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify(out)}]}}]})})});
+ await click('[data-pp-ai]')(p);await p.waitForTimeout(500);const [fc]=await Promise.all([p.waitForEvent('filechooser'),click('[data-pp-aigal]')(p)]);await fc.setFiles({name:'bill.png',mimeType:'image/png',buffer:png});await p.waitForTimeout(6500);return G}
+const letaHaal=p=>p.evaluate(async()=>{const cv=document.querySelector('.kg-ls canvas');const x=document.querySelector('[data-kg-paper]');const pic=await new Promise(o=>{const r=indexedDB.open('sam-pp-bills-v1');r.onsuccess=()=>{const d=r.result,S=d.objectStoreNames[0],q=d.transaction(S).objectStore(S).getAll();q.onsuccess=()=>o((q.result.map(v=>v?.v||v).find(v=>v?.pics)||{}).pics?.[0]||'')};r.onerror=()=>o('')});let P='nahi';if(pic){const i=new Image();i.src=pic;await i.decode();P=i.naturalHeight>i.naturalWidth?'khari':'leti'}return{txt:(x?.innerText||'').replace(/\s+/g,' '),n:document.querySelectorAll('.kg-ls .kg-r').length,pic:P,cv:!!cv}});
 const BAD=/TypeError|ReferenceError|SyntaxError|RangeError|is not defined|is not a function|is not iterable|Cannot read prop|Cannot set prop|undefined \(reading|null \(reading|Unexpected token|does not provide an export/;
 const QUIET=/Service Worker registration blocked|net::ERR_|Failed to load resource|JAAL: asal login/;
 

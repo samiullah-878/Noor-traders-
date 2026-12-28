@@ -27,6 +27,7 @@ const perOf = l => C.packOf(l) && Number(l.ctn) > 0 ? C.packOf(l) : 1;          
 const money = (l, v) => nice(v * perOf(l)), unit = l => perOf(l) > 1 ? P(l) : U(l);
 function topQs() {
   const q = [], c = C.cart();
+  if (C.slip()) q.push('slip');          // v2.599.0: sab se pehle — ginti / rate ek line khiske lagte hain
   if (!C.party()) q.push('sup');
   if (c.length && c.some(l => !Number(l.godam))) q.push('gd');
   if (C.fmtAsk()) q.push('fmt');
@@ -34,7 +35,7 @@ function topQs() {
 }
 function sugg(r) {                       // item na mila: naam se, warna naam ke bare lafzon se 3 mashware
   const it = C.items(), nm = C.nameOf(r.ai), out = [], add = L => { for (const x of L) if (out.length < 3 && !out.some(y => y.id === x.id)) out.push(x); };
-  if (nm) add(C.find(it, nm, 3));
+  if (nm) { add(C.find(it, nm, 3)); if (out.length < 3) add(C.sugg(nm)); }   // v2.599.0: chhote naam (SAM-SHAMPOO LRG) — bill-naam.js
   for (const w of nm.split(/[^A-Za-z0-9\u0600-\u06ff]+/).filter(x => x.length > 2).sort((a, b) => b.length - a.length).slice(0, 3)) if (out.length < 3) add(C.find(it, w, 3));
   return out;
 }
@@ -123,6 +124,7 @@ function rowHTML(k, r, l) {
 function topHTML() {
   const q = topQs(), s = C.party(), gn = C.godamName();
   let h = '';
+  if (q.includes('slip')) h += `<div class="kg-pn kg-tq"><div class="kg-q">⚠️ Ginti aur rate EK LINE KHISKE lagte hain: kai items ka rate ${C.slip() > 0 ? 'neeche' : 'upar'} wali line se milta hai. Bill ki seedhi photo se dobara parhein.</div><div class="kg-os"><button type="button" class="kg-o m" data-kg="slipre">🔄 Dobara parho</button><button type="button" class="kg-o" data-kg="slipok">Dekh liya, theek hai</button></div></div>`;
   if (q.includes('sup')) { const g = C.supGuess(); h += `<div class="kg-pn kg-tq"><div class="kg-q">Yeh kis supplier ka bill hai?${C.info()?.supplier ? ` <small>Bill par: ${esc(C.info().supplier)}</small>` : ''}</div><div class="kg-os">${g.map(x => `<button type="button" class="kg-o m" data-pp-sup="${esc(x.id)}">${esc(x.name)}</button>`).join('')}<button type="button" class="kg-o" data-pp-supdd="1">🔍 ${g.length ? 'Koi aur' : 'Supplier chunein'}</button></div></div>`; }
   if (q.includes('gd')) h += `<div class="kg-pn kg-tq"><div class="kg-q">Maal kis godam mein utra?</div><div class="kg-os">${C.godams().map(g => `<button type="button" class="kg-o${gdAsk && g.id === C.godam() ? ' m' : ''}" data-kg="gd" data-g="${g.id}">${esc(g.name)}</button>`).join('')}</div></div>`;
   if (q.includes('fmt')) h += `<div class="kg-pn kg-tq"><div class="kg-q">Is supplier ke bill par ginti kya hoti hai?</div><div class="kg-os"><button type="button" class="kg-o" data-pp-fmt="pcs">Pieces</button><button type="button" class="kg-o" data-pp-fmt="ctn">Carton</button><button type="button" class="kg-o" data-pp-fmt="both">Dono khane</button></div></div>`;
@@ -250,6 +252,8 @@ async function onClick(e) {
   if (act === 'full') { full = !full; repaint(k); return; }
   if (act === 'edit') { on({ chk: 1, fix: 1, low: sig, rate: sig }); full = true; open = k; repaint(k); return; }
   if (act === 'next') { next(); return; }
+  if (act === 'slipok') { C.slipOk(); next(); return; }
+  if (act === 'slipre') { C.slipRedo(); return; }
   if (act === 'gdx') { gdAsk = !gdAsk; repaint(); return; }
   if (act === 'gd') { gdAsk = false; C.setGodam(Number(b.dataset.g)); if (topQs().length || kgLeft()) next(); else repaint(); return; }
   if (act === 'lgd') { C.lineGd(l, r, Number(b.dataset.g)); repaint(k); return; }
