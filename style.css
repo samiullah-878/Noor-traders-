@@ -1648,8 +1648,6 @@ html .summary>.val-card+div{border-left:0!important;padding-left:0!important}
 /* v2.80: jude hue devices */
 .dev-list{display:flex;flex-direction:column;gap:8px}.dev-row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:10px 12px;border:1px solid #c9d3e6;border-radius:14px;background:#f7f9ff}.dev-row b{font-size:18px;letter-spacing:2px}.dev-row span{grid-column:1}.dev-row small{grid-column:1;color:#4a5a7a}.dev-row button{grid-row:1/4;grid-column:2}
 /* v2.94.0 */
-#tabWarn{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;max-width:92vw;background:#fff4e0;color:#7a4e00;border:1px solid #f0c36d;border-radius:14px;padding:10px 14px;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
-#tabWarn button{margin-left:8px;border:0;background:transparent;font-size:16px;color:#7a4e00}
 .boot-skip{display:block;margin:18px auto 0;padding:10px 16px;border:1px solid #c9d3e6;border-radius:999px;background:#fff;color:#1a2d53;font-size:14px}
 /* v2.82: 🧮 jama chip */
 .jama-chip{border-color:#2c4a85 !important;background:#eef3ff !important;color:#1a2d53 !important;font-weight:700}

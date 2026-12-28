@@ -2,7 +2,7 @@
 // Firestore businesses/noor-traders/bankSms (rules 2.38) mein aate hain. Yahan: parhna (bank-sms.js), khata ka andaza (yaad + naam),
 // ✓ par HBL khate mein entry: aaye = khata -> HBL transfer · gaye = HBL -> khata transfer · Cash Deposit = closing ka cash HBL ko ("Cash diya").
 // Bina ✓ kuch nahi lagta. Ek len-den ek hi dafa (TXN ID). Malik: Setup (chaabi, MacroDroid ki body, Gmail ka script).
-import { parseBank, bankKeyOf, guessParty, aliasKey, bankNameKey, bankNameDiff } from './bank-sms.js?v=2.600.0';
+import { parseBank, bankKeyOf, guessParty, aliasKey, bankNameKey, bankNameDiff } from './bank-sms.js?v=2.601.0';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
 let testBusy = false, testMsg = '', testOk = false;
@@ -383,6 +383,7 @@ async function autoRun() {
   if (autoBusy || !docs || !canUse() || !O.post || !hbl()) return;
   autoBusy = true;
   try {
+    if (O.lead && !(await O.lead())) return;   // v2.601.0: 🪟 do khirkiyan khuli hon to khud lagana SIRF ek khirki ka kaam (pehle dono ek saath chalti thin)
     await fixOnce();
     // v2.99.59 ek dafa (malik ke phone par): HBL Noor Traders ka apna number …6303 (cash deposit SMS "0257*****46303" + bill email
     // "From Account No. 0257…46303") — pehle se yaad, taake Server PC cash / aaye paise rok na de. Doosre number (loan) app poochegi.

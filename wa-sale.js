@@ -15,10 +15,11 @@
 //   v2.179.2: 🔁 DOBARA PARHO (malik OK) — khuli parchi ⋮ 🔁 + ✕ / ⚠️ wale dabbe mein chip → {st:'new'} (rules 2.86 wahi) → PC (wa-parchi claimNew) AI se phir
 //     parhe + naya thermal / A4; bill khud dobara bhar jata hai (pendLoad). Bill bana / maal nikla / abhi parh raha = nahi.
 //   CAP sale.wsale (default khula). AI app mein NAHI — parchi PC parhta hai. Agent action NAHI (malik ka qaida v2.111.0).
-import { saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.600.0';
-import { smartSearch, noteHit } from './smart-search.js?v=2.600.0';
-import { smWatch, smChipHTML, smForDoc, smName } from './sale-man.js?v=2.600.0';   // v2.180.0: 👦 larka (POS SP Man) chip
-import { wlSetup, wlOpen, wlCount } from './wa-learn.js?v=2.600.0';   // v2.181.0: 📒 Naam seekho (❓ lafz → 🧠 yaad)
+import { saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.601.0';
+import { smartSearch, noteHit } from './smart-search.js?v=2.601.0';
+import { smWatch, smChipHTML, smForDoc, smName } from './sale-man.js?v=2.601.0';   // v2.180.0: 👦 larka (POS SP Man) chip
+import { winKey } from './win.js?v=2.601.0';   // v2.601.0: 🪟 har khirki ka apna adhoora bill
+import { wlSetup, wlOpen, wlCount } from './wa-learn.js?v=2.601.0';   // v2.181.0: 📒 Naam seekho (❓ lafz → 🧠 yaad)
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -59,14 +60,14 @@ export function wsSetup(o) {
   try { smWatch(C.cloud); } catch {}   // v2.180.0: 👦
   wlSetup({ get cloud() { return C.cloud; }, notice: m => C.notice(m), modal: (...a) => C.modal?.(...a), owner: () => C.owner(), uid: () => C.uid() });   // v2.181.0: 📒
   try {
-    const d = JSON.parse(LG(DRAFT_KEY) || 'null');
+    const d = JSON.parse(LG(winKey(DRAFT_KEY)) || 'null');
     if (d && d.day === todayStr()) {
       mode = d.mode === 'wholesale' ? 'wholesale' : 'counter'; cart = Array.isArray(d.cart) ? d.cart : []; cash = d.cash ?? null; note = String(d.note || '');
       cur = String(d.cur || ''); curSnap = d.curSnap && d.curSnap.id === cur ? d.curSnap : null; unclear = Array.isArray(d.unclear) ? d.unclear : []; pendLoad = String(d.pend || '');
     }
   } catch {}
 }
-function keep() { LS(DRAFT_KEY, JSON.stringify({ day: todayStr(), mode, cart, cash, note, cur, curSnap, unclear, pend: pendLoad })); }
+function keep() { LS(winKey(DRAFT_KEY), JSON.stringify({ day: todayStr(), t: Date.now(), mode, cart, cash, note, cur, curSnap, unclear, pend: pendLoad })); }
 // screen chhori: listener band, footer / 📷 button saaf (sirf ek dafa)
 export function wsStop() {
   if (!live) return; live = false;

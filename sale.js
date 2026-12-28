@@ -4,9 +4,10 @@
 // Counter = R rate (COUNTER SALE, cash) · Wholesale = W rate ("whole sale" party, udhaar + cash ka CRV)
 // Malik rate badal sakta hai; mulazim ka rate fix (PC bhi mulazim ki sale POS ke rate se hi banata hai).
 
-import { saleStock, setSaleScanHook, setSaleStepHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload, salePkItem } from './pos-stock.js?v=2.600.0';
-import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.600.0';
-import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.600.0';   // v2.180.0: 👦 larka (POS SP Man) chip
+import { saleStock, setSaleScanHook, setSaleStepHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload, salePkItem } from './pos-stock.js?v=2.601.0';
+import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.601.0';
+import { winKey } from './win.js?v=2.601.0';   // v2.601.0: 🪟 har khirki ka apna adhoora bill
+import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.601.0';   // v2.180.0: 👦 larka (POS SP Man) chip
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,12 +36,12 @@ export function saleSetup(o) {
   if (!pcsUn) try { pcsUn = cloud?.listenPrintPCs?.(pcsChanged) || null; } catch {}   // v2.78: 💻 PC chunein
   isOwner = o.owner || isOwner; uidOf = o.uid || uidOf; learnOf = o.learn || learnOf; nameOf = o.name || nameOf;
   try {
-    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    const d = JSON.parse(localStorage.getItem(winKey(DRAFT_KEY)) || 'null');
     if (d && d.day === todayStr()) { editing = d.editing || null; cart = d.cart || []; mode = cart.length ? (d.mode || 'counter') : 'counter'; godam = cart.length ? (d.godam ?? null) : SALE_BRANCH; cash = d.cash ?? null; note = d.note || ''; }   // v2.63: khali bill = hamesha Counter
   } catch {}
 }
 function keepDraft() {
-  try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ day: todayStr(), mode, godam, cart, cash, note, editing })); } catch {}
+  try { localStorage.setItem(winKey(DRAFT_KEY), JSON.stringify({ day: todayStr(), t: Date.now(), mode, godam, cart, cash, note, editing })); } catch {}
 }
 
 // ---------- data ----------
@@ -1357,9 +1358,9 @@ function askCrates(go) {
   box.addEventListener('click', ev => { const t = ev.target.closest('[data-cr]'); if (t) done(Number(t.dataset.cr)); else if (ev.target === box) done(0); });
 }
 const LQ = 'sam-local-print';
-function localQueue(id, cp, cr) { try { const q = JSON.parse(localStorage.getItem(LQ) || '{}'); q[id] = { cp, cr, at: Date.now() }; localStorage.setItem(LQ, JSON.stringify(q)); } catch {} }
+function localQueue(id, cp, cr) { try { const q = JSON.parse(localStorage.getItem(winKey(LQ)) || '{}'); q[id] = { cp, cr, at: Date.now() }; localStorage.setItem(winKey(LQ), JSON.stringify(q)); } catch {} }
 function localCheck() {
-  let q = {}; try { q = JSON.parse(localStorage.getItem(LQ) || '{}'); } catch {}
+  let q = {}; try { q = JSON.parse(localStorage.getItem(winKey(LQ)) || '{}'); } catch {}
   let ch = false;
   for (const [id, v] of Object.entries(q)) {
     const sl = sales.find(x => x.id === id);
@@ -1368,7 +1369,7 @@ function localCheck() {
     if (sl.status === 'done' && sl.saleNo) { delete q[id]; ch = true; printLocal(sl, v.cp, v.cr); }
     else if (sl.status === 'failed') { delete q[id]; ch = true; notice('Bill nahi bana — print nahi hua'); }
   }
-  if (ch) try { localStorage.setItem(LQ, JSON.stringify(q)); } catch {}
+  if (ch) try { localStorage.setItem(winKey(LQ), JSON.stringify(q)); } catch {}
 }
 function printLocal(sl, cp = 1, cr = 1) {
   const st = stock(), gname = b => (st.branchName ? st.branchName(b, st.names) : '') || st.names?.[b] || ('Godam ' + b);
