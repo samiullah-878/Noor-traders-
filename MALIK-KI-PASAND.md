@@ -5,7 +5,7 @@ Kaun: ~25 mulazim wali thok / parchoon dukan ka malik. Kaam phone par, saaf gehr
 
 ## 0. HAR CHAT PEHLE YEH KARE (malik, 28 Dec 2026: "sab chats yeh parh sakein, hamesha isi par reh kar kaam karein, aur jo bhi kaam karein us file mein likh dein")
 1. **Shuru:** `git pull`, phir yeh file poori, phir `CLAUDE.md` (mota: section 1-6, aur us screen ke qaide jis par kaam hai). Section 10 dekho: doosri chat ne isi screen par abhi kya kiya, kya adhoora hai.
-2. **Beech mein:** naya kaam = `soch` agent, chhota plan, malik ka "Ok", phir banana.
+2. **Beech mein:** `INSAAN-JAANCH.md` mein us screen ki likhi kamiyan dekho, phir `soch` agent, chhota plan, malik ka "Ok", phir banana, phir push se PEHLE `insaan` agent (aadmi ki tarah daba kar dekhta hai: ghalat likh diya to theek kaise ho, kaun sa chip gayab hai).
 3. **Khatam:** jis commit mein kaam jaye USI mein section 10 ki sab se upar ek line. Tafseel pehle ki tarah `CLAUDE.md` + dono `AI_NOTES.txt` mein. Malik ne toka ho to section 9 mein bhi.
 4. Malik ko yaad dilana na pare: yeh teeno qadam khud, bina kahe.
 
@@ -148,6 +148,7 @@ Kaun: ~25 mulazim wali thok / parchoon dukan ka malik. Kaam phone par, saaf gehr
 
 ## 9. Naya seekha (sab se upar sab se taza - purani line se takraye to yehi sahi)
 Jab bhi malik toke ("aise nahi", "ye kiya hai", "sahi nahi bani"), USI jawab mein yahan ek line jodo: tareekh · kya dikhaya tha · us ne kya kaha · aage ka qaida. 25 se zyada ho jayein to purani line upar ke hisson mein mila do.
+- 28 Dec 2026 · nayi screens (purchase, daily, transfer, sale) mein sirf "banana" socha gaya; badalna, wapas lana, dobara print reh gaya · "ek agent banao jo har kaam se pehle dekhe ... insaan is par kaam kare ga to kaun sa chip saath chahiye, kaun si kami reh jaye gi" · **Bani hui har screen par `insaan` agent; `INSAAN-JAANCH.md` ke naqshe mein us cheez ka koi khana khali ho to kaam mukammal nahi.**
 - 28 Dec 2026 · malik ne ek naam le kar kaha "us ka sales bill edit nahi hota"; chat ne us ko apni dukan ka mulazim samajh kar poora plan de diya, jab ke memory mein wohi naam bechne wale software ke gahak ka hai aur wahan bill edit ka kaam doosri chat mein chal raha tha · **Koi naam aaye to pehle yaad (memory) aur section 10 dekho ke wo kaun hai aur kis app ka hai; phir plan. Sawal ke options bhi isi ke baad banao, ghalat options se ghalat jawab aata hai.**
 - 28 Dec 2026 · panel lagane ka hukum us ko chalane ko diya · "khud kar lo, on hai PC ... tum server se kar lo na kaam" · **Jo kaam us ke PC ke Chrome se main khud kar sakta hoon woh khud karo; us se sirf Google / code ki EK ijazat maango, qadam mat batao.**
 - 28 Dec 2026 · bechne wale software mein bill sirf "wapas" ho sakta tha, badalna kisi version mein nahi tha · "bill edit hi nahi hoti ... tum kaise bhool sakte ho" · **Jo cheez banti hai us ka EDIT aur WAPSI dono pehle din se. Har nayi screen se pehle ek ek cheez par poocho: "ghalat likh diya to theek kaise hoga?"** Edit wahin ho jahan woh cheez nazar aati hai, number / tareekh wahi rahe, stock aur khata khud theek, pehle kya tha likha ho.
@@ -157,6 +158,7 @@ Jab bhi malik toke ("aise nahi", "ye kiya hai", "sahi nahi bani"), USI jawab mei
 
 ## 10. Kaam ki diary (har chat likhe, naya sab se upar)
 Ek kaam = ek line: tareekh · app · kya bana (version) · haal. Haal: ✅ ban gaya · ⏳ adhoora / malik ke Ok ka intezar (kya baqi) · ❌ rad (wajah). Kisi ka naam, number, raqam, chaabi yahan bhi nahi. 40 se zyada ho jayein to sab se purani ✅ line mita do (tafseel notes mein hai), ⏳ kabhi nahi mitani jab tak faisla na ho. Yeh hissa sirf Noor Traders repo mein.
+- 28 Dec · Blue Khata · `insaan` agent + `tools/jaal/haath.cjs` (asal tap) + `INSAAN-JAANCH.md`: Purchase, Daily, Transfer / Rack, Sale chala kar dekhe, 49 kamiyan likhi (14 bari) · ⏳ theek karna malik ke Ok par · bechne wale software mein yeh agent abhi nahi
 - 28 Dec · Blue Khata / Purchase · bill check jaldi: Theek hai · Post = agla bill foran, shak wali line laal, phone = sirf bill, PC = list + bill + tasveer, ⋮ se badlo (v2.602.0) · ✅ · asal PC / phone par malik ka pehla nateeja baqi
 - 28 Dec · Blue Khata / Stock · **Audit** (malik ka rakha naam): poora stock ek din mein, rack-war, ek item do racks par ho to khud jama · ⏳ namoona (4 tasveer) aur plan diya, Ok baqi. Banate waqt: file `stock-audit.js` (audit.js = History), apni collection, larke ko system stock nahi, na gina item khud 0 kabhi nahi
 - 28 Dec · Bechne wala software · bill badlo, khate ki entry / transfer badlo, Sales nayi screen, update panel ek screen (garments v1.8.0 - 1.9.1, panel v2.0) · ⏳ malik ke Bhejo ka intezar; roz ke backup mein khate daalne ka sawal bhi baqi

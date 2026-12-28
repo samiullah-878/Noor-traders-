@@ -12612,3 +12612,8 @@ Kaise: 'Theek hai · Post' -> bqPush -> runJob: hold 5 s -> upd (save ka jawab, 
 Yaad (is phone / PC par): sam-bq-view 0|1|2 · sam-bq-chk sirf check · sam-bq-d din · sam-bq-ok maani hui laal lines.
 PC: pc/bill-prev.js (rate-change ke andar, sirf SELECT) khule bills ki har item ka pichhla khareed rate -> posStats/billPrev; log mein '🧾 shak ki ginti'. W / R purchase line mein khali hai (0 line), is liye billPrev ke W khane hamesha 0.
 Test: 19 namoone shak() ke · jaal bqtel / bqpc / bqbig / bqadha · poora jaal 154 theek. Asal PC / phone / POS par azmaya NAHI. Rules nahi badle. AI nahi.
+
+28 Dec 2026 - INSAAN AGENT + HAATH + INSAAN-JAANCH.md
+- .claude/agents/insaan.md: asal aadmi ban kar bani hui screen chalata hai (soch = banane se pehle, insaan = banane ke baad push se pehle). Har cheez par das sawal (badalna, hatana, wapas, dobara print, kis ne kab ...), 6 asal waqiye, purane layout se milana, malik / larka / PC.
+- tools/jaal/haath.cjs: run.cjs ke upar JAAL_EXTRA se chalta hai. Qadam: khol, dabao (asal tap), likho, menu, piche, chips, likhai, tasveer, data, js. --who owner|staff|pc, --purana <commit> (git archive, naqli data aaj ka). Sirf test - app ise load nahi karti.
+- INSAAN-JAANCH.md: naqsha (kis cheez par kya ho sakta hai) + 49 kamiyan (Purchase, Daily, Transfer / Rack, Sale - v2.601.0). App mein kuch NAHI badla; theek karna malik ke OK par. AI: sirf jaanch mein (Claude).
