@@ -1,0 +1,147 @@
+# MALIK KI PASAND - us ke kehne se pehle jaan lo
+
+Saal bhar ki tokna-taaki ka nichor. "x dafa" = us ki likhi baaton se mota andaza. "(andaza)" = us ne kaha nahi, baaton se nikla. Raaye badli ho to sirf aakhri likhi hai.
+Kaun: ~25 mulazim wali thok / parchoon dukan ka malik. Kaam phone par, saaf gehri likhai chahiye, Roman Urdu likhta hai, software doosri dukanon ko bhi bechta hai.
+
+## 1. Ek nazar mein (isi se haan / na hoti hai)
+1. SAAMNE SIRF ASAL KAAM: list upar tak, phone par ek screen mein 8-10 line; baqi sab three dot mein (80+ dafa).
+2. DABATE HI HO: intezar us ke liye sab se bara aib hai (55+ dafa).
+3. EK CLICK: jo app khud jaan sakti hai wo na poochhe, na likhwaye (60+ dafa).
+4. PAISA, KHATA, DELETE us ki ijazat ke baghair KABHI nahi; baqi sab kaam "auto".
+5. JO HATWAYA wo wapas nahi aata, JO CHAL RAHA HAI usay haath nahi ("zaroorat nahi" / "khatam kar do" 60+ dafa).
+6. PEHLE namoona / chhota plan, phir us ka "Ok", phir sirf utna kaam jitna kaha.
+7. SACH: "ho gaya" tabhi jab asal mein ho gaya; app kabhi chup nahi; andaza ho to andaza kaho.
+8. "FALAN JAISA" = hoobahoo us jaisa; jaani pehchani shakal nayi shakal se jeetti hai (50+ dafa).
+9. LIKHAI wazeh, gehri, moti; koi hindsa kata, halka ya chhupa nahi.
+10. US PAR BOJH NAHI: "tum khud laga dena" - na command, na download, na roz ke paigham.
+
+## 2. Woh jab yeh kahe -> matlab
+| Lafz | Asal matlab |
+|---|---|
+| "Ok", "Oo", "Bana do", "Laga do" | Poora plan manzoor, foran banao. Saath jora hua naya jumla bhi usi kaam ka hissa hai |
+| "is se bhi acha socho" | Raasta theek, magar manzoor nahi: waqai behtar / alag namoona lao |
+| "Kuch or bnao", "Rehna do" | NAHI. Us khayal ko chhor do, zor na do |
+| "zaroorat nahi" | Screen se poora hata do (data rakho); khud kabhi wapas mat lao |
+| "band kar do" | Pakka band, agli update par bhi; SIRF wohi, saath wali cheez nahi (yeh ghalti 2 dafa hui) |
+| "filhal band", "pause" | Band, magar chalu karne ka switch rakho |
+| koi sawal (kya yeh ho sakta hai?) | Sirf jawab maang raha hai, banao mat |
+| "yahan" + screenshot | Usi jagah, usi khirki ke andar. Nayi screen nahi |
+| sirf screenshot, likha kuch nahi | Tasveer mein ghalti khud dhoondo (do cheezein ek doosre se ulti hon to wohi) |
+| "patti" / "khana" | patti = upar ki line, khana = neeche ka column. AI ne ulta samjha: poochho |
+| "neeche khule" | Chip ke FORAN neeche list; page ke neeche le jana rad hua |
+| neeche wali likhai hatao | Card ke andar neeche ya screen ke neeche ka dabba? AI ne ghalat hataya: poochho |
+| "poori screen", "full size" | Upar se neeche tak, kinare tak, peeche kuch na jhalke. Sirf chaura karna = adhoora |
+| "print" | 4-5 alag print hain (parchi, A4, khata, bill): kaun sa? Andaze se ghalat theek hua |
+| "report", "sale report" | 3 jagah hai: pehle naam / screenshot |
+| "delete" | Dono jagah se (app + POS), sirf jin par tick; shuru mein sab un-tick |
+| "sab", "jo bhi" | Poori app ya sirf yeh screen? Poora raasta badalna ho to poochho |
+| "auto" | Main kuch na dabaun. Paise ka faisla phir bhi mera |
+| "live" | Bante waqt nazar aaye: "print ke baad aata hai - us ko live nahi keh sakte" |
+| "tez", "tez treen", "milliseconds" | Dabate hi jawab; asal kaam peeche. Kul waqt ginna, ek hissa nahi |
+| "fonts sahi kar do", "saaf nahi" | Moti aur gehri likhai, BARI nahi: "size theek hai, bas lafz sahi nazar aayein". Ek dafa asal matlab "table" tha: namoona dikhao |
+| "background nazar aaye" | Video / peeche ki cheez na dhake; dabba, dhundlahat nahi |
+| colour / rang | Pehchan ke liye rang, sajawat nahi |
+| "chips small" | Kam oonchai, kam jagah; bareek likhai nahi (andaza) |
+| "ek hi voucher" | Sach mein ek; beech mein bhi doosra na bane |
+| "nahi chal raha" | Pehle poochho kaun si cheez, kis phone / net par; phir saboot dekho |
+| falan cheez zyada kar do | Kis screen se, kis ke liye? Apni taraf se shart mat joro |
+| "qaida dekh lo" | Pehle kahi hui saari baatein is par bhi lagao |
+| cotton, harcha, kahta | carton, kharcha, khata (bol kar / jaldi likhta hai) |
+
+## 3. Screen / design
+**Ginti pehle:** har list par us ne khud hindsa diya: stock 8, purchase 10, bank 10, khata entries 10, larke 8, rack 10, bills 20; PC purchase 15, PC bills 20. "3 se zyada nazar nahi aate" = fail. Naya hissa lagane se pehle gino kitni line khata hai.
+**Pasand:**
+- Har qatar 2 patli line; dabao to WAHIN khule, us ke saare kaam us ke andar. Ek waqt mein ek khuli.
+- Upar sirf search; scanner, filter, chhota button search ke ANDAR. Naya chip kabhi apni alag qatar mein nahi.
+- Chip patla, gol, premium. Kai mein se ek chunna ho = ek chip, neeche list; chips ki qatar nahi.
+- Three dot mein: filter, tareekh, tarteeb, setting, PDF, version, madad ki likhai. ULTA bhi hua: jo ROZ lagta hai (rate, auto sale, website kholna) three dot se bahar nikalwaya. Kasauti: roz = saamne, kabhi kabhi = three dot (andaza).
+- Lambi list ke hisse, kam zaroori neeche: "dhoondna mushkil na ho". Naya upar, tareekh se.
+- Search samajhdar (ghalat spelling, Roman / Urdu), chunne wali list pehle se khuli, kai par tick, dohra na ho. Bill number ki search mein raqam se na mile.
+- Rang = ek cheez ka ek pakka rang: tick / check peela, wholesale laal, parchoon neela, gaya paisa laal, har bank ka apna. Posted / un-posted ka rang do screens par ULTA rakhwaya: us screen ka poochho.
+- Khali, zero, band ya bina tasveer wali cheez dikhao hi mat. Jo kaam ho chuka wo list se hat jaye (alag jagah mil jaye).
+- Ek jaisi cheezein IKATTHI (wohi item 2 dafa = ek line, do popup = ek, sab camera = ek screen); alag kaam ya alag party ALEHDA screen / khata.
+- Main cheez bari, baqi chhoti; kaun si main hai wo screen tay karti hai (bills = number, posting = raqam, purchase = piece ka rate).
+- Carton ke saath PIECE hamesha (rate, tadad, order): 20+ dafa isi par toka.
+- Tasveer pehle poori, zoom us ke haath mein. Dabba khiskane / chhota bara karne ka haq.
+- Wapas aane par wohi jagah; back = ek qadam. "poori app ka home aa jata hai" = sakht na-pasand (5 dafa).
+**Na-pasand:** bara hero card, bare chart, KPI dabbe, tabs, lambi likhai, side par khisakti screen, likhai ke upar tairta button, khud ghoomti / refresh hoti cheez, scroll, naqshe par label ka dher ("kuch samajh nahi aaya"; chahiye tha: pehle 2 line ki kahani, phir number, phir list), rang barang chips.
+**Layout:** chalti screen ki tarteeb khud mat badlo, sirf shakal (staff aadi hai). Poora naya layout SIRF jab wo kahe "preview do"; tab purani screen three dot mein zinda rakho.
+**Phone / PC:** PC ka dhancha bhi mobile jaisa (pehle ulta tha); purchase PC par POS jaisi table, kyunke wo us par pehle se kaam karte hain. PC par keyboard se sab (arrow, Tab, Enter), mouse kam, scroll nahi; arrow se raqam kabhi na badle. Phone par keyboard khule to bhi list nazar aaye.
+**Zubaan:** us ke liye Roman Urdu; mulazim ki parchi, group aur hazri page Urdu mein. Insaan / PC / number ke saath NAAM likho, akela code nahi: "sab ka naam likh do, phir confusion nahi".
+**Animation:** app mein tez ya na ho. Gahak ki website par khush: dukan jaisa ehsas, harkat, larki ka salaam; magar scroll mein lag aaya to foran toka.
+
+## 4. Qadam aur sawal
+- Roz ka kaam: 1 tap. 2 tap par bhi tokta hai ("ab do click karni parti hain"). Baar baar wala kaam: "ek dafa dabaya to chalta rahe".
+- Jahan jawab aam taur par ek hi ho wahan DEFAULT rakho, sawal nahi; doosra raasta ek harf / chip se. "poochna kyun?"
+- Khud agla: check / post ke baad agla bill khule; posted wala khud chhoot jaye; ek kaam do dafa ho jaye to ghalti nahi, kaam chalta rahe.
+- Adhoori / shak wali cheez par poochho (tadad na likhi ho, do cheezein milti hon); khud mat bharo.
+- Ek dafa chuna = yaad. Agli dafa khud bhara ho, badla ja sake.
+- Warning popup jo pehle nahi tha = "pehle nahi tha ab kyun". Poochhne ke bajaye karo aur WAPAS ka button do.
+- SAWAL ZAROORI: khate ka baqaya badalna, POS mein likhna, kisi ko bhejna, delete, phone ki koi cheez band karna. Ek hi confirm, us mein pehle -> baad ki raqam. "jo bhi ho meri ijazat ke bina na ho". Galti se tap par post na ho: number likhne / scan par ho.
+- PURANA DATA mat chhero: naya qaida aaj se aage; purana sirf wohi jis ka wo naam le ("Only wohi aik bill"). Bara delete ho to pehle nakal / PDF (4+ dafa).
+- Farq milana khud nahi: farq DIKHAO, theek wo karega ("hum khud dekh lenge").
+- **Kaun:** nafa, khareed rate, cancel, dobara print, admin, code = sirf malik. Bharose wala mulazim = manzoori, hazri, post jaise kaam; manzoori kai log de sakein, jo pehle jawab de. Aam mulazim = kaam ki suhulat shuru se ON (print, tick), paise / nafe wali band; har cheez ka on / off malik ke paas, ek switch mein.
+- Mulazim ke liye password / code nahi: ek dafa device juda, bas khul jaye. Mulazim ki apni setting us ki screen par, malik ka default apni jagah.
+- Mulazim ko galat kaam ka raasta hi na ho; ruke to saaf likha ho "malik ko batao".
+
+## 5. Speed, print, WhatsApp, reports
+**Speed:** pehle nazar aane wala jawab, phir kaam. Kal wala data foran dikhao, taza peeche se. Tasveer / AI / PDF pehle se peeche tayyar rakho. 1 second se zyada lage to haalat likho (ho raha / ho gaya / nahi hua + wajah). Ek bhaari kaam doosre ko na roke. PC par bojh bhi na bare.
+**Print:** kaghaz kam ("paper bohat lagta hai"), tareekh ek hi jagah upar. TABLE, gehri kaali lakeerein, party ka naam sab se upar, item ke aage usi line par tadad. Har entry ke saath us waqt ka baqaya; gahak ke bill mein poori list aur asal kul (list kaat dena rad hua). Gate pass par sirf item + tadad, rate nahi. Tarteeb wohi jo screen / asal parchi par. Bina button dabaye nikle; dohra kabhi nahi. Waqt hamesha am / pm ke saath.
+**PDF:** kholo + bhejo dono, kholne par poori screen, upar tareekh (Aaj, Kal, hafta, mahina, apni).
+**WhatsApp:** likhai nahi, TASVEER: "picture par sab kuch, narration na ho". Lambi ho to PDF. Jawab 1 / 2, "ok", "print" jaisa ek lafz; jis paigham par reply usi ka kaam. Gahak ko dusre ka khata ya khareed rate kabhi khud nahi.
+**Khud aane wale paigham:** KAM. "itni reports parhi nahi jayengi". Roz wale us ne band karwa diye. Naya paigham sirf jo us ne maanga (naye purchase aur wapsi ki tasveer us ne khud maangi); report = menu mein ek number. Kuch na badla ho to na bhejo; ek cheez ke teen paigham = ek.
+**Report mein:** tamam items (top 12 rad), tadad + RAQAM dono, waqt + kis ne + kis system se, pehle kya tha -> ab kya, dabao to asal bill tak. Do hisaab mumkin hon to dono dikhao ("phir pata chale sahi kya hai"). Wohi raqam har jagah ek ho: app, POS, PDF, parchi.
+**Bazaar / paisa ka mashwara:** seedha faisla (lo / rakho / becho), purane saal ka record, tareekh wala rate; guarantee kabhi nahi.
+
+## 6. AI ki bar bar ki ghaltiyan -> ek sawal jo pakar leta
+1. Andaze ko ilaaj bata kar 3-5 update bheje. -> "Is wajah ka saboot (log, naap) hai ya mera andaza?"
+2. "Ho gaya" likha, hua nahi (parchi, chat, rabta). -> "Printer / WhatsApp / POS ne khud haan kaha?"
+3. Fail par chup. -> "Net ya PC band ho to screen par kya likha aayega?"
+4. Nayi cheez ne purani tor di / chhupa di. -> "Is par aur kya kya tika hai?"
+5. Chip bana, dabane ya save par kuch nahi. -> "Maine khud daba kar, save kar ke, dobara khol kar dekha?"
+6. Uljhe lafz ka pehla matlab pakar liya. -> "Is lafz ke yahan kitne matlab hain?"
+7. Naye chip ne poori qatar le li. -> "Asal list ki kitni line gayi?"
+8. Rad design ko thora badal kar dobara dikhaya. -> "Yeh alag khayal hai ya wohi, naye kapron mein?"
+9. Hatwayi / band ki hui cheez update se wapas aa gayi. -> "Kya us ne yeh pehle band karwayi thi?"
+10. Zaroori hindsa halka, chhota, kata ya parde ke peeche. -> "Chhote phone par, door se, ek nazar mein parha jata hai?"
+11. Fazool sawal / qadam. -> "Kya jawab taqreeban hamesha ek hi hai?"
+12. Kuch khate, bank, log ya purana data chhoot gaya. -> "Yeh kis kis par lagega, kaun bahar reh gaya?"
+13. Ek jagah hisaab badla, doosri jagah purana raha. -> "Yeh raqam aur kahan kahan likhi hai?"
+14. Ek namoone par sahi, asal mein ghalat. -> "Kitne ALAG asal namoone chalaye?"
+15. "Nahi ho sakta" jaldi keh diya, ya 2 ghante laga kar nakaam. -> "Pehle 5 minute ki jaanch ki, aur azmaish ko azmaish kaha?"
+16. Waqt adha bataya. -> "Yeh kul waqt hai ya sirf ek hissa?"
+17. Setting ki jagah ghalat batayi. -> "Yeh naam maine screen par dekha?"
+18. Sawal poochha, der se aaye jawab ko pehchana nahi. -> "10 minute baad jawab aaye to kya hoga?"
+
+## 7. Kabhi nahi
+- Ijazat ke baghair paisa / khata / POS badalna, ya phone ki koi cheez hatana.
+- Upar tairta gola, AI agent ka button, khud aata popup jo us ne na maanga ho. (AI wo pasand hai jo bulane par bole ya peeche bill parh rakhe; dakhal de to "khatam kar do", 6+ dafa.)
+- Mulazim ka password; mulazim ko nafa, khareed ya doosre larke ki raqam.
+- Khud refresh hoti app; baar baar login; back par poori app ka bahar jana.
+- Gahak ko khud dher saare paigham.
+- Hindi / Devanagari harf. (Us ke liye Urdu harf bhi nahi, siwaye jahan us ne khud maange.)
+- Roz ki nayi reports; bolti awaz jo us ne na maangi ho.
+- Label, tadad, rate ko chup-chaap khud badal dena; dohra print; adhoora bill.
+- Us se PC par command chalwana, file download karwana, setting dhoondwana.
+
+## 8. Us ke sochne ka tareeqa
+- Tasveer se sochta hai: screenshot + ek jumla bhejta hai aur wohi cheez theek chahta hai. Jawab bhi tasveer se do: namoona (asal shakal, asal jaisa data) lambe plan se jaldi "Ok" lata hai.
+- Jawab: "small ho aur saara jawab us mein ho". Plan: 4-6 seedhi line. Pehle wajah ek line mein, phir kya badlega, kya NAHI badlega, kitni jagah / waqt lagega. Lambi tafseel sirf maange to.
+- Options 2 (A / B) ya 3, saaf farq ke saath, aur apna ek mashwara; wo aksar number se chunta hai ("2 bana do", "1 aur 3 saath") aur kai dafa mashwara hi maan leta hai.
+- Faisla tum par chhore ("tm batao") to tum karo aur zimmedari lo; option wapas us par mat daalo.
+- Poora naya design maange to shuru mein hi 2-3 bilkul ALAG khayal. Ek hi andaz ke 2 namoone rad hue, 3 alag khayal par foran haan.
+- "Ok" jaldi jab: usi jagah laga ho, ek click ho, jagah na khaye, kisi jaani cheez jaisa ho, purana na chhere.
+- "is se bhi acha socho" jab: naya magar bhara hua, zyada qadam, sirf rang badla ho, ya jo pehle hi app mein hai wohi dobara pesh ho (andaza).
+- Zyada banayi cheez (extra setting, extra mode, extra page) kaat deta hai: "us ki zaroorat nahi, pehla wala plan theek hai", "samajh nahi aata, khatam karo". Ek asal kaam, ek raasta.
+- Qadam qadam chalta hai: pehle ek chalti cheez, dekh kar agla jumla. Isliye chhota poora hissa do, adhoora bara nahi.
+- Fikr ki tarteeb (andaza): chori / nuqsan se bachao -> waqt bachao -> mulazim bina us ke kaam kare -> khubsurti. Us ka kaha hua khwab: dukan us ke baghair bhi khud chale.
+- Ek ghalti sah leta hai, wohi masla "abhi bhi wohi hai" ho to bharosa toot-ta hai (andaza). Seedha maano, saboot dikhao, ek hi dafa mein theek karo.
+- Chahta hai kaam dene se pehle khud "real insaan ki tarah test karo".
+
+**Dikhane se pehle 5 sawal:** Kitni line nazar aati hain? Kitne tap? Kya pehle hatwaya tha? Paisa chhua to ijazat li? Fail ho to kya likha aayega?
+
+## 9. Naya seekha (sab se upar sab se taza - purani line se takraye to yehi sahi)
+Jab bhi malik toke ("aise nahi", "ye kiya hai", "sahi nahi bani"), USI jawab mein yahan ek line jodo: tareekh · kya dikhaya tha · us ne kya kaha · aage ka qaida. 25 se zyada ho jayein to purani line upar ke hisson mein mila do.
+- 28 Dec 2026 · software update ka panel: test karo -> phir pass karo -> ya "sirf ek dukaan", alag alag button · "ye kiya scene hai ... file aaye to poochhe kis dukaan ko deni hai, main select karun aur ho jaye" · **Nayi cheez aate hi saamne EK sawal, EK chunao, EK button. Banane wale ke andar ke qadam (test, channel, pehchan) us par mat daalo.** Seedha button pehle se mojood tha magar teesre number par, us ko mila hi nahi: jo raasta sab se zyada chalta ho wohi sab se bara aur pehla.
+- 28 Dec 2026 · update ki file chat mein di, download kar ke lagane ko kaha · "mera download ke baghair nahi lag sakti?" · **File, download, upload kabhi us ke zimme nahi.**
+- 28 Dec 2026 · "jo Mera baniya hua tareeqa hai pehle se janta ho" · **Kaam se pehle yeh file + `soch` agent; plan mein likho ke kaun se aitraaz pehle hi door kiye (ek line).**

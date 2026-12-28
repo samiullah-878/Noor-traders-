@@ -10,6 +10,7 @@ Ye file har kaam se pehle parho. Koi naya qaida mile to yahan aur `AI_NOTES.txt`
 - Batao kahan AI use ho raha hai aur kahan nahi.
 
 ## 2. Kaam ka tareeqa
+- **🧠 PEHLE SOCH (malik, 28 Dec 2026: 'aik agent lagao — jo koi bhi kaam karne se pehle soche, design banaye, kamiyan door kare, mera banaya hua tareeqa pehle se jaanta ho')**: har naye kaam / screen / print / paigham ka PLAN likhne se PEHLE repo ki jar mein `MALIK-KI-PASAND.md` poori parho (us ki pasand, us ke lafzon ka asal matlab, AI ki bar bar ki ghaltiyan) aur `.claude/agents/soch.md` wala `soch` agent chalao (na mile to general-purpose agent ko yehi do files parhwa kar). Chhoti likhai / rang ke ilawa HAR kaam. Plan malik ko chhota hi do, saath EK line: 'yeh kamiyan pehle hi door ki'. **Malik toke ('aise nahi') to usi jawab mein `MALIK-KI-PASAND.md` ke '9. Naya seekha' mein ek line jodo** (Noor Traders repo, dukaan-software repo aur Project doc `claude/MALIK-KI-PASAND.md` — teeno ek jaise). Us file mein kisi ka naam, number, raqam, chaabi KABHI nahi (repo PUBLIC).
 - Har kaam se pehle **PLAN do aur malik ke "OK" ka intezar karo**. OK ke baghair kuch mat banao.
 - Sochte waqt **POORI app ka design** dimagh mein rakho; kam az kam 10 dafa soch kar **EK pakka jawab**. Complexity bilkul nahi — easy to use.
 - Pehle bane hue kaam yaad rakho; batao naya kaam zaroori hai ya pehle se kuch maujood hai.
