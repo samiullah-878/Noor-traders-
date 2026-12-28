@@ -45,6 +45,7 @@ Nishan: 🔴 paisa / maal ghalat ya kaam ruk jata · 🟠 lamba raasta · 🟡 c
 - **P9 🟠 ⏳** Bill cancel aur supplier ko maal wapas: app mein nahi (POS mein likhna hai, malik se poochho).
 - **P10 🟠** Edit ke sawal aur History mein "pehle -> ab" nahi.
 - **P11 🟠** "Agla bill" Purchase list se aaye ko khali naya bill kholta hai. **P12 🟡** back poori screen band karta hai. **P13 🟡** larka, kal ka bill: ijazat chip card mein nahi. **P14 🟡** PC par "▲ Chhupao" safed par safed. **P15 🟡** supplier list mein kharcha / bank ke khate bhi; kaghaz ke ⋮ mein "Table / Lines / Card" kuch nahi karte.
+- **P16 🟠** (29 Dec) Purchase ke khane mein likhte waqt kisi doosri entry ka data aaye to khana chhoot jata hai, aage ka hindsa gum ('325' ki jagah '32'). Purani screen par bhi. Ilaaj: khane mein ungli ho to list dobara mat banao, baad mein banao.
 
 ### Transfer note + Rack bharo
 - **T1 🔴** Do dafa note: PC der kare (45 s) to "dobara na banayein" likha hai magar button hara; rack mein back kar ke dobara aao to wohi items phir. Dono raaste = 2 note. Ilaaj: hukum jate hi "ban raha hai", jawab tak button band + "Rok do".

@@ -491,3 +491,44 @@ html.dk body :is(.bqk-side,#summary .bqk-drop) button.bqk-r small{color:#b8c5e2!
 html.dk body :is(.bqk-side,#summary .bqk-drop) button.bqk-r.cur.cur{background:#26407e!important}html.dk body :is(.bqk-side,#summary .bqk-drop) button.bqk-r.err.err{background:#4a1f28!important}
 html.dk body #list div.pp-line.bqk-bad select{background:#fff!important;color:#14213d!important}html.dk body #list div.pp-line.bqk-bad .pp-in{color:#46536f!important}
 html.dk body .bqk-rg{background:#1b2c58;border-color:rgba(255,255,255,.12)}html.dk body .bqk-e{color:#c6d2ec}
+/* ==== v2.603.0: bill check ki PATLI LINE (malik: "ek screen par kam az kam 6-7") — 2 line fi item, dabao = wahin khule. bqk-cl band · is-in khuli ==== */
+html body #list div.pp-line.bqk-cl{scroll-margin:78px 0 84px;padding:0;margin:0;border-radius:12px;overflow:hidden}
+html body #list .bqk-cl:not(.is-in)>:not(.bqk-s,.bqk-why){display:none!important}
+html body #list .bqk-cl.is-in>.pp-cr1{display:none!important}
+html body #list .bqk-cl.is-in>:not(.bqk-s){margin-left:9px;margin-right:9px}
+html body #list .bqk-cl.is-in>:last-child{margin-bottom:9px}
+html body #list button.bqk-s.bqk-s{display:block;width:100%;min-width:0;height:auto;min-height:0!important;box-sizing:border-box;padding:4px 7px 5px!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#0b1220!important;font-family:Poppins,"Segoe UI",system-ui,sans-serif!important;text-align:left;box-shadow:none!important;text-shadow:none!important;transform:none!important;letter-spacing:0;text-transform:none;cursor:pointer}
+html body #list button.bqk-s:focus-visible{outline:2.5px solid #1d5bd8!important;outline-offset:-3px}
+html body #list .bqk-s :is(i,u,em){font-style:normal;text-decoration:none}
+html body #list .bqk-s .t{display:flex;align-items:center;gap:6px;min-width:0}
+html body #list .bqk-s .t>i{flex:none;min-width:17px;text-align:right;font-size:12.5px;font-weight:700;color:#46536f}
+html body #list .bqk-s .t>b{flex:1 1 auto;min-width:0;font-size:14.5px;font-weight:700;line-height:1.2;color:#0b1220;white-space:normal;overflow-wrap:anywhere}
+html body #list .bqk-s .t>b small{display:inline-block;margin-left:5px;padding:0 6px;border-radius:999px;background:#fff2d8;color:#6b4800;font-size:11.5px;font-weight:700;line-height:17px;white-space:nowrap}
+html body #list .bqk-s .t>b small.bad{background:#d92d20;color:#fff}
+html body #list .bqk-s .t>u{flex:none;font-size:13.5px;font-weight:700;color:#0b1220;white-space:nowrap}
+html body #list .bqk-s .t>strong{flex:none;padding:0 7px;border-radius:7px;background:#ffe566;color:#3b2a00;font-size:14px;font-weight:800;line-height:21px;white-space:nowrap;font-variant-numeric:tabular-nums}
+html body #list .bqk-s .z{display:flex;flex-wrap:wrap;gap:3px 4px;margin-top:3px;min-width:0;font-size:13.5px}
+html body #list .bqk-s .z>span{flex:1 1 auto;display:flex;align-items:baseline;justify-content:center;gap:.28em;min-width:0;padding:0 3px;border-radius:7px;line-height:21px;white-space:nowrap;font-variant-numeric:tabular-nums}
+html body #list .bqk-s .z i{font-size:.88em;font-weight:800;opacity:.85}
+html body #list .bqk-s .z :is(b,u){font-size:1em;font-weight:700;letter-spacing:0;color:inherit}
+html body #list .bqk-s .z u{font-weight:800}
+html body #list .bqk-s .z u::before{content:"·";margin-right:.28em;opacity:.6}
+html body #list .bqk-s .z em{font-size:.86em;font-weight:700;color:#0f6b3d}
+html body #list .bqk-s .z em.neg{color:#b42318}
+html body #list .bqk-s .z .bad{color:#c81e1e}
+html body #list .bqk-s .z .k{color:#1f2937;background:#eef1f6}
+html body #list .bqk-s .z .w{color:#9f1239;background:#ffebed}
+html body #list .bqk-s .z .r{color:#1e3a8a;background:#e8f0ff}
+html body #list .bqk-cl.is-in .bqk-s .z{display:none}
+html body #list .bqk-cl.is-in>.bqk-s{background:#e5eeff!important;margin-bottom:5px!important;padding:7px 9px!important}
+html body #list .bqk-cl.bqk-bad.is-in>.bqk-s{background:#ffd9d5!important}
+html body #list .bqk-s .t::after{content:"";flex:none;width:7px;height:7px;margin:-4px 3px 0 1px;border:solid #46536f;border-width:0 2px 2px 0;transform:rotate(45deg)}
+html body #list .bqk-cl.is-in .bqk-s .t::after{margin-top:4px;transform:rotate(-135deg)}
+/* band laal line: wajah hamesha saamne, chhoti */
+html body #list .bqk-cl:not(.is-in)>div.bqk-why{flex-wrap:nowrap;gap:8px;margin:0;padding:3px 7px 5px 10px;border-radius:0;font-size:13px!important;line-height:1.25!important}
+html body #list .bqk-cl:not(.is-in)>div.bqk-why button{height:27px;min-height:27px!important;padding:0 11px!important;font-size:12.5px!important}
+html body #list .bqk-why button span{flex:none}
+html body #list .sale-cart:has(>.bqk-cl){gap:4px!important}
+html.bqk-m body main .toolbar:has(#search){margin-top:0!important;padding-top:0!important}
+html body #list .bqk-cl.is-in>div.bqk-why{gap:6px;margin-top:6px;padding:6px 9px}
+#list.bqk-nt .bqk-cl{pointer-events:none}
