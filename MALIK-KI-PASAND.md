@@ -3,6 +3,12 @@
 Saal bhar ki tokna-taaki ka nichor. "x dafa" = us ki likhi baaton se mota andaza. "(andaza)" = us ne kaha nahi, baaton se nikla. Raaye badli ho to sirf aakhri likhi hai.
 Kaun: ~25 mulazim wali thok / parchoon dukan ka malik. Kaam phone par, saaf gehri likhai chahiye, Roman Urdu likhta hai, software doosri dukanon ko bhi bechta hai.
 
+## 0. HAR CHAT PEHLE YEH KARE (malik, 28 Dec 2026: "sab chats yeh parh sakein, hamesha isi par reh kar kaam karein, aur jo bhi kaam karein us file mein likh dein")
+1. **Shuru:** `git pull`, phir yeh file poori, phir `CLAUDE.md` (mota: section 1-6, aur us screen ke qaide jis par kaam hai). Section 10 dekho: doosri chat ne isi screen par abhi kya kiya, kya adhoora hai.
+2. **Beech mein:** naya kaam = `soch` agent, chhota plan, malik ka "Ok", phir banana.
+3. **Khatam:** jis commit mein kaam jaye USI mein section 10 ki sab se upar ek line. Tafseel pehle ki tarah `CLAUDE.md` + dono `AI_NOTES.txt` mein. Malik ne toka ho to section 9 mein bhi.
+4. Malik ko yaad dilana na pare: yeh teeno qadam khud, bina kahe.
+
 ## 1. Ek nazar mein (isi se haan / na hoti hai)
 1. SAAMNE SIRF ASAL KAAM: list upar tak, phone par ek screen mein 8-10 line; baqi sab three dot mein (80+ dafa).
 2. DABATE HI HO: intezar us ke liye sab se bara aib hai (55+ dafa).
@@ -142,8 +148,23 @@ Kaun: ~25 mulazim wali thok / parchoon dukan ka malik. Kaam phone par, saaf gehr
 
 ## 9. Naya seekha (sab se upar sab se taza - purani line se takraye to yehi sahi)
 Jab bhi malik toke ("aise nahi", "ye kiya hai", "sahi nahi bani"), USI jawab mein yahan ek line jodo: tareekh · kya dikhaya tha · us ne kya kaha · aage ka qaida. 25 se zyada ho jayein to purani line upar ke hisson mein mila do.
+- 28 Dec 2026 · malik ne ek naam le kar kaha "us ka sales bill edit nahi hota"; chat ne us ko apni dukan ka mulazim samajh kar poora plan de diya, jab ke memory mein wohi naam bechne wale software ke gahak ka hai aur wahan bill edit ka kaam doosri chat mein chal raha tha · **Koi naam aaye to pehle yaad (memory) aur section 10 dekho ke wo kaun hai aur kis app ka hai; phir plan. Sawal ke options bhi isi ke baad banao, ghalat options se ghalat jawab aata hai.**
 - 28 Dec 2026 · panel lagane ka hukum us ko chalane ko diya · "khud kar lo, on hai PC ... tum server se kar lo na kaam" · **Jo kaam us ke PC ke Chrome se main khud kar sakta hoon woh khud karo; us se sirf Google / code ki EK ijazat maango, qadam mat batao.**
 - 28 Dec 2026 · bechne wale software mein bill sirf "wapas" ho sakta tha, badalna kisi version mein nahi tha · "bill edit hi nahi hoti ... tum kaise bhool sakte ho" · **Jo cheez banti hai us ka EDIT aur WAPSI dono pehle din se. Har nayi screen se pehle ek ek cheez par poocho: "ghalat likh diya to theek kaise hoga?"** Edit wahin ho jahan woh cheez nazar aati hai, number / tareekh wahi rahe, stock aur khata khud theek, pehle kya tha likha ho.
 - 28 Dec 2026 · software update ka panel: test karo -> phir pass karo -> ya "sirf ek dukaan", alag alag button · "ye kiya scene hai ... file aaye to poochhe kis dukaan ko deni hai, main select karun aur ho jaye" · **Nayi cheez aate hi saamne EK sawal, EK chunao, EK button. Banane wale ke andar ke qadam (test, channel, pehchan) us par mat daalo.** Seedha button pehle se mojood tha magar teesre number par, us ko mila hi nahi: jo raasta sab se zyada chalta ho wohi sab se bara aur pehla.
 - 28 Dec 2026 · update ki file chat mein di, download kar ke lagane ko kaha · "mera download ke baghair nahi lag sakti?" · **File, download, upload kabhi us ke zimme nahi.**
 - 28 Dec 2026 · "jo Mera baniya hua tareeqa hai pehle se janta ho" · **Kaam se pehle yeh file + `soch` agent; plan mein likho ke kaun se aitraaz pehle hi door kiye (ek line).**
+
+## 10. Kaam ki diary (har chat likhe, naya sab se upar)
+Ek kaam = ek line: tareekh · app · kya bana (version) · haal. Haal: ✅ ban gaya · ⏳ adhoora / malik ke Ok ka intezar (kya baqi) · ❌ rad (wajah). Kisi ka naam, number, raqam, chaabi yahan bhi nahi. 40 se zyada ho jayein to sab se purani ✅ line mita do (tafseel notes mein hai), ⏳ kabhi nahi mitani jab tak faisla na ho. Yeh hissa sirf Noor Traders repo mein.
+- 28 Dec · PC / Purchase · khule bill ki har line ka pichhla khareed / wholesale rate, PC wala hissa (rate-change v1.13, bill-prev v1.0) · ⏳ doosri chat ka chalta kaam: app mein dikhana aur notes baqi (andaza, commit se)
+- 28 Dec · sab chats · section 0 + yeh diary: har chat pehle parhe, baad mein likhe · ✅
+- 28 Dec · Blue Khata · do khirkiyan saath, har ek ka apna adhoora bill, peela dabba hata (v2.601.0) · ✅ · phone + PC dono khule hon to bank ke khud-lagao mein dohre ka khatra baqi, malik se poochhna hai
+- 28 Dec · PC / WhatsApp · barcode label: chhote code (49), "saaf nahi" par larka code likhe (label-wa v1.4) · ✅
+- 28 Dec · Blue Khata · Nayi Sale: wohi barcode dobara scan = +1, camera par - N + (v2.600.0) · ✅
+- 28 Dec · Blue Khata · Purchase bill ki tasveer khud seedhi, khiski ginti ki pakar (v2.599.0) · ✅
+- 28 Dec · Blue Khata · Purchase kaghaz: W Ctn / W Pcs / Discount / Mazdoori / Kiraya ek line, item ka apna godam (v2.598.0) · ✅
+- 28 Dec · Blue Khata · Rack bharo: kai items "is godam se hatao" (v2.597.0) · ✅
+- 27 Dec · Blue Khata · Daily Sale nayi screen, kharcha / bank / purchase ki tarteeb, haath ki sale chhoti (v2.591.0 - 2.595.0) · ✅
+- 27 Dec · Blue Khata · Transfer notes + Rack bharo naya layout (v2.594.0) · ✅ · Packet % aur Mangwao abhi purani shakal mein
+- 27 Dec · Blue Khata · Purchase = kaghaz (v2.593.0, v2.596.0) · ✅ · WhatsApp wala hissa nahi bana

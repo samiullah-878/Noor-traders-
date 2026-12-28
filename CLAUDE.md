@@ -3,6 +3,8 @@
 Malik: Samiullah (Noor Traders, ~25 mulazim). Apps: Blue Khata (ye repo), Staff Hazri app (ALAG repo — kabhi is repo mein mat daalo), shop PC scripts (`pc/`).
 Ye file har kaam se pehle parho. Koi naya qaida mile to yahan aur `AI_NOTES.txt` dono mein likho.
 
+**📌 SAB CHATS KE LIYE (malik, 28 Dec 2026: 'qaida aur malik ki pasand sab chats parh sakein, aainda isi mein reh kar kaam karein, aur jo bhi kaam karein us file mein likh dein')**: kaam shuru karne se PEHLE `git pull` + `MALIK-KI-PASAND.md` poori (section 0 = tareeqa, section 10 = doosri chats ne kya kiya / kya adhoora hai). Kaam khatam = USI commit mein section 10 ki sab se upar ek line. Malik ko yeh yaad dilana na pare.
+
 ## 1. Baat cheet
 - Jawab **Roman Urdu** mein (Latin harf). Hindi/Devanagari ya Urdu script NAHI — malik parh nahi sakta.
 - Jawab **chhota** — phone par lamba parhna mushkil.
