@@ -1,9 +1,9 @@
 // pos-stock.js — POS ka stock (posStock collection) app mein dikhata hai
 // Data sirf padha jata hai. Likhne ka kaam PC par chalne wala sync-stock.js karta hai.
 
-import { smartSearch, setAliases, aliasOf, noteHit, voiceSearch, hlName, smartHit, fold, topItems } from './smart-search.js?v=2.599.0';
-import { nxIc, nxNm, nxRing, nxQty, nxDonut, nxSearch, nxPlain, nxKeyboard } from './nx-ic.js?v=2.599.0';   // v2.594.0: naya layout (Transfer notes, Rack bharo)
-import { liveLabelsHTML } from './barcode.js?v=2.599.0';   // v2.97: 🖨 label live + ✕ cancel (wahi module jo app.js — ek hi nusqha)
+import { smartSearch, setAliases, aliasOf, noteHit, voiceSearch, hlName, smartHit, fold, topItems } from './smart-search.js?v=2.600.0';
+import { nxIc, nxNm, nxRing, nxQty, nxDonut, nxSearch, nxPlain, nxKeyboard } from './nx-ic.js?v=2.600.0';   // v2.594.0: naya layout (Transfer notes, Rack bharo)
+import { liveLabelsHTML } from './barcode.js?v=2.600.0';   // v2.97: 🖨 label live + ✕ cancel (wahi module jo app.js — ek hi nusqha)
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -389,6 +389,7 @@ function syncFromCart() {
   } catch {}
 }
 export function setSaleQtyHook(fn) { saleQtyHook = fn; }
+let saleStepHook = null; export function setSaleStepHook(fn) { saleStepHook = fn; }   // v2.600.0: camera ki patti ka − N + (aakhri scan ki line)
 let lastScan = null, lastKey = '', scanQty = new Map(), padUnit = 'pcs';   // v1.62: lastKey = aakhri line ki pehchan   // camera par tadad ke buttons
 let scanOrder = [], scanItems = new Map();   // camera ki screen par bill ki lines
 export function setSaleScanHook(fn) { saleHook = fn; }
@@ -752,13 +753,13 @@ export function stockRozChip() {
 export async function stockRozOpen(k) {
   if (!cloud) return; start();
   if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  if (isOwner() && !k) { try { (await import('./roz.js?v=2.599.0')).rozDash(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } return; }
+  if (isOwner() && !k) { try { (await import('./roz.js?v=2.600.0')).rozDash(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } return; }
   const L = rozLocs().filter(rozCan);
   if (!rozCfg().on) { notice('📋 Roz ki ginti malik ne band rakhi hai'); return; }
   if (!L.length) { notice('🔒 Roz ki ginti ki ijazat nahi (malik: Settings → Mulazim → 📋 Roz ki ginti)'); return; }
   const go = x => { try { window.ntRecentOpen?.({ open: { kind: 'stock', screen: 'roz', k: x } }); } catch { rozEnter(x); } };
   if (k || L.length === 1) { go(k || L[0].k); return; }
-  try { (await import('./roz.js?v=2.599.0')).rozPick(stockRozApi(), go); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); }
+  try { (await import('./roz.js?v=2.600.0')).rozPick(stockRozApi(), go); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); }
 }
 // roz.js ke liye andar ka saman (sirf parhna + wahi kaam jo buttons karte hain)
 export function stockRozApi() {
@@ -782,7 +783,7 @@ export function stockRozApi() {
 let farqMod = null;
 const farqCan = () => seeStock() && (isOwner() || can('stock.farq'));
 async function farqOpenNow() { if (!farqCan()) { notice('⚖️ Stock farq — ijazat nahi (malik se kahein)'); return; } start(true); if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  try { farqMod = farqMod || await import('./farq.js?v=2.599.0'); recentPush({ key: 'farq', icon: '⚖️', label: 'Stock farq', open: { kind: 'stock', screen: 'farq' } }); farqMod.farqOpen(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
+  try { farqMod = farqMod || await import('./farq.js?v=2.600.0'); recentPush({ key: 'farq', icon: '⚖️', label: 'Stock farq', open: { kind: 'stock', screen: 'farq' } }); farqMod.farqOpen(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
 // sab jagah (jo gini) ka asal farq — is round ki ginti
 function oxNet(id) { let net = 0, k = false, z = false, n = 0, pr = 0; for (const b of brInfo().branches) { const it = itemAt(b, id); if (!it) continue; const c = countOf(b, it); if (!c) continue; const f = r3(countedPcs(c) - Number(sysOf(c, it))); net += f; n++; if (f < -0.001) k = true; if (f > 0.001) z = true; pr = Number(it.prate) || pr; } return n ? { net: r3(net), rs: net * pr, both: k && z, n } : null; }
 const oxCan = (r, c, diff) => !!c && farqCan() && pickedBranch !== JAMA && Math.abs(Number(diff) || 0) >= 0.001 && brInfo().branches.some(b => { if (b === pickedBranch) return false; const it = itemAt(b, String(r.id)); return !!it && !isHidden(it); });
@@ -835,7 +836,7 @@ function qtrGinti(b, id) {
     return Math.abs(f) > 0.0005 ? { f: r3(f), round } : null; } catch { return null; }
 }
 async function qtrGo(o) { if (!qtrCan()) { notice('⇄ Transfer — ijazat nahi (malik se kahein)'); return; } start(true); if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  try { qtrMod = qtrMod || await import('./qtr.js?v=2.599.0'); qtrMod.qtrOpen(qtrApi(), o); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
+  try { qtrMod = qtrMod || await import('./qtr.js?v=2.600.0'); qtrMod.qtrOpen(qtrApi(), o); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
 // jagah badli: sab se bara KAM (yahan maal kam = POS zyada) → sab se bari ZYADTI, tadad = dono mein chhoti
 function oxPair(id) {
   let k = null, z = null; for (const b of brInfo().branches) { const it = itemAt(b, id); if (!it) continue; const c = countOf(b, it); if (!c) continue; const f = r3(countedPcs(c) - Number(sysOf(c, it)));
@@ -3581,13 +3582,13 @@ function gumT(c, ms = 4000) {
 }
 // v1.59: tab / app peeche jaye (doosra tab, call, doosri app) to camera chhor do — warna doosri jagah kaala camera
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden && scanBox) finishScan(); });
-function beep(ok) {
+function beep(ok, two) {   // two (v2.600.0) = wohi item dobara: do oonchi beep
   try {
     if (!audioCtx) return;
     if (audioCtx.state !== 'running') audioCtx.resume();
     const t = audioCtx.currentTime + 0.01;
     // v1.60: zyada tez aur lambi awaz
-    const tones = ok ? [[2200, 0, 0.18]] : [[380, 0, 0.2], [380, 0.28, 0.2]];
+    const tones = ok && two ? [[2200, 0, 0.1], [2900, 0.14, 0.18]] : ok ? [[2200, 0, 0.18]] : [[380, 0, 0.2], [380, 0.28, 0.2]];
     for (const [f, s, d] of tones) {
       const o = audioCtx.createOscillator(), g = audioCtx.createGain();
       o.type = 'square'; o.frequency.value = f;
@@ -3676,6 +3677,49 @@ function addScanned(code) {
   scanList.push(item.id);
   scanHit = item.id; skOpen = String(item.id);   // v2.330.0: scan = wohi item khula
   return { state: 'added', item };
+}
+
+// v2.600.0 (malik: 'aik hi barcode 2 bar usi time nahi hota'): WOHI barcode dobara kab gina jaye? Pehle 1.5 s ghaib rehna zaroori tha.
+//   Ab camera ki tasveer bhi dekhi jati hai (32 x 18 khanon ka rangeen naqsha): item waqai hata ho (tasveer badli) to 0.5 s kaafi. Item saamne hi pakra ho aur barcode sirf
+//   dhundla ho gaya ho = tasveer wahi = dobara nahi gina jata (4 s tak). picFar = pichhli dafa ke naqshe se farq (0-255): roshni ka farq nikal kar, aur haath ke hilne (±5 khane)
+//   ki sab se achhi jagah par, sab se zyada badla aathwan hissa. Naap (110-170 banayi hui tasveerein): 30 se upar = item hata ~99%;
+//   saamne pakri item (jab barcode 0.5 s parha hi na jaye) 1% hilne par ~1%, 3% hilne par ~30% dafa — phir ×N + do beep se nazar aata hai, patti ka − theek karta hai.
+const PIC_W = 32, PIC_H = 18;
+export function picFar(a, b) {   // naqsha = [r, g, b, r, g, b …]
+  if (!a || !b) return -1;
+  let best = 1e9; const h = new Uint16Array(256);
+  for (let dy = -4; dy <= 4; dy++) for (let dx = -5; dx <= 5; dx++) {
+    const x0 = Math.max(0, dx), x1 = PIC_W + Math.min(0, dx), y0 = Math.max(0, dy), y1 = PIC_H + Math.min(0, dy), n = (x1 - x0) * (y1 - y0), off = (dy * PIC_W + dx) * 3;
+    let r = 0, g = 0, u = 0; for (let y = y0; y < y1; y++) for (let x = x0, i = (y * PIC_W + x0) * 3; x < x1; x++, i += 3) { r += a[i] - b[i - off]; g += a[i + 1] - b[i + 1 - off]; u += a[i + 2] - b[i + 2 - off]; }
+    r /= n; g /= n; u /= n; h.fill(0);
+    for (let y = y0; y < y1; y++) for (let x = x0, i = (y * PIC_W + x0) * 3; x < x1; x++, i += 3) h[Math.min(255, Math.round(Math.max(Math.abs(a[i] - b[i - off] - r), Math.abs(a[i + 1] - b[i + 1 - off] - g), Math.abs(a[i + 2] - b[i + 2 - off] - u))))]++;
+    let left = n >> 3, t = 0; for (let v = 255; v >= 0 && left > 0; v--) { const k = Math.min(left, h[v]); t += k * v; left -= k; }
+    best = Math.min(best, t / (n >> 3));
+  }
+  return best;
+}
+export function backOk(ms, miss, far) {   // ms = kitni der ghaib raha · miss = kitni dafa dekha aur na mila · far -1 = naqsha nahi bana
+  if (ms < 500 || miss < (ms < 900 ? 2 : 1)) return false;
+  if (far < 0) return ms >= 1500;
+  return far >= (ms >= 4000 ? 0 : ms >= 1500 ? 18 : 30);
+}
+export function picSoft(d) {   // canvas ke rgba -> halka dhundla (3 x 3) rgb naqsha: bareek likhai ka hilna farq na bane
+  const o = new Float32Array(PIC_W * PIC_H * 3);
+  for (let y = 0, i = 0; y < PIC_H; y++) for (let x = 0; x < PIC_W; x++, i += 3) {
+    let n = 0; for (let j = Math.max(0, y - 1); j <= Math.min(PIC_H - 1, y + 1); j++) for (let k = Math.max(0, x - 1); k <= Math.min(PIC_W - 1, x + 1); k++) { const q = (j * PIC_W + k) * 4; o[i] += d[q]; o[i + 1] += d[q + 1]; o[i + 2] += d[q + 2]; n++; }
+    o[i] /= n; o[i + 1] /= n; o[i + 2] /= n;
+  }
+  return o;
+}
+function picMeter(video) {
+  let cx = null, ref = null, refAt = 0, far = -1, miss = 0, at = 0;
+  try { const c = document.createElement('canvas'); c.width = PIC_W; c.height = PIC_H; cx = c.getContext('2d', { willReadFrequently: true }); cx.imageSmoothingQuality = 'medium'; } catch {}
+  const grab = () => { try { cx.drawImage(video, 0, 0, PIC_W, PIC_H); return picSoft(cx.getImageData(0, 0, PIC_W, PIC_H).data); } catch { return null; } };
+  return {
+    seen(now, fresh) { if (fresh || !ref || miss || now - refAt > 250) { ref = grab(); refAt = now; } far = -1; miss = 0; },
+    lost(now) { miss++; if (now - at < 60) return; at = now; far = Math.max(far, picFar(ref, grab())); },
+    back: ms => backOk(ms, miss, far)
+  };
 }
 
 // v2.587.0: barcode parhne wala (phone ka apna) kabhi jawab hi nahi deta — pehle us ke intezar mein scanner hamesha ke liye chup ho jata tha.
@@ -3792,7 +3836,9 @@ async function openScanner() {
   if (inl) scanBox.innerHTML = `<div class="si-band">
       <div class="scan-cam" title="Camera — tap = focus"><video playsinline muted autoplay></video><div class="scan-line"></div></div>
       <div class="scan-left"></div>
-      <button type="button" class="scan-close sib" aria-label="Camera band karein" title="Camera band">✕</button>
+      <button type="button" class="scan-close sib" aria-label="Camera band karein" title="Camera band">✕</button>${host ? '' : `
+      <div class="si-st" hidden><button type="button" class="si-b" data-si="-1" aria-label="Aakhri item ek kam">−</button><b class="si-n">1</b><button type="button" class="si-b up" data-si="1" aria-label="Aakhri item ek aur">+</button></div>
+      <b class="si-x" aria-hidden="true"></b>`}
       <p class="scan-msg">${INL_HINT}</p>
     </div>
     <div class="si-gone" hidden>${findHTML}${padHTML}<ol class="scan-names"></ol><div class="scan-sum"></div><button type="button" class="scan-done"><span>0</span></button></div>`;
@@ -3832,6 +3878,22 @@ async function openScanner() {
   const say = (kind, text) => { if (!inl || scanBox !== inlBox) return; msg.textContent = text; if (kind) inlBox.dataset.st = kind; else delete inlBox.dataset.st;
     clearTimeout(inlBox._sayT); inlBox._sayT = setTimeout(() => { if (scanBox !== inlBox) return; delete inlBox.dataset.st; msg.textContent = INL_HINT; }, kind === 'bad' ? 3500 : 2200); };
   scanBox._say = say;
+  // v2.600.0: Nayi Sale ki camera patti — aakhri scan ki line ka − N +. '+' = wohi barcode ek dafa aur scan (packet wala item phir bhi alag line), '−' = ek kam (akhri 1 yahan se nahi hatta — line ka ✕).
+  let stepKey = '', stepCode = '';
+  const quick = inl && !host;
+  const stepBox = quick ? scanBox.querySelector('.si-st') : null;
+  const stepPaint = s => { if (!stepBox) return; const v = s || (stepKey && saleStepHook ? saleStepHook(stepKey, 0) : null);
+    if (!v) { stepKey = ''; if (!stepBox.hidden) stepBox.hidden = true; return; }
+    stepKey = v.key; const n = stepBox.querySelector('.si-n'), t = num(v.n); if (n.textContent !== t) n.textContent = t; stepBox.querySelector('[data-si="-1"]').disabled = !!v.min; if (stepBox.hidden) stepBox.hidden = false; };
+  const inlOk = (r, code) => { if (r.line) { stepKey = String(r.line); stepCode = code; }
+    const s = stepKey && saleStepHook ? saleStepHook(stepKey, 0) : null, n = s ? s.n : 1, two = n > 1;
+    say('ok', r.plus ? `✓ ${r.item.name} +1 — ab ${num(r.pcs)}` : two ? `✓ ${r.item.name} — ${num(n)} dafa` : `✓ ${r.item.name}`);
+    beep(true, two); if (navigator.vibrate) navigator.vibrate(two ? [50, 60, 110] : 80);
+    if (two && quick) { const x = inlBox.querySelector('.si-x'); if (x) { x.textContent = '×' + num(n); x.classList.remove('go'); void x.offsetWidth; x.classList.add('go'); } }
+    stepPaint(s); };
+  stepBox?.addEventListener('click', e => { const b = e.target.closest('[data-si]'); if (!b || b.disabled || !stepKey) return; e.preventDefault(); e.stopPropagation();
+    if (b.dataset.si === '1') { const r = stepCode ? addScanned(stepCode) : null; if (r?.state === 'added') inlOk(r, stepCode); return; }
+    const s = saleStepHook?.(stepKey, -1); stepPaint(s); if (s) say('ok', `${s.name} — ab ${num(s.n)}${s.one ? '' : ' dafa'}`); });
   if (v2) scanBox.querySelector('.scan-tl')?.addEventListener('click', e => { e.preventDefault(); const on = scanBox.classList.toggle('tools-on'); e.currentTarget.classList.toggle('is-in', on); e.currentTarget.textContent = on ? '📷 ▴' : '📷 ▾'; });   // v2.179.0: camera ke button chip ke peeche (shuru mein chhupe)
   if (pickHook) {   // v1.74: sirf ek code chunna hai — search/tadad/list chhupa do (v2.41: transfer wale pickMulti mein search rahe)
     scanBox.classList.add('pick-mode');
@@ -4236,6 +4298,7 @@ async function openScanner() {
   }
   if (tools.children.length) (scanBox.querySelector('.scan-left') || msg).append(tools);   // v1.63: camera ke buttons LEFT patti mein
 
+  const mtr = quick ? picMeter(video) : null; let stepAt = 0;
   const myBox = scanBox;   // v2.587.0: har khuli khirki ka apna chakkar — pehle ek 'masroof' nishan poori app ka tha, ek dafa phansa to har jagah ka camera chup
   const loop = async () => {
     if (!scanBox || scanBox !== myBox) return;
@@ -4248,7 +4311,12 @@ async function openScanner() {
         const code = found.map(f => String(f.rawValue || '').trim()).find(Boolean);
         const now = Date.now();
         // v1.62: jab tak wahi barcode camera ke saamne hai, dobara na gino (warna har 1.5 sec nayi line banti)
-        if (code && code === lastCode && now - lastCodeAt < 1500) lastCodeAt = now;
+        // v2.600.0: Nayi Sale mein picMeter batata hai ke item waqai hat kar dobara aaya (0.5 s); baqi har screen par 1.5 s wahi
+        let again = false;
+        if (mtr) { if (now - stepAt > 300) { stepAt = now; stepPaint(); }
+          if (code && code === lastCode) { again = mtr.back(now - lastCodeAt); if (!again) mtr.seen(now); } else if (lastCode) mtr.lost(now); }
+        const held = () => code === lastCode && (mtr ? !again : now - lastCodeAt < 1500);
+        if (code && held()) lastCodeAt = now;
         if (code && pickHook && pickMulti) {   // v2.17: camera khula — har naya code list mein
           if (!(code === lastCode && now - lastCodeAt < 1500)) {
             let res = null; try { res = pickHook(code); } catch {}
@@ -4263,15 +4331,15 @@ async function openScanner() {
           }
         } else
         if (code && pickHook) { const cb = pickHook; pickHook = null; beep(true); if (navigator.vibrate) navigator.vibrate(60); finishScan(); try { cb(code); } catch {} return; }
-        if (code && !(code === lastCode && now - lastCodeAt < 1500)) {   // wahi barcode dobara foran na gine
+        if (code && !held()) {   // wahi barcode dobara foran na gine
           const r = addScanned(code);
-          if (r.state) { lastCode = code; lastCodeAt = now; lastGoodAt = now; badCode = ''; badN = 0; }
+          if (r.state) { lastCode = code; lastCodeAt = now; lastGoodAt = now; badCode = ''; badN = 0; again = false; mtr?.seen(now, true); }
           else {
             // v1.56: camera kabhi ek-do frame ghalat parhta hai. "Nahi mila" tabhi jab wahi code 3 dafa lagataar aaye
             // aur abhi (2.5 sec) koi sahi item add na hua ho — warna chupchaap agla frame dekho.
             if (code === badCode) badN++; else { badCode = code; badN = 1; }
             if (badN < 3 || now - lastGoodAt < 2500) { scanTimer = setTimeout(loop, 60); return; }
-            badN = 0; lastCode = code; lastCodeAt = now;
+            badN = 0; lastCode = code; lastCodeAt = now; again = false; mtr?.seen(now, true);
           }
           if (r.state === 'added' || r.state === 'again') { lastScan = r.item; const k = String(r.line || r.item.id); lastKey = k;   // v1.62: sale mein har scan nayi line
             if (r.pcs != null) scanQty.set(k, { pcs: Number(r.pcs) || 0, ctn: Number(r.ctn) || 0 });   // v1.58: bill wali asal tadad
@@ -4280,11 +4348,9 @@ async function openScanner() {
             showPad(); drawNames(); }
           if (r.state === 'added') {
             msg.textContent = `✓ ${r.item.name} — tadad neeche se chunein ya agla scan karein`;
-            if (inl) say('ok', r.plus ? `✓ ${r.item.name} +1 — ab ${num(r.pcs)}` : `✓ ${r.item.name}`);
-            beep(true);
-            if (navigator.vibrate) navigator.vibrate(80);
+            if (inl) inlOk(r, code); else { beep(true); if (navigator.vibrate) navigator.vibrate(80); }
             drawNames();
-            wait = 350;
+            wait = mtr ? 200 : 350;
           } else if (r.state === 'again') {
             msg.textContent = `"${r.item.name}" pehle se list mein hai`;
             beep(true);
@@ -5697,8 +5763,8 @@ document.addEventListener('click', e => { if (e.target.closest?.('#wdDlg') || (e
   if (k === 'bc' || k === 'irep' || k === 'larka') { try { window.ntFromTransfer?.(k === 'bc' ? 'barcode' : k); } catch {} return; }   // v2.111.0: ‹ wapas = Transfer
   if (k === 'pk') { try { window.ntPkOpen?.(); } catch {} return; }   // v2.132.0: 📦 Godam 2 packet report
   if (k === 'gate') { try { window.ntGateOpen?.(); } catch {} return; }   // v2.164.0: 🚪 gate pass ka record
-  if (k === 'pack') { import('./pack-report.js?v=2.599.0').then(m => m.pkrOpen({ cloud, notice, owner: isOwner, can, name: nameOf, godams: stockGodams, notes: stockPackNotes, pdf: regPdfOf })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.487.0: 📦 Packing report
-  if (k === 'tnwa') { import('./tnwa.js?v=2.599.0').then(m => m.tnwOpen({ cloud, notice, owner: isOwner, brInfo })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.429.0: 📦📲 transfer note WhatsApp ki setting (sirf malik)
+  if (k === 'pack') { import('./pack-report.js?v=2.600.0').then(m => m.pkrOpen({ cloud, notice, owner: isOwner, can, name: nameOf, godams: stockGodams, notes: stockPackNotes, pdf: regPdfOf })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.487.0: 📦 Packing report
+  if (k === 'tnwa') { import('./tnwa.js?v=2.600.0').then(m => m.tnwOpen({ cloud, notice, owner: isOwner, brInfo })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.429.0: 📦📲 transfer note WhatsApp ki setting (sirf malik)
   if (k === 'rack') { rackOpen(); return; }   // v2.103.14
   if (k === 'g2m') { gmOpen(); return; }   // v2.103.26
   if (k === 'new') { if (trEdit) { trEdit = null; trLines = []; } openTransfer(); } else if (k === 'tc') openTransferCheck(); else openRegister(); });
@@ -5836,8 +5902,8 @@ export const stockCanItem = () => ({ edit: canEditItem(), add: canNewItem() });
 // v2.103.47: 🧩 AGENT ACTIONS — malik: "agent ko poori app ka access: har chip, har qaida; likh kar kaam". Har action WAHI function jo button
 //   chalata hai (sab purane check khud). read = foran; baqi = card → ✓ (agent.js). Naya feature = yahan uska action bhi (CLAUDE.md qaida).
 // ============================================================================================================
-import { agentRegister } from './agent.js?v=2.599.0';
-import { recentPush } from './recent.js?v=2.599.0';   // v2.103.61: 🕘 haal hi ki khirkiyan
+import { agentRegister } from './agent.js?v=2.600.0';
+import { recentPush } from './recent.js?v=2.600.0';   // v2.103.61: 🕘 haal hi ki khirkiyan
 const RK_TABN = { lane: 'Lane wale', pend: 'Rack bhara?', pct: 'Packet %', ro: 'Mangwao' };
 function rkRecent() { if (!rk) return; recentPush({ key: 'rack', icon: '🧺', label: 'Rack · ' + (RK_TABN[rk.tab] || rk.tab) + (rk.g ? ' · ' + branchName(rk.g, collect().names) : ''), open: { kind: 'stock', screen: 'rack', g: rk.g || 0, tab: rk.tab } }); }
 // v2.103.61: 🕘 recent chip se khirki wapas (app.js window.ntRecentOpen → yahan)

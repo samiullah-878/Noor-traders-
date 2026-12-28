@@ -4,9 +4,9 @@
 // Counter = R rate (COUNTER SALE, cash) · Wholesale = W rate ("whole sale" party, udhaar + cash ka CRV)
 // Malik rate badal sakta hai; mulazim ka rate fix (PC bhi mulazim ki sale POS ke rate se hi banata hai).
 
-import { saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload, salePkItem } from './pos-stock.js?v=2.599.0';
-import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.599.0';
-import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.599.0';   // v2.180.0: 👦 larka (POS SP Man) chip
+import { saleStock, setSaleScanHook, setSaleStepHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload, salePkItem } from './pos-stock.js?v=2.600.0';
+import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.600.0';
+import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.600.0';   // v2.180.0: 👦 larka (POS SP Man) chip
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -333,6 +333,8 @@ function vbPaint() { const b = document.querySelector('[data-sale-mic]'); if (!b
 // v2.95: module scope (pehle function ke andar tha -> scan screen ke godam chips ReferenceError se chhup jate the)
 const gShort = b => { const st = saleStock(); const nm = String((st.branchName ? st.branchName(b, st.names) : '') || st.names?.[b] || b); const m = nm.match(/(\d+)\s*$/); return m ? m[1] : nm.slice(0, 3); };
 const gLabel = b => Number(b) === SALE_BRANCH ? 'NT' : 'G' + gShort(b);
+const saleOne = it => !(Array.isArray(it.bq) && it.bq.length) && !salePkItem(it.id);   // packet wala item (sub-barcode / Rack bharo ka packet) = har scan alag line
+let camK = '', camOne = false;   // aakhri scan wali line
 function installSaleHooks() {
 setSaleDelHook(key => {
   const i = cart.findIndex(l => l.k === key);
@@ -352,6 +354,20 @@ setSaleQtyHook((it, q, key) => {
   l.pcs = Number(q.pcs) || 0; l.ctn = Number(q.ctn) || 0;
   cash = null; keepDraft(); rerender();
 });
+// v2.600.0: camera ki patti ka − N + (sirf aakhri scan ki line). d 0 = haal, -1 = ek kam. Aam item: N = us line ke pcs · packet wala: N = us jaisi kitni lines, − = un mein se aakhri hatao.
+setSaleStepHook((key, d) => {
+  let l = cart.find(x => x.k === key); if (!l || linePcs(l) <= 0) return null;
+  const it = camK === key ? null : stock().items.find(r => String(r.id) === String(l.id));
+  const one = (camK === key ? camOne : !!it && saleOne(it)) && Number.isInteger(Number(l.pcs) || 0);
+  const twins = () => cart.filter(x => String(x.id) === String(l.id) && linePcs(x) === linePcs(l) && Number(x.godam) === Number(l.godam));
+  const floor = (Number(l.ctn) || 0) > 0 ? 0 : 1; let n = one ? Number(l.pcs) || 0 : twins().length;
+  if (d < 0 && n > (one ? floor : 1)) {
+    cash = null; plusK = '';
+    if (one) { l.pcs = --n; keepDraft(); const i = cart.indexOf(l), inp = document.querySelector(`[data-sale-pcs="${i}"]`); if (inp) inp.value = l.pcs || ''; refreshTotals(); }
+    else { const t = twins(); cart.splice(cart.indexOf(t[t.length - 1]), 1); l = t[t.length - 2]; if (camK === key) camK = l.k; n--; slOpen = l.k; keepDraft(); rerender(); }
+  }
+  return { key: l.k, n, one, min: n <= (one ? floor : 1), name: l.name };
+});
 // scan (camera / USB scanner) — pos-stock.js yahan bhejta hai
 setSaleScanHook((code, direct, qty, opt) => {
   const { items } = stock();
@@ -360,13 +376,14 @@ setSaleScanHook((code, direct, qty, opt) => {
   const q = Number(qty) > 0 ? Math.round(Number(qty) * 1000) / 1000 : (direct ? 1 : subQty(it, code));   // v1.59: search wale khane ki tadad
   // v2.588.0: Sale ke andar wale camera se WOHI item dobara scan = usi line ki tadad +1 (nayi line nahi). Packet wala item (sub-barcode / Rack bharo ka packet) = hamesha alag line
   //   (PC packet tabhi ginta hai jab line ki tadad packet ke barabar ho); wapsi wali line / doosra godam / khuli tadad (0.5) wali line mein bhi nahi jurta.
-  let nl = null, plus = false;
-  if (opt?.merge && !direct && !(Number(qty) > 0) && q === 1 && !(Array.isArray(it.bq) && it.bq.length) && !salePkItem(it.id)) {
+  let nl = null, plus = false; const one = q === 1 && saleOne(it);
+  if (opt?.merge && !direct && !(Number(qty) > 0) && one) {
     const g = Number(gate || godam) || SALE_BRANCH;
     nl = cart.find(l => String(l.id) === String(it.id) && (Number(l.godam) || SALE_BRANCH) === g && linePcs(l) > 0 && Number.isInteger(Number(l.pcs) || 0)) || null;
     if (nl) { nl.pcs = (Number(nl.pcs) || 0) + 1; plus = true; lastAddAt = Date.now(); plusK = nl.k; cash = null; keepDraft(); slOpen = nl.k; noteHit(it.id); }
   }
   if (!nl) nl = addItem(it, q);
+  camK = nl.k; camOne = one;
   if (plus) { rerender(); return { state: 'added', item: it, line: nl.k, pcs: Number(nl.pcs) || 0, ctn: Number(nl.ctn) || 0, plus: true }; }
   if (!opt?.merge) notice(`✓ ${it.name}${q !== 1 ? ' — ' + q : ''}`);   // andar wale camera ki patti khud batati hai
   const s = $('search'); if (s && s.value) s.value = '';
