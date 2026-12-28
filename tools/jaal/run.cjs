@@ -238,6 +238,7 @@ const letaHaal=p=>p.evaluate(async()=>{const cv=document.querySelector('.kg-ls c
 const BAD=/TypeError|ReferenceError|SyntaxError|RangeError|is not defined|is not a function|is not iterable|Cannot read prop|Cannot set prop|undefined \(reading|null \(reading|Unexpected token|does not provide an export/;
 const QUIET=/Service Worker registration blocked|net::ERR_|Failed to load resource|JAAL: asal login/;
 
+SCREENS.push(...require('./bq.cjs')({click}));   // v2.602.0: ⚡ bill check jaldi
 /* JAAL_EXTRA=/kahin/file.cjs : apne waqti test (repo mein daale baghair) — module.exports=({click,seq,call})=>[{k,t,go,want,who}] */
 if(process.env.JAAL_EXTRA)SCREENS.push(...require(path.resolve(process.env.JAAL_EXTRA))({click,seq,call}));
 

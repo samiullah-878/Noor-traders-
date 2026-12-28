@@ -157,10 +157,10 @@ Jab bhi malik toke ("aise nahi", "ye kiya hai", "sahi nahi bani"), USI jawab mei
 
 ## 10. Kaam ki diary (har chat likhe, naya sab se upar)
 Ek kaam = ek line: tareekh · app · kya bana (version) · haal. Haal: ✅ ban gaya · ⏳ adhoora / malik ke Ok ka intezar (kya baqi) · ❌ rad (wajah). Kisi ka naam, number, raqam, chaabi yahan bhi nahi. 40 se zyada ho jayein to sab se purani ✅ line mita do (tafseel notes mein hai), ⏳ kabhi nahi mitani jab tak faisla na ho. Yeh hissa sirf Noor Traders repo mein.
+- 28 Dec · Blue Khata / Purchase · bill check jaldi: Theek hai · Post = agla bill foran, shak wali line laal, phone = sirf bill, PC = list + bill + tasveer, ⋮ se badlo (v2.602.0) · ✅ · asal PC / phone par malik ka pehla nateeja baqi
 - 28 Dec · Blue Khata / Stock · **Audit** (malik ka rakha naam): poora stock ek din mein, rack-war, ek item do racks par ho to khud jama · ⏳ namoona (4 tasveer) aur plan diya, Ok baqi. Banate waqt: file `stock-audit.js` (audit.js = History), apni collection, larke ko system stock nahi, na gina item khud 0 kabhi nahi
 - 28 Dec · Bechne wala software · bill badlo, khate ki entry / transfer badlo, Sales nayi screen, update panel ek screen (garments v1.8.0 - 1.9.1, panel v2.0) · ⏳ malik ke Bhejo ka intezar; roz ke backup mein khate daalne ka sawal bhi baqi
 - 28 Dec · Alag cheez (app nahi) · harmonium / piano seekhne ka game · ⏳ pehla chalta namoona diya, aage ka Ok baqi
-- 28 Dec · PC / Purchase · khule bill ki har line ka pichhla khareed / wholesale rate, PC wala hissa (rate-change v1.13, bill-prev v1.0) · ⏳ doosri chat ka chalta kaam: app mein dikhana aur notes baqi (andaza, commit se)
 - 28 Dec · sab chats · section 0 + yeh diary: har chat pehle parhe, baad mein likhe · ✅
 - 28 Dec · Blue Khata · do khirkiyan saath, har ek ka apna adhoora bill, peela dabba hata (v2.601.0) · ✅ · phone + PC dono khule hon to bank ke khud-lagao mein dohre ka khatra baqi, malik se poochhna hai
 - 28 Dec · PC / WhatsApp · barcode label: chhote code (49), "saaf nahi" par larka code likhe (label-wa v1.4) · ✅

@@ -8437,3 +8437,11 @@ Baqi: dukaan-software repo aur Project doc ki copy is chat se nahi badli ja saki
 === 28 Dec 2026 · MALIK-KI-PASAND: teeno copies ab ek jaisi + diary mein 3 line (app / PC / rules nahi badle) ===
 Malik: 'git pull karo, MALIK-KI-PASAND.md parho aur usi par chalo'.
 Kiya: dukaan-software repo aur Project doc claude/MALIK-KI-PASAND.md mein section 0 + section 9 ki nayi line daal di (section 10 sirf is repo mein, wahan us ka pata likha hai); Project doc claude/MALIK-KE-QAIDE.md = taza CLAUDE.md. Section 10 mein is chat ke adhoore kaam likhe. AI nahi.
+
+=== 28 Dec 2026 · v2.602.0: ⚡ Bill check jaldi (bill-quick.js v1.0) · PC bill-prev v1.1 + rate-change v1.14 ===
+Malik: 'bill checking ka kaam mere liye asaan ho aur main jaldi se kar sakoon' -> 2 tasveerein -> 'dono bana do, one for mobile or 2 for PC, or three dot ke andar change ka option' · 'tasveer 2 mein percentage ke chips nahi · new purchase yahan se bhi lagayi ja sake'.
+Kahan: bill-quick.js (naya; sab bqk-*), purchase.js (BQ rishta + bqBar / bqStripBox / bqAfter, navGo + openBillForEdit pehle se utra bill lete hain, save opt.bq), cloud.js listenBillPrev, sw.js, nx.css (sab se aakhri hissa), pcBills mein posStatus + chk, window.ntBillX / ntBillXPics (larke ki raqam + bill ki tasveer).
+Kaise: 'Theek hai · Post' -> bqPush -> runJob: hold 5 s -> upd (save ka jawab, ya bill dobara parh kar stamp) -> post (chain = ek waqt ek) -> check. Haal sessionStorage sam-bq-q; app band / refresh = laal line, khud kabhi nahi bhejta; PC ka jawab der se aaye aur bill posted ho to laal line khud hari.
+Yaad (is phone / PC par): sam-bq-view 0|1|2 · sam-bq-chk sirf check · sam-bq-d din · sam-bq-ok maani hui laal lines.
+PC: pc/bill-prev.js (rate-change ke andar, sirf SELECT) khule bills ki har item ka pichhla khareed rate -> posStats/billPrev; log mein '🧾 shak ki ginti'. W / R purchase line mein khali hai (0 line), is liye billPrev ke W khane hamesha 0.
+Test: 19 namoone shak() ke · jaal bqtel / bqpc / bqbig / bqadha · poora jaal 154 theek. Asal PC / phone / POS par azmaya NAHI. Rules nahi badle. AI nahi.
