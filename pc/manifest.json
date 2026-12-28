@@ -1,6 +1,6 @@
 {
- "version": "2026-12-28.1",
-  "note": "Barcode label WhatsApp se: chhote code (49), tareekh code nahi, saaf nahi par code likhna - label-wa v1.4, bc-read v1.1, wa-out v1.78",
+ "version": "2026-12-28.2",
+  "note": "Khule purchase bill ka pichhla rate (app ki bill check screen ke liye) - rate-change v1.13, bill-prev v1.0, sirf parhna",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "345e5351749b0a5b32fad03ad5dd5207a022b7e8ee14bee72da936732bb9fe92",
@@ -116,7 +116,7 @@
   "dhoond.mjs": "967ba20504d1f0cfd9fb7c126800cd7767213989693d3516741983375fd4a4b3",
   "pos-jaanch.js": "fb67fcb4b1650b83ccdb2ab04a0ddb2d6e66842aa14618264647f5d3804f27e4",
   "pos-close-jaanch.js": "3e27a613a81b05c36cb54fcc91bf0e0c609d19b2baf330361beb72180969af7b",
-  "rate-change.js": "a15a043d716fc4d910f350ec59ed10f4f3beace2ffa94cc1842107f232cb6dec",
+  "rate-change.js": "761f9dbdafba5fef74e97f6a3bfc7ef68e0d0e47bab3feb0e95be3c71bafbbbe",
   "rate-change-auto.bat": "d7200a332dba717aaceb9126e0d03b70efddc262832bd4e6f1ae57070c0b40f9",
   "label-wa.js": "f3adbf3167eb81f871363bfb73677aa655ea5123aa56cbd34cb419cc05bd7a74",
   "bc-read.js": "dda65792ed4be975cede563fcd8e1848492cfa0afb410902552a86f8baceab90",
@@ -147,6 +147,7 @@
   "tn-wa.js": "ac82ba3a5ec9e5b1bc0c38c77b88d3c341ea0b4ca32708730874ab29f626522d",
   "pur-wa.js": "8113c25c99ff657fa11bcc6c1bb51ef7aba061b5839bb44a1f38d45a34294481",
   "pur-ok.js": "2cb036aefdb1cfc314a770adca21c44734b286cfa2b709068694ae6ce08ac43b",
+  "bill-prev.js": "0d45f13b629fede159c8701856289beeba6cb18ea8d696db840c7bc27f422624",
   "ret-ledger.js": "f72a5e54b0e4698f4207fda9a0f5621e7d73f121ae9d6505e463a2af5f61fd7e",
   "admin-wa.js": "7639f57977c0afb94cf4756388aad8a182cdd0b2c2e8258c74165d8060cc234d",
   "vpost.js": "c609676860f4727f109f6a9c36a7bc156d68df1f947ba4106d6b2b17c6240ba9",

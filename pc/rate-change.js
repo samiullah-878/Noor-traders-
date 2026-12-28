@@ -1,4 +1,5 @@
 // =========================================================
+//  v1.13 (2026-12-28): 🧾 bill-prev.js (module, sirf parhna) — khule purchase bill ki har line ka pichhla khareed / W rate -> posStats/billPrev (app ki bill check screen).
 //  v1.11 (2026-12-14 raat): 📋 pos-list v2.1 (zaroori procedures pehle, hadd 250, functions ki likhai) — sirf dobara shuru ke liye.
 //  v1.10 (2026-12-14): 📋 pos-list v2.0 (haalat: SQL / database size / RAM / disk / LAN IP + procedures / triggers ki likhai) — sirf dobara shuru ke liye.
 //  v1.9 (2026-12-13): 📋 pos-list.js (module, sirf parhna — sirf fehrist: tables / khane ke naam + qataron ki ginti, koi data nahi) — shuru ke 40 s baad ek dafa.
@@ -34,7 +35,7 @@ SQL_CONFIG.options = { ...(SQL_CONFIG.options || {}), useUTC: false };
 if (!getApps().length) initializeApp({ credential: cert(require(path.join(__dirname, 'firebase-key.json'))) });
 const db = getFirestore(), col = db.collection('businesses').doc('noor-traders').collection('posStats');
 const log = (...a) => console.log(`[${new Date().toLocaleTimeString()}]`, ...a);
-const VER = '1.12', DAYS = 60, HIST = 400, EVERY = 5 * 60000, POLL = 10000, EPS = 0.005, MAX = 800, DV = 2;
+const VER = '1.13', DAYS = 60, HIST = 400, EVERY = 5 * 60000, POLL = 10000, EPS = 0.005, MAX = 800, DV = 2;
 const p2 = n => String(n).padStart(2, '0'), dk = d => d ? `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}` : '';
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
 
@@ -108,8 +109,9 @@ async function build(pool, reqAt, st) {
   const list = out.slice(0, MAX);
   await col.doc('rateChg').set({ j: JSON.stringify(list), n: list.length, all: out.length, at: Date.now(), maxId: st, reqAt: reqAt || 0, days: DAYS, v: DV, br: shop ?? null, err: '' });
   log(`✅ ${list.length} items ka rate badla (${DAYS} din) · lines ${lines.length}`);
+  if (st !== bpSt) { try { await require('./bill-prev.js').run(pool, sql, col, log); bpSt = st; } catch (e) { log('bill-prev: ' + (e.message || e)); } }
 }
-let lastSt = '', lastRun = 0, lastFs = 0;
+let lastSt = '', lastRun = 0, lastFs = 0, bpSt = '';
 const tick = ZINDA.guard(async () => {
   let pool;
   try {
