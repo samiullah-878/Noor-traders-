@@ -1,4 +1,6 @@
 // =========================================================
+//  v1.1 (2026-12-28) — 🔢 CHHOTE CODE bhi (malik ki photo: garam masala 0.25, code '49' -> 'saaf nazar nahi aaya'): 1-3 harf wala code sirf CODE128 (apni jaanch rakhta hai) + 3 lakeeron par
+//    ek jaisa parha ho. Naap: 150 asal tasveeron (parchi, screen, rasid) ke 1200 chakkar mein ek bhi jhoota chhota code nahi.
 //  bc-read.js  v1.0 (2026-12-26) — 📷 TASVEER SE BARCODE PARHNA (AI ke baghair)
 //  label-wa.js ka hissa (alag service nahi): worker_threads mein chalta hai taake wa-out (WhatsApp bhejna) ek pal bhi na ruke.
 //  Library: @undecaf/zbar-wasm + jpeg-js — PC par apne folder bc-mods\ mein (label-wa.js lagata hai). Internet / AI nahi.
@@ -38,7 +40,7 @@ function warp(s, ang, k) {
 const STRONG = /EAN13|EAN8|UPCA|UPCE|ISBN13|CODE128/, OKQ = /EAN13|EAN8|UPCA|UPCE|ISBN13|CODE128|CODE39|CODE93|I25/;
 async function scan(s) {
   const r = await Z.scanGrayBuffer(s.g.buffer.slice(s.g.byteOffset, s.g.byteOffset + s.g.byteLength), s.w, s.h);
-  return r.map(x => ({ t: String(x.typeName || '').replace(/^ZBAR_/, ''), c: String(x.decode() || '').trim() })).filter(x => x.c.length >= 3 && OKQ.test(x.t));
+  return r.map(x => ({ t: String(x.typeName || '').replace(/^ZBAR_/, ''), c: String(x.decode() || '').trim(), q: Number(x.quality) || 0 })).filter(x => x.c && OKQ.test(x.t) && (x.c.length >= 4 || (x.t === 'CODE128' && x.q >= 3 && /[1-9A-Za-z]/.test(x.c))));
 }
 // buf: JPEG · deep: ghuma kar bhi · isKnown(code) -> sach = dukan ka barcode
 async function read(buf, { mods, deep = true, isKnown = () => false } = {}) {

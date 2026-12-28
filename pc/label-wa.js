@@ -1,4 +1,8 @@
 // =========================================================
+//  v1.4 (2026-12-28) — 🔢 CHHOTE CODE + TAREEKH CODE NAHI + 'saaf nahi' par code likhna (malik ki photo: garam masala 0.25 ka label, code 49, neeche tareekh 25-D -> plan -> 'Oo'):
+//    (1) POS ke 1-3 hindson wale code bhi (pehle 3 se chhota code list mein hi nahi tha). (2) AI ab har label ka naam + wazan + code ALAG deta hai; '25-D' jaisi tareekh kabhi code nahi;
+//    8 se chhota code tabhi maana jata hai jab label ka naam aur wazan bhi POS ki USI item se mile (48 / 49 / 50 = ek hi masala ke alag wazan). (3) 'saaf nahi' / 'system mein nahi' par larka
+//    code likh de (reply mein 49, ya 10 min mein akela 49 jo us ka apna hazri code na ho) = seedha 'kitne label?'. Us paigham par koi aur jawab = hint, chup kabhi nahi.
 //  v1.3 (2026-12-27) — ↻ RUKA HUA NOTE DOBARA (malik ki photo: ❌ 'godam 2 mein 21.3 hai, 30 chahiye' -> stock add kiya -> purane sawal par '2' likha -> PC chup; plan -> 'Ok'):
 //    ❌ ke baad note dobara: 't' · 't2' · akela '2' (10 min, us ka apna hazri ka code na ho) · ❌ / purane 'kis godam?' sawal / label ki list / tasveer par reply. Ruki list 3 GHANTE yaad (pehle 10 min).
 //    Der ho jaye ya note ban chuka ho = saaf jawab, chup KABHI nahi. Do list saath baqi hon = 'usi paigham par reply mein t' (ghalat list ka note na bane). Label dobara nahi chhapte.
@@ -23,12 +27,12 @@
 //  Haal: blueAccess/lblWaSt {at, v, rd, err, j}. Number / naam log mein nahi — sirf code. AI: haan, sirf jab PC barcode na parh sake.
 // =========================================================
 const fs = require('fs'), path = require('path');
-const VERS = '1.3', DEF_G = 2;   // DEF_G = 'Godam N' (NAAM se), jab larka number na likhe aur malik ne us ka alag na chuna ho
+const VERS = '1.4', DEF_G = 2;   // DEF_G = 'Godam N' (NAAM se), jab larka number na likhe aur malik ne us ka alag na chuna ho
 const { forms } = require('./bc-read.js');
 const PKG = '@undecaf/zbar-wasm@0.11.0 jpeg-js@0.4.4';
 const T = {
   ask: 'کتنے لیبل؟', ask1: 'کتنے لیبل چاہئیں؟', ho: 'پرنٹ ہو رہا ہے', one: (n, k) => `${n} کے ${k} لیبل پرنٹ ہو رہے ہیں`,
-  bad: 'بارکوڈ صاف نظر نہیں آیا، قریب سے دوبارہ تصویر بھیجیں', no: 'یہ بارکوڈ دکان کے سسٹم میں نہیں ملا', prn: 'لیبل پرنٹر رکا ہوا ہے، کاغذ دیکھیں',
+  bad: 'بارکوڈ صاف نظر نہیں آیا۔ قریب سے دوبارہ تصویر بھیجیں، یا لیبل پر لکھا کوڈ لکھ دیں', no: 'یہ بارکوڈ دکان کے سسٹم میں نہیں ملا', cHint: 'لیبل پر بارکوڈ کے نیچے لکھا کوڈ لکھیں، جیسے 49', prn: 'لیبل پرنٹر رکا ہوا ہے، کاغذ دیکھیں',
   off: 'لیبل پرنٹر نہیں چل رہا، مالک کو بتائیں', big: 'ایک وقت میں 200 تک۔ گنتی دوبارہ لکھیں', many: r => `${r} چیزیں باقی ہیں۔ گنتی دوبارہ لکھیں`, hint: 'صرف گنتی لکھیں، جیسے 12',
   late: 'وقت ختم ہو گیا۔ باقی لیبل کے لیے تصویر دوبارہ بھیجیں', none: 'ٹھیک ہے، کوئی لیبل پرنٹ نہیں ہوا', max: 'ایک وقت میں 20 تصویریں تک', again: 'یہ تصویر دوبارہ بھیجیں', fail: 'نہیں ہو سکا، گنتی دوبارہ لکھیں', did: k => `اس کے ${k} لیبل پہلے ہی پرنٹ ہو رہے ہیں`,
   tGo: 'ٹرانسفر نوٹ بھی بن رہا ہے', tOk: 'ٹھیک ہے، ٹرانسفر نوٹ بھی بنے گا۔ اب گنتی لکھیں', tAsk: 'ٹرانسفر نوٹ کس گودام سے؟', tNo: 'ٹھیک ہے، ٹرانسفر نوٹ نہیں بنا', tHint: 'ٹرانسفر نوٹ بنانا ہو تو t لکھیں',
@@ -40,6 +44,13 @@ const LIVE = 10 * 60000, RUK = 3 * 3600000, DAY = 24 * 3600000, MAXP = 20, MAXN 
 const cln = (x, n = 80) => String(x == null ? '' : x).replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const digits = t => String(t || '').replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 0x06F0)).replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 0x0660)).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '');
 const eanOk = c => { if (!/^(\d{8}|\d{12}|\d{13})$/.test(c)) return true; const d = c.split('').map(Number), k = d.pop(); let s = 0; d.reverse().forEach((x, i) => { s += x * (i % 2 ? 1 : 3); }); return (10 - s % 10) % 10 === k; };
+// v1.4: chhapne ki tareekh ('25-D') code nahi · label ka naam POS ke naam jaisa? (harfon ki jori) · wazan
+const isTag = c => /^\d{1,2}\s*-\s*[A-Z]$/i.test(String(c || '').trim());
+const sq = t => String(t || '').toLowerCase().replace(/\s*-\s*[\d.]+\s*$/, '').replace(/[^a-z0-9]+/g, '');
+function nmLike(a, b) { a = sq(a); b = sq(b); if (!a || !b) return 0; if (a === b) return 1; const g = s => { const m = new Map(); for (let i = 0; i < s.length - 1; i++) { const k = s.substr(i, 2); m.set(k, (m.get(k) || 0) + 1); } return m; }, A = g(a), B = g(b); let h = 0; for (const [k, n] of A) h += Math.min(n, B.get(k) || 0); return 2 * h / Math.max(1, a.length + b.length - 2); }
+const wtOf = (w, n) => { const m = /(\d*\.?\d+)/.exec(digits(String(w == null ? '' : w))) || /-\s*(\d*\.?\d+)\s*$/.exec(digits(String(n || ''))); return m ? Number(m[1]) : 0; };
+// AI ka ek label {name, weight, code} POS ki item se mila? lamba code (8+) = khud kaafi; chhota = naam + wazan bhi usi ka
+function aiFits(x, f) { const c = String(x.code || ''); if (c.length >= 8) return true; if (nmLike(x.name, f.name) < 0.6) return false; const w = wtOf(x.weight, x.name), q = Number(f.qty) || 1; return q === 1 ? !w || w === 1 || String(f.name).includes(String(w)) : Math.abs(w - q) < 0.0005; }
 // larke ki likhai -> {n:[…]} | {code} | {stop} | null (hamari baat nahi)
 function parse(tx, words = true) {   // v1.1: aakhir mein 't' / 't2' / 'ٹ' = transfer note bhi -> {…, t: 1, g: 2}
   const t = digits(tx).toLowerCase().trim(); if (!t || t.length > 120) return null;
@@ -99,7 +110,7 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
     stkP = (async () => {
       const sn = await biz.collection('posStock').get(), it = new Map(), BR = new Map();
       for (const d of sn.docs) { const x = d.data() || {}; if (Number(x.branch) > 0 && x.name) BR.set(Number(x.branch), cln(x.name, 40)); if (x.meta || !Array.isArray(x.items)) continue; const nm = String(x.name || ''), shop = nm ? /noor/i.test(nm) && !/godam/i.test(nm) : Number(x.branch) === 1; for (const r of x.items) { if (!r || !r.id) continue; const k = String(r.id); if (!it.has(k) || shop) it.set(k, r); } }
-      const by = new Map(), put = (c, o) => { c = String(c || '').trim(); if (c.length >= 3 && (!by.has(c) || (o.main && !by.get(c).main))) by.set(c, o); };
+      const by = new Map(), put = (c, o) => { c = String(c || '').trim(); if (/[1-9A-Za-z]/.test(c) && (!by.has(c) || (o.main && !by.get(c).main))) by.set(c, o); };
       for (const r of it.values()) {   // = app ka labelRows (asal code · sub-barcode, un ka rate)
         const pr = Number(r.rate2) || Number(r.rate) || 0, base = { id: String(r.id), name: cln(r.name), u: String(r.uName || ''), pack: Number(r.pack) || 0, cn: String(r.cName || 'Ctn') }, main = String(r.code || '').trim(), q = new Map((Array.isArray(r.bq) ? r.bq : []).map(x => [String(x.b || '').trim(), Number(x.q) || 1]));
         const add = (c, qty, rate, m) => { c = String(c || '').trim(); if (!c) return; put(c, { ...base, code: c, qty, main: m, rate: rate > 0 ? rate : Math.round(qty * pr * 100) / 100 }); };
@@ -125,10 +136,10 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
     const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 25000);
     try {
       const r = await fetchFn('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mdl) + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': AI.key }, signal: ac.signal,
-        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mt, data: buf.toString('base64') } }, { text: 'The photo shows one or more product barcodes (a sticker or a packet). For EVERY barcode, read the digits printed next to its bars, exactly as printed, digit by digit. If a digit is not clearly readable, leave that barcode out. Never guess and never invent. Return ONLY JSON {"codes":["<digits>"]} — an empty list if none is readable.' }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } }) });
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mt, data: buf.toString('base64') } }, { text: 'The photo shows one or more product barcodes: a shop sticker or a printed packet. For EVERY barcode return what is printed with it. "code" = the characters printed for that barcode itself: on a packet the digits under the bars; on our small white shop sticker the code stands at the BOTTOM LEFT and may be very short (for example 7, 49 or 121). At the bottom right of our sticker there is a print date such as 25-D or 3-J (day, dash, one letter): it is NOT a code, never return it. A price or a weight is not a code either. "name" = the product name in Latin letters exactly as printed on the sticker, "" if there is none. "weight" = the number after the dash at the end of the name (for example 0.25), "" if there is none. Read digit by digit. If the code is not clearly readable, leave that barcode out. Never guess and never invent. Return ONLY JSON {"labels":[{"name":"","weight":"","code":""}]} — an empty list if none is readable.' }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } }) });
       const txt = await r.text(); if (!r.ok) { const e = Error('AI ' + r.status); e.code = r.status; throw e; }
       const j = JSON.parse(txt), raw = ((((j.candidates || [])[0] || {}).content || {}).parts || []).filter(p => !p.thought).map(p => p.text || '').join('').replace(/^```json|```$/g, '').trim(), o = JSON.parse(raw || '{}');
-      return (Array.isArray(o.codes) ? o.codes : []).map(c => String(c || '').replace(/[^0-9A-Za-z-]/g, '')).filter(c => c.length >= 4 && c.length <= 20 && eanOk(c)).slice(0, 10);
+      return (Array.isArray(o.labels) ? o.labels : []).map(x => ({ name: cln(x && x.name, 80), weight: cln(x && x.weight, 12), code: digits(cln(x && x.code, 30)).replace(/[^0-9A-Za-z-]/g, '') })).filter(x => x.code && x.code.length <= 20 && !isTag(x.code) && eanOk(x.code)).slice(0, 10);
     } finally { clearTimeout(tm); }
   }
   async function aiRead(buf, mt, ph) {
@@ -140,14 +151,16 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
     log('🤖 barcode AI: ' + ((last && last.message) || last)); return [];
   }
   // ---------- larke ka silsila ----------
-  const S = new Map(), Q = new Map(), WATCH = new Map(), doneMsg = new Set(), ALB = new Map(), LB = new Map(), FIN = new Map(), LS = new Map(), MS = new Map(), TA = new Map(), TW = new Map(), hist = []; let saveT = null;
+  const S = new Map(), Q = new Map(), WATCH = new Map(), doneMsg = new Set(), ALB = new Map(), LB = new Map(), FIN = new Map(), LS = new Map(), MS = new Map(), TA = new Map(), TW = new Map(), BQ = new Map(), hist = [];   // BQ (v1.4) = 'saaf nahi' / 'nahi mila' paigham aur us ki tasveer ka id -> {ph, at}
+  let saveT = null;
   const lite = i => ({ key: i.key, id: i.id, code: i.code, name: i.name, ur: i.ur, qty: i.qty, rate: i.rate, u: i.u || '', ord: i.ord, pid: i.pid, st: i.st === 'busy' ? 'ask' : i.st, n: i.n, qid: i.qid || '', by: i.by });
   function save() { if (saveT) return; saveT = setTimeout(() => { saveT = null; try {
-    fs.writeFileSync(FILE, JSON.stringify({ at: now(), S: [...S.values()].map(o => ({ ph: o.ph, jid: o.jid, at: o.at, askAt: o.askAt, tn: o.tn || 0, tg: o.tg || 0, I: o.I.map(lite), lost: o.P.filter(p => p.st === 'wait').length + (o.lost || 0) })), W: [...WATCH.values()], T: [...TW.values()], L: [...LS.values()], M: [...MS], A: [...TA], h: hist.slice(-40) })); } catch (e) { log('⚠️ label-wa yaad: ' + e.message); } }, 300); }
+    fs.writeFileSync(FILE, JSON.stringify({ at: now(), S: [...S.values()].map(o => ({ ph: o.ph, jid: o.jid, at: o.at, askAt: o.askAt, tn: o.tn || 0, tg: o.tg || 0, I: o.I.map(lite), lost: o.P.filter(p => p.st === 'wait').length + (o.lost || 0) })), W: [...WATCH.values()], T: [...TW.values()], L: [...LS.values()], M: [...MS], A: [...TA], B: [...BQ].slice(-120), h: hist.slice(-40) })); } catch (e) { log('⚠️ label-wa yaad: ' + e.message); } }, 300); }
   (function load() { try { const d = JSON.parse(fs.readFileSync(FILE, 'utf8')); for (const x of d.h || []) hist.push(x);
     for (const w of d.T || []) if (now() - w.at < 30 * 60000) TW.set(w.id, w);
     for (const v of d.L || []) { if (Array.isArray(v)) { const o = v[1] || {}; if (now() - o.at < RUK && o.I) { const id = 'p' + String(v[0]).slice(-6) + (o.at || 0).toString(36); LS.set(id, { ...o, id, ph: v[0], c: o.at, rk: o.k && !o.tn ? o.at : 0 }); } } else if (v && v.id && now() - Math.max(v.c || 0, v.at || 0) < DAY) LS.set(v.id, v); }   // pehli shakal = v1.2 ki yaad
     for (const [k, v] of d.M || []) if (now() - v.at < DAY) MS.set(k, v);
+    for (const [k, v] of d.B || []) if (now() - v.at < RUK) { BQ.set(k, v); if (now() - v.at < LIVE) LB.set(v.ph, Math.max(LB.get(v.ph) || 0, v.at)); }
     for (const [k, v] of d.A || []) if (now() - v.at < LIVE) TA.set(k, v);
     for (const w of d.W || []) if (now() - w.at < 15 * 60000) WATCH.set(w.id, w);
     for (const o of d.S || []) { if (now() - Number(o.askAt || o.at) > LIVE) continue; const s = { ph: o.ph, jid: o.jid, at: o.at, askAt: o.askAt, tn: Number(o.tn) || 0, tg: Number(o.tg) || 0, P: [], I: (o.I || []).map(i => ({ ...i })), alb: new Set(), lost: Number(o.lost) || 0 }; S.set(o.ph, s); for (const i of s.I) if (i.qid) Q.set(i.qid, { ph: o.ph, i }); } } catch {} })();
@@ -173,10 +186,13 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
     let g = got(r.codes.map(x => x.c), 'pc'); if (!g.L.length && g.no.length) { X = await stock(true); g = got(r.codes.map(x => x.c), 'pc'); }
     if (g.L.length || !ai) return g;
     const strong = r.codes.filter(x => /EAN13|EAN8|UPCA|ISBN13|CODE128/.test(x.t)).map(x => x.c);
-    const a = await aiRead(buf, mt, ph); if (a.length) { const h = got(a, 'ai'); if (h.L.length) return h; if (!strong.length) return h; }
+    const a = await aiRead(buf, mt, ph); if (a.length) { const h = { L: [], no: [], by: 'ai' }, sus = []; for (const x of a) { const f = find(X, x.code); if (!f) h.no.push(x.code); else if (!aiFits(x, f)) sus.push(x.code); else if (!h.L.some(y => y.id === f.id && y.code === f.code)) h.L.push(f); }
+      if (sus.length) log(`🏷 AI ka code ${sus.join(', ').slice(0, 60)} label ke naam / wazan se nahi mila — chhora`); if (h.L.length) return h; if (!strong.length) return sus.length ? { L: [], no: [], by: 'ai' } : h; }
     return { L: [], no: strong, by: 'pc' };
   }
   const dl = (m, s) => within(B.downloadMediaMessage(m, 'buffer', {}, { logger, reuploadRequest: s && s.updateMediaMessage }), 60000, 'tasveer download');
+  // v1.4: 'saaf nahi' / 'nahi mila' — is paigham ya us ki tasveer par likha code = wohi item
+  async function badSay(ph, jid, text, q, pid) { LB.set(ph, now()); const v = { ph, at: now() }; if (pid) BQ.set(pid, v); const id = await say(jid, text, q); if (id) BQ.set(id, v); while (BQ.size > 300) BQ.delete(BQ.keys().next().value); save(); return true; }
   // 📷 tasveer (larka: hamesha · malik / Mubeen: caption 'barcode' / 'label')
   async function take(m, c, img, ph, s, pre) {
     const id = String((m.key && m.key.id) || ''), jid = String((m.key && m.key.remoteJid) || ''); if (!id || !jid || doneMsg.has(id)) return; doneMsg.add(id); if (doneMsg.size > 600) doneMsg.delete(doneMsg.values().next().value);
@@ -191,7 +207,7 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
       const buf = pre || await dl(m, s), g = await resolve(buf, String(img.mimetype || 'image/jpeg').split(';')[0], ph);
       if (p.st === 'chhora') return; p.st = g.L.length ? 'ok' : 'bad';
       if (g.L.length) { const n = addItems(o, g.L, p.ord, id, g.by, al && al.id); if (!n) p.st = 'dup'; if (p.pre && n === 1 && g.by === 'pc') { const i = o.I.find(x => x.pid === id && x.st === 'new'); if (i) i.pre = p.pre; } }
-      else { log(`🏷 ${who(ph) ? who(ph).c : ''}: barcode ${g.no.length ? 'POS mein nahi (' + g.no.join(', ').slice(0, 60) + ')' : 'saaf nahi'}`); o.pre = null; LB.set(ph, now()); await say(jid, g.no.length ? T.no + '\n' + g.no.slice(0, 5).join('\n') : T.bad, m); }
+      else { log(`🏷 ${who(ph) ? who(ph).c : ''}: barcode ${g.no.length ? 'POS mein nahi (' + g.no.join(', ').slice(0, 60) + ')' : 'saaf nahi'}`); o.pre = null; await badSay(ph, jid, g.no.length ? T.no + '\n' + g.no.slice(0, 5).join('\n') + '\n\n' + T.cHint : T.bad, m, id); }
     } catch (e) { if (p.st !== 'chhora') p.st = 'bad'; log('⚠️ barcode tasveer: ' + ((e && e.message) || e)); await say(jid, T.again, m); }
     save(); await pump(o);
   }
@@ -229,7 +245,7 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
     log(`🏷 ${w.c}: ${i.name} ${i.code} x ${n} label (${i.by === 'ai' ? 'AI ne parha' : 'PC ne parha'})`); push();
   }
   async function finish(o, half) {   // half = 'bas' (adhoori list): note khud nahi banta
-    const D = o.I.filter(i => i.st === 'done').sort((a, b) => a.ord - b.ord), all = o.I.length; S.delete(o.ph); FIN.set(o.ph, now()); const la = D.length ? newL(o.ph, o.jid, D) : null; save(); clearTimeout(o.t);
+    const D = o.I.filter(i => i.st === 'done').sort((a, b) => a.ord - b.ord), all = o.I.length; S.delete(o.ph); if (all) FIN.set(o.ph, now()); const la = D.length ? newL(o.ph, o.jid, D) : null; save(); clearTimeout(o.t);
     const tl0 = !o.tn || !D.length ? '' : '\n\n' + (half ? T.tHint : tGoOf(o.ph, o.tg)); const tl = tl0.trim() ? tl0 : '';
     if (D.length === 1) reg(await say(o.jid, T.one(nmUr(D[0]), D[0].n) + tl), la, 0); else if (D.length) reg(await say(o.jid, `*${T.ho}*\n` + D.map(i => `${nmUr(i)}: ${i.n}`).join('\n') + tl), la, 0); else if (all) await say(o.jid, T.none);
     if (o.tn && la && !half) await tnGo(la, o.tg);
@@ -286,7 +302,8 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
   }
   // ✍️ jawab — true = hamara tha
   async function answer(m, c, tx, s) {
-    if (!S.size && !Q.size && !LB.size && !FIN.size && !LS.size && !TA.size) return false; const P = parse(tx, true), k = c.extendedTextMessage && c.extendedTextMessage.contextInfo, qd = String((k && k.stanzaId) || ''), mid = String((m.key && m.key.id) || '');
+    if (!S.size && !Q.size && !LB.size && !FIN.size && !LS.size && !TA.size && !BQ.size) return false; const P = parse(tx, true), k = c.extendedTextMessage && c.extendedTextMessage.contextInfo, qd = String((k && k.stanzaId) || ''), mid = String((m.key && m.key.id) || '');
+    if (qd && BQ.has(qd)) return badReply(m, tx, s, qd, mid);   // v1.4: 'saaf nahi' par reply
     const tq = qd ? [...TA.values()].find(t => t.qid === qd) : null; const mq = qd && !tq ? MS.get(qd) || null : null; let qh = null; if (qd && !tq && !mq) { qh = Q.get(qd) || null; if (!qh) for (const o of S.values()) { const i = open(o).find(x => x.pid === qd) || o.I.find(x => x.pid === qd); if (i) { qh = { ph: o.ph, i }; break; } } if (!qh) for (const l of LS.values()) { const i = l.I.find(x => x.qid === qd || x.pid === qd); if (i) { qh = { ph: l.ph, i }; break; } } if (!qh && !(P && P.t && !P.n && !P.code)) return false; }
     const ph = await numOf(m, s), w = who(ph); if (!w || (qh && qh.ph !== ph) || (mq && mq.ph !== ph)) return false; if (doneMsg.has(mid)) return true;
     const jid = String((m.key && m.key.remoteJid) || ''); let o = S.get(ph);
@@ -320,6 +337,7 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
     }
     if (!qh && !o) {
       if (P && P.code && now() - (LB.get(ph) || 0) < LIVE) o = sess(ph, jid);   // tasveer saaf nahi thi — barcode ke hindse likh diye
+      else if (P && P.n && P.n.length === 1 && !P.t && !qd && await shortCode(ph, w, P.n[0], tx)) { doneMsg.add(mid); idleKick(); return many(sess(ph, jid), { code: digits(tx).trim() }, mid, jid); }   // v1.4: akela '49'
       else return !!(P && P.n && !w.boss && now() - (FIN.get(ph) || 0) < 8000);   // abhi abhi khatam hua — do dafa likha number hazri ka code na bane
     }
     if (w.boss && !qh && (!P || P.stop || (P.n && !/\d/.test(digits(tx))))) return false;   // malik / Mubeen ka 'cancel' / 'nahi' kisi aur kaam ka hai
@@ -328,6 +346,18 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
     if (!qh && !P.t && P.n && P.n.length === 2 && P.n[1] >= 100 && P.n[1] <= 105 && open(o).length < 2) return false;   // "23 100" = bahar jane ka code
     doneMsg.add(mid); idleKick(); const run = async () => qh && !P.stop ? one(qh.i, P, mid, jid, ph) : many(o || S.get(ph), P, mid, jid);
     if (!o) return run(); const r = (o.ch || Promise.resolve()).then(run); o.ch = r.catch(() => {}); return r;   // ek ke baad ek — "12" phir foran "5"
+  }
+  // v1.4: 'saaf nahi' ke 10 min ke andar bina reply likha chhota code — sirf jab POS mein ho, us ka apna hazri code na ho aur beech mein kisi aur ne sawal na poocha ho
+  async function shortCode(ph, w, n, tx) { const at = LB.get(ph) || 0, f = FIN.get(ph) || 0, c = digits(tx).trim(); if (!at || now() - at > LIVE || !/^\d{1,4}$/.test(c) || Number(w.c) === n || (f > at && now() - f < 8000) || await busyKh(ph, at)) return false; const X = await stock().catch(() => null); return !!(X && find(X, c)); }
+  async function badReply(m, tx, s, qd, mid) {
+    const v = BQ.get(qd), ph = await numOf(m, s), w = who(ph); if (!w || v.ph !== ph) return false; if (doneMsg.has(mid)) return true;
+    const jid = String((m.key && m.key.remoteJid) || ''), t = digits(tx).trim(), P = parse(tx, true), tn = P && P.t && (P.code || (P.n && P.n.length === 1)) ? { t: 1, ...(P.g ? { g: P.g } : {}) } : {};
+    const code = tn.t ? (/^\d+/.exec(t) || [''])[0] : t.replace(/^(?:code|kod|کوڈ)\s*[:#-]?\s*/i, '');
+    if (/^\d{1,3}\s*[-–_./]\s*\d{3}$/.test(t)) return false;   // '23-100' = bahar jana (hazri)
+    if (P && (P.stop || (P.n && P.n.length === 1 && P.n[0] === 0)) && !(P.n && /\d/.test(t))) { doneMsg.add(mid); await say(jid, T.none); return true; }
+    doneMsg.add(mid); idleKick();
+    if (!/^[0-9A-Za-z][0-9A-Za-z-]{0,19}$/.test(code) || !/\d/.test(code) || isTag(code)) { BQ.set(await say(jid, T.cHint) || mid, v); save(); return true; }
+    const o = sess(ph, jid), run = () => many(o, { code, ...tn }, mid, jid); const r = (o.ch || Promise.resolve()).then(run); o.ch = r.catch(() => {}); return r;
   }
   async function one(i, P, mid, jid, ph) {   // kisi khaas tasveer / sawal par reply = sirf wahi item
     const o = S.get(ph); if (P.t && o && o.I.includes(i)) { tFlag(o, P); if (!P.n) { await say(jid, T.tOk); return true; } }
@@ -340,7 +370,7 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
     if (!o || S.get(o.ph) !== o) return true; const L = open(o), Wt = o.P.filter(p => p.st === 'wait').length + missing(o);
     if (P.stop) { for (const i of L) i.st = 'skip'; for (const p of o.P) if (p.st === 'wait') p.st = 'chhora'; o.alb.clear(); await finish(o, 1); return true; }
     if (P.t) { tFlag(o, P); if (!P.n && !P.code) { await say(jid, T.tOk); return true; } }
-    if (P.code) { const f = find(await stock(), P.code) || find(await stock(true), P.code); if (!f) { await say(jid, T.no + '\n' + P.code); return true; } LB.delete(o.ph); addItems(o, [f], (o.seq = (o.seq || 0) + 1000), mid, 'pc'); save(); await pump(o); return true; }
+    if (P.code) { const f = find(await stock(), P.code) || find(await stock(true), P.code); if (!f) { await badSay(o.ph, jid, T.no + '\n' + P.code + '\n\n' + T.cHint); if (!o.I.length && !o.P.length) S.delete(o.ph); return true; } LB.delete(o.ph); addItems(o, [f], (o.seq = (o.seq || 0) + 1000), mid, 'pc'); save(); await pump(o); return true; }
     const N = P.n; if (N.some(n => n > MAXN)) { await say(jid, T.big); return true; }
     if (!L.some(i => i.st === 'ask')) { if (L.length || Wt || o.busy) { o.pre = { n: N, mid }; later(o, 300); } return true; }   // sawal se pehle hi number likh diya
     if (N.length === 1) { await apply(o, L.find(x => x.st === 'ask'), N[0], mid, 0); save(); await pump(o); return true; }
@@ -371,11 +401,12 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
         if (!o.busy && !o.P.some(p => p.st === 'wait' && now() - p.at < 3 * 60000) && now() - (o.askAt || o.last || o.at) > LIVE) { const D = o.I.filter(i => i.st === 'done'); S.delete(o.ph); const la = D.length ? newL(o.ph, o.jid, D) : null; save(); reg(await say(o.jid, (D.length ? `*${T.ho}*\n` + D.map(i => `${nmUr(i)}: ${i.n}`).join('\n') + '\n\n' : '') + T.late + (o.tn && D.length ? '\n\n' + T.tHint : '')), la, 0); }
       }
       for (const M of [LB, FIN]) for (const [k, t] of M) if (now() - t > LIVE) M.delete(k);
+      for (const [k, v] of BQ) if (now() - v.at > RUK) BQ.delete(k);
       for (const [k, v] of TA) if (now() - v.at > LIVE) TA.delete(k); for (const [k, v] of MS) if (now() - v.at > DAY) MS.delete(k); for (const [k, v] of LS) if (now() - Math.max(v.c || 0, v.at || 0) > DAY) LS.delete(k);
       await watchTick(); tnSoon();
     } catch (e) { log('⚠️ label tick: ' + ((e && e.message) || e)); } finally { tBusy = false; } }
   let stAt = 0, stT = null; function push(f) { const go = () => { stT = null; stAt = now(); BA.doc('lblWaSt').set({ at: now(), v: VERS, rd: npmBusy ? 'install' : haveMods() || reader ? 'ok' : rd, err: rdErr, gd: JSON.stringify(((STK && STK.G) || { L: [] }).L.map(x => ({ b: x.b, n: x.n }))), ai: aiDay === dayOf() ? aiN : 0, j: JSON.stringify(hist.slice(-40)) }).catch(() => {}); }; if (f || now() - stAt > 15000) return go(); if (!stT) stT = setTimeout(go, 15000); }
   if (tick) { setInterval(tickAll, 10000); setInterval(() => push(true), 10 * 60000); setTimeout(() => { if (!reader && !haveMods()) install(); tnSoon(); stock().catch(() => {}).then(() => push(true)); }, 20000); }
-  return { ver: VERS, who, take, peek, album, answer, tick: tickAll, isCap: t => /\b(?:bar\s*-?\s*codes?|labels?|lables?)\b|بارکوڈ|لیبل/i.test(String(t || '')), _: { S, Q, WATCH, LS, MS, TA, TW, tnTick, tnLines, stock, parse, resolve, push, cfg: () => cfg } };
+  return { ver: VERS, who, take, peek, album, answer, tick: tickAll, isCap: t => /\b(?:bar\s*-?\s*codes?|labels?|lables?)\b|بارکوڈ|لیبل/i.test(String(t || '')), _: { S, Q, WATCH, LS, MS, TA, TW, BQ, LB, tnTick, tnLines, stock, parse, resolve, push, cfg: () => cfg } };
 };
-module.exports.parse = parse; module.exports.eanOk = eanOk; module.exports.T = T; module.exports.qUr = qUr; module.exports.digits = digits;
+module.exports.parse = parse; module.exports.isTag = isTag; module.exports.nmLike = nmLike; module.exports.aiFits = aiFits; module.exports.eanOk = eanOk; module.exports.T = T; module.exports.qUr = qUr; module.exports.digits = digits;
