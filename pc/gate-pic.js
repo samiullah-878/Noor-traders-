@@ -1,4 +1,5 @@
 // =========================================================
+//  gate-pic.js  v1.2 (2026-12-29): transfer note badla gaya = laal patti 'نوٹ 901 کی جگہ' (tn.old).
 //  gate-pic.js  v1.1 (2026-12-22, malik: 'Transfer notes ki bhi picture bana do same aisi' + 'Dono tick khatam'): 📦 tnPics(tn, rows, baqi) = TRANSFER NOTE ki Urdu tasveer
 //    (tn-wa.js, transfer-sync ke andar): neeli patti ٹرانسفر نوٹ · #number · waqt | peeli patti 'گودام 1 سے نور ٹریڈرز' | item Urdu bara + English chhota · tadad laal dabbe mein ·
 //    'باقی' ki chhoti goli (godam ka bacha, minus = laal). SIRF khabar — us par 1 / 2 nahi (tick system khatam). 40 se zyada item = null (tn-wa PDF bhejta hai).
@@ -22,7 +23,7 @@ const r3 = v => Math.round((Number(v) || 0) * 1000) / 1000;
 const nf = v => r3(v).toLocaleString('en-US', { maximumFractionDigits: 3 });
 const tm12 = ms => { if (!ms) return ''; const d = new Date(ms); let h = d.getHours(); const ap = h < 12 ? 'am' : 'pm'; h = h % 12 || 12; return h + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + ap; };
 const cln = (t, n) => String(t == null ? '' : t).replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
-const T = { ttl: 'گیٹ پاس', gahak: 'گاہک: ', se: ' سے دیں', ask: 'اسی تصویر کے جواب میں لکھیں', haan: 'دے دیا', nah: 'نہیں دیا', more: 'باقی سامان اگلی تصویر میں', ctn: 'کارٹن', pcs: 'پیس', pkt: 'پیکٹ', item: 'آئٹم', naya: 'نیا گیٹ پاس', warn: 'جو سامان دے چکے ہیں وہ دوبارہ مت دیں', dc: 'دے چکے', tn: 'ٹرانسفر نوٹ', baqi: 'باقی', ab: 'اب کل' };
+const T = { jagah: k => `یہ نوٹ ${k} کی جگہ ہے، پرانا کینسل`, ttl: 'گیٹ پاس', gahak: 'گاہک: ', se: ' سے دیں', ask: 'اسی تصویر کے جواب میں لکھیں', haan: 'دے دیا', nah: 'نہیں دیا', more: 'باقی سامان اگلی تصویر میں', ctn: 'کارٹن', pcs: 'پیس', pkt: 'پیکٹ', item: 'آئٹم', naya: 'نیا گیٹ پاس', warn: 'جو سامان دے چکے ہیں وہ دوبارہ مت دیں', dc: 'دے چکے', tn: 'ٹرانسفر نوٹ', baqi: 'باقی', ab: 'اب کل' };
 
 // tadad: [hindsa, lafz] ya do line [ctn, pcs]
 function qtyOf(q, pk) {
@@ -84,7 +85,7 @@ function tnSpec(tn, rows, baqi) {
   })] });
   const no = String(tn.no || '').replace(/^0+/, '') || '?';
   // baqi = nikalne wale godam ka bacha; dukan -> godam note par wo godam LENE wala hai = 'اب کل'
-  return { W: 900, fonts: FONTS, th: 'tn', bq: String(tn.gn || '') === String(tn.tnm || '') && tn.gn !== tn.fn ? T.ab : T.baqi, no: '#' + no, tm: (aaj(at) ? '' : String(D.getDate()).padStart(2, '0') + '-' + String(D.getMonth() + 1).padStart(2, '0') + '  ') + tm12(at), ttl: T.tn, more: T.more, pages };
+  return { W: 900, fonts: FONTS, th: 'tn', ...(tn.old ? { wr: T.jagah(String(tn.old).replace(/^0+/, '')) } : {}), bq: String(tn.gn || '') === String(tn.tnm || '') && tn.gn !== tn.fn ? T.ab : T.baqi, no: '#' + no, tm: (aaj(at) ? '' : String(D.getDate()).padStart(2, '0') + '-' + String(D.getMonth() + 1).padStart(2, '0') + '  ') + tm12(at), ttl: T.tn, more: T.more, pages };
 }
 
 const ps = a => new Promise(res => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', PS1, ...a], { timeout: PS_MS, windowsHide: true, maxBuffer: 1 << 20 }, (e, so, se) => res({ out: String(so || ''), err: String(se || (e && e.message) || '') })));

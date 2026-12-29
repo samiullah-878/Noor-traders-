@@ -1,3 +1,5 @@
+// v4.30 (2026-12-29, malik 'Ok' — label wala WhatsApp): ✏️ note badalne se PEHLE dekho ke naya note ban sakta hai (editCheck: godam ka stock + purane note ka maal) — na ban sake to purana note WAISA HI rehta hai (pehle hat jata tha)
+//   · group / godam ki tasveer par 'note 901 ki jagah' · WhatsApp se cancel hua note = group / godam ko 'maal mat dein'.
 // v4.29 (2026-12-29, malik ki 'Baqi bill 16' ki photo: 'jo bill post hai wo un-post dikha raha hai'): 🧾 billMilaan har 10 min (app ka asal nishan vs POS, dono taraf) · applyStatus posBills.docStatus bhi · khata entry na mile to 'ho gaya' yaad nahi. Saath sync.js v9.
 // v4.28 (2026-12-29, malik: Bank ki Baqi screen + 'Ok'): bank-parchi v3.0 — raat ko PC band tha to kal ka aaya paisa subah khud lagta hai, kal ki tareekh se (yeh file dobara shuru ke liye chhui).
 // v4.27 (2026-12-29, insaan jaanch -> malik: 'sab theek kar do'): note ki parchi chhapi ya nahi = transferJobs.pr 'ok' | 'err' + prErr (app 'Dobara chhapo' dikhati hai;
@@ -188,6 +190,22 @@ async function execById(p, proc, id) {
   if (!ps.length) throw new Error(proc + ' — POS mein parameter nahi mile');
   return p.request().input(ps[0], sql.Int, id).execute(proc);
 }
+// v4.30: edit se pehle — naya note ban sakta hai? (ghalti = Error, purana note chhua nahi jata)
+async function editCheck(j) {
+  const p = await getPool(), id = Number(j.transferId), from = Number(j.from), to = Number(j.to), names = await branchNames(p);
+  const h = (await p.request().input('i', sql.Int, id).query('SELECT FromBranchID, ToBranchID, SystemNotes FROM dbo.StockTransfer WHERE TransferID = @i')).recordset[0];
+  if (!h) throw new Error('Transfer note POS mein nahi mila (pehle se hata hua?)');
+  if (!from || !to || from === to || !names[from] || !names[to]) throw new Error('Godam sahi chunein (se / ko alag hon)');
+  const need = new Map(); for (const l of Array.isArray(j.lines) ? j.lines : []) { const i = Number(l.itemId), q = r3(l.qty); if (!i || !(q > 0)) throw new Error('Item / tadad ghalat'); need.set(i, r3((need.get(i) || 0) + q)); }
+  if (!need.size) throw new Error('Koi item nahi');
+  const was = new Map((await p.request().input('i', sql.Int, id).query('SELECT ItemID, SUM(Qty) AS Q FROM dbo.StockTransferDetail WHERE TransferID = @i GROUP BY ItemID')).recordset.map(r => [Number(r.ItemID), Number(r.Q) || 0]));
+  for (const [i, q] of need) {
+    const r = (await p.request().input('i', sql.Int, i).input('b', sql.Int, from).query('SELECT i.ItemName, ISNULL(r.CurrStock,0) AS Stock FROM dbo.Items i LEFT JOIN dbo.ItemBranchRate r ON r.ItemID = i.ItemID AND r.BranchID = @b WHERE i.ItemID = @i')).recordset[0];
+    if (!r) throw new Error('Item POS mein nahi mila (ID ' + i + ')'); if (from === 1) continue;
+    const w = was.get(i) || 0, have = r3(Number(r.Stock) + (Number(h.FromBranchID) === from ? w : Number(h.ToBranchID) === from ? -w : 0));   // purana note hatne par godam mein itna hoga
+    if (have < q - 0.0005) throw new Error(`${String(r.ItemName).trim()}: ${names[from]} mein stock ${n(have)}, chahiye ${n(q)}`);
+  }
+}
 async function deleteTransfer(j) {
   const p = await getPool();
   const id = Number(j.transferId);
@@ -277,13 +295,13 @@ function transferText(r, note, reprint) {
   return out.join('\r\n');
 }
 // v4.16: 📦📲 TN WhatsApp par — rows [[English, Urdu, tadad, packet, godam ka bacha]] · bacha SIRF godam wali taraf (malik: Noor Traders ka nahi)
-function tnWa(r, fId, tId, note) {
+function tnWa(r, fId, tId, note, old) {   // old (v4.30) = is note ki jagah bana
   try {
     if (!TNW || !r || !r.transferId) return;
     const shopN = nm => /noor/i.test(String(nm || '')) && !/godam/i.test(String(nm || ''));
     const gSide = !shopN(r.from) ? 'f' : !shopN(r.to) ? 't' : 'f', gn = gSide === 'f' ? r.from : r.to;
     const rows = r.rows.map(x => { const t = tqOf(x), b = gSide === 'f' ? x.baqiFrom : x.baqiTo, ur = UR.item ? UR.item(x.itemId, x.name) : UR.get(x.itemId); return [ascii(x.name), ur || '', t.w, t.pk, b == null ? '' : bachaTxt(b, x)]; });
-    TNW.onNew({ key: 'T' + r.transferId, id: r.transferId, no: r.transferNo, f: Number(fId) || 0, t: Number(tId) || 0, fn: ascii(r.from), tnm: ascii(r.to), at: r.at instanceof Date ? r.at.getTime() : Number(r.at) || Date.now(), rows, gn: ascii(gn), note }).catch(e => log('TN WhatsApp masla: ' + e.message));
+    TNW.onNew({ key: 'T' + r.transferId, id: r.transferId, no: r.transferNo, f: Number(fId) || 0, t: Number(tId) || 0, fn: ascii(r.from), tnm: ascii(r.to), at: r.at instanceof Date ? r.at.getTime() : Number(r.at) || Date.now(), rows, gn: ascii(gn), note, ...(old ? { old: String(old) } : {}) }).catch(e => log('TN WhatsApp masla: ' + e.message));
   } catch (e) { log('TN WhatsApp masla: ' + e.message); }
 }
 function purchaseText(b, entry) {
@@ -371,8 +389,10 @@ async function handleTransfer(doc) {
       if (j.op === 'delete') {
         const r = await deleteTransfer(j);
         await ref.update({ status: 'done', doneAt: Date.now(), error: FieldValue.delete(), oldNo: r.transferNo });
+        if (j.via === 'wa' && TNW && TNW.onCancel) TNW.onCancel({ id: Number(j.transferId) || 0, no: r.transferNo, f: Number(j.from) || 0 }).catch(e => log('TN WhatsApp masla: ' + e.message));   // v4.30
         log(`Transfer note HATAYA: ${r.transferNo}${j.reason ? ' · wajah: ' + j.reason : ''}`);
       } else if (j.op === 'edit') {   // v4.7: purana hatao, naya banao
+        await editCheck(j);   // v4.30: na ban sake to purana waisa hi
         const old = await deleteTransfer(j);
         log(`✏️ Edit: purana note ${old.transferNo} hataya — naya bana raha hoon`);
         let r;
@@ -380,7 +400,7 @@ async function handleTransfer(doc) {
         catch (e) { await ref.update({ oldGone: 1, oldNo: old.transferNo }).catch(() => {}); throw new Error(`Purana note ${old.transferNo} cancel ho gaya magar naya NAHI bana: ${e.message} — app se naya note dobara banayein`); }
         await ref.update({ status: 'done', transferId: r.transferId, transferNo: r.transferNo, oldNo: old.transferNo, oldId: Number(j.transferId) || 0, cogs: r.cogs, doneAt: Date.now(), error: FieldValue.delete(), baqi: r.rows.map(x => ({ itemId: x.itemId, f: x.baqiFrom ?? null, t: x.baqiTo ?? null })) });
         log(`✏️ Edit ho gaya: ${old.transferNo} -> naya ${r.transferNo} · ${r.rows.length} items`);
-        tnWa(r, j.from, j.to, j.note);   // v4.16
+        tnWa(r, j.from, j.to, j.note, old.transferNo);   // v4.16
         { const nC = Math.min(3, Math.max(1, Number(j.copies) || 1)), txt = transferText(r, (j.note ? j.note + ' · ' : '') + 'EDIT (purana ' + old.transferNo + ')'); let e = null; for (let i = 0; i < nC && !e; i++) e = await sendRaw(txt, 'STN ' + r.transferNo); if (e) log('Print masla: ' + e.message); await prMark(ref, e); }
       } else {
         const r = await createTransfer({ ...j, id: doc.id });

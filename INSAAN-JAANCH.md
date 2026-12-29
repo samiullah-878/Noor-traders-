@@ -105,5 +105,14 @@ v2.604.0 (29 Dec): 44 theek (naqli data par tap kar ke dekhi, asal phone / PC / 
 - **R1 🟡 ⏳** Khirki ke andar bill khula ho to phone ka back poori khirki band karta hai, pehle bill nahi.
 - **R2 🟡 ⏳** PDF dekhne wali khirki mein (phone) daayein ke khane bahar reh jate hain, khiskana parta hai (poori app ki PDF khirki).
 
+### Barcode label WhatsApp se (jaanch 29 Dec 2026, v2.611.0, PC label-wa v1.5)
+Badalna · 0 (roko) · dobara · note cancel · bana note theek (malik / Mubeen) - sab reply se.
+- **W1** ✅ ghalat ginti likh di = koi raasta nahi tha (sab label nikalte, note bhi ghalat) · 'ok' / 'shukria' ke baad durusti gum · 'note nahi' samajh nahi aata tha.
+- **W2** ✅ ❌ kam maal ke baad nayi cheez, phir '10 t' ghalat cheez par lagta tha · kai cheezon ke note par '0' = chup.
+- **W3** ✅ PC ke ishare ('16 likhein', '200 tak') par reply = chup · 'dobara' ghalat list dekhta tha · album ke beech 'galat' agli cheez par.
+- **W4** ✅ bohat tez likha number (sawal se pehle) gum · malik ka akela '1' hazri ko jata tha.
+- **W5 🟡** '16 aur' (mazeed label) par tasveer dobara maangta hai, khud nahi jorta.
+- **W6 🟡** 10 minute se purani cheez aakhri 't' ke ek note mein nahi aati (us ke apne paigham par reply 't' chalta hai).
+
 ## 3. Abhi nahi dekhi gayi screens
 Stock ginti, Bank ka Din-war aur card ka hissa, Reminder, Factory, Hazri, WhatsApp Parchi Sale, Voucher posting, Settings.

@@ -1,4 +1,5 @@
 // =========================================================
+//  tn-wa.js  v1.3 (2026-12-29): note badla gaya = tasveer / PDF / likhai par 'note 901 ki jagah' (o.old) · onCancel = WhatsApp se cancel hua note: 'maal mat dein' (jis jis ko note gaya tha).
 //  tn-wa.js  v1.2 (2026-12-22, malik: 'Transfer notes ki bhi picture bana do same aisi' · 'de diya wala khatam kar do, ab zaroorat nahi' · 'Dono tick khatam'):
 //    🖼 note bante hi URDU TASVEER (gate-pic tnPics) — SIRF KHABAR: na 1 / 2, na 'de diya', na 'mil gaya', na lene wale ko alag paigham.
 //    Group chuna (tnWa.g) = ek tasveer group mein. Warna dene wali + lene wali jagah ke number ko ek ek (lene wale ko 'baqi' stock nahi — sirf dene wale / group ko).
@@ -10,7 +11,7 @@
 // =========================================================
 const PL = require('./pdf-lines.js');
 let GPIC = null; try { GPIC = require('./gate-pic.js'); } catch {}
-const VER = '1.2';
+const VER = '1.3';
 const normPh = x => { let d = String(x || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 12 && d.startsWith('92')) d = '0' + d.slice(2); else if (d.length === 10 && d.startsWith('3')) d = '0' + d; return d; };
 const isMob = p => /^03\d{9}$/.test(String(p || ''));
 const tnNo = s => String(s || '').replace(/^0+/, '') || '?';
@@ -18,7 +19,7 @@ const LIM = 5;   // malik: 5 tak likhai, zyada = PDF
 const stamp = ms => { const x = new Date(Number(ms) || Date.now()), h = x.getHours() % 12 || 12; return `${String(x.getDate()).padStart(2, '0')}-${String(x.getMonth() + 1).padStart(2, '0')}-${x.getFullYear()} ${h}:${String(x.getMinutes()).padStart(2, '0')} ${x.getHours() < 12 ? 'am' : 'pm'}`; };
 // rows (rj) = [[e English naam, u Urdu naam, q tadad, pk packet, b bacha], …]
 function noteText(tn, rows, baqi) {
-  const L = [`📦 *Transfer note #${tnNo(tn.no)}*`, `${tn.fn} ➜ ${tn.tnm}`, ''];
+  const L = [`📦 *Transfer note #${tnNo(tn.no)}*${tn.old ? ` (purana ${tnNo(tn.old)} ki jagah)` : ''}`, `${tn.fn} ➜ ${tn.tnm}`, ''];
   rows.forEach((r, i) => { L.push(`${i + 1}. ${r[1] || r[0]}`); if (r[1]) L.push(`   ${r[0]}`); L.push(`   *${r[2]}*${r[3] && / \+ /.test(r[3]) ? ` (${r[3]})` : ''}${baqi && r[4] != null && r[4] !== '' ? ` · ab ${tn.gn} mein *${r[4]}*` : ''}`); });
   return L.join('\n');
 }
@@ -29,12 +30,12 @@ function pdfOf(tn, rows, baqi) {
   const neg = new Set(); if (baqi) rows.forEach((r, i) => { if (/^-/.test(String(r[4] || ''))) neg.add(i); });
   return PL.make({
     title: `NOOR TRADERS - TRANSFER NOTE #${tnNo(tn.no)}`,
-    sub: [`${PL.asc(tn.fn)} -> ${PL.asc(tn.tnm)}   -   ${stamp(tn.ia)}`],
+    sub: [`${PL.asc(tn.fn)} -> ${PL.asc(tn.tnm)}   -   ${stamp(tn.ia)}${tn.old ? `   -   PURANA NOTE ${tnNo(tn.old)} KI JAGAH` : ''}`],
     blocks: [{ cols, rows: body, bold: neg }],
     foot: [`Items: ${rows.length}` + (baqi ? `   -   Bacha = ${PL.asc(tn.gn)} ka stock is transfer ke BAAD (minus = system mein kam)` : '')],
   });
 }
-const capOf = (tn, n) => [`📦 *Transfer note #${tnNo(tn.no)}* — ${n} items (list PDF mein)`, `${tn.fn} ➜ ${tn.tnm}`].join('\n');
+const capOf = (tn, n) => [`📦 *Transfer note #${tnNo(tn.no)}*${tn.old ? ` (purana ${tnNo(tn.old)} ki jagah)` : ''} — ${n} items (list PDF mein)`, `${tn.fn} ➜ ${tn.tnm}`].join('\n');
 module.exports = function make({ biz, log = () => {}, FieldValue }) {
   const BA = biz.collection('blueAccess'), Q = biz.collection('waOut');
   let cfg = { on: false, m: [], g: '', gn: '' };
@@ -68,7 +69,7 @@ module.exports = function make({ biz, log = () => {}, FieldValue }) {
       if (!cfg.on || !o || !o.key || !Array.isArray(o.rows) || !o.rows.length) return 0;
       if (/sirf\s*hisaa?b/i.test(String(o.note || ''))) return 0;   // ⚖️ stock theek / ginti farq ka note — maal hila nahi
       const rows = o.rows.slice(0, 200).map(r => [String(r[0] || '').slice(0, 80), String(r[1] || '').slice(0, 80), String(r[2] || '').slice(0, 30), String(r[3] || '').slice(0, 80), r[4] == null ? '' : String(r[4]).slice(0, 30)]);
-      const tn = { k: String(o.key), id: Number(o.id) || 0, no: String(o.no || ''), f: Number(o.f) || 0, t: Number(o.t) || 0, fn: String(o.fn || ('Godam ' + o.f)).slice(0, 40), tnm: String(o.tnm || ('Godam ' + o.t)).slice(0, 40), ia: Number(o.at) || Date.now(), n: rows.length, gn: String(o.gn || o.fn || 'Godam').slice(0, 40) };
+      const tn = { k: String(o.key), id: Number(o.id) || 0, no: String(o.no || ''), f: Number(o.f) || 0, t: Number(o.t) || 0, fn: String(o.fn || ('Godam ' + o.f)).slice(0, 40), tnm: String(o.tnm || ('Godam ' + o.t)).slice(0, 40), ia: Number(o.at) || Date.now(), n: rows.length, gn: String(o.gn || o.fn || 'Godam').slice(0, 40), ...(o.old ? { old: String(o.old).slice(0, 20) } : {}) };
       if (busy.has(tn.k)) return 0; busy.add(tn.k); if (busy.size > 300) busy.delete(busy.values().next().value);   // app + POS watcher ek hi note = ek dafa
       const id = 'tn-' + safe(tn.k), G = nums(tn.f), R = nums(tn.t).filter(a => !G.some(x => x.p === a.p));
       const list = cfg.g ? [{ id: id + '-g', baqi: true, x: { grp: cfg.g, nm: cfg.gn || 'Group' } }]
@@ -78,6 +79,13 @@ module.exports = function make({ biz, log = () => {}, FieldValue }) {
       if (n) { log(`📦📲 TN #${tnNo(tn.no)} WhatsApp par — ${cfg.g ? '👥 ' + (cfg.gn || 'group') : n + ' number'}${o2.pics ? ` 🖼${o2.pics} ${((Date.now() - t0) / 1000).toFixed(1)} s` : ''}`); st({ k: tn.k, no: tn.no, sent: n, to: cfg.g ? 'grp' : 'num', pics: o2.pics, g: '', r: '', err: o2.err ? 'tasveer nahi bani, likhai gayi: ' + o2.err.slice(0, 80) : '' }); }
       return n;
     } catch (e) { log('⚠️ TN WhatsApp: ' + e.message); st({ err: String(e.message || e).slice(0, 120) }); return 0; }
+  }
+  // v1.3: note cancel (sirf WhatsApp se, transfer-sync) — sirf wahan jahan us note ki tasveer gayi thi
+  async function onCancel(o) {
+    if (!cfg.on || !o || !o.id) return 0; const id = 'tn-' + safe('T' + o.id), txt = `❌ *ٹرانسفر نوٹ ${tnNo(o.no)} کینسل ہو گیا*\nمال مت دیں`; let n = 0;
+    const L = cfg.g ? [{ s: 'g', x: { grp: cfg.g, nm: cfg.gn || 'Group' } }] : cfg.m.map(a => ({ s: a.p, x: { to: a.p, nm: a.n || 'Godam' } }));
+    for (const a of L) { let had = false; try { had = (await Q.doc(`${id}-${a.s}`).get()).exists; } catch {} if (had && await put(`tnx-${safe('T' + o.id)}-${a.s}`, { ...a.x, ts: 'x', txt })) n++; }
+    if (n) log(`📦📲 TN #${tnNo(o.no)} cancel ki khabar gayi`); return n;
   }
   // (2) wa-out: TN ke paigham par reply '1' / '2' — v1.2: tick system khatam, kuch nahi likhte (true = yeh usi ka tha, koi aur hissa ise na uthaye)
   const WID = new Set();
@@ -90,6 +98,6 @@ module.exports = function make({ biz, log = () => {}, FieldValue }) {
     if (mine) log('📦 TN par reply ' + String(tx).trim() + ' — tick system khatam, kuch nahi kiya');
     return mine;
   }
-  return { onNew, reply, sent, VER, _t: { noteText, pdfOf, capOf } };
+  return { onNew, onCancel, reply, sent, VER, _t: { noteText, pdfOf, capOf } };
 };
 module.exports._t = { noteText, pdfOf, capOf, normPh };
