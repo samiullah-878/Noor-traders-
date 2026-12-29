@@ -1,5 +1,5 @@
 // =========================================================
-//  tl-slip.js v1.2 (2026-12-27, app v2.587.0: har qatar mein carton size bhi [naam, tadad, raqam, id, PackQty] — parchi par CTN + PCS) · v1.1 (2026-12-27, app v2.584.0: URDU parchi ke liye har qatar mein itemId [naam, tadad, raqam, id] + TEZ: feed aate hi foran (1 s ka intezar nahi)) · v1.0 (app v2.580.0) — 🧾 BILL TALLY PARCHI (har counter + server)
+//  tl-slip.js v1.3 (2026-12-29: chhoti parchi (nt-parchi v2.0) — 150 se zyada item par poori list ka carton / piece jor `sm`, items na milein to `er` 1) · v1.2 (2026-12-27, app v2.587.0: har qatar mein carton size bhi [naam, tadad, raqam, id, PackQty] — parchi par CTN + PCS) · v1.1 (2026-12-27, app v2.584.0: URDU parchi ke liye har qatar mein itemId [naam, tadad, raqam, id] + TEZ: feed aate hi foran (1 s ka intezar nahi)) · v1.0 (app v2.580.0) — 🧾 BILL TALLY PARCHI (har counter + server)
 //  malik: "jo NT print sab systems par laga ho wahan sale ka bill tally karne ke liye — print ki raseed jaise hi print hui to alehda alehda sab se print aaye"
 //  + "fonts zyada bare na karo · jis tarteeb se items parchi par hain usi tarteeb se · option: items ko ikattha kar ke bhi print kar sake".
 //  pos-sales-dekho.js (server) har badlaav par feed(day, rows) deta hai. Yahan apni line (har 1 s): POS ka chhapa sale bill (SystemNotes "at PC:<host>", cancel nahi,
@@ -12,7 +12,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const VER = '1.2';
+const VER = '1.3';
 const GAP = 3 * 60000, STUCK = 2 * 60000, KEEP_D = 3, MAXL = 150;
 
 const hostOf = sn => ((String(sn || '').match(/at PC:\s*([A-Za-z0-9_.-]+)/i) || [])[1] || '').toUpperCase();
@@ -94,10 +94,10 @@ async function step() {
   for (const j of jobs) {
     S.m[j.id] = now; save();   // pehle yaad — dohra kabhi nahi
     let b = {}; try { b = (O.billOf && O.billOf(j.r)) || {}; } catch {}
-    let L = []; try { L = await linesOf(j.id); } catch (e) { O.log(`🧾 tally #${j.no}: items nahi mile (${e.message}) — sirf total`); }
+    let L = [], er = 0; try { L = await linesOf(j.id); } catch (e) { er = 1; O.log(`🧾 tally #${j.no}: items nahi mile (${e.message}) — sirf total`); }
     if (mg) L = merge(L);
-    const more = Math.max(0, L.length - MAXL);
-    const jj = JSON.stringify({ p: String(b.p || j.r.PartyName || '').slice(0, 50), by: String(b.by || '').slice(0, 20), t: r2(j.r.TotalSale), c: r2(j.r.CashReceived), cr: j.r.IsCreditSale ? 1 : 0, tm: Number(b.ct) || Number(b.tm) || now, mg: mg ? 1 : 0, more, L: L.slice(0, MAXL) });
+    const more = Math.max(0, L.length - MAXL); let sm; if (more) try { sm = require('./nt-parchi.js').tlSum(L); } catch {}
+    const jj = JSON.stringify({ p: String(b.p || j.r.PartyName || '').slice(0, 50), by: String(b.by || '').slice(0, 20), t: r2(j.r.TotalSale), c: r2(j.r.CashReceived), cr: j.r.IsCreditSale ? 1 : 0, tm: Number(b.ct) || Number(b.tm) || now, mg: mg ? 1 : 0, more, sm, er: er || undefined, L: L.slice(0, MAXL) });
     const pc = String(b.pc || '').slice(0, 30);
     try { await biz().collection('tlSlip').doc(j.id).create({ h: j.h, no: j.no, d: day, at: Date.now(), pc, st: 'new', j: jj }); O.log(`🧾 Tally parchi #${j.no} -> ${j.h}${pc ? ' (' + pc + ')' : ''} · ${L.length} item`); }
     catch (e) { if (!(/already exists|ALREADY_EXISTS/i.test(String(e.message || e)) || e.code === 6)) { delete S.m[j.id]; save(); throw e; } }

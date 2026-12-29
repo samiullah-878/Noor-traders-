@@ -1,3 +1,4 @@
+// 2026-12-29 (aq): 🧾 tally parchi chhoti (nt-parchi v2.0, th-drv v1.10) — yeh file sirf dobara chalne ke liye chhui. AI nahi.
 // 2026-12-27 (ap): 🧾 tally parchi par CARTON + PIECE alag khane (app v2.587.0, malik: 'cotton pieces jaise ana chahie') — server wali parchi ab bilkul counter wali (nt-parchi tlJob, qatar NtRow2); Urdu band = saadi English. AI nahi.
 // 2026-12-26 (am): 🔒 PURCHASE KI DOBARA PARCHI SIRF MALIK (app v2.573.0) — printJobs 'PUR:' / cash purchase ka CPV = dobara-ok.js jaanch (malik, ya app.purredo ka tick), warna 'malik ko call karein'.
 //   + bill EDIT par chhoti PURCHASE - CASH / UDHAR parchi dobara nahi: sync.js har edit par entry poori dobara likhta tha = posPrintedAt mit jata tha = yahan 'nayi' lagti (malik). Ab nishan bachta hai

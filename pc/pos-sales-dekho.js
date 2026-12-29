@@ -1,5 +1,6 @@
 // =========================================================
 //  v2.31 (2026-12-29, malik: 'jo items larka likhta hai un ke naam sale screen ke chip mein'): ✍️ naam-se.js v1.0 — bill ki jo item scan ke bajaye naam likh kar lagi, us ki ginti posStats/naamse. Yahan sirf feed. AI nahi.
+//  (2026-12-29: tl-slip.js v1.3 — chhoti tally parchi; yeh file sirf dobara chalne ke liye chhui)
 //  (2026-12-27: tl-slip.js v1.2 — tally parchi par carton + piece; yeh file sirf dobara chalne ke liye chhui)
 //  (2026-12-27: tl-slip.js v1.1 — tally parchi Urdu ke liye itemId + feed aate hi foran; yeh file sirf dobara chalne ke liye chhui)
 //  v2.29 (2026-12-22, malik: 'minus wala bill bhi mujhe WhatsApp par bhej diya jaye'): ↩ rt-wa.js v1.0 — har Sale Return + minus line wala sale bill = malik ko tasveer
