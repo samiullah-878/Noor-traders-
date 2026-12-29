@@ -7,8 +7,8 @@
 //   sum: { gd, larka:{ men:[{id,name}], days:[[din,id,bills,total]], bina:[[din,bills,total]], wdays, wbina }, user:{ men, days, wdays } }
 //   bill: [billNo, din, waqt, larkaId, total (-1 = sab maal godam ka), udhaar, gahak, wholesale, SaleID, userId (-1 = stock farq), poora total (alag ho to)]
 // Larka (SP Man) = POS Sale screen par chuna larka · POS user = jis login se bill bana. Cancel bill nahi ginte. AI NAHI.
-import { nxIc, nxSearch } from './nx-ic.js?v=2.609.0';
-import { makePeriod, haal, upTxt, upCls, win, rowToggle, rowShut, onBack, dayOf, toDate, addDays, isDay, short, span, weekStart, daysIn, today, MON, DIN, clk } from './rp-nx.js?v=2.609.0';
+import { nxIc, nxSearch } from './nx-ic.js?v=2.609.1';
+import { makePeriod, haal, upTxt, upCls, win, rowToggle, rowShut, onBack, dayOf, toDate, addDays, isDay, short, span, weekStart, daysIn, today, MON, DIN, clk } from './rp-nx.js?v=2.609.1';
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => new Intl.NumberFormat('en-PK').format(Math.round(Number(n) || 0));
@@ -117,7 +117,7 @@ const viewOf = r => st.view || (r.len > 120 ? 'mahina' : r.len > 45 ? 'hafta' : 
 function dinHTML(r) {
   if (r.len === 1 || !r.days.size) return ''; const v = viewOf(r), m = new Map(); for (const [d, b] of r.days) { const k = KEY[v](d), o = m.get(k) || { t: 0, n: 0 }; o.t += b.t; o.n += b.n; m.set(k, o); }
   const K = [...m.keys()].sort().reverse(), show = K.slice(0, st.days);
-  return `<div class="rpn-gh"><span>Kab kitni sale</span><span class="rpn-sg">${[['din', 'Din-war'], ['hafta', 'Hafta-war'], ['mahina', 'Mahina-war']].map(([k, n]) => `<button type="button" class="${v === k ? 'is-in' : ''}" data-lk-v="${k}">${n}</button>`).join('')}</span></div>
+  return `<div class="rpn-gh"><span>Kab kitni sale</span><span class="rpn-sg">${[['din', 'Roz'], ['hafta', 'Hafte'], ['mahina', 'Mahine']].map(([k, n]) => `<button type="button" class="${v === k ? 'is-in' : ''}" data-lk-v="${k}">${n}</button>`).join('')}</span></div>
     <div class="rpn-ls">${show.map(k => { const o = m.get(k), id = '@' + k; return `<div class="rpn-r${st.open === id ? ' is-in' : ''}"><button type="button" class="rpn-h dy" data-lk-open="${id}" aria-expanded="${st.open === id}"><b>${esc(LBL[v](k, r))}</b><small>${num(o.n)} bill</small><em>Rs ${num(o.t)}</em></button>${st.open === id ? `<div class="rpn-ox">${dayHTML(r, k)}</div>` : ''}</div>`; }).join('')}</div>
     ${K.length > show.length ? `<div class="rpn-n"><div class="rpn-bt"><button type="button" data-lk-more="1">Aur ${K.length - show.length} dikhao</button></div></div>` : ''}`;
 }

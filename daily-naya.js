@@ -1,4 +1,4 @@
-/* daily-naya.js — v1.0 (Blue Khata v2.609.0, 27 Dec 2026)
+/* daily-naya.js — v1.0 (Blue Khata v2.609.1, 27 Dec 2026)
    📒 DAILY SALE KI NAYI SCREEN (malik: "poori daily sale ko naye siray se layout banao, preview do" -> pehla preview -> "is ka samne rakh kar is se bhi acha socho" -> doosra preview -> "Oo")
    · Upar: Galle mein hona chahiye (bari raqam) + do pattiyan jin ka har hissa raqam jitna chaura: AAYA (Sale · Wasooli · kal ka change) aur GAYA (Kharcha · Bank · Purchase · aaj ka change · safed = Galla).
      Hissa dabao = list mein sirf wohi, dobara dabao = sab. Sale = POS ka hisaab + haath ki sale + tasveerein. Change = ginti ka khana.

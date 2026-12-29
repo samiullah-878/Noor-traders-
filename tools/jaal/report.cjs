@@ -4,7 +4,7 @@ module.exports = ({ click }) => {
   const kit = (p, root) => { const w = ms => p.waitForTimeout(ms), ev = (f, a) => p.evaluate(f, a);
     return { w, ev, tap: async (s, ms = 650) => { const e = await p.$(s); if (!e) bad('button nahi mila', s); await e.click(); await w(ms); },
       txt: s => ev(s => (document.querySelector(s)?.innerText || '').replace(/\s+/g, ' '), s || '#' + root),
-      naap: () => ev(r => { const q = s => [...document.querySelectorAll('#' + r + ' ' + s)].filter(e => e.offsetParent); return { poori: q('.rpn-ls>.rpn-r').filter(e => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }).length, kati: q('.rpn-l1,.rpn-l2:not(:has(.tr)),.rpn-bar,.rpn-kv b,.rpn-br,.irs').filter(e => e.scrollWidth > e.clientWidth + 1).slice(0, 4).map(e => e.innerText.slice(0, 60)) }; }, root),
+      naap: () => ev(r => { const q = s => [...document.querySelectorAll('#' + r + ' ' + s)].filter(e => e.offsetParent); return { poori: q('.rpn-ls>.rpn-r').filter(e => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }).length, kati: q('.rpn-l1,.rpn-l2:not(:has(.tr)),.rpn-bar,.rpn-kv b,.rpn-br,.irs').filter(e => e.scrollWidth > e.clientWidth + 1).concat(q('button').filter(e => e.clientHeight && e.scrollHeight > e.clientHeight + 3)).slice(0, 4).map(e => e.innerText.slice(0, 60)) }; }, root),
       print: () => ev(() => document.querySelector('#printArea').innerText.replace(/\s+/g, ' ')), shut: async () => { await ev(() => document.querySelectorAll('dialog[open]').forEach(d => d.close())); await w(450); } }; };
   const phone = p => p.viewportSize().width < 700;
   return [

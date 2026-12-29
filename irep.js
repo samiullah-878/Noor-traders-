@@ -7,9 +7,9 @@
 // Data: PC item-report.js -> posStats/irep-meta + irep-<k> (har ghante, 3 mahine, har item har din) · irep-today (aaj, har 10 min) · irep-kal · irep-sup (suppliers) ·
 //   nafa-<mahina>-<k> (har bill ka asal nafa) · pkReport (packet / godam-war tadad). item: { i, n, c (fi piece khareed, ABHI ka), pk, d: [[dayIdx, q, rs, wq, wrs]] }.
 // Setup aur commission ke ilawa app kuch LIKHTI nahi. Nafa / khareed sirf NF() (malik, ya CAP ir.nafa). AI NAHI.
-import { nxIc, nxSearch, nxNm } from './nx-ic.js?v=2.609.0';
-import { makePeriod, haal, win, rowToggle, rowShut, onBack, dayOf, toDate, addDays, isDay, lastOf, short, span, weekStart, daysIn, today, MON, DIN, clk } from './rp-nx.js?v=2.609.0';
-import { smartFind } from './dukan/dhoond.js?v=2.609.0';
+import { nxIc, nxSearch, nxNm } from './nx-ic.js?v=2.609.1';
+import { makePeriod, haal, win, rowToggle, rowShut, onBack, dayOf, toDate, addDays, isDay, lastOf, short, span, weekStart, daysIn, today, MON, DIN, clk } from './rp-nx.js?v=2.609.1';
+import { smartFind } from './dukan/dhoond.js?v=2.609.1';
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => new Intl.NumberFormat('en-PK').format(Math.round(Number(n) || 0));
@@ -341,7 +341,7 @@ async function commSave(next, msg) { if (!cloud?.setCommission) { notice('App up
 // ---------- kab kitni sale (chuni hui tareekhon mein) ----------
 const wCut = (a, b) => { const o = []; for (let x = b, g = 0; x >= a && g < 60; g++) { const s = weekStart(x), z = s < a ? a : s; o.push([z, x]); x = addDays(z, -1); } return o; };
 function hCut(a, b) { const o = []; for (const m of monsIn(a, b)) for (const [x, y] of [[1, 10], [11, 20], [21, lastOf(m)]]) { const s = `${m}-${p2(x)}`, e = `${m}-${p2(y)}`, p = s < a ? a : s, q = e > b ? b : e; if (p <= q) o.unshift([p, q]); } return o; }
-const trdL = n => [n > 7 && ['wk', 'Hafta-war'], n > 10 && ['pt', '10 din'], n >= 7 && ['wd', 'Kis din'], ['day', 'Roz']].filter(Boolean);
+const trdL = n => [n > 7 && ['wk', 'Hafte'], n > 10 && ['pt', '10 din'], n >= 7 && ['wd', 'Kis din'], ['day', 'Roz']].filter(Boolean);
 function trendHTML(a, b) {
   const n = daysIn(a, b), K = trdL(n), k = K.some(x => x[0] === st.trd) ? st.trd : n > 7 ? 'wk' : 'day'; let B, h, s = '';
   if (k === 'wd') { const c = wdSum(a, b); B = WD_ORDER.filter(g => c[g].n).map(g => ({ n: DIN[g], s: c[g].n + ' din', a: c[g].rs / c[g].n, b: c[g].pf / c[g].n, act: `data-ir-wd="${g}"` })); h = 'Kis din zyada bikta hai'; s = 'ek din ki ausat'; }
@@ -670,7 +670,7 @@ document.addEventListener('change', e => { const t = e.target; if (!t?.matches?.
 export const _irTest = { st, irs, range, cover, sumItem, agg, patterns, phAgg, oSt, saData, supItems, nfBills, nfSum, pdfHTML, mergeToday, fmtQty, pkKeys, setData: (f, t, k) => { full = f; tdoc = t || null; kdoc = k || null; remerge(); }, setInfo: (m, t) => { metaI = m; todI = t; }, setStock: f => { stockOf = f; stkAt = 0; }, setSup: s => { sup = s; saMemo = null; } };
 
 // 🤖 agent ke hukum — item report (nafa / sale)
-import { agentRegister } from './agent.js?v=2.609.0';
+import { agentRegister } from './agent.js?v=2.609.1';
 const need = () => { if (!data?.meta) throw Error('Report abhi PC se nahi aayi'); };
 agentRegister([
   { name: 'nafa_report', read: true, desc: 'Item report: muddat (from/to YYYY-MM-DD, default aaj) ki sale, nafa (andaza), top items nafa ke hisaab se; wholesale ke saath/baghair.', params: { type: 'OBJECT', properties: { from: { type: 'STRING' }, to: { type: 'STRING' }, top: { type: 'INTEGER' }, wholesale: { type: 'BOOLEAN' } } },
