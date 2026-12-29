@@ -1,10 +1,10 @@
 // pos-stock.js — POS ka stock (posStock collection) app mein dikhata hai
 // Data sirf padha jata hai. Likhne ka kaam PC par chalne wala sync-stock.js karta hai.
 
-import { smartSearch, setAliases, aliasOf, noteHit, voiceSearch, hlName, smartHit, fold, topItems } from './smart-search.js?v=2.606.0';
-import { nxIc, nxNm, nxRing, nxQty, nxDonut, nxSearch, nxPlain, nxKeyboard } from './nx-ic.js?v=2.606.0';   // v2.594.0: naya layout (Transfer notes, Rack bharo)
-import { winKey } from './win.js?v=2.606.0';   // v2.604.0: adhoora transfer note / rack ki tadad (har khirki ka apna)
-import { liveLabelsHTML } from './barcode.js?v=2.606.0';   // v2.97: 🖨 label live + ✕ cancel (wahi module jo app.js — ek hi nusqha)
+import { smartSearch, setAliases, aliasOf, noteHit, voiceSearch, hlName, smartHit, fold, topItems } from './smart-search.js?v=2.607.0';
+import { nxIc, nxNm, nxRing, nxQty, nxDonut, nxSearch, nxPlain, nxKeyboard } from './nx-ic.js?v=2.607.0';   // v2.594.0: naya layout (Transfer notes, Rack bharo)
+import { winKey } from './win.js?v=2.607.0';   // v2.604.0: adhoora transfer note / rack ki tadad (har khirki ka apna)
+import { liveLabelsHTML } from './barcode.js?v=2.607.0';   // v2.97: 🖨 label live + ✕ cancel (wahi module jo app.js — ek hi nusqha)
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -759,13 +759,13 @@ export function stockRozChip() {
 export async function stockRozOpen(k) {
   if (!cloud) return; start();
   if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  if (isOwner() && !k) { try { (await import('./roz.js?v=2.606.0')).rozDash(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } return; }
+  if (isOwner() && !k) { try { (await import('./roz.js?v=2.607.0')).rozDash(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } return; }
   const L = rozLocs().filter(rozCan);
   if (!rozCfg().on) { notice('📋 Roz ki ginti malik ne band rakhi hai'); return; }
   if (!L.length) { notice('🔒 Roz ki ginti ki ijazat nahi (malik: Settings → Mulazim → 📋 Roz ki ginti)'); return; }
   const go = x => { try { window.ntRecentOpen?.({ open: { kind: 'stock', screen: 'roz', k: x } }); } catch { rozEnter(x); } };
   if (k || L.length === 1) { go(k || L[0].k); return; }
-  try { (await import('./roz.js?v=2.606.0')).rozPick(stockRozApi(), go); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); }
+  try { (await import('./roz.js?v=2.607.0')).rozPick(stockRozApi(), go); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); }
 }
 // roz.js ke liye andar ka saman (sirf parhna + wahi kaam jo buttons karte hain)
 export function stockRozApi() {
@@ -798,7 +798,7 @@ const audLineHTML = () => { const L = Object.keys(audOn).filter(b => audOn[b]); 
 let farqMod = null;
 const farqCan = () => seeStock() && (isOwner() || can('stock.farq'));
 async function farqOpenNow() { if (!farqCan()) { notice('⚖️ Stock farq — ijazat nahi (malik se kahein)'); return; } start(true); if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  try { farqMod = farqMod || await import('./farq.js?v=2.606.0'); recentPush({ key: 'farq', icon: '⚖️', label: 'Stock farq', open: { kind: 'stock', screen: 'farq' } }); farqMod.farqOpen(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
+  try { farqMod = farqMod || await import('./farq.js?v=2.607.0'); recentPush({ key: 'farq', icon: '⚖️', label: 'Stock farq', open: { kind: 'stock', screen: 'farq' } }); farqMod.farqOpen(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
 // sab jagah (jo gini) ka asal farq — is round ki ginti
 function oxNet(id) { let net = 0, k = false, z = false, n = 0, pr = 0; for (const b of brInfo().branches) { const it = itemAt(b, id); if (!it) continue; const c = countOf(b, it); if (!c) continue; const f = r3(countedPcs(c) - Number(sysOf(c, it))); net += f; n++; if (f < -0.001) k = true; if (f > 0.001) z = true; pr = Number(it.prate) || pr; } return n ? { net: r3(net), rs: net * pr, both: k && z, n } : null; }
 const oxCan = (r, c, diff) => !!c && farqCan() && pickedBranch !== JAMA && Math.abs(Number(diff) || 0) >= 0.001 && brInfo().branches.some(b => { if (b === pickedBranch) return false; const it = itemAt(b, String(r.id)); return !!it && !isHidden(it); });
@@ -851,7 +851,7 @@ function qtrGinti(b, id) {
     return Math.abs(f) > 0.0005 ? { f: r3(f), round } : null; } catch { return null; }
 }
 async function qtrGo(o) { if (!qtrCan()) { notice('⇄ Transfer — ijazat nahi (malik se kahein)'); return; } start(true); if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  try { qtrMod = qtrMod || await import('./qtr.js?v=2.606.0'); qtrMod.qtrOpen(qtrApi(), o); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
+  try { qtrMod = qtrMod || await import('./qtr.js?v=2.607.0'); qtrMod.qtrOpen(qtrApi(), o); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
 // jagah badli: sab se bara KAM (yahan maal kam = POS zyada) → sab se bari ZYADTI, tadad = dono mein chhoti
 function oxPair(id) {
   let k = null, z = null; for (const b of brInfo().branches) { const it = itemAt(b, id); if (!it) continue; const c = countOf(b, it); if (!c) continue; const f = r3(countedPcs(c) - Number(sysOf(c, it)));
@@ -1647,6 +1647,17 @@ function subForm(r, edit) {
   if (!d.open) d.showModal();
   setTimeout(() => $('dialogBody').querySelector('input[name=code]')?.focus(), 50);
 }
+// v2.607.0: ✍️ Likhi hui items (likhi.js, Nayi Sale ka chip) — yehi label / naya barcode wali khirki, sirf item ki id se (dukan ka rate)
+const lkRow = id => { const s = saleStockItem(stockShop(), id); if (!s) return null; const r = { ...s }; rowCache.set(String(r.id), r); return r; };
+window.ntItemLabel = id => { const r = lkRow(id); if (r) openLabels(r.id); return !!r; };
+window.ntItemBarcode = id => { const r = lkRow(id); if (!r) return false; const f = code => subForm(r, { code, qty: 1, rate: 0, show: true }); if (camMissing() || matchMedia('(pointer:fine)').matches) f(''); else scanPick(f); return true; };   // PC: pehle form (scanner gun), 📷 us ke andar bhi
+// scanner gun: code khane mein, form khud nahi jata (pehle naam aur code nazar aaye, phir button). Dobara scan = naya code purane ki jagah
+function subGun(f, code) { const i = f.elements.code, m = f.querySelector('.sub-msg'); i.value = code; i.focus(); i.select(); if (m) m.textContent = `✓ ${code} — ab "${f.dataset.subId ? 'Save' : 'POS mein banao'}" dabayein`; }
+document.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target?.matches?.('[data-sub-form] input[name=code]') || !e.target.value.trim()) return; e.preventDefault(); subGun(e.target.closest('form'), e.target.value.trim()); });
+const lkPend = new Map();   // hukum PC ke paas para hai (45 s mein jawab nahi aaya): dobara dabao to pehle poochho
+const lkAgain = (k, t) => { const p = lkPend.get(k); return !p || Date.now() - p.at > 6 * 3600e3 || confirm(`${t} ka pehla hukum PC ke paas para hai, PC on hote hi ho jaye ga.\n\nPhir bhi dobara bhejein?`); };
+// phone ka back: chunne wala camera khula ho to pehle woh band
+window.ntScanClose = () => { if (!scanBox || scanBox._inl || !pickHook) return false; finishScan(); return true; };
 function subDupe(r, code, skipSubId) {
   const c = String(code).trim().toLowerCase();
   for (const it of collect().items) {
@@ -1659,17 +1670,18 @@ function subDupe(r, code, skipSubId) {
 }
 async function subSend(r, op, x, msgEl, btn) {
   if (!cloud?.requestSubcode) { notice('App update karein'); return; }
+  const pk = 's:' + op + ':' + r.id + ':' + x.code; if (!lkAgain(pk, `Barcode ${x.code}`)) return;
   if (btn) btn.disabled = true;
   const say = t => { if (msgEl) msgEl.textContent = t; };
   say('🖥 PC ko ja raha hai…');
   try {
     const jid = await cloud.requestSubcode({ op, itemId: r.id, subId: x.subId, code: x.code, qty: x.qty, rate: x.rate, show: x.show });
     let stop = null, done = false;
-    const end = (ok, t) => { if (done) return; done = true; try { stop && stop(); } catch {} if (btn) btn.disabled = false;
-      if (ok) { applySub(r, op, { ...x, subId: t.subId || x.subId, code: t.code || x.code }); notice(op === 'delete' ? '✓ Barcode POS se hat gaya' : '✓ POS mein ho gaya'); openLabels(r.id); }
+    const end = (ok, t) => { if (done) return; done = true; try { stop && stop(); } catch {} lkPend.delete(pk); if (btn) btn.disabled = false; const here = !msgEl || (msgEl.isConnected && $('dialog')?.open);
+      if (ok) { applySub(r, op, { ...x, subId: t.subId || x.subId, code: t.code || x.code }); notice(op === 'delete' ? '✓ Barcode POS se hat gaya' : here ? '✓ POS mein ho gaya' : `✓ ${r.name}: barcode POS mein ho gaya`); if (here) openLabels(r.id); if (op === 'add') try { window.ntLikhiDone?.(r.id, 'b'); } catch {} }
       else { say('⚠️ ' + t); notice('Nahi hua: ' + t); } };
     stop = cloud.watchSubcode(jid, j => { if (!j) return; if (j.status === 'done') end(true, j); else if (j.status === 'failed') end(false, j.error || 'masla'); });
-    setTimeout(() => end(false, 'PC se jawab nahi aaya — PC on hai aur subcode-sync chal raha hai? (hukum mehfooz hai, PC on hote hi ho jayega)'), 45000);
+    setTimeout(() => { if (done) return; lkPend.set(pk, { at: Date.now() }); if (btn) btn.disabled = false; const t = 'PC se jawab nahi aaya. Hukum mehfooz hai, PC on hote hi khud ho jaye ga (dobara mat dabayein)'; say('⏳ ' + t); notice('⏳ ' + t); }, 45000);   // v2.607.0: sunna band nahi — jawab der se aaye to bhi list / form ko pata chale
   } catch (e) { if (btn) btn.disabled = false; say('⚠️ ' + (e?.message || e)); }
 }
 // ek barcode scan karke wapas (chhota camera, sirf is form ke liye)
@@ -1772,6 +1784,7 @@ async function printLabel(btn) {
   if (!cloud?.requestLabel) { notice('Label ke liye app update karein'); return; }
   const parts = []; for (let left = copies; left > 0; left -= 200) parts.push(Math.min(200, left));
   if (parts.length > 1 && !confirm(`${copies} label — ${parts.length} hisson mein chhapenge (${parts.join(' + ')}). Theek?`)) return;
+  const pk = 'l:' + r.id + ':' + x.code; if (!lkAgain(pk, `${r.name}: label`)) return;
   btn.disabled = true; const old = btn.textContent; btn.textContent = '⏳ Bhej rahe...';
   try {
     const jids = [];
@@ -1781,14 +1794,14 @@ async function printLabel(btn) {
     { const dlg = btn.closest('dialog') || document; let box = dlg.querySelector('.lv-pop'); if (!box) { box = document.createElement('div'); box.className = 'lv-pop'; (btn.closest('form,.label-box,div') || dlg.body || dlg).insertAdjacentElement('afterend', box); }
       if (cloud.listenLabelJobs && !box._un) { box._un = cloud.listenLabelJobs(Date.now() - 3 * 3600000, l => { if (!box.isConnected) { try { box._un?.(); } catch {} return; } box.innerHTML = liveLabelsHTML(l); }); } }
     const stops = []; let done = false, ok = 0;
-    const end = (msg, good) => { if (done) return; done = true; stops.forEach(f => { try { f && f(); } catch {} }); btn.disabled = false; btn.textContent = good ? '✓ Chhap gaya' : old; notice(msg); setTimeout(() => { if (btn.isConnected) btn.textContent = old; }, 4000); };
+    const end = (msg, good) => { if (done) return; done = true; lkPend.delete(pk); stops.forEach(f => { try { f && f(); } catch {} }); btn.disabled = false; btn.textContent = good ? '✓ Chhap gaya' : old; notice(msg); if (good) try { window.ntLikhiDone?.(r.id, 'l'); } catch {} setTimeout(() => { if (btn.isConnected) btn.textContent = old; }, 4000); };
     if (cloud.watchLabel) jids.forEach(jid => { let seen = false; stops.push(cloud.watchLabel(jid, j => {
       if (!j || seen) return;
       if (j.status === 'done') { seen = true; ok++; if (ok === jids.length) end(`✓ ${copies} label chhap gaye`, true); else btn.textContent = `⏳ ${ok}/${jids.length}`; }
       else if (j.status === 'failed' || j.status === 'skipped') { seen = true; end('Label nahi chhapa: ' + (j.error || j.status), false); }
       else if (j.status === 'cancelled') { seen = true; end('✕ Label cancel' + (Number(j.sent) ? ' — ~' + j.sent + ' chhapne ke baad' : ''), false); }
     })); });
-    setTimeout(() => end('PC se jawab nahi aaya — PC on hai aur label-print chal raha hai? (hukum mehfooz hai, PC on hote hi chhapega)', false), 45000 * parts.length);
+    setTimeout(() => { if (done) return; lkPend.set(pk, { at: Date.now() }); btn.disabled = false; btn.textContent = old; notice('⏳ PC se jawab nahi aaya. Hukum mehfooz hai, PC on hote hi label khud chhap jaye ga (dobara mat dabayein)'); }, 45000 * parts.length);   // v2.607.0: sunna band nahi
   } catch (e) { btn.disabled = false; btn.textContent = old; notice('Label nahi bheja: ' + (e?.message || e)); }
 }
 
@@ -4465,6 +4478,7 @@ function kbFinish() {
     target.value = startVal;
     if (target === $('search') || target.matches?.('[data-tr-q],[data-tnn-n],[data-tr-note],#rkBody input,#list input')) target.dispatchEvent(new Event('input', { bubbles: true }));
   }
+  { const sf = document.querySelector('#dialog[open] [data-sub-form]'); if (sf) { subGun(sf, code); return; } }   // v2.607.0: 'Naya barcode' khula = gun ka code usi ke barcode khane mein, cursor kahin bhi ho (pehle Sale / Stock ki list mein chala jata tha)
   if (document.querySelector('#dialog[open] .tc-root')) { if (tcView !== 'scan') tcView = 'scan'; tcLookup(code); return; }   // v2.99.21: 🧾 transfer check — scanner gun ka code seedha yahan
   if (rk && document.querySelector('#dialog[open] #rkBody')) { rknGun(code); return; }   // v2.594.0: Rack bharo — scan = item saamne
   if (document.querySelector('#dialog[open] .tnn')) { tnnGun(code); return; }   // v2.52: transfer note khula ho to code wahan
@@ -5852,8 +5866,8 @@ document.addEventListener('click', e => { if (e.target.closest?.('#wdDlg') || (e
   if (k === 'bc' || k === 'irep' || k === 'larka') { try { window.ntFromTransfer?.(k === 'bc' ? 'barcode' : k); } catch {} return; }   // v2.111.0: ‹ wapas = Transfer
   if (k === 'pk') { try { window.ntPkOpen?.(); } catch {} return; }   // v2.132.0: 📦 Godam 2 packet report
   if (k === 'gate') { try { window.ntGateOpen?.(); } catch {} return; }   // v2.164.0: 🚪 gate pass ka record
-  if (k === 'pack') { import('./pack-report.js?v=2.606.0').then(m => m.pkrOpen({ cloud, notice, owner: isOwner, can, name: nameOf, godams: stockGodams, notes: stockPackNotes, pdf: regPdfOf })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.487.0: 📦 Packing report
-  if (k === 'tnwa') { import('./tnwa.js?v=2.606.0').then(m => m.tnwOpen({ cloud, notice, owner: isOwner, brInfo })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.429.0: 📦📲 transfer note WhatsApp ki setting (sirf malik)
+  if (k === 'pack') { import('./pack-report.js?v=2.607.0').then(m => m.pkrOpen({ cloud, notice, owner: isOwner, can, name: nameOf, godams: stockGodams, notes: stockPackNotes, pdf: regPdfOf })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.487.0: 📦 Packing report
+  if (k === 'tnwa') { import('./tnwa.js?v=2.607.0').then(m => m.tnwOpen({ cloud, notice, owner: isOwner, brInfo })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.429.0: 📦📲 transfer note WhatsApp ki setting (sirf malik)
   if (k === 'rack') { rackOpen(); return; }   // v2.103.14
   if (k === 'g2m') { gmOpen(); return; }   // v2.103.26
   if (k === 'new') { if (trEdit && !tnnBusy) { trEdit = null; trLines = []; trNote = ''; trBack(); trKeep(); } openTransfer(); } else if (k === 'tc') openTransferCheck(); else openRegister(); });
@@ -5991,8 +6005,8 @@ export const stockCanItem = () => ({ edit: canEditItem(), add: canNewItem() });
 // v2.103.47: 🧩 AGENT ACTIONS — malik: "agent ko poori app ka access: har chip, har qaida; likh kar kaam". Har action WAHI function jo button
 //   chalata hai (sab purane check khud). read = foran; baqi = card → ✓ (agent.js). Naya feature = yahan uska action bhi (CLAUDE.md qaida).
 // ============================================================================================================
-import { agentRegister } from './agent.js?v=2.606.0';
-import { recentPush } from './recent.js?v=2.606.0';   // v2.103.61: 🕘 haal hi ki khirkiyan
+import { agentRegister } from './agent.js?v=2.607.0';
+import { recentPush } from './recent.js?v=2.607.0';   // v2.103.61: 🕘 haal hi ki khirkiyan
 const RK_TABN = { lane: 'Lane wale', pend: 'Rack bhara?', pct: 'Packet %', ro: 'Mangwao' };
 function rkRecent() { if (!rk) return; recentPush({ key: 'rack', icon: '🧺', label: 'Rack · ' + (RK_TABN[rk.tab] || rk.tab) + (rk.g ? ' · ' + branchName(rk.g, collect().names) : ''), open: { kind: 'stock', screen: 'rack', g: rk.g || 0, tab: rk.tab } }); }
 // v2.103.61: 🕘 recent chip se khirki wapas (app.js window.ntRecentOpen → yahan)

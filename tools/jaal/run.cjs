@@ -240,6 +240,7 @@ const QUIET=/Service Worker registration blocked|net::ERR_|Failed to load resour
 
 SCREENS.push(...require('./bq.cjs')({click}));   // v2.602.0: ⚡ bill check jaldi
 SCREENS.push(...require('./aud.cjs')({click}));   // v2.604.0: 📋 Audit screen
+SCREENS.push(...require('./likhi.cjs')({click}));   // v2.607.0: ✍️ Likhi hui items
 /* JAAL_EXTRA=/kahin/file.cjs : apne waqti test (repo mein daale baghair) — module.exports=({click,seq,call})=>[{k,t,go,want,who}] */
 if(process.env.JAAL_EXTRA)SCREENS.push(...require(path.resolve(process.env.JAAL_EXTRA))({click,seq,call}));
 

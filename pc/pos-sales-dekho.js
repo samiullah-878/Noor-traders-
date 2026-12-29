@@ -1,4 +1,5 @@
 // =========================================================
+//  v2.31 (2026-12-29, malik: 'jo items larka likhta hai un ke naam sale screen ke chip mein'): ✍️ naam-se.js v1.0 — bill ki jo item scan ke bajaye naam likh kar lagi, us ki ginti posStats/naamse. Yahan sirf feed. AI nahi.
 //  (2026-12-27: tl-slip.js v1.2 — tally parchi par carton + piece; yeh file sirf dobara chalne ke liye chhui)
 //  (2026-12-27: tl-slip.js v1.1 — tally parchi Urdu ke liye itemId + feed aate hi foran; yeh file sirf dobara chalne ke liye chhui)
 //  v2.29 (2026-12-22, malik: 'minus wala bill bhi mujhe WhatsApp par bhej diya jaye'): ↩ rt-wa.js v1.0 — har Sale Return + minus line wala sale bill = malik ko tasveer
@@ -82,6 +83,7 @@ let WSWA = null; try { WSWA = require('./ws-wa.js'); } catch (e) { console.log('
 let RTWA = null; try { RTWA = require('./rt-wa.js'); } catch (e) { console.log('rt-wa.js nahi mila: ' + e.message); }   // v2.29: ↩ har minus (wapsi) bill malik ke WhatsApp par
 let WSQR = null; try { WSQR = require('./ws-qr.js'); } catch (e) { console.log('ws-qr.js nahi mila: ' + e.message); }   // v2.27
 let TLS = null; try { TLS = require('./tl-slip.js'); } catch (e) { console.log('tl-slip.js nahi mila: ' + e.message); }   // v2.30: 🧾 bill tally parchi
+let NSE = null; try { NSE = require('./naam-se.js'); } catch (e) { console.log('naam-se.js nahi mila: ' + e.message); }   // v2.31: ✍️ naam likh kar lagi items
 let SMWA = null; try { SMWA = require('./sm-wa.js'); } catch (e) { console.log('sm-wa.js nahi mila: ' + e.message); }
 let POSTPC = null; try { POSTPC = require('./post-pc.js'); } catch (e) { console.log('post-pc.js nahi mila: ' + e.message); }   // v2.20: 🧾 doosre PC ki posting → malik ka WhatsApp   // v2.18: 📦 wholesale bill → malik ka WhatsApp
 const lineHash = new Map();
@@ -627,6 +629,7 @@ async function once() {
   if (WSWA) { try { WSWA.feed(day, all); } catch (e) { log('ws-wa feed: ' + e.message); } }   // v2.18: sirf hawala
   if (WSQR) { try { WSQR.feed(day, all); } catch (e) { log('ws-qr feed: ' + e.message); } }   // v2.27: sirf hawala
   if (TLS) { try { TLS.feed(day, all); } catch (e) { log('tl-slip feed: ' + e.message); } }   // v2.30: sirf hawala
+  if (NSE) { try { NSE.feed(day, all); } catch (e) { log('naam-se feed: ' + e.message); } }   // v2.31: sirf hawala
   if (SMWA) { try { SMWA.feed(day, all); } catch (e) { log('sm-wa feed: ' + e.message); } }
   if (POSTPC) { try { POSTPC.feed(day, all); } catch (e) { log('post-pc feed: ' + e.message); } }   // v2.20: sirf hawala
   try { linesQueue(day, rows, full); } catch (e) { log('⚡ items line: ' + e.message); }   // v2.23: naye bill ki items foran (apni line — yahan intezar nahi)
@@ -700,6 +703,7 @@ lock.on('listening', async () => {
   if (RTWA) { try { RTWA.start({ db, BUSINESS_ID, getPool, sql, log, DIR, names: () => pcNames(), guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('rt-wa start: ' + e.message); } }   // v2.29
   if (WSQR) { try { WSQR.start({ db, BUSINESS_ID, log, DIR, billOf: r => billOf(r, pcNames()), guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('ws-qr start: ' + e.message); } }   // v2.27
   if (TLS) { try { TLS.start({ db, BUSINESS_ID, getPool, sql, log, DIR, billOf: r => billOf(r, pcNames()), guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('tl-slip start: ' + e.message); } }   // v2.30
+  if (NSE) { try { NSE.start({ db, BUSINESS_ID, getPool, sql, log, DIR, names: () => pcNames(), billOf: r => billOf(r, pcNames()), guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('naam-se start: ' + e.message); } }   // v2.31
   if (SMWA) { try { SMWA.start({ db, BUSINESS_ID, log, DIR, getPool, guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('sm-wa start: ' + e.message); } }
   if (POSTPC) { try { POSTPC.start({ db, BUSINESS_ID, getPool, sql, log, DIR, onTime, pcName: h => { const n = pcNames(); return n[h] || n[String(h).toUpperCase()] || String(h).replace(/^DESKTOP-/i, ''); }, guard: (fn, ms, nm) => ZINDA.guard(fn, ms, nm) }); } catch (e) { log('post-pc start: ' + e.message); } }   // v2.20
   let running = false, again = false;

@@ -43,7 +43,7 @@ let FA = null, FF = null; try { FA = require('firebase-admin/app'); FF = require
 const { initializeApp, cert, getApps } = FA || {};
 const { getFirestore, FieldValue } = FF || {};
 
-const VER = '1.45';   // v1.45 (2026-12-27): 🧾 tally parchi mein carton + piece alag (nt-parchi v1.9) ·   // v1.44 (2026-12-27): 🧾 tally parchi URDU (har item ek qatar) + TEZ (transaction nahi, pehle print) ·   // v1.43 (2026-12-27): 🖨 malik app se parchi ka printer chune + 🧪 test parchi (blueAccess/ntPr) ·   // v1.42 (2026-12-27): 🧾 bill tally parchi (tlSlip/<SaleID>, h = is PC) ·   // v1.41 (2026-12-20): 📋 wholesale bill ke saath QR parchi (wsQr/<SaleID>, h = is PC) ·   // v1.40 (2026-11-30): 🔤 OCR hamesha (sirf naam + waqt) -> posAdds.o — bill video pehli item se, safha item dekh kar ·   // v1.39 (2026-11-26): 🔤 POS screen ka OCR -> posLive/<naam>__ocr ·   // v1.37 (2026-11-24): 🩺 scan doc mein ok / bad / sc + har 60 s · v1.36: 🧾 Live dekhte waqt har scan ka barcode posLive/<naam>__scan
+const VER = '1.46';   // v1.46 (2026-12-29): ✍️ POS ki Search khirki kab khuli -> posAdds.s (server naam-se.js: jo items naam likh kar lagti hain) ·   // v1.45 (2026-12-27): 🧾 tally parchi mein carton + piece alag (nt-parchi v1.9) ·   // v1.44 (2026-12-27): 🧾 tally parchi URDU (har item ek qatar) + TEZ (transaction nahi, pehle print) ·   // v1.43 (2026-12-27): 🖨 malik app se parchi ka printer chune + 🧪 test parchi (blueAccess/ntPr) ·   // v1.42 (2026-12-27): 🧾 bill tally parchi (tlSlip/<SaleID>, h = is PC) ·   // v1.41 (2026-12-20): 📋 wholesale bill ke saath QR parchi (wsQr/<SaleID>, h = is PC) ·   // v1.40 (2026-11-30): 🔤 OCR hamesha (sirf naam + waqt) -> posAdds.o — bill video pehli item se, safha item dekh kar ·   // v1.39 (2026-11-26): 🔤 POS screen ka OCR -> posLive/<naam>__ocr ·   // v1.37 (2026-11-24): 🩺 scan doc mein ok / bad / sc + har 60 s · v1.36: 🧾 Live dekhte waqt har scan ka barcode posLive/<naam>__scan
 // pehle: const VER 1.35 · v1.28 (2026-11-10): 🖥 Live camera ke saath POS screen ki tasveer (nt-posui v1.13 shot) — sirf jab koi dekh raha ho
 // pehle: const VER 1.27   // v1.27 (2026-11-09): 🚚 sale rasid ke upar delivery patti — DELIVERY AVAILABLE HAR GAON + charges, Urdu bari (urdu-names v1.8 dlv)
 //   // v1.26 (2026-11-07): 🧾 rasid table 5 khane (Rate + Amt ek qatar, Font B)   // v1.23 (2026-10-26): 🧾 rasid ki items table dabbe (side lines) mein — boxTable
@@ -449,7 +449,11 @@ function listen() {
   //   bill ki items ke naam se mila kar: video pehli item se, patti ka safha agle safhe ki pehli item aate hi. Sirf naam (hindse / rate nahi), tasveer nahi.
   const OL = [], olSeen = new Map(); let olPrev = new Set(), olN = 0;
   const addsPut = ms => { if (!base || addT) return; addT = setTimeout(() => { addT = null; const now = Date.now(); while (OL.length && now - OL[0][0] > 40 * 60000) OL.shift();
-    base.collection('posAdds').doc(os.hostname().toUpperCase()).set({ a: ADDS.slice(), o: JSON.stringify(OL), on: olN, now, host: os.hostname().toUpperCase(), ver: VER }).catch(e => log('🎯 posAdds: ' + e.message)); }, ms); };
+    while (SB.length && now - SB[0] > 40 * 60000) SB.shift();
+    base.collection('posAdds').doc(os.hostname().toUpperCase()).set({ a: ADDS.slice(), o: JSON.stringify(OL), on: olN, s: SB.slice(), sv: 1, sn: sbD === sbDay(now) ? sbN : 0, sd: sbDay(now), now, host: os.hostname().toUpperCase(), ver: VER }).catch(e => log('🎯 posAdds: ' + e.message)); }, ms); };
+  // v1.46: ✍️ POS ki 'Search Items' khirki khulne ka WAQT (likhai nahi) — server naam-se.js is se jaanta hai ke agli item naam likh kar lagi. sn = aaj kitni dafa.
+  const SB = []; let sbD = '', sbN = 0; const sbDay = t => new Date(t + 5 * 3600000).toISOString().slice(0, 10);
+  const sbNote = () => { if (!base) return; const now = Date.now(), d = sbDay(now); if (d !== sbD) { sbD = d; sbN = 0; } sbN++; SB.push(now); if (SB.length > 150) SB.splice(0, SB.length - 150); addsPut(6000); };
   const addNote = () => { if (!base) return; ADDS.push(Date.now()); if (ADDS.length > 300) ADDS.splice(0, ADDS.length - 300); addsPut(OL.length ? 6000 : 12000); };
   const olFeed = rows => { const now = Date.now(), cur = new Set(); let fresh = 0;
     for (const r of Array.isArray(rows) ? rows : []) {
@@ -516,6 +520,7 @@ function listen() {
     // v1.18: 🔎 Search khirki khuli (Win32) — search khane ki likhai barcode jaisi aur grid mein wohi code nahi = bzzz (scan pakra ho ya nahi)
     onSbox: r => { const t = String(r.text || '').trim(), now = Date.now();
       const bc = /^[0-9A-Za-z.\-\/]{6,40}$/.test(t) && (t.match(/\d/g) || []).length >= 5;
+      if (!(bc && r.same > 0)) try { sbNote(); } catch {}   // v1.46: scan wala barcode 2+ items par = likha nahi
       const sc = now - lastScanAt < 4000 ? `scan pakra "${lastScanCode}"` : 'scan NAHI pakra (scanner ki raftar?)';
       if (!bc) { log(`🔎 Search khirki: "${t.slice(0, 30)}" — naam se talaash, awaz nahi`); return; }
       if (r.same > 0) { log(`🔎 Search khirki: "${t}" ${r.same} items par — larka chune, awaz nahi`); return; }

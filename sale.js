@@ -4,10 +4,11 @@
 // Counter = R rate (COUNTER SALE, cash) · Wholesale = W rate ("whole sale" party, udhaar + cash ka CRV)
 // Malik rate badal sakta hai; mulazim ka rate fix (PC bhi mulazim ki sale POS ke rate se hi banata hai).
 
-import { saleStock, setSaleScanHook, setSaleStepHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload, salePkItem } from './pos-stock.js?v=2.606.0';
-import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.606.0';
-import { winKey } from './win.js?v=2.606.0';   // v2.601.0: 🪟 har khirki ka apna adhoora bill
-import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.606.0';   // v2.180.0: 👦 larka (POS SP Man) chip
+import { saleStock, setSaleScanHook, setSaleStepHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload, salePkItem } from './pos-stock.js?v=2.607.0';
+import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.607.0';
+import { winKey } from './win.js?v=2.607.0';   // v2.601.0: 🪟 har khirki ka apna adhoora bill
+import { lkWatch, lkChipHTML, lkMenuHTML } from './likhi.js?v=2.607.0';   // v2.607.0: ✍️ likhi hui items ka chip
+import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.607.0';   // v2.180.0: 👦 larka (POS SP Man) chip
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -400,7 +401,7 @@ setSaleScanHook((code, direct, qty, opt) => {
     nl = cart.find(l => String(l.id) === String(it.id) && (Number(l.godam) || SALE_BRANCH) === g && linePcs(l) > 0 && Number.isInteger(Number(l.pcs) || 0)) || null;
     if (nl) { nl.pcs = (Number(nl.pcs) || 0) + 1; plus = true; lastAddAt = Date.now(); plusK = nl.k; cash = null; keepDraft(); slOpen = nl.k; noteHit(it.id); }
   }
-  if (!nl) nl = addItem(it, q);
+  if (!nl) { nl = addItem(it, q); if (direct) nl.nm = 1; }   // v2.607.0: scanner ki apni search se chuni = naam se lagi
   camK = nl.k; camOne = one;
   if (plus) { rerender(); return { state: 'added', item: it, line: nl.k, pcs: Number(nl.pcs) || 0, ctn: Number(nl.ctn) || 0, plus: true }; }
   if (!opt?.merge) notice(`✓ ${it.name}${q !== 1 ? ' — ' + q : ''}`);   // andar wale camera ki patti khud batati hai
@@ -478,7 +479,7 @@ const liveStopped = () => !!liveDoc?.stop && liveDoc.counter === counter;
 setInterval(() => { try { if (document.querySelector('.sale-camrow')) { liveWatch(); liveSync(); } } catch {} }, 800);
 const editBar = () => `<div class="sale-edit-bar"><b>✏️ Bill #${esc(String(editing.saleNo || '').replace(/^0+(?=\d{4})/, ''))} edit</b><small>${editing.credit ? 'Wholesale' : 'Counter'} · purana Rs ${num(editing.oldTotal)}</small><button type="button" data-sale-edit-x="1">✕ Chhoro</button></div>`;   // v2.604.0: patla
 export function renderSale() {
-  installSaleHooks(); watchSales();
+  installSaleHooks(); watchSales(); lkWatch(cloud, notice);
   const s = stock();
   const owner = isOwner();
   const total = cartTotal();
@@ -503,6 +504,7 @@ export function renderSale() {
         ${can('sale.wholesale') ? `<button type="button" class="sale-mode${mode === 'wholesale' ? ' selected' : ''}" data-sale-mode="wholesale">Wholesale</button>` : ''}
       </div>
       ${editing ? '' : smChipHTML()}
+      ${lkChipHTML()}
       <button type="button" class="sl-warn" data-sl-prn="1" data-mn-keep="1"${PCS.length && isPC(counter) && !pcLive(pcOf(counter)) ? '' : ' hidden'}>💤 PC band — badlein</button>
     </div>`}
     <div class="account-tools sale-tl">
@@ -510,6 +512,7 @@ export function renderSale() {
       ${can('sale.vpost') ? '<button class="sh-wide" type="button" data-vp-open="1" data-mn="sale.vpost" data-mn-i="📌" data-mn-t="Voucher posting" data-mn-s="bill scan = khud POS mein post" data-mn-g="🧾 Sale">📌 Voucher posting</button>' : ''}
       ${holdBtn}
       <button class="sh-wide" type="button" data-demand="1" data-mn="sale.demand" data-mn-i="📢" data-mn-t="Demand" data-mn-g="🧾 Sale">📢 Demand</button>
+      ${lkMenuHTML()}
       ${oldBtn}
       ${scanBtn}
     </div>
@@ -522,10 +525,11 @@ export function renderSale() {
     <div class="sale-total"><small>${mode === 'wholesale' ? 'Wholesale (W rate)' : 'Counter (R rate)'} · ${num(cart.length)} items</small>
       <strong id="saleTotal">Rs ${num(total)}</strong></div>
     <div class="account-tools sale-tl">
-      ${editing ? '' : smChipHTML()}
+      ${editing ? '' : smChipHTML() + lkChipHTML()}
       ${holdBtn}
       <button class="sh-wide" id="saleTodayBtn" data-sale-today="1" data-mn="sale.today" data-mn-i="📋" data-mn-t="Aaj ke bills" data-mn-s="app se bane · POS haalat" data-mn-g="🧾 Sale">${todayLabel()}</button>
       ${can('sale.vpost') ? '<button class="sh-wide" type="button" data-vp-open="1" data-mn="sale.vpost" data-mn-i="📌" data-mn-t="Voucher posting" data-mn-s="bill scan = khud POS mein post" data-mn-g="🧾 Sale">📌 Voucher posting</button>' : ''}
+      ${lkMenuHTML()}
       ${oldBtn}
     </div>
   </div>`;
@@ -675,7 +679,7 @@ document.addEventListener('keydown', e => {
     if (hits.length === 1) it = hits[0];
   }
   if (!it) { notice('Ek item nahi mila — list se chunein'); return; }
-  const q0 = byCode ? subQty(it, v) : 1; addItem(it, q0); e.target.value = ''; notice(`✓ ${it.name}${q0 !== 1 ? ' — ' + q0 : ''}`); rerender();   // v2.179.3: 1·2·3·6·12·24 wali khirki NAHI (malik) — tadad line ke PCS khane mein, search tayyar agle item ke liye
+  const q0 = byCode ? subQty(it, v) : 1; const nl0 = addItem(it, q0); if (!byCode) nl0.nm = 1; e.target.value = ''; notice(`✓ ${it.name}${q0 !== 1 ? ' — ' + q0 : ''}`); rerender();   // v2.179.3: 1·2·3·6·12·24 wali khirki NAHI (malik) — tadad line ke PCS khane mein, search tayyar agle item ke liye
 });
 
 document.addEventListener('pointerdown', e => { const m = e.target.closest?.('[data-sale-mic]'); if (!m) return; e.preventDefault(); try { m.setPointerCapture?.(e.pointerId); } catch {} vbStart(); });
@@ -723,7 +727,7 @@ document.addEventListener('click', async e => {
   }
   if (t.dataset.saleAdd) {
     const it = stock().items.find(r => String(r.id) === t.dataset.saleAdd);
-    if (it) { addItem(it); const s = $('search'); if (s) s.value = ''; rerender(); }   // v2.179.3: qtyPad khirki nahi
+    if (it) { const s = $('search'), typed = !!s?.value.trim(), nl1 = addItem(it); if (typed) nl1.nm = 1; keepDraft(); if (s) s.value = ''; rerender(); }   // v2.179.3: qtyPad khirki nahi
     return;
   }
   if (t.dataset.saleDel != null) { cart.splice(Number(t.dataset.saleDel), 1); cash = null; keepDraft(); rerender(); return; }
@@ -801,7 +805,7 @@ async function save() {
   let emptyLines = 0;
   cart.forEach(l => {
     const base = { id: String(l.id), code: String(l.code || ''), name: String(l.name || ''), pack: Number(l.pack) || 0,
-      cName: l.cName, uName: l.uName, godam: gate > 0 && !editing ? gate : (Number(l.godam) || Number(godam) || SALE_BRANCH) };   // v2.89: gate switch · v2.95: edit mein line ka apna godam
+      cName: l.cName, uName: l.uName, godam: gate > 0 && !editing ? gate : (Number(l.godam) || Number(godam) || SALE_BRANCH), ...(l.nm && !editing ? { nm: 1 } : {}) };   // v2.89: gate switch · v2.95: edit mein line ka apna godam
     const cq = ctnPcsOf(l), pq = r3(Number(l.pcs) || 0), cr = r2(crateOf(l)), pr = r2(l.rate);
     if (Math.abs(cq + pq) < 0.0005 && !cq) { emptyLines++; return; }   // v2.95: minus (wapsi) lines bhi chalti hain
     if (cq && pq && Math.abs(cr - pr) > 0.004) {

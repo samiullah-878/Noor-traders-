@@ -10881,3 +10881,38 @@ html body #list .sl-hold u,html body #list .sl-last u{flex:0 0 auto;margin-left:
 html body #list .sl-last{margin-top:12px;border-color:#cfd6e6!important;background:#fff!important;color:#3f4d6b!important}html body #list .sl-last b{color:#10192b}html body #list .sl-last i{font-style:normal}
 html body #list .sl-last.bad{border-color:#e0a09b!important;color:#b4231b!important}
 html body #summary .sale-edit-bar{grid-template-columns:minmax(0,1fr) auto;margin:0;padding:7px 8px 7px 12px;border-radius:13px}html body #summary .sale-edit-bar b{color:#fff!important;font-size:15px}html body #summary .sale-edit-bar small{color:#fff!important;opacity:1;font-size:13px!important}html body #summary .sale-edit-bar button{min-height:36px!important;padding:0 12px!important;background:#fff!important;color:#3a2c8f!important}
+/* ===== v2.607.0: ✍️ LIKHI HUI ITEMS (likhi.js) — Nayi Sale ke upar chip, neeche list (#lkhDrop #summary ke foran baad). Classes lkh-* ===== */
+html body button.lkh-chip{display:inline-flex!important;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;width:auto!important;min-width:0!important;height:34px;min-height:34px!important;margin:0!important;padding:0 11px!important;border-radius:999px!important;border:1px solid #d9a400!important;background:linear-gradient(180deg,#fff0ad,#ffe071)!important;color:#3b2c00!important;font-size:13px!important;font-weight:800;line-height:1;white-space:nowrap;box-shadow:none!important}
+html body button.lkh-chip[hidden]{display:none!important}
+html body button.lkh-chip b{font-size:14px;color:#3b2c00!important}html body button.lkh-chip i{font-style:normal;font-size:10px;color:#3b2c00!important}html body button.lkh-chip span{color:#3b2c00!important}
+html body button.lkh-chip.is-in{background:#3b2c00!important;border-color:#3b2c00!important}html body button.lkh-chip.is-in :is(b,i,span){color:#ffe071!important}
+html body #summary .sl-top .lkh-chip{margin-left:auto!important}
+html body #summary :is(.sale-tl,.sl-top) button.lkh-chip{flex:0 0 auto!important;justify-self:start;align-self:center;width:auto!important;max-width:100%;background:linear-gradient(180deg,#fff0ad,#ffe071)!important;color:#3b2c00!important;border:1px solid #d9a400!important}
+html body #summary :is(.sale-tl,.sl-top) button.lkh-chip.is-in{background:#3b2c00!important;border-color:#3b2c00!important}
+html body #lkhDrop{margin:6px 0 8px;padding:0;border-radius:14px;overflow:hidden;background:#fff!important;border:1px solid #cfd6e6;box-shadow:0 10px 26px rgba(16,25,43,.18);color:#10192b!important;text-align:left}
+html body #lkhDrop[hidden]{display:none!important}
+html body #lkhDrop button{box-shadow:none!important;min-width:0!important;margin:0!important}
+html body #lkhDrop .lkh-h{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;background:#f3f6fc;border-bottom:1px solid #dfe5f0}
+html body #lkhDrop .lkh-h b{flex:1 1 auto;min-width:0;font-size:14px;font-weight:800;color:#24375c!important}html body #lkhDrop .lkh-h b small{margin-left:7px;font-size:12.5px;font-weight:700;color:#5c6a88!important}
+html body #lkhDrop :is(.lkh-cl,.lkh-bk,.lkh-x){flex:0 0 auto;display:grid;place-items:center;width:34px!important;height:34px!important;min-height:34px!important;padding:0!important;border-radius:50%!important;border:1px solid #d7dce8!important;background:#fff!important;color:#44536f!important;font-size:14px!important;font-weight:800}
+html body #lkhDrop .lkh-bk{font-size:20px!important;margin-left:-6px!important}html body #lkhDrop .lkh-x{color:#8a1f18!important}
+html body #lkhDrop .lkh-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 6px;align-items:center;padding:0 8px 0 0;border-bottom:1px solid #e7ebf3;background:#fff}
+html body #lkhDrop .lkh-r.is-in{background:#fffbe9}
+html body #lkhDrop button.lkh-m{display:block;width:100%!important;height:auto!important;min-height:0!important;padding:7px 4px 7px 12px!important;border:0!important;border-radius:0!important;background:transparent!important;text-align:left}
+html body #lkhDrop .lkh-m b{display:block;font-size:15px;font-weight:800;line-height:1.25;color:#10192b!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}html body #lkhDrop .is-in .lkh-m b{white-space:normal}
+html body #lkhDrop .lkh-m small{display:block;margin:0;font-size:13px;font-weight:600;line-height:1.35;color:#46556f!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}html body #lkhDrop .is-in .lkh-m small{white-space:normal}
+html body #lkhDrop small em{font-style:normal;font-weight:800;color:#b3261e!important}
+html body #lkhDrop .lkh-k{grid-column:1/-1;display:flex;gap:8px;padding:2px 4px 10px 12px;min-width:0}html body #lkhDrop .lkh-k small{font-size:13px;color:#46556f!important}
+html body #lkhDrop .lkh-k button{flex:1 1 0;height:40px;min-height:40px!important;padding:0 8px!important;border-radius:999px!important;font-size:14px!important;font-weight:800;white-space:nowrap}
+html body #lkhDrop button.lkh-a{border:1px solid #1f3a6e!important;background:linear-gradient(180deg,#2b4c8c,#1f3a6e)!important;color:#fff!important}
+html body #lkhDrop button.lkh-b{border:1px solid #b9c4da!important;background:#fff!important;color:#1a2d53!important}
+html body #lkhDrop .lkh-u{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;background:#e9f7ee;border-bottom:1px solid #cfe8d8}html body #lkhDrop .lkh-u span{flex:1 1 auto;min-width:0;font-size:13.5px;font-weight:700;color:#14532d!important}
+html body #lkhDrop :is(.lkh-u button,.lkh-w){flex:0 0 auto;height:32px;min-height:32px!important;padding:0 12px!important;border-radius:999px!important;border:1px solid #9cc7ac!important;background:#fff!important;color:#14532d!important;font-size:13px!important;font-weight:800;white-space:nowrap}
+html body #lkhDrop .lkh-e{margin:0;padding:16px 14px;font-size:14px;line-height:1.45;color:#46556f!important}
+html body #lkhDrop button.lkh-more{display:block;width:100%!important;height:40px;border:0!important;border-radius:0!important;border-bottom:1px solid #e7ebf3!important;background:#f8fafd!important;color:#1a2d53!important;font-size:13.5px!important;font-weight:800}
+html body #lkhDrop .lkh-f{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:8px 12px;font-size:13px;font-weight:600;color:#46556f!important;background:#f8fafd}html body #lkhDrop .lkh-f:empty{display:none}html body #lkhDrop .lkh-f span{color:#46556f!important}
+html body #lkhDrop .lkh-f button{height:30px;min-height:30px!important;padding:0 11px!important;border-radius:999px!important;border:1px solid #cfd6e6!important;background:#fff!important;color:#1a2d53!important;font-size:13px!important;font-weight:800}
+html body #lkhDrop .lkh-d{margin:0;padding:0 12px 9px;font-size:13px;font-weight:600;line-height:1.4;color:#5c6a88!important;background:#f8fafd}
+@media screen and (max-width:480px){html body #summary .sl-top label.sm-chip~.lkh-chip>span{display:none}}
+@media screen and (max-width:349px){html body #summary .sl-top .lkh-chip>span{display:none}}
+@media screen and (min-width:900px){html body #lkhDrop{max-width:860px}}

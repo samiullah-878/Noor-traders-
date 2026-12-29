@@ -19,6 +19,7 @@ Nishan: 🔴 paisa / maal ghalat ya kaam ruk jata · 🟠 lamba raasta · 🟡 c
 | Sale bill, posted | 🚫 (v2.95.0), wajah likhi | ✕ 🖥 | ✕ | ✅ | ✅ | ✕ |
 | Gahak ka maal wapas | ✅ bill se "↩ Wapsi", usi rate par | ✕ | ✕ | - | ✅ | - |
 | Transfer note (maal) | malik ✅ · larka ✕ (T2) | malik ✅ · larka ✕ · bante hue "Rok do" ✅ | ⋮ se cancel hue nazar + "Phir se" ✅ | malik ✅ · larka ⏳ | ✅ | ✅ "Phir se" |
+| Likhi hui items ki list (v2.607.0) | - | ✅ ✕ Hatao | ✅ ↩ Wapas · "Hataye hue" | label ✅ | kab hataya ✅ · kis ne ✕ | - |
 | Adhoora naya note / rack ki tadad | ✅ | ✅ | ✅ app band ho to bhi yaad | - | - | - |
 
 ## 2. Kamiyan
@@ -72,6 +73,9 @@ v2.604.0 (29 Dec): 44 theek (naqli data par tap kar ke dekhi, asal phone / PC / 
 - **S5 ✅ v2.604.0** Counter wale bill par 🖨 nahi; edit ke baad nayi parchi nahi. **S6 ✅ v2.604.0** ghalti (⚠) wala app bill: sab dobara likho. **S7 ✅ v2.604.0** Save ke foran baad us bill tak 5 tap.
 - **S8 ✅ v2.604.0** Do gahak: adhoora bill rokne ki jagah nahi; beech mein purana bill edit karo to abhi wala mit jata hai. **S9 ✅ v2.604.0** edit mein 👦 larka aur Note khule hain magar badalte nahi. **S10 🟠 ⏳** udhaar bina naam. **S11 ✅ v2.604.0** edit ka ⏳ / ❌ bill par nahi dikhta.
 - **S12 ✅ v2.604.0** edit patti ki likhai halki; edit kholte hi camera khul jata; cancel bill par kis ne / kab nahi.
+- **S13 ✅ v2.607.0** Likhi hui items ki list (chip): 9 kamiyan push se pehle theek (bahar tap = neeche ka button bhi dab jata tha · doosra scan bina dekhe save · ⋮ se kholo to list upar chhupi · PC ka der se jawab · camera khula ho to back poori screen se nikal deta).
+- **S14 ✅ v2.607.0** Haath wala scanner + barcode ka form khula: code form ke bajaye Sale / Stock ki list ya Rate ke khane mein jata tha.
+- **S15 🟡 ⏳** Likhi hui items: asal counter PC par POS ki search khirki, asal scanner aur label printer par abhi nahi dekha.
 - Sab ka ek hal: khule bill ke andar EK pakki qatar, har haal mein: `✏️ Edit` (ya wajah + ab kya karein) · `↩ Wapsi` · `🖨 Print`.
 
 ### Audit screen (v2.605.0, 29 Dec 2026)

@@ -8,8 +8,8 @@
 //   POS BILL sirf malik ke "Pakka + POS bill" se: stockCount/_adj-* (WAHI stock theek ka raasta, "stock fraq" khata, khareed rate). Larkon ki roz ki ginti (c-*, _posted) ko yeh screen kabhi nahi chhuti.
 //   bls {<key>: {it: JSON {item: q}, st, sale, ret}} = ab tak ke bill; baqi = farq − bill ho chuka. Is liye dobara kholna / der se aayi ginti / bill wapas sab isi hisaab se theek rehta hai.
 //   AI NAHI.
-import { nxIc } from './nx-ic.js?v=2.606.0';
-import { smartFind } from './dukan/dhoond.js?v=2.606.0';
+import { nxIc } from './nx-ic.js?v=2.607.0';
+import { smartFind } from './dukan/dhoond.js?v=2.607.0';
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
