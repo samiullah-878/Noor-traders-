@@ -52,6 +52,8 @@ v2.604.0 (29 Dec): 44 theek (naqli data par tap kar ke dekhi, asal phone / PC / 
 - **P17** ✅ (v2.606.0) Bill check: ghalat rate + foran 'Theek hai' · hataya item dohra · aakhri item hataya to jhoota 'bhej diya' · wohi bill 5 s mein dobara khola = do post · 10 guna hindsa laal nahi · 'Shak nahi mila' jab pichhla rate hi na mila ho.
 - **P18** ✅ (v2.606.0) USB scanner chale aur cursor tadad / rate ke khane mein ho: khana purana dikhata tha, hisaab mein barcode ke hindse reh jate the (Purchase + Sale).
 - **P19 🟡** Bill check ki band line par yeh nishan nahi ke is line mein haath se kuch badla hai (sirf khuli line mein). 'Aise hi rakho' button ▾ ke 27px paas hai. 5 s wala 'Rok do' Purchase list par nazar nahi aata (sirf bill screen par).
+- **P20** ✅ (v2.610.0) Baqi list: post hue bill khule dikhte the · Unpost / 'Sirf check' / purane din ka khula bill gum · posted bill ki khirki ka 'Unpost kar ke edit' · posted bill par hara Post button · sust net par dabane se kuch nahi hota · back se poori screen band · andheri theme mein items kaale par kaale.
+- **P21 🟡** Khate ki entry ka note badal diya jaye (bill number na rahe) to woh bill Baqi list mein nahi aata.
 
 ### Transfer note + Rack bharo
 - **T1 ✅ v2.604.0** Do dafa note: PC der kare (45 s) to "dobara na banayein" likha hai magar button hara; rack mein back kar ke dobara aao to wohi items phir. Dono raaste = 2 note. Ilaaj: hukum jate hi "ban raha hai", jawab tak button band + "Rok do".

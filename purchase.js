@@ -41,14 +41,14 @@
 // banata hai (POS ke apne procedures, DocStatusID 1 — baqi bills jaisa) aur naye rates POS items par lagata hai.
 // POS mein Qty = PIECES, Rate = FI PIECE khareed. Yahan sab RUPAY (paisa nahi).
 
-import { stockNewItemOpen, saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.609.1';
-import { smartSearch, noteHit, voiceSearch, notePartyPick, aliasOf, fold, smartHit } from './smart-search.js?v=2.609.1';
-import { winKey, winFrom } from './win.js?v=2.609.1';   // v2.601.0: 🪟 har khirki ka apna adhoora bill
-import { ghumaUrl, kuch } from './bill-seedha.js?v=2.609.1';   // v2.599.0: 🔄 leti bill tasveer khud seedhi
-import { chhotaNaam } from './bill-naam.js?v=2.609.1';   // v2.599.0: SAM-SHAMPOO LRG -> 3 milte julte items
-import { blurScore, blurText } from './pic-check.js?v=2.609.1';   // v2.103.43: 📷 dhundli check
-import { bqSetup, bqOn, bqPanels, bqPane, bqBar, bqEmptyBar, bqStripBox, bqMenu, bqAfter, bqLater, bqFootGo, bqBill, bqKeep, bqMiss, bqIn, bqFirst, bqOpened, bqSlim, bqLine, bqPvText, bqHeld } from './bill-quick.js?v=2.609.1';   // v2.602.0: ⚡ bill check jaldi (sirf bill · list + bill + tasveer)
-import { kgSetup, kgHTML, kgFoot, kgPaint, kgSnap, kgFlowHTML, kgFlowFoot, kgReset, kgLeft, kgBack } from './kaghaz.js?v=2.609.1';   // v2.593.0: 📄 kaghaz wali screen (phone)
+import { stockNewItemOpen, saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.610.0';
+import { smartSearch, noteHit, voiceSearch, notePartyPick, aliasOf, fold, smartHit } from './smart-search.js?v=2.610.0';
+import { winKey, winFrom } from './win.js?v=2.610.0';   // v2.601.0: 🪟 har khirki ka apna adhoora bill
+import { ghumaUrl, kuch } from './bill-seedha.js?v=2.610.0';   // v2.599.0: 🔄 leti bill tasveer khud seedhi
+import { chhotaNaam } from './bill-naam.js?v=2.610.0';   // v2.599.0: SAM-SHAMPOO LRG -> 3 milte julte items
+import { blurScore, blurText } from './pic-check.js?v=2.610.0';   // v2.103.43: 📷 dhundli check
+import { bqSetup, bqOn, bqPanels, bqPane, bqBar, bqEmptyBar, bqStripBox, bqMenu, bqAfter, bqLater, bqFootGo, bqBill, bqKeep, bqReop, bqMiss, bqOld, bqDropClose, bqIn, bqFirst, bqOpened, bqSlim, bqLine, bqPvText, bqHeld } from './bill-quick.js?v=2.610.0';   // v2.602.0: ⚡ bill check jaldi (sirf bill · list + bill + tasveer)
+import { kgSetup, kgHTML, kgFoot, kgPaint, kgSnap, kgFlowHTML, kgFlowFoot, kgReset, kgLeft, kgBack } from './kaghaz.js?v=2.610.0';   // v2.593.0: 📄 kaghaz wali screen (phone)
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -829,13 +829,14 @@ function heldBack(id) {   // v2.606.0: 'Theek hai' ke 5 s ke andar wohi bill dob
 async function openBillForEdit(id, partyId, minUpdated, unposted, opt = {}) {
   if (!opt.nav) { const h = heldBack(id); if (h === 'back') { $('dialog')?.close(); return true; } if (h === 'cancel') return false; }
   const nav = Number(opt.nav) || 0, nx = nav > 0 ? 'agla' : 'pichhla';
-  const bq = bqOn() && (nav || opt.force), cb = bq && !minUpdated ? bqBill(id) : null;   // v2.602.0: pehle se utra hua bill foran, taza wala peeche se
+  const bq = bqOn() && (nav || opt.force), cb = bq && !minUpdated && (nav || opt.baqi) ? bqBill(id) : null;   // v2.602.0: pehle se utra hua bill foran, taza wala peeche se
   let b = cb || await cloud.purchaseBill(id).catch(() => null);
   if (bq && b && !cb) bqKeep(id, b);
   if (nav && b && [2, 3].includes(Number(b.docStatus ?? b.status))) return 'skip';   // v2.310.0: cancel · v2.379.0: POSTED bhi — tafseel ka intezar bhi nahi
   if (nav && bq && !billReady(b, minUpdated)) { bqMiss(id, 'tafseel PC se nahi aayi'); return 'skip'; }   // v2.602.0: sawal nahi, list mein likha
   if (!billReady(b, minUpdated)) { b = await waitBill(id, minUpdated); if (!b) return false; }
-  const st = Number(b.docStatus ?? b.status);
+  const st = opt.force && bqReop(id) && Number(b.docStatus ?? b.status) === 2 ? 1 : Number(b.docStatus ?? b.status);   // v2.610.0: abhi isi app se unpost hua, posBills ka haal 2 min purana ho sakta hai
+  if (opt.baqi && [2, 3].includes(st)) { bqKeep(id, b); notice(`Bill ${billN(b.billNo)} POS mein ${st === 3 ? 'cancel' : 'post'} ho chuka hai, is liye Baqi se hata diya`); return false; }   // v2.610.0: Baqi list se dabaya = Unpost ka sawal nahi (OK se bill sach mein khul jata tha)
   if (st === 3) { if (nav) return 'skip'; alert('Yeh bill POS mein CANCEL hai.'); return false; }
   if (!isOwner() && b.date !== todayStr()) { if (nav) return 'skip'; alert('Mulazim sirf AAJ ka khula bill edit kar sakta hai.'); return false; }
   if (st === 2 && !unposted) {   // v2.149.0: malik = "↩ Unpost kar ke kholo" (PC jawab ke baad khulta hai)
@@ -855,6 +856,7 @@ async function openBillForEdit(id, partyId, minUpdated, unposted, opt = {}) {
   $('dialog')?.close(); bqOpened(); rerender(); if (!bqOn()) notice('✏️ Edit mode — party, godam, ginti, rates badal kar "💾 POS bill UPDATE" dabayein');
   if (cb) void cloud.purchaseBill(id).then(f => {   // v2.602.0: yaad wala dikhaya — taza alag nikla to (malik ne kuch badla na ho) chup-chaap wohi laga do
     if (!f || !edit || 'pos-' + Number(edit.purchaseId) !== id) return; bqKeep(id, f);
+    { const s = Number(f.docStatus ?? f.status); if ([2, 3].includes(s) && !bqReop(id)) { edit.gone = s; rerender(); notice(`Bill ${billN(f.billNo)} POS mein pehle hi ${s === 3 ? 'cancel' : 'post'} ho chuka hai, Baqi se hata diya`); return; } }   // v2.610.0: khula yaad se tha, beech mein kisi ne POS mein post kar diya
     if (String(f.stamp) === String(edit.stamp) || !billReady(f, 0) || editSnap !== cartSig()) return;
     if (!ppLoadBill(f, { partyId, force: true })) { editSnap = cartSig(); keepDraft(); rerender(); notice('🔄 Bill POS mein abhi badla tha, taza wala aa gaya'); }
   }).catch(() => {});
@@ -866,7 +868,7 @@ export async function ppOpenFromKhata(id, partyId) {
   { const h = heldBack(id); if (h === 'back') return true; if (h === 'cancel') return h; }
   const b = await cloud.purchaseBill(id).catch(() => null);
   if (!billReady(b, 0)) return false;
-  const st = Number(b.docStatus ?? b.status);
+  const st = Number(b.docStatus ?? b.status); bqKeep(id, b);
   if (st === 2 || st === 3 || (!isOwner() && b.date !== todayStr())) return false;
   if (cart.length && (!edit || editSnap !== cartSig()) && !confirm('POS Purchase screen par ek bill adhoora hai (save nahi hua) — usay chhor kar yeh bill kholein?')) return 'cancel';
   for (let n = 0; n < 48 && !stock().loaded; n++) { if (n === 2) notice('⏳ Items aa rahe hain, bill khulne wala hai…'); await new Promise(r => setTimeout(r, 250)); }   // v2.604.0 (P4): app khulte hi pehla bill — stock 1-2 s baad aata hai
@@ -1065,7 +1067,7 @@ const bqRow = (l, c) => ({ id: String(l.id), name: l.name, qty: linePcs(l), c: r
 const BQ = {
   get cloud() { return cloud; }, notice: t => notice(t), owner: () => isOwner(), rerender: () => rerender(), bills: () => pcBillsOf(),
   busy: () => saving || bcBusy || !!navBusy, dirty: () => cart.length > 0 && (!edit || editSnap !== cartSig()), pics: () => billPics, rows: () => cart.map(l => bqRow(l)), fit: () => { if (posMode()) posFit(); }, canAi: () => canUse() && !!aiBillOf,
-  cur: () => edit && Number(edit.purchaseId) && cart.length ? { id: 'pos-' + Number(edit.purchaseId), pid: Number(edit.purchaseId), no: billN(edit.billNo) || edit.billNo, party: partyOf(supplier)?.name || 'Supplier', partyId: supplier, rs: payTotal(), stamp: edit.stamp } : null,
+  cur: () => edit && Number(edit.purchaseId) && cart.length ? { id: 'pos-' + Number(edit.purchaseId), pid: Number(edit.purchaseId), no: billN(edit.billNo) || edit.billNo, party: partyOf(supplier)?.name || 'Supplier', partyId: supplier, rs: payTotal(), stamp: edit.stamp, gone: edit.gone || 0 } : null,
   line: i => {   // v2.603.0: band (patli) line ke hindse — WAHI khane jo khuli line mein
     const l = cart[i]; if (!l) return null; const pk = packOf(l), c = Number(l.costP) || 0, e = effCost(l), n = {}, s = stock();
     for (const x of cart) n[Number(x.godam) || 0] = (n[Number(x.godam) || 0] || 0) + 1; const mg = Number(Object.entries(n).filter(x => Number(x[0])).sort((a, b) => b[1] - a[1])[0]?.[0]) || 0, g = Number(l.godam) || 0;
@@ -1079,13 +1081,13 @@ const BQ = {
       return { id: String(it.id), name: it.name, qty: Number(x.qtyPcs) || 0, c: r4(Number(x.ratePcs) || o.oldCost), w: Number(o.oldW) || 0, wc: pk ? ctnOf(wcBase(o), pk) : 0, r: Number(pk ? o.oldR2 : o.oldR) || 0, rc: pk ? ctnOf(o.oldR, pk) : 0, pk, g: Number(x.godamId) || 0 }; }).filter(Boolean);
   },
   save: () => save({ direct: true, bq: 1 }), waitApp: (id, ms) => waitAppPurchase(id, ms),
-  open: (id, pid, upd) => { navBusy = 'Bill'; return openBillForEdit(id, pid, Number(upd) || 0, false, { force: 1 }).catch(e => { notice('✕ ' + (e?.message || e)); return false; }).finally(() => { navBusy = ''; rerender(); }); },
+  open: (id, pid, upd) => { navBusy = 'Bill'; return openBillForEdit(id, pid, Number(upd) || 0, false, { force: 1, baqi: 1 }).catch(e => { notice('✕ ' + (e?.message || e)); return false; }).finally(() => { navBusy = ''; rerender(); }); },
   step: d => navGo(d),
   next: async () => {   // agla baqi bill; aage na ho to list ka pehla; kuch na ho = khatam
     editSnap = cart.length ? cartSig() : editSnap; editNav = null;
     if (numNbr(1).length) { await navGo(1); return; }
     for (let i = 0; i < 6; i++) { const f = bqFirst(); if (!f) break; const n0 = navCur; navBusy = 'Bill'; let r = false; try { r = await openBillForEdit(f.id, f.partyId, 0, false, { nav: 1 }); } catch (e) { notice('✕ ' + (e?.message || e)); } finally { navBusy = ''; } if (r === true) { rerender(); return; } if (r !== 'skip') break; if (navCur === n0) bqMiss(f.id, 'khul nahi saka'); }
-    ppWipe(); keepDraft(); rerender(); notice('✅ Is list ke sab bill dekh liye');
+    ppWipe(); keepDraft(); rerender(); notice(bqOld() > 0 ? `✅ Is list ke sab bill dekh liye. ${bqOld()} purane bill ab bhi khule hain, Baqi mein dekhein` : '✅ Is list ke sab bill dekh liye');
   },
   fresh: () => {
     if (cart.length && (!edit || editSnap !== cartSig()) && !confirm(edit ? 'Is bill mein tabdeeli SAVE nahi hui. Chhor kar naya purchase shuru karein?' : 'Yeh naya purchase adhoora hai. Saaf kar ke dobara shuru karein?')) return;
@@ -1230,7 +1232,7 @@ function putBack(keep) {   // bheja nahi gaya bill wapas screen par, jaisa tha
   ppFresh(); xtra = keep.xtra; xtraName = keep.xtraName; disc = keep.disc; kir = keep.kir; pct = keep.pct; aiRows = keep.rows; aiBillInfo = keep.info; cart = keep.cart; supplier = keep.supplier; godam = keep.godam; invoiceNo = keep.invoiceNo; note = keep.note; edit = keep.edit; day = keep.day;
   if (!billPics.length && keep.pics?.length) { billPics = keep.pics; if (keep.pics.every(isData)) picPut(winKey('draft'), { pics: keep.pics, at: Date.now() }); }
 }
-window.ntBqClose = () => { const e = document.querySelector('#summary [data-pp-root]') && document.querySelector('#list .pp-cr.bqk-cl.is-in'); if (!e || !openKey) return false; slimOpen(Number(e.dataset.ppLine)); return true; };   // phone ka back
+window.ntBqClose = () => { if (bqDropClose()) return true; const e = document.querySelector('#summary [data-pp-root]') && document.querySelector('#list .pp-cr.bqk-cl.is-in'); if (!e || !openKey) return false; slimOpen(Number(e.dataset.ppLine)); return true; };   // phone ka back
 document.addEventListener('click', e => { const b = e.target.closest?.('#list .bqk-s'); if (b) { slimOpen(Number(b.dataset.bqkLn)); return; } const w = !e.target.closest?.('button') && e.target.closest?.('#list .bqk-cl:not(.is-in) .bqk-why'); if (w) slimOpen(Number(w.closest('.bqk-cl').dataset.ppLine)); });   // laal wajah par tap = wohi line khule
 const pvTag = (l, more) => { const t = bqPvText(l.id); return `<span data-bqk-pv="${esc(l.id)}"${more ? ' data-sep=" · "' : ''}>${t ? (more ? ' · ' : '') + esc(t) : ''}</span>`; };
 function rowsHTML(s, gopts, only = -1) {   // v2.593.0: only = sirf yeh line (kaghaz ke 'Sab khane')
@@ -3163,6 +3165,7 @@ async function save(opt = {}) {
   const auto = !!opt.auto, no = why => ({ ok: false, why: [why] });   // v2.99.7: 🤖 agent — har confirm / alert ki jagah "nahi bheja + wajah"
   { let ok = true; try { ok = typeof window.ntCan !== 'function' || window.ntCan('pur.post'); } catch {} if (!ok) { notice('POS mein bill bhejne ki ijazat nahi — malik se kahein'); return auto ? no('ijazat nahi') : undefined; } }   // v2.99.24
   if (saving) return auto ? no('pehla bill abhi ja raha hai') : undefined;
+  if (edit?.gone && !auto) { const t = `Bill ${edit.billNo || ''} POS mein ${edit.gone === 3 ? 'cancel' : 'post'} ho chuka hai, badlaav nahi lag sakta`; notice(t); return opt.bq ? no(t) : undefined; }   // v2.610.0: khula hua tha, beech mein POS mein post ho gaya
   if (!canUse()) { notice('Is login par POS purchase ki ijazat nahi'); return auto ? no('POS purchase ki ijazat nahi') : undefined; }
   const p = partyOf(supplier);
   if (!p) { if (auto) return no('supplier nahi chuna'); notice('Pehle supplier chunein'); supOpen = true; rerender(); return; }

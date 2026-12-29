@@ -1,5 +1,8 @@
 // ============================================================
-//  Noor Traders - POS se Blue Khata sync  (version 8)
+//  Noor Traders - POS se Blue Khata sync  (version 9)
+//  v9 (2026-12-29): 🧾 malik ('Baqi bill 16' ki photo): 'jo bill post hai wo un-post dikha raha hai'. App se bill UPDATE + foran POST par yeh script (--foran) POS pehle
+//     parh chuki hoti thi (khula), beech mein post ho kar khate par nishan 2 lagta, phir yeh wapas 1 likh deti — aur POS mein kuch na badle to dobara kabhi nahi dekhti.
+//     Ab parhna + likhna EK transaction, aur hamare POS parhne ke BAAD laga post / unpost ka nishan (posStatusAt) wahi rehta hai. Bache hue purane: transfer-sync billMilaan. AI nahi.
 //  v8 (2026-12-26): 🖨 bill EDIT par khate ki entry poori dobara likhi jati thi = 'parchi chhap chuki' ka nishan (posPrintedAt) mit jata tha aur pos-khata-sync chhoti
 //     PURCHASE - CASH / UDHAR parchi phir nikal deta tha (malik: 'edit ke baad wo print bhi na nikle'). Ab nishan bachta hai. AI nahi.
 //  v7 (2026-12-23): 📅 bill ki tareekh POS ki ghari se (dateStr UTC wale khane) — shaam 7 baje ke baad bana / badla bill khate mein AGLE din ka lagta tha
@@ -170,6 +173,7 @@ async function main() {
 
   const pool = await sql.connect(SQL_CONFIG);
 
+  const readAt = Date.now();   // v9: POS parhne SE PEHLE ka waqt
   const purchases = (await pool.request()
     .input('since', sql.DateTime, since)
     .input('startDate', sql.Date, new Date(START_DATE))
@@ -254,40 +258,41 @@ async function main() {
 
     const id = 'pos-' + r.PurchaseID;
     const ref = col.doc(id);
-    const snap = await ref.get();
+    // v9: parhna + likhna EK transaction. Post ka nishan (posStatusAt: app ka post / unpost, transfer-sync) hamare POS parhne ke BAAD ka ho to wohi rahe —
+    //     pehle update + foran post par yeh script purana 'khula' (1) post (2) ke UPAR likh deti thi, aur bill hamesha 'baqi' nazar aata tha.
+    const res = await db.runTransaction(async tx => {
+      const snap = await tx.get(ref), c = snap.exists ? (snap.data() || {}) : null;
+      const naya = !!c && Number(c.posStatusAt) > readAt && [1, 2].includes(Number(c.posStatus));
+      const ps = naya ? Number(c.posStatus) : (Number(r.DocStatusID) || 1);
 
-    // agar aap ne app mein khud edit kiya hai to usay chhera nahi jayega
-    // v4: app mein chhui hui entry (tasveer / reminder / Edit) — POS mein bill EDIT hua to raqam / tareekh / post ka haal POS jaisa; baqi sab (tasveer, note, khata, jor) wahi
-    if (snap.exists && snap.data().updatedBy !== WRITER) {
-      const c = snap.data() || {};
-      const amt = paisa(r.NetAmount), dt = dateStr(r.PurchaseDate), ps = Number(r.DocStatusID) || 1;
-      if (c.deleted || !(amt > 0) || (Number(c.amount) === amt && c.date === dt && (Number(c.posStatus) || 1) === ps)) { untouched++; continue; }
-      await ref.update({ amount: amt, date: dt, posStatus: ps, posFixAt: Date.now(), updatedAt: Date.now(), rev: (Number(c.rev) || 1) + 1 });
-      fixed++;
-      console.log('✏️ Bill ' + r.PurchaseNo + ' POS mein badla -> khata ' + ((Number(c.amount) || 0) / 100).toLocaleString('en-PK') + ' -> ' + (amt / 100).toLocaleString('en-PK'));
-      continue;
-    }
+      // agar aap ne app mein khud edit kiya hai to usay chhera nahi jayega
+      // v4: app mein chhui hui entry (tasveer / reminder / Edit) — POS mein bill EDIT hua to raqam / tareekh / post ka haal POS jaisa; baqi sab (tasveer, note, khata, jor) wahi
+      if (c && c.updatedBy !== WRITER) {
+        const amt = paisa(r.NetAmount), dt = dateStr(r.PurchaseDate);
+        if (c.deleted || !(amt > 0) || (Number(c.amount) === amt && c.date === dt && (Number(c.posStatus) || 1) === ps)) return 'untouched';
+        tx.update(ref, { amount: amt, date: dt, posStatus: ps, posFixAt: Date.now(), updatedAt: Date.now(), rev: (Number(c.rev) || 1) + 1 });
+        return { fixed: Number(c.amount) || 0, amt };
+      }
 
-    const base = {
-      id, type: 'entry', kind: 'borrow', purchase: true,
-      partyId: 'pos-party-' + r.PartyID,
-      amount: paisa(r.NetAmount),
-      date: dateStr(r.PurchaseDate),
-      note: 'POS Purchase ' + r.PurchaseNo,
-      posStatus: Number(r.DocStatusID) || 1,   /* v-posting */
-      updatedBy: WRITER, updatedAt: now()
-    };
-
-    if (snap.exists) {
-      const c = snap.data(), keep = {};
-      for (const f of ['posPrintedAt', 'posPrintErr', 'posPrintTry']) if (c[f] != null) keep[f] = c[f];   // v8: 🖨 parchi ka nishan bill edit par bhi wahi — warna chhoti parchi dobara nikalti thi
-      await ref.set({ ...base, ...keep, by: snap.data().by || WRITER,
-        createdAt: snap.data().createdAt || now(),
-        rev: (snap.data().rev || 1) + 1 });
-    } else {
-      await ref.set({ ...base, by: WRITER, createdAt: now(), rev: 1 });
-    }
-    wrote++;
+      const base = {
+        id, type: 'entry', kind: 'borrow', purchase: true,
+        partyId: 'pos-party-' + r.PartyID,
+        amount: paisa(r.NetAmount),
+        date: dateStr(r.PurchaseDate),
+        note: 'POS Purchase ' + r.PurchaseNo,
+        posStatus: ps,   /* v-posting */
+        updatedBy: WRITER, updatedAt: now()
+      };
+      if (c) {
+        const keep = {};
+        for (const f of ['posPrintedAt', 'posPrintErr', 'posPrintTry', 'posStatusAt']) if (c[f] != null) keep[f] = c[f];   // v8: 🖨 parchi ka nishan bill edit par bhi wahi — warna chhoti parchi dobara nikalti thi · v9: posStatusAt bhi
+        tx.set(ref, { ...base, ...keep, by: c.by || WRITER, createdAt: c.createdAt || now(), rev: (c.rev || 1) + 1 });
+      } else tx.set(ref, { ...base, by: WRITER, createdAt: now(), rev: 1 });
+      return 'wrote';
+    });
+    if (res === 'wrote') wrote++;
+    else if (res === 'untouched') untouched++;
+    else { fixed++; console.log('✏️ Bill ' + r.PurchaseNo + ' POS mein badla -> khata ' + (res.fixed / 100).toLocaleString('en-PK') + ' -> ' + (res.amt / 100).toLocaleString('en-PK')); }
   }
 
   saveLastSync(newest);

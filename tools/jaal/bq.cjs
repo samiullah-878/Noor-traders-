@@ -129,7 +129,77 @@ module.exports = ({ click }) => {
     await click('[data-bqk="drop"]')(p); await w(500); await click('[data-bqk-open="pos-3166"]')(p); await w(1300); await go(); if (await no() === 3166) await go(); await listSe(3166); await w(6500); if (await no() !== 3166 || (await sent()).post !== 'post 3163') bad('dobara khola = post ruka', [await no(), await sent()]);
     await click('[data-bqk="drop"]')(p); await w(500); await click('[data-bqk-open="pos-3168"]')(p); await w(1300); await click('[data-bqk="np"]')(p); await w(400); if (!/pichhle rate nahi aaye/.test(await ev(() => document.getElementById('toast')?.textContent || ''))) bad('Pichhla rate nahi aaya = dabta ho');
     await ev(() => { clearInterval(window.__bqT); scrollTo(0, 0); }); await p.setViewportSize(vp0); await w(300); };
+  /* v2.610.0 (malik ki 'Baqi bill 16' ki photo): POS mein post / cancel ho chuke bill (khate ka nishan purana 1) Baqi mein NAHI · bilkul naya bill (PC ki list mein nahi) rahe · Unpost = foran wapas · 8+ line · Naya purchase upar */
+  const posted = async p => {
+    const w = ms => p.waitForTimeout(ms), ev = (f, a) => p.evaluate(f, a), vp0 = p.viewportSize(); let asked = 0; p.on('dialog', () => {}); 
+    const L = () => ev(() => [...document.querySelectorAll('#bqkDrop .bqk-r')].map(e => Number(e.querySelector('small').textContent.replace(/ ·.*/, '')))), chip = () => ev(() => document.querySelector('.bqk-bar [data-bqk="drop"]')?.textContent.trim() || ''), no = () => ev(() => Number((document.querySelector('.bqk-tot small')?.textContent || '').replace(/\D/g, '')) || 0), toast = () => ev(() => document.getElementById('toast')?.textContent || '');
+    await p.setViewportSize({ width: 390, height: 844 }); await ev(SEED);
+    await ev(() => { const J = window.__JAAL, B = 'businesses/noor-traders/', b0 = J.get(B + 'posBills/pos-3163'), e0 = J.get(B + 'blueKhata/pos-3163'); window.__ask = 0; window.confirm = t => { window.__ask++; window.__askT = t; return true; };
+      for (const [n, st, d] of [[3114, 2, 10], [3115, 2, 9], [3123, 2, 8], [3126, 3, 8], [3127, 2, 7], [3134, 2, 6], [3140, 1, 5]]) { const id = 'pos-' + n, day = new Date(Date.now() - d * 864e5 + 5 * 3600e3).toISOString().slice(0, 10); J.put(B + 'blueKhata/' + id, { ...e0, id, amount: 100 * (n + 70000), date: day, note: 'POS Purchase 0000' + n, posStatus: 1 }); J.put(B + 'posBills/' + id, { ...b0, purchaseId: n, billNo: '0000' + n, stamp: 'z' + n, date: day, docStatus: st }); } });
+    await w(500); await click('#saleNav')(p); await w(1500); await click('#purchaseNav')(p); await w(900);
+    await ev(() => { const c = document.getElementById('snCard'); try { c && c.hidePopover(); } catch (e) {} const t = () => document.querySelector('[data-pu-tog="pos-3163"]').click(); t(); setTimeout(t, 120); }); await w(3600);
+    if (await no() !== 3163) bad('3163 khula', await no());
+    if (await chip() !== 'Baqi 19 ▾') bad('ginti mein post hue bill', await chip());   // 13 khule + 3140 (naya, PC ki list mein nahi) + 5 aam seed wale; 6 post / cancel bahar
+    await click('[data-bqk="drop"]')(p); await w(900); let l = await L(); if (l.length !== 19 || l.some(n => [3114, 3115, 3123, 3126, 3127, 3134].includes(n)) || !l.includes(3140)) bad('list: sirf waqai khule', l);
+    if (!/jaanch baqi/.test(await ev(() => document.querySelector('[data-bqk-open="pos-3140"]').textContent)) || /pichhla rate nahi/.test(await ev(() => document.getElementById('bqkDrop').textContent))) bad('3140 ki likhai');
+    for (const [W, H] of [[390, 844], [360, 740], [330, 700]]) { await p.setViewportSize({ width: W, height: H }); await w(500); await ev(() => scrollTo(0, 0)); await w(200);
+      const x = await ev(() => { const f = document.getElementById('actions').getBoundingClientRect().top, d = document.querySelector('#bqkDrop .bqk-ls').getBoundingClientRect(), h = document.querySelector('#bqkDrop .bqk-h'), k = [...h.children]; return { full: [...document.querySelectorAll('#bqkDrop .bqk-r')].filter(e => { const b = e.getBoundingClientRect(); return b.top >= d.top - 1 && b.bottom <= Math.min(d.bottom, f) + 1; }).length, row: new Set(k.map(e => { const b = e.getBoundingClientRect(); return Math.round((b.top + b.height / 2) / 6); })).size, h: h.offsetHeight, cut: k.filter(e => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > h.getBoundingClientRect().right + 1).map(e => e.textContent), ov: document.documentElement.scrollWidth - innerWidth, r: document.querySelector('#bqkDrop .bqk-r').offsetHeight, foot: Math.round(f - d.bottom) }; });
+      if (process.env.BQSHOT) await p.screenshot({ path: process.env.BQSHOT + 'baqi-' + W + '.png' }); if (process.env.BQSHOT) console.log(W, JSON.stringify(x));
+      if (x.full < (H > 800 ? 9 : H > 720 ? 8 : 7) || x.row !== 1 || x.cut.length || x.ov) bad('Baqi list ' + W + 'x' + H, x); }
+    await p.setViewportSize({ width: 390, height: 844 }); await w(400);
+    /* list khulne ke BAAD POS mein post hua: dabaya = Unpost ka sawal NAHI, paigham + list se bahar */
+    await ev(() => { const J = window.__JAAL, k = 'businesses/noor-traders/posBills/pos-3166'; J.put(k, { ...J.get(k), docStatus: 2 }); window.__ask = 0; }); await click('[data-bqk-open="pos-3166"]')(p); await w(1500);
+    if (await ev(() => window.__ask) || !/Bill 3166 POS mein pehle hi post ho chuka hai/.test(await toast())) bad('post hua bill dabaya', [await ev(() => window.__askT), await toast(), await no()]);
+    await w(500); if (!(await ev(() => !!document.getElementById('bqkDrop')))) { await click('[data-bqk="drop"]')(p); await w(700); } l = await L(); if (l.includes(3166)) bad('dabane ke baad bhi list mein', l);
+    /* Theek hai · Post, phir ↩ Unpost: posBills abhi purana 2 bataye tab bhi bill foran list mein, aur dabane par khule */
+    await click('[data-bqk-open="pos-3163"]')(p); await w(1400); if (await no() !== 3163) bad('3163 dobara', await no()); await click('.bqk-go')(p); await w(300); if (await no() === 3163) { await click('.bqk-go')(p); } await w(8500);
+    await ev(() => { const J = window.__JAAL, k = 'businesses/noor-traders/posBills/pos-3163'; J.put(k, { ...J.get(k), docStatus: 2 }); }); await click('[data-bqk="drop"]')(p); await w(600); if ((await L()).includes(3163)) bad('post hua phir bhi baqi', await L()); await click('[data-bqk="drop"]')(p); await w(300);
+    await click('[data-bqk-j="unpost"]')(p); await w(3000); await click('[data-bqk="drop"]')(p); await w(900); l = await L(); if (!l.includes(3163)) bad('Unpost kiya magar list mein nahi', l);
+    await ev(() => { window.__ask = 0; }); await click('[data-bqk-open="pos-3163"]')(p); await w(1500); if (await no() !== 3163 || await ev(() => window.__ask)) bad('unpost wala bill khula', [await no(), await toast(), await ev(() => window.__askT)]);
+    /* PC ne nishan theek kiya: 3114 khate mein 2 -> phir kisi ne POS mein unpost kiya -> 1 = list mein wapas */
+    await ev(() => { const J = window.__JAAL, B = 'businesses/noor-traders/'; J.put(B + 'blueKhata/pos-3114', { ...J.get(B + 'blueKhata/pos-3114'), posStatus: 2 }); }); await w(1800); await ev(() => { const J = window.__JAAL, B = 'businesses/noor-traders/'; J.put(B + 'posBills/pos-3114', { ...J.get(B + 'posBills/pos-3114'), docStatus: 1 }); J.put(B + 'blueKhata/pos-3114', { ...J.get(B + 'blueKhata/pos-3114'), posStatus: 1 }); }); await w(1800);
+    await click('[data-bqk="drop"]')(p); await w(900); l = await L(); if (!l.includes(3114) || l.includes(3115)) bad('POS se unpost hua bill wapas', l);
+    await click('[data-bqk="new"]')(p); await w(900); if (await no()) bad('Naya purchase', await no());
+    await ev(() => { clearInterval(window.__bqT); scrollTo(0, 0); }); await p.setViewportSize(vp0); await w(300); };
+  /* v2.610.0: koi khula bill list se GUM na ho, aur posted bill par koi raasta na tootay (insaan agent ne pakre) */
+  const gum = async p => {
+    const w = ms => p.waitForTimeout(ms), ev = (f, a) => p.evaluate(f, a), vp0 = p.viewportSize(), C = s => click(s)(p);
+    const L = () => ev(() => [...document.querySelectorAll('#bqkDrop .bqk-r')].map(e => Number(e.querySelector('small').textContent.replace(/ ·.*/, '')))), no = () => ev(() => Number((document.querySelector('.bqk-tot small')?.textContent || '').replace(/\D/g, '')) || 0), toast = () => ev(() => document.getElementById('toast')?.textContent || ''), go = () => ev(() => document.querySelector('.bqk-go')?.textContent || '');
+    const list = async () => { if (!(await ev(() => !!document.getElementById('bqkDrop')))) { await C('[data-bqk="drop"]'); await w(900); } return L(); }, band = async () => { if (await ev(() => !!document.getElementById('bqkDrop'))) { await C('[data-bqk="drop"]'); await w(400); } };
+    const put = (k, o) => ev(([k, o]) => { const J = window.__JAAL, B = 'businesses/noor-traders/'; J.put(B + k, { ...J.get(B + k), ...o }); }, [k, o]), clock = m => ev(m => { const o = Date.now; Date.now = () => o() + m * 6e4; }, m);
+    const kholo = async n => { await C('#purchaseNav'); await w(900); await ev(n => { const c = document.getElementById('snCard'); try { c && c.hidePopover(); } catch (e) {} const t = () => document.querySelector('[data-pu-tog="pos-' + n + '"]').click(); t(); setTimeout(t, 120); }, n); await w(3200); };
+    const theek = async () => { const a = await no(); for (let i = 0; i < 6 && await no() === a; i++) { await C('.bqk-go'); await w(900); } };
+    await p.setViewportSize({ width: 390, height: 844 }); await ev(SEED);
+    await ev(() => { const J = window.__JAAL, B = 'businesses/noor-traders/', b0 = J.get(B + 'posBills/pos-3163'), e0 = J.get(B + 'blueKhata/pos-3163'); window.__ask = []; window.confirm = t => { window.__ask.push(t); return true; };
+      for (const [n, st, d] of [[3115, 2, 9], [3001, 1, 25], [3002, 1, 24], [3003, 2, 23]]) { const id = 'pos-' + n, day = new Date(Date.now() - d * 864e5 + 5 * 3600e3).toISOString().slice(0, 10); J.put(B + 'blueKhata/' + id, { ...e0, id, amount: 100 * (n + 70000), date: day, note: 'POS Purchase 0000' + n, posStatus: 1 }); J.put(B + 'posBills/' + id, { ...b0, purchaseId: n, billNo: '0000' + n, stamp: 'z' + n, date: day, docStatus: st }); } });
+    await w(500); await C('#saleNav'); await w(1500); await kholo(3163); if (await no() !== 3163) bad('3163 khula', await no());
+    /* chhupaya hua bill POS mein phir khula, khate ka nishan bhi 1 hi: 2 minute mein khud wapas */
+    if ((await list()).includes(3115)) bad('post hua bill list mein', await L());
+    const od = await ev(() => document.querySelector('#bqkDrop .bqk-od')?.textContent || ''); if (!/^2 purane khule bill aur hain/.test(od)) bad('15 din se purane khule bill ka ishara', od);
+    await put('posBills/pos-3115', { docStatus: 1 }); await band(); await clock(2); await list(); await w(1500); if (!(await L()).includes(3115)) bad('POS mein phir khula bill gum', await L());
+    /* phone ka back = pehle sirf list band */
+    await ev(() => history.back()); await w(700); if (await ev(() => !!document.getElementById('bqkDrop')) || await no() !== 3163) bad('back = sirf list band', await no());
+    /* purane bill wali line = Sab */
+    await list(); await C('#bqkDrop .bqk-od'); await w(1500); { const l = await L(); if (!l.includes(3001) || !l.includes(3002) || l.includes(3003)) bad('Sab mein purane khule', l); } await ev(() => localStorage.removeItem('sam-bq-d'));
+    /* sust net: dabai line par 'khul raha hai', do dafa dabane se kuch nahi bigarta */
+    await band(); await clock(11); await ev(() => { window.__slow = k => k.includes('/posBills/') ? 2500 : 0; }); await list(); await C('[data-bqk-open="pos-3168"]'); await w(300); { const t = await ev(() => document.querySelector('[data-bqk-open="pos-3168"]')?.textContent || ''); if (!/khul raha hai/.test(t)) bad('sust net par line chup', t); } await ev(() => { window.__slow = null; }); await w(3600); if (await no() !== 3168 || await ev(() => !!document.getElementById('bqkDrop'))) bad('sust net: bill khula, list band', await no());
+    /* yaad se khula, magar POS mein pehle hi post: button badal jaye, post / update PC ko na jaye */
+    await kholo(3169); await list(); await w(2500); await put('posBills/pos-3170', { docStatus: 2 }); await C('[data-bqk-open="pos-3170"]'); await w(1600); if (await no() !== 3170 || !/POS mein posted · Agla/.test(await go())) bad('posted ho chuka bill: button', [await no(), await go()]);
+    { const n0 = await ev(() => window.__bq.post.length + window.__bq.upd.length); await C('.bqk-go'); await w(1600); if (await no() === 3170 || !(await no())) bad('posted = agla bill', await no()); await w(6500); if (await ev(() => window.__bq.post.length + window.__bq.upd.length) !== n0) bad('posted bill dobara PC ko gaya', await ev(() => window.__bq)); }
+    /* 'Theek hai' se post, phir POS / kisi aur phone se Unpost: 1 ghante baad bhi list mein */
+    await kholo(3166); await theek(); await w(9000); if ((await list()).includes(3166)) bad('post hua phir bhi list mein', await L()); await band();
+    await put('blueKhata/pos-3166', { posStatus: 1 }); await put('posBills/pos-3166', { docStatus: 1 }); await w(1200); if (!(await list()).includes(3166)) bad('Unpost hua bill gum', await L()); await band();
+    /* 'Sirf check' se dekha, phir woh band kiya: post baqi hai to bill wapas list mein */
+    await kholo(3167); await ev(() => { localStorage.setItem('sam-bq-chk', '1'); }); await C('#purchaseNav'); await w(600); await kholo(3167); await theek(); await w(2500); if ((await list()).includes(3167)) bad('check hua, phir bhi list mein', await L()); await band(); await ev(() => localStorage.removeItem('sam-bq-chk')); await C('#purchaseNav'); await w(600); await kholo(3168); if (!(await list()).includes(3167)) bad('post baqi magar gum', await L()); await band();
+    /* Purchase list ki khirki: posted bill 'Unpost kar ke edit' = sawal, unpost, wohi bill khula */
+    await put('blueKhata/pos-3172', { posStatus: 2 }); await put('posBills/pos-3172', { docStatus: 2 }); await w(800); await kholo(3172); await ev(() => { window.__ask = []; const b = [...document.querySelectorAll('dialog[open] button')].find(e => /unpost/i.test(e.textContent)); if (!b) throw Error('JAAL: khirki mein Unpost ka button nahi'); b.click(); }); await w(5000);
+    if (!(await ev(() => window.__ask.some(t => /POSTED/.test(t)))) || !(await ev(() => window.__bq.post.includes('unpost 3172'))) || await no() !== 3172) bad('Unpost kar ke edit', [await ev(() => window.__ask), await no(), await toast()]);
+    /* andheri theme: khule bill ki line parhi jaye */
+    { const c = await ev(() => { document.documentElement.classList.add('dk'); const e = document.querySelector('#list .bqk-cl:not(.bqk-bad)'), c = getComputedStyle(e).backgroundColor; document.documentElement.classList.remove('dk'); return c; }); if (c !== 'rgb(255, 255, 255)') bad('andheri theme mein line ka peecha', c); }
+    await ev(() => { clearInterval(window.__bqT); scrollTo(0, 0); }); await p.setViewportSize(vp0); await w(300); };
   return [
+    { k: 'bqgum', t: '⚡ Bill check: koi khula bill gum nahi, posted bill ke raaste', go: gum, want: /Theek hai|purchase/i, who: 'owner' },
+    { k: 'bqpost', t: '⚡ Bill check: Baqi mein post hue bill nahi', go: posted, want: /Naya|purchase/i, who: 'owner' },
     { k: 'bqsaat', t: '⚡ Bill check: foran Theek hai, hatao, Rok do', go: saat, want: /Theek hai/, who: 'owner' },
     { k: 'bqgalti', t: '⚡ Bill check: khali bill, dobara khola, 10 guna', go: galti, want: /Theek hai/, who: 'owner' },
     { k: 'bqtel', t: '⚡ Bill check: sirf bill (phone)', go: go(390, 844), want: /Theek hai/ },

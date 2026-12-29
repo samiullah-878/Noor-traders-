@@ -82,7 +82,7 @@ const doDel=ref=>{G.writes.push(['delete',ref.path]);DB.delete(ref.path);touch(r
 export async function setDoc(ref,data,opt){doSet(ref,data,opt)}
 export async function updateDoc(ref,...args){doUpd(ref,args)}
 export async function deleteDoc(ref){doDel(ref)}
-export async function getDoc(ref){return dsnap(ref.path)}
+export async function getDoc(ref){const d=window.__slow?window.__slow(ref.path):0;if(d)await new Promise(r=>setTimeout(r,d));return dsnap(ref.path)}
 export const getDocFromServer=getDoc,getDocFromCache=getDoc;
 export async function getDocs(q){return qsnap(q.type==='query'?q:{type:'query',path:q.path,cs:[]},null).snap}
 export const getDocsFromServer=getDocs,getDocsFromCache=getDocs;

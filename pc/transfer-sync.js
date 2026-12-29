@@ -1,3 +1,4 @@
+// v4.29 (2026-12-29, malik ki 'Baqi bill 16' ki photo: 'jo bill post hai wo un-post dikha raha hai'): 🧾 billMilaan har 10 min (app ka asal nishan vs POS, dono taraf) · applyStatus posBills.docStatus bhi · khata entry na mile to 'ho gaya' yaad nahi. Saath sync.js v9.
 // v4.28 (2026-12-29, malik: Bank ki Baqi screen + 'Ok'): bank-parchi v3.0 — raat ko PC band tha to kal ka aaya paisa subah khud lagta hai, kal ki tareekh se (yeh file dobara shuru ke liye chhui).
 // v4.27 (2026-12-29, insaan jaanch -> malik: 'sab theek kar do'): note ki parchi chhapi ya nahi = transferJobs.pr 'ok' | 'err' + prErr (app 'Dobara chhapo' dikhati hai;
 //   pehle printer band ho to bhi app 'printer par' kehti thi) · edit aadha fail (purana hata, naya nahi bana) = oldGone 1 · status 'stop' (app ka 'Rok do') = PC uthata hi nahi.
@@ -451,15 +452,19 @@ async function appIdsFor(v) {
   snap.forEach(d => { const k = d.id; if (k.startsWith('entry:')) ids.push(k.slice(6)); else if (k.startsWith('transfer:')) ids.push(`transfer-${k.slice(9)}-out`, `transfer-${k.slice(9)}-in`); });
   return ids;
 }
-async function applyStatus(v, status) {
-  const ids = await appIdsFor(v); let n = 0;
+async function applyStatus(v, status) {   // v4.29: { n: kitni entries badlin, miss: purchase bill ki khata entry abhi bani hi nahi }
+  const ids = await appIdsFor(v), po = v.DocumentType === 'PO'; let n = 0, miss = false;
   for (const id of ids) {
     const ref = khataCol.doc(id), sn = await ref.get();
-    if (!sn.exists || Number(sn.data().posStatus || 1) === status) continue;
+    if (!sn.exists) { if (po) miss = true; continue; }
+    if (Number(sn.data().posStatus || 1) === status) continue;
     await ref.set({ posStatus: status, posStatusAt: Date.now() }, { merge: true }); n++;
   }
-  if (v.DocumentType === 'PO') { const b = billsCol.doc('pos-' + v.DocumentNo), bs = await b.get(); if (bs.exists && Number(bs.data().status || 1) !== status) await b.set({ status }, { merge: true }); }
-  return n;
+  if (po) {   // v4.29: docStatus bhi foran (app bill kholte waqt yahi dekhti hai; pehle sync-bills ke 2 min tak purana rehta)
+    const b = billsCol.doc('pos-' + v.DocumentNo), bs = await b.get(), x = bs.exists ? bs.data() : null, set = status === 3 ? { status } : { status, docStatus: status };
+    if (x && Object.keys(set).some(k => Number(x[k] || 1) !== status)) await b.set(set, { merge: true });
+  }
+  return { n, miss };
 }
 async function findVoucher(p, it) {
   const r = p.request();
@@ -502,16 +507,49 @@ async function sweepStatus() {
     const rows = (await p.request().query(`SELECT VoucherID, DocumentType, DocumentNo, VoucherStatusID FROM dbo.Voucher
       WHERE DocumentType IN ('${POST_TYPES.join("','")}') AND VoucherDate >= DATEADD(day, -${SWEEP_DAYS}, GETDATE())`)).recordset;
     let st = readStatus(); const first = !st; if (!st) st = { v: {} };
+    if (!st.m) st.m = {};
     let changed = 0;
     for (const v of rows) {
       const s = Number(v.VoucherStatusID) || 1, old = st.v[v.VoucherID];
       if (old === s) continue;
       if (old === undefined && s === 1) { st.v[v.VoucherID] = s; continue; }   // naya khula voucher: app mein pehle se khula
-      try { changed += await applyStatus(v, s); st.v[v.VoucherID] = s; } catch (e) { log('Status masla: ' + e.message); }
+      try {
+        const r = await applyStatus(v, s); changed += r.n;
+        if (r.miss && (st.m[v.VoucherID] = (st.m[v.VoucherID] || 0) + 1) < 12) continue;   // v4.29: khata entry abhi nahi bani — 1 ghanta har chakkar dobara (pehle 'ho gaya' yaad ho jata tha)
+        delete st.m[v.VoucherID]; st.v[v.VoucherID] = s;
+      } catch (e) { log('Status masla: ' + e.message); }
     }
     saveStatus(st);
     if (changed || first) log(`POS status milaya: ${rows.length} voucher dekhe, ${changed} app mein badle`);
   } catch (e) { log('Status sweep masla: ' + e.message); }
+}
+
+// ---------- v4.29 (2026-12-29): 🧾 PURCHASE BILL KA MILAAN — app ka ASAL nishan vs POS ----------
+// Malik (Baqi bill 16 ki photo): "jo bill post hai wo un-post dikha raha hai". Upar wala sweepStatus sirf APNI yaad (post-status.json) se milata hai — app ka nishan
+// kisi aur ne wapas 'khula' likh diya to usay kabhi pata nahi chalta. Yahan har 10 min app se poochho: (1) app mein KHULE purchase bill, jo POS mein posted = 2 ·
+// (2) POS mein KHULE bill, jo app mein 'posted' likhe hain = 1 (warna woh bill baqi list se gum rehta hai). Sirf posStatus + posStatusAt — raqam / khata / POS kuch nahi.
+// Cancel (3) aur hataye hue par haath nahi (woh sync.js). Parhai ~ khule bill x 2. Pehli dafa ek poora chakkar (jin entries par nishan likha hi nahi).
+const BILL_FROM = '2026-09-15', ML_MS = 10 * 60 * 1000; let mlErr = '';   // sync.js START_DATE
+const billHaal = r => Number(r.D) === 3 ? 3 : Number(r.D) === 2 || Number(r.V) === 2 ? 2 : 1;
+async function billMilaan() {
+  try {
+    const p = await getPool(), readAt = Date.now();
+    const rows = (await p.request().input('d', sql.Date, new Date(BILL_FROM)).query(`SELECT p.PurchaseID AS I, ISNULL(p.DocStatusID, 1) AS D,
+        (SELECT TOP 1 v.VoucherStatusID FROM dbo.Voucher v WHERE v.DocumentType = 'PO' AND v.DocumentNo = p.PurchaseID ORDER BY v.VoucherID DESC) AS V
+      FROM dbo.Purchase p WHERE p.PurchaseDate >= @d`)).recordset;
+    if (!rows.length) return;   // POS se kuch na aaya = kuch mat badlo
+    const pos = new Map(rows.map(r => ['pos-' + r.I, billHaal(r)])), st = readStatus() || { v: {} }, full = !st.full;
+    const snap = full ? await khataCol.where('purchase', '==', true).get() : await khataCol.where('purchase', '==', true).where('posStatus', '==', 1).get();
+    const fix = new Map();
+    snap.forEach(d => { const x = d.data() || {}; if (x.deleted || !pos.has(d.id)) return; const a = Number(x.posStatus) || 1, t = pos.get(d.id); if (a === 1 && t === 2 && !(Number(x.posStatusAt) > readAt)) fix.set(d.id, 2); });
+    const open = [...pos].filter(([, t]) => t === 1).map(([id]) => khataCol.doc(id));
+    for (let i = 0; i < open.length; i += 100) for (const d of await db.getAll(...open.slice(i, i + 100))) { const x = d.exists ? d.data() : null; if (x && !x.deleted && Number(x.posStatus) === 2 && !(Number(x.posStatusAt) > readAt)) fix.set(d.id, 1); }
+    const L = [...fix];
+    for (let i = 0; i < L.length; i += 400) { const b = db.batch(); for (const [id, s] of L.slice(i, i + 400)) b.set(khataCol.doc(id), { posStatus: s, posStatusAt: Date.now() }, { merge: true }); await b.commit(); }
+    if (full) { const s2 = readStatus() || st; s2.full = 1; saveStatus(s2); }
+    if (L.length || full) log(`🧾 purchase bill milaan: app mein khule magar POS mein POSTED ${L.filter(x => x[1] === 2).length} theek · app mein posted magar POS mein khule ${L.filter(x => x[1] === 1).length} theek · POS mein khule kul ${open.length}`);
+    mlErr = '';
+  } catch (e) { const m = String(e && e.message).slice(0, 160); if (mlErr !== m) { mlErr = m; log('🧾 purchase bill milaan masla: ' + m); } }
 }
 
 // ---------- v4.4: POS MEIN BANE transfer note ki bhi hamari parchi (har item ka stock pehle -> baad) ----------
@@ -604,7 +642,7 @@ const lock = net.createServer();
 lock.once('error', () => { console.log('transfer-sync pehle se chal raha hai.'); process.exit(3); });
 lock.listen(LOCK_PORT, '127.0.0.1', async () => {
   try { await getPool(); } catch (e) { log('SQL se nahi jura: ' + e.message); process.exit(1); }
-  log('transfer-sync v4.24 chal raha hai — transfer note, print, POSTING aur 🖨 purchase auto-print. Band: Ctrl+C');
+  log('transfer-sync v4.29 chal raha hai — transfer note, print, POSTING aur 🖨 purchase auto-print. Band: Ctrl+C');
   const fail = name => e => { log(`${name} listener toot gaya: ${e.message} — band, bat 30 sec mein dobara chalayega`); process.exit(1); };
   trCol.where('status', '==', 'new').onSnapshot(s => { s.docChanges().forEach(c => { if (c.type !== 'removed') later(() => handleTransfer(c.doc)); }); }, fail('transfer'));
   prCol.where('status', '==', 'new').onSnapshot(s => { s.docChanges().forEach(c => { if (c.type !== 'removed') later(() => handlePrint(c.doc)); }); }, fail('print'));
@@ -612,6 +650,7 @@ lock.listen(LOCK_PORT, '127.0.0.1', async () => {
   // v4.18 / v4.19: 📌 Voucher posting screen (vpost.js) — apni alag qataar (print ke peeche nahi). v2.0: POS ka apna 'Cash Received' procedure se posting.
   try { require('./vpost.js')({ biz, getPool, sql, log, DIR }).start(fail('vPost')); } catch (e) { log('⚠️ vpost.js nahi chala (' + e.message + ') — baqi sab chalta'); }
   setTimeout(() => later(sweepStatus), 20000); setInterval(() => later(sweepStatus), SWEEP_MS);
+  setTimeout(() => later(billMilaan), 30000); setInterval(() => later(billMilaan), ML_MS);   // v4.29
   if (POS_NOTE_PRINT) { setTimeout(() => later(posNotes), 15000); setInterval(() => later(posNotes), TN_EVERY_MS); }   // v4.4: POS ke note ki stock parchi (printer wali hi qataar)
   // v4.12: 🔤 jin items ka Urdu naam nahi un ka AI se khud (urdu-names fillItems) — print ki qataar se BAHAR (parchi kabhi AI ka intezar na kare)
   if (UR.fillItems) { setTimeout(urItems, 90000); setInterval(urItems, 10 * 60000); }
