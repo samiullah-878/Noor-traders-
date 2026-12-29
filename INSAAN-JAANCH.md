@@ -76,5 +76,16 @@ v2.604.0 (29 Dec): 44 theek (naqli data par tap kar ke dekhi, asal phone / PC / 
 - **A30 🟠 ⏳** phone Audit ke beech poori app band kar de (call / memory): dobara ☰ Audit kholna parta hai aur jo tadad abhi ✓ nahi hui woh jati hai. Likhi hui ginti mehfooz.
 - Bacha hua khatra (bug nahi, malik ka faisla): jis larke ko stock dekhne ki ijazat hai woh audit ke dauran Stock screen par system stock dekh sakta hai.
 
+### Bank / HBL: Baqi (jaanch 29 Dec 2026, v2.604.0; naya naqsha malik ke Ok par)
+- **B1 🔴 ⏳** Jaldi do tap = agle bande ka paisa bhi lag jata hai (card hat-te hi agla Lagao ungli ke neeche; 0.26 s mein 2 entries, gaye par 2 transfer).
+- **B2 🔴 ⏳** ✕ (chhoro) ki wapsi app mein kahin nahi; sawal mein naam / raqam nahi; mulazim bhi kar sakta hai.
+- **B3 🔴 ⏳** Alfalah FT wali SMS ("28-Dec-26 21:19:18") ki tareekh app nahi parhti, PC parhta hai (`bank-sms.js` mein `bank-parchi.js` ki `dm` shaakh nahi). Nateeja: app khud nahi lagati, waqt gum, Lagao = entry AAJ ki tareekh mein. FT number mein bhi din hai: FT + saal + din (FT26362 = 28 Dec).
+- **B4 🔴 ⏳** Raat ko (PC band) aaye paise subah PC khud nahi lagata (`post()` ki 6 ghante ki hadd), aur screen par wajah nahi likhi.
+- **B5 🟠 ⏳** Ek nazar mein 2 entry (390x844), 1 (360x740); aaye ka card 178-385 px. Bank ka naam upar do dafa. "Sab lagao" nahi (8 aaye = 12 tap).
+- **B6 🟠 ⏳** Baqi ki ginti sab accounts ki, list sirf chune account ki ("21" likha, 11 nazar); ek account khatam = "Sab lag gaye" jhoot; data aane se pehle / net band par bhi wahi.
+- **B7 🟠 ⏳** Paigham ghalat: Alfalah ka paisa "-> HBL"; gaye par us khate ka naam nahi jis mein laga.
+- **B8 🟠 ⏳** ↩ wapas ke baad doosra phone / dobara khuli app phir khud laga sakti hai (`autoFail` sirf memory mein). (code se, chalaya nahi)
+- **B9 🟠 ⏳** Wasooli Baqi se 4 tap; anjaan naam par naya khata banane ka button nahi; ATM par murda Lagao; mahine ki patti kaali likhai neeli par; "Daily: Akhrajat" aaye paise par samajh nahi aata.
+
 ## 3. Abhi nahi dekhi gayi screens
-Stock ginti, Bank / HBL (Baqi hissa 29 Dec ko chal raha hai), Reminder, Factory, Item report, Hazri, WhatsApp Parchi Sale, Voucher posting, Settings.
+Stock ginti, Bank ka Din-war aur card ka hissa, Reminder, Factory, Item report, Hazri, WhatsApp Parchi Sale, Voucher posting, Settings.
