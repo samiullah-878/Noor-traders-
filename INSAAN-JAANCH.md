@@ -47,6 +47,9 @@ v2.604.0 (29 Dec): 44 theek (naqli data par tap kar ke dekhi, asal phone / PC / 
 - **P10 🟡** Edit ke sawal mein "KYA BADLA: pehle -> ab" ✅ v2.604.0; History mein POS bill ki items ka farq ab bhi nahi.
 - **P11 ✅ v2.604.0** "Agla bill" Purchase list se aaye ko khali naya bill kholta hai. **P12 ✅ v2.604.0** back poori screen band karta hai. **P13 ✅ v2.604.0** larka, kal ka bill: ijazat chip card mein nahi. **P14 ✅ v2.604.0** PC par "▲ Chhupao" safed par safed. **P15 ✅ v2.604.0** supplier list mein kharcha / bank ke khate bhi; kaghaz ke ⋮ mein "Table / Lines / Card" kuch nahi karte.
 - **P16 🟠** (29 Dec) Purchase ke khane mein likhte waqt kisi doosri entry ka data aaye to khana chhoot jata hai, aage ka hindsa gum ('325' ki jagah '32'). Purani screen par bhi. Ilaaj: khane mein ungli ho to list dobara mat banao, baad mein banao.
+- **P17** ✅ (v2.606.0) Bill check: ghalat rate + foran 'Theek hai' · hataya item dohra · aakhri item hataya to jhoota 'bhej diya' · wohi bill 5 s mein dobara khola = do post · 10 guna hindsa laal nahi · 'Shak nahi mila' jab pichhla rate hi na mila ho.
+- **P18** ✅ (v2.606.0) USB scanner chale aur cursor tadad / rate ke khane mein ho: khana purana dikhata tha, hisaab mein barcode ke hindse reh jate the (Purchase + Sale).
+- **P19 🟡** Bill check ki band line par yeh nishan nahi ke is line mein haath se kuch badla hai (sirf khuli line mein). 'Aise hi rakho' button ▾ ke 27px paas hai. 5 s wala 'Rok do' Purchase list par nazar nahi aata (sirf bill screen par).
 
 ### Transfer note + Rack bharo
 - **T1 ✅ v2.604.0** Do dafa note: PC der kare (45 s) to "dobara na banayein" likha hai magar button hara; rack mein back kar ke dobara aao to wohi items phir. Dono raaste = 2 note. Ilaaj: hukum jate hi "ban raha hai", jawab tak button band + "Rok do".

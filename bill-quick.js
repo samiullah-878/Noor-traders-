@@ -1,8 +1,8 @@
-// bill-quick.js — v1.1 (2026-12-29, app v2.603.0; v1.0 = v2.602.0) ⚡ BILL CHECK JALDI (malik 28 Dec: "bill checking ka kaam mere liye asaan ho aur main jaldi se kar sakoon"
+// bill-quick.js — v1.2 (2026-12-29, app v2.606.0; v1.1 = v2.603.0 patli line; v1.0 = v2.602.0) ⚡ BILL CHECK JALDI (malik 28 Dec: "bill checking ka kaam mere liye asaan ho aur main jaldi se kar sakoon"
 //   -> do tasveerein -> "dono bana do, one for mobile or 2 for pc, or three dot ke andar change ka option ho" · "tasveer 2 mein percentage ke chips nahi, aur new purchase yahan se bhi lagayi ja sake").
 //   POS Purchase screen (purchase.js) ke upar ek patli parat. Bill ki table, rate, khata, save(), post ka raasta WAHI — yahan sirf:
 //   (1) shak(): kaun si line laal aur KYUN (pichhla rate = PC bill-prev.js posStats/billPrev) — khaali hisaab, AI NAHI. "Shak nahi mila" ka matlab "bill sahi hai" NAHI.
-//   (2) "Theek hai · Post": agla bill foran, post peeche — 5 s 'Rok do', phir PC. Post se pehle bill dobara parha jata hai (beech mein badla = post NAHI). Khud kuch post nahi hota.
+//   (2) "Theek hai · Post": agla bill foran, post peeche — 5 s 'Rok do', phir PC. v2.606.0: badlaav (rate / tadad / hataya item) bhi usi 5 s ke BAAD jata hai — Rok do = wohi bill, wohi badlaav wapas screen par (j.send / j.back, j.un = abhi nahi gaya). Post se pehle bill dobara parha jata hai (beech mein badla = post NAHI). Khud kuch post nahi hota.
 //   (3) baqi bills ki list + bill ki tasveer (PC par daayein-baayein, tang khirki / phone par chip ke neeche).
 //   Nazara: sam-bq-view  '1' sirf bill (phone ka default) · '2' list + bill + tasveer (PC ka default) · '0' purani. Is phone / PC par.
 //   Naya kaam jorna ho: naya shak = shak() mein ek sharat (wajah saada lafzon mein), bill ka naya nishan = billShak().
@@ -11,7 +11,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
 const num = n => (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} return null; };
-const HOLD = 5000, OK_KEY = 'sam-bq-ok', Q_KEY = 'sam-bq-q';
+const HOLD = 5000, nap = ms => new Promise(r => setTimeout(r, ms)), OK_KEY = 'sam-bq-ok', Q_KEY = 'sam-bq-q';
 let C = null;      // purchase.js ka rishta (bqSetup)
 
 // ---------- nazara ----------
@@ -26,17 +26,21 @@ export const bqPane = () => { try { return bqPanels() && window.innerWidth >= 15
 export const bqSlim = () => bqOn() && !bqWideW() && !!C?.cur();
 const emW = t => { let n = 0; for (const c of String(t)) n += /\d/.test(c) ? 0.64 : /[,.]/.test(c) ? 0.28 : /[-−]/.test(c) ? 0.42 : c === '%' ? 0.92 : 0.8; return n; };   // likhai ki chaurai (em) — bari raqam par likhai khud chhoti, kabhi kati nahi
 export const bqPrev = id => { const p = prevOf(C?.cur()?.pid)?.get(String(id)); return p ? Number(p[0]) || 0 : 0; };   // is item ki pichhli khareed (PC billPrev)
-export function bqLine(i) {   // band line: number · naam · tadad · raqam / Kh · W · R (carton · piece). W ka % HAR rate ke saath apna (carton ka alag, piece ka alag; barabar ho to ek); R ka % khuli line mein, sirf nuqsan ho to yahan bhi
+export const bqPvText = id => { const m = prevOf(C?.cur()?.pid); if (!m) return ''; const v = bqPrev(id); return v > 0 ? 'pichhli khareed ' + num(v) : 'pehli dafa, pichhla rate nahi'; };   // khuli line mein (PC ka data der se aaye to bqPaint khud bharta hai)
+const FMIN = 13;   // v2.606.0: likhai is se chhoti kabhi nahi — jagah na bane to R (parchoon) apni agli line par
+export function bqLine(i) {   // band line: number · naam · tadad (2 ctn ×48) · raqam / Kh · W · R (carton · piece). W ka % HAR rate ke saath apna (carton ka alag, piece ka alag; barabar ho to ek); R ka % khuli line mein, sirf nuqsan ho to yahan bhi
   const x = C.line(i); if (!x) return '';
   const pr = bqPrev(x.id), up = pr > 0 && x.c > 0 ? Math.round((x.c / pr - 1) * 1000) / 10 : 0, g1 = n => String(Math.abs(n) >= 10 ? Math.round(n) : n).replace('-', '−') + '%', v = n => n > 0 ? num(n) : '—';
   const nf = (a, b) => a == null || b == null || Math.abs(a - b) < 0.35 ? ['', b ?? a ?? ''] : [a, b], loss = (a, b) => a < 0 || b < 0;
   const mk = (k, lab, a, b, pa, pb) => ({ k, lab, a: x.pk ? v(a) : '', b: v(b), pa, pb });
   const K = mk('k', 'Kh', x.cc, x.c, '', x.eff ? '→' + num(x.eff) : Math.abs(up) >= 0.5 && !S.get(i)?.hot.includes('c') ? (up > 0 ? '▲' : '▼') + g1(Math.abs(up)) : ''), W = mk('w', 'W', x.wc, x.w, ...nf(x.nwc, x.nw)), R = mk('r', 'R', x.rc, x.r, ...(loss(x.nrc, x.nr) ? nf(x.nrc, x.nr) : ['', ''])), L = [K, W, R];
-  const pt = p => p === '' ? '' : typeof p === 'number' ? g1(p) : p, room = Math.max(240, ($('list')?.clientWidth || 380) - 50), need = () => L.reduce((n, y) => n + 0.88 * emW(y.lab) + 0.3 + emW(y.b) + (y.a ? 0.9 + emW(y.a) : 0) + [y.pa, y.pb].reduce((m, p) => m + (p === '' ? 0 : 0.3 + 0.86 * emW(pt(p))), 0), 0);
-  if (room / need() < 11.6 && !x.eff && K.pb) K.pb = K.pb[0];   // jagah kam: pehle khareed ka farq sirf teer, phir W ka % (khuli line mein hai); nuqsan kabhi nahi hatta
-  if (room / need() < 11.6 && !loss(W.pa || 0, W.pb || 0)) W.pa = W.pb = '';
-  const fs = Math.max(11.6, Math.min(14, room / need())), no = t => t === '—' ? ' class="bad"' : '', em = (p, y) => p === '' ? '' : `<em class="${p < 0 || (y === K && up > 0 && !x.eff) ? 'neg' : ''}">${pt(p)}</em>`;
-  return `<span class="t"><i>${i + 1}</i><b>${esc(x.name)}${x.g ? `<small class="${x.g === '?' ? 'bad' : ''}">🏬 ${esc(x.g === '?' ? 'Godam?' : x.g)}</small>` : ''}</b><u>${esc(x.q)}</u><strong>${num(x.amt)}</strong></span><span class="z" style="font-size:${Math.floor(fs * 10) / 10}px">${L.map(y => `<span class="${y.k}"><i>${y.lab}</i>${y.a ? `<b${no(y.a)}>${y.a}</b>${em(y.pa, y)}<u${no(y.b)}>${y.b}</u>` : `<b${no(y.b)}>${y.b}</b>`}${em(y.pb, y)}</span>`).join('')}</span>`;
+  const pt = p => p === '' ? '' : typeof p === 'number' ? g1(p) : p, room = Math.max(240, ($('list')?.clientWidth || 380) - 50), need = A => A.reduce((n, y) => n + 0.88 * emW(y.lab) + 0.3 + emW(y.b) + (y.a ? 0.9 + emW(y.a) : 0) + [y.pa, y.pb].reduce((m, p) => m + (p === '' ? 0 : 0.3 + 0.92 * emW(pt(p))), 0), 0), tang = () => room / need(L) < FMIN;
+  const all0 = [K.pb, W.pa, W.pb]; let own = '';
+  if (tang() && !x.eff && K.pb) K.pb = K.pb[0];   // jagah kam: pehle khareed ka farq sirf teer, phir W ka % (khuli line mein hai); nuqsan kabhi nahi hatta
+  if (tang() && !loss(W.pa || 0, W.pb || 0)) W.pa = W.pb = '';
+  if (tang()) { [K.pb, W.pa, W.pb] = all0; own = ' own'; }   // phir bhi na bane: sab poora, R apni line par
+  const fs = Math.max(own ? 11.6 : FMIN, Math.min(14, room / need(own ? [K, W] : L))), no = t => t === '—' ? ' class="bad"' : '', em = (p, y) => p === '' ? '' : `<em class="${p < 0 || (y === K && up > 0 && !x.eff) ? 'neg' : ''}">${pt(p)}</em>`;
+  return `<span class="t"><i>${i + 1}</i><b>${esc(x.name)}${x.g ? `<small class="${x.g === '?' ? 'bad' : ''}">🏬 ${esc(x.g === '?' ? 'Godam?' : x.g)}</small>` : ''}</b><u>${esc(x.q).replace(/×\d+/, '<small>$&</small>')}</u><strong>${num(x.amt)}</strong></span><span class="z${own}" style="font-size:${Math.floor(fs * 10) / 10}px">${L.map(y => `<span class="${y.k}"><i>${y.lab}</i>${y.a ? `<b${no(y.a)}>${y.a}</b>${em(y.pa, y)}<u${no(y.b)}>${y.b}</u>` : `<b${no(y.b)}>${y.b}</b>`}${em(y.pb, y)}</span>`).join('')}</span>`;
 }
 const midW = () => bqPanels() && !bqPane();   // 1100-1560: tasveer 📄 dabane par baayein list ki jagah (table chhoti nahi hoti)
 const small = () => { try { return window.innerWidth < 700; } catch { return false; } };
@@ -71,7 +75,11 @@ export function shak(rows, prev, ok = {}) {
       else if (pr > 0 && up >= 0.03 && sameW && !why.length) say(`Khareed <b>${num(pr)}</b> se <b>${num(c)}</b> hui, wholesale wahi <b>${num(w)}</b>.`, 'c', 'w');
       const k = x.id + '|' + r2(c) + '|' + (x.g || 0); if (seen.has(k)) say(`Yehi item line ${seen.get(k) + 1} par bhi hai, isi rate par.`, 'q'); else seen.set(k, i);
     }
-    if (why.length && !ok[okId(x)]) out.set(i, { why: why.slice(0, 2).join(' '), hot: [...hot], key: okId(x), name: x.name });
+    const o = x.o, far = (a, b) => a > 0 && b > 0 && (a >= b * 5 || a <= b / 5), T = n => pk && Number.isInteger(r2(n / pk)) && Number.isInteger(r2((o?.q || 0) / pk)) ? num(r2(n / pk)) + ' carton' : num(n) + ' pcs';   // v2.606.0: haath se 5 guna / panchwan hissa = hindsa zyada ya kam lag gaya (132 -> 1320), khareed se upar ho tab bhi
+    const F = o ? [['q', 'Tadad', Number(x.qty) || 0, o.q], ['c', 'Khareed', c, o.c], ['w', 'Wholesale', w, o.w], ['wc', 'Wholesale carton', Number(x.wc) || 0, o.wc], ['r', 'Parchoon', r, o.r], ['rc', 'Parchoon carton', Number(x.rc) || 0, o.rc]].filter(y => far(y[2], y[3]) && !hot.has(y[0])) : [];
+    for (const y of F) say(y[0] === 'q' ? `Tadad <b>${T(y[2])}</b> likhi, bill mein <b>${T(y[3])}</b> thi.` : `${y[1]} <b>${num(y[2])}</b> likha, pehle <b>${num(r2(y[3]))}</b> tha.`, y[0]);
+    const key = okId(x) + (F.length ? '|h' + [x.qty, x.wc, x.rc].map(r2).join(',') : '');
+    if (why.length && !ok[key]) out.set(i, { why: why.slice(0, 2).join(' '), hot: [...hot], key, name: x.name });
   });
   return out;
 }
@@ -114,13 +122,14 @@ async function prefetch() {   // pehle agle 3, phir list ke baqi (tang khirki / 
   } finally { pfBusy = false; }
 }
 const miss = new Map(), cnt = new Map();
+const noPrev = (rows, pid) => { const m = prevOf(pid); return m ? rows.filter(x => !(Number(m.get(String(x.id))?.[0]) > 0)).length : -1; };   // v2.606.0: -1 = is bill ka pichhla rate PC se aaya hi nahi · N = itni items pehli dafa
 export function bqMiss(id, why) { miss.set(id, String(why || 'khul nahi saka').slice(0, 60)); paintSide(); }
 let xAt = 0, xM = new Map();
 function xOf(id) { if (Date.now() - xAt > 4000 || !xM.has(id)) { xAt = Date.now(); try { xM = window.ntBillX ? window.ntBillX(baqi().map(r => r.id).concat(C.cur()?.id || [])) : new Map(); } catch { xM = new Map(); } } return xM.get(id) || null; }
-function countOf(r) {   // list ki ginti: null = abhi pata nahi
+function countOf(r) {   // list ki ginti {n shak, np pichhla rate nahi}: null = abhi pata nahi
   const b = bqBill(r.id); if (!b) return null;
   if (cnt.has(r.id)) return cnt.get(r.id);
-  let n = null; try { const L = C.rowsOf(b); if (L) n = shak(L, prevOf(b.purchaseId), okMap()).size + billShak(r.id, Number(r.rs) || 0, xOf(r.id), all()).length; } catch (e) { console.warn('bq ginti', e); }
+  let n = null; try { const L = C.rowsOf(b); if (L) n = { n: shak(L, prevOf(b.purchaseId), okMap()).size + billShak(r.id, Number(r.rs) || 0, xOf(r.id), all()).length, np: noPrev(L, b.purchaseId) }; } catch (e) { console.warn('bq ginti', e); }
   if (n != null) cnt.set(r.id, n); return n;
 }
 
@@ -143,17 +152,19 @@ const dayT = d => { const t = Date.now(); return d === dayS(t) ? 'Aaj' : d === d
 
 // ---------- (2) post peeche ----------
 let Q = [];
-const save = () => { try { sessionStorage.setItem(Q_KEY, JSON.stringify(Q.slice(-60).map(({ tm, ...j }) => j))); } catch {} };
+const save = () => { try { sessionStorage.setItem(Q_KEY, JSON.stringify(Q.slice(-60).map(({ tm, rn, ...j }) => j))); } catch {} };
 const live = j => ['hold', 'upd', 'post'].includes(j.st);
-try { Q = (JSON.parse(sessionStorage.getItem(Q_KEY) || '[]') || []).filter(j => j && j.id && Date.now() - (j.at || 0) < 20 * 3600e3); for (const j of Q) if (live(j)) { const s = j.st; j.st = 'bad'; j.why = s === 'post' ? 'app band / refresh hui, PC ka jawab nahi mila' : 'app band / refresh hui, post nahi bheja'; } } catch { Q = []; }
+try { Q = (JSON.parse(sessionStorage.getItem(Q_KEY) || '[]') || []).filter(j => j && j.id && Date.now() - (j.at || 0) < 20 * 3600e3); for (const j of Q) if (j.un) { j.st = 'bad'; j.un = 0; j.app = ''; j.lost = 1; j.why = 'app band / refresh hui, aap ka badlaav POS mein nahi gaya. Kholo, dobara likhein'; } else if (live(j)) { const s = j.st; j.st = 'bad'; j.why = s === 'post' ? 'app band / refresh hui, PC ka jawab nahi mila' : 'app band / refresh hui, post nahi bheja'; } } catch { Q = []; }
 let chain = Promise.resolve();
 const mark = (j, st, why = '') => { j.st = st; j.why = why; save(); soon(); if (st === 'bad' && !onScreen()) C.notice(`✕ Bill ${j.no} post nahi hua: ${why}`); };
 export function bqPush(j) {   // {id, pid, no, party, partyId, rs, stamp, app (save ki id) , post}
+  const o = Q.find(x => x.id === j.id && x.st === 'hold'); if (o) stops.get(o.id)?.();   // wohi bill dobara = pehla ruka hua kaam khatam (do update + do post nahi)
   Q = Q.filter(x => x.id !== j.id); const J = { ...j, at: Date.now(), post: j.post ?? canPost() }; Q.push(J); void runJob(J); return J;
 }
 async function runJob(j) {
-  if (j.post) { mark(j, 'hold'); await new Promise(res => { j.go = 1; j.tm = setTimeout(res, HOLD); stops.set(j.id, () => { clearTimeout(j.tm); res('stop'); }); }).then(v => { if (v === 'stop') j.stop = 1; }); stops.delete(j.id); if (j.stop) return; }
+  if (j.post || j.un) { mark(j, 'hold'); await new Promise(res => { j.go = 1; j.tm = setTimeout(res, HOLD); j.sf = () => { clearTimeout(j.tm); res('stop'); }; stops.set(j.id, j.sf); }).then(v => { if (v === 'stop') j.stop = 1; }); if (stops.get(j.id) === j.sf) stops.delete(j.id); if (j.stop) return; }
   if (j.app && !j.updOk) {
+    if (j.un) { const er = await sendJob(j); if (er) { mark(j, 'bad', 'badlaav PC tak nahi gaya: ' + er); return; } }
     mark(j, 'upd'); const u = await C.waitApp(j.app, 180000);
     if (!u.ok) { mark(j, 'bad', u.late ? 'PC ne 3 minute mein update nahi kiya' : String(u.why || 'update nahi hua')); return; }
     j.updOk = u.doneAt || Date.now(); bqDrop(j.id); if (u.rateError) j.warn = 'rate nahi lage: ' + u.rateError;
@@ -169,26 +180,46 @@ async function runJob(j) {
   if (!(g && g.ok > 0)) { mark(j, 'bad', String((g?.errors || [])[0] || 'PC se jawab nahi aaya')); return; }
   await chk(j); mark(j, 'ok');
 }
+async function sendJob(j) {   // v2.606.0: 5 s guzre = ab bheja. Net na ho to Firestore ki line mein (4 s se zyada intezar nahi)
+  j.un = 0; save(); try { await Promise.race([Promise.resolve(j.send()), nap(4000)]); return ''; } catch (e) { j.un = 1; save(); return String(e?.message || e).slice(0, 80); }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) for (const j of Q) if (j.st === 'hold' && j.un && j.send) void sendJob(j); });   // phone lock / app peeche gayi = badlaav abhi bhej do, gum na ho
 const chk = async j => { for (let i = 0; i < 20 && typeof window.ntBcSet !== 'function'; i++) await new Promise(r => setTimeout(r, 500)); return ck1(j); };   // bill-check.js app khulne ke 2-3 s baad aati hai
 const ck1 = j => Promise.resolve(window.ntBcSet(j.id, true)).then(v => v !== false).catch(() => false);
 const stops = new Map();
+export function bqHeld(id, peek) {   // v2.606.0: list / khate se wohi bill 5 s ke andar khola. 'back' = badlaav wapas screen par · 'stop' = sirf post ruka, bill POS se khulega
+  const j = Q.find(x => x.id === id && x.st === 'hold' && stops.has(id)); if (!j) return '';
+  const k = j.un && j.back ? 'back' : 'stop'; if (peek) return k;
+  stops.get(id)(); const t = `✋ Bill ${j.no} ka post rok diya${k === 'back' ? '. Aap ka badlaav wahin hai' : ''}`; setTimeout(() => C.notice(t), 400);
+  if (k === 'back') backTo(j, ''); else { Q = Q.filter(x => x !== j); save(); soon(); }
+  return k;
+}
 function reconcile() {   // PC ka jawab der se aaya magar bill POSTED ho chuka = laal line khud hare mein
   let ch = false; for (const j of Q) if (j.st === 'bad' && j.post && all().some(r => r.id === j.id && r.posted)) { j.st = 'ok'; j.why = ''; ch = true; void chk(j); }
   if (ch) save();
 }
-addEventListener('beforeunload', e => { if (Q.some(live)) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', e => { if (Q.some(j => live(j) || (j.un && j.back))) { e.preventDefault(); e.returnValue = ''; } });
 async function jobAct(a, id) {
   const j = Q.find(x => x.id === id); if (!j) return;
-  if (a === 'stop') { const f = stops.get(id); if (!f) return; f(); Q = Q.filter(x => x !== j); save(); C.notice(`✋ Bill ${j.no} roka, post nahi hua${j.app ? ' (rate ki update ja chuki)' : ''}`); soon(); if (!j.app && !C.dirty()) void C.open(id, j.partyId); }
-  else if (a === 'open') { if (C.dirty() && !confirm('Is bill mein tabdeeli SAVE nahi hui. Chhor kar Bill ' + j.no + ' kholein?')) return; const u = j.updOk || 0; Q = Q.filter(x => x !== j); save(); bqDrop(id); void C.open(id, j.partyId, u); }
-  else if (a === 'again') { j.stop = 0; void runJobNow(j); }
-  else if (a === 'x') { Q = Q.filter(x => x !== j); save(); soon(); }
+  if (a === 'stop') {
+    const f = stops.get(id); if (!f) return; f();
+    if (j.un && j.back) {   // v2.606.0: kuch gaya hi nahi — wohi bill, wohi badlaav wapas (hataya item '↩ Wapas' se)
+      for (let i = 0; i < 60 && C.busy(); i++) await nap(100);
+      if (C.busy() || C.dirty()) mark(j, 'bad', 'aap ne roka, badlaav abhi POS mein nahi gaya'); else backTo(j, `✋ Bill ${j.no} roka. Kuch nahi gaya, aap ka badlaav wahin hai`);
+      return;
+    }
+    Q = Q.filter(x => x !== j); save(); C.notice(`✋ Bill ${j.no} roka, post nahi hua${j.app ? ' (rate ki update ja chuki)' : ''}`); soon(); if (!j.app && !C.dirty()) void C.open(id, j.partyId); else if (!C.cur() && !C.dirty()) C.rerender();   // koi bill khula nahi = 'Baqi N bill' chip nazar aaye
+  }
+  else if (a === 'open') { if (C.busy()) { C.notice('⏳ Ek bill khul raha hai, phir dabayein'); return; } if (C.dirty() && !confirm('Is bill mein tabdeeli SAVE nahi hui. Chhor kar Bill ' + j.no + ' kholein?')) return; if (j.un && j.back) { backTo(j, ''); return; } const u = j.updOk || 0, gum = j.app && !j.updOk; Q = Q.filter(x => x !== j); save(); bqDrop(id); void Promise.resolve(C.open(id, j.partyId, u)).then(ok => { if (ok && gum) C.notice(`Bill ${j.no}: aap ka pichhla badlaav is mein NAHI hai, dobara likhein`); }); }
+  else if (a === 'again') { if (j.rn || live(j)) return; j.rn = 1; j.stop = 0; void runJobNow(j).finally(() => { j.rn = 0; }); }   // do tap = ek hi dafa
+  else if (a === 'x') { if (j.un && j.back && !confirm(`Bill ${j.no} mein aap ka badlaav POS mein nahi gaya. Chhor dein?`)) return; Q = Q.filter(x => x !== j); save(); soon(); }
   else if (a === 'unpost') {
     if (!C.owner() || !confirm(`↩ UNPOST karein?\nBill ${j.no} · ${j.party}\n\nPhir yeh bill dobara baqi list mein aa jayega.`)) return;
     mark(j, 'post', 'unpost'); const g = await window.ntPostWait('unpost', [j.pid]);
     if (g && g.ok > 0) { Promise.resolve(window.ntBcSet?.(id, false)).catch(() => {}); mark(j, 'un'); C.notice(`↩ Bill ${j.no} unpost ho gaya`); } else { j.why = ''; mark(j, 'ok'); C.notice('✕ Unpost nahi hua: ' + ((g?.errors || [])[0] || '')); }
   }
 }
+function backTo(j, t) { Q = Q.filter(x => x !== j); save(); dropOpen = false; j.back(); if (t) C.notice(t); soon(); try { window.scrollTo(0, 0); } catch {} }
 async function runJobNow(j) { const p = j.post; j.at = Date.now(); if (p && !j.app) { const b = await C.cloud.purchaseBill(j.id).catch(() => null); if (b && Number(b.docStatus ?? b.status) === 2) { await chk(j); mark(j, 'ok'); return; } } return runJob(j); }
 
 // ---------- patti (post ka haal) ----------
@@ -201,7 +232,7 @@ function stripHTML() {
   const T = [ok.length ? `✅ ${ok.length} post` : '', okC.length ? `✅ ${okC.length} check` : ''].filter(Boolean).join(' · ');
   const now = last ? `⏳ Bill ${esc(last.no)} ${last.why === 'unpost' ? 'unpost ho raha hai' : last.st === 'upd' && last.app ? 'update ho raha hai' : last.post ? 'post ho raha hai' : 'check ho raha hai'}${L.length > 1 ? ` · ${L.length} line mein` : ''}` : lo ? `Aakhri: Bill ${esc(lo.no)}` : '';
   const act = last && last.st === 'hold' ? b('stop', last.id, 'Rok do', ' st') : !last && lo && C.owner() ? b('unpost', lo.id, '↩ Unpost') : '';
-  return bad.map(j => `<p class="bqk-l bad"><span><b>✕ Bill ${esc(j.no)}</b> ${j.post ? 'post' : 'check'} nahi hua: ${esc(j.why)}</span>${b('open', j.id, 'Kholo')}${b('again', j.id, 'Dobara')}${b('x', j.id, '✕', ' x')}</p>`).join('')
+  return bad.map(j => `<p class="bqk-l bad"><span><b>✕ Bill ${esc(j.no)}</b> ${j.post ? 'post' : 'check'} nahi hua: ${esc(j.why)}</span>${b('open', j.id, 'Kholo')}${j.lost ? '' : b('again', j.id, j.un ? 'Bhej do' : 'Dobara')}${b('x', j.id, '✕', ' x')}</p>`).join('')
     + wr.map(j => `<p class="bqk-l bad"><span><b>⚠️ Bill ${esc(j.no)}</b> ${esc(j.warn)}</span>${b('wx', j.id, '✕', ' x')}</p>`).join('')
     + (T || now ? `<p class="bqk-l"><span><b>${T}</b>${T && now ? '<i>' : '<i class="f">'}${now}</i></span>${act}</p>` : '');
 }
@@ -234,7 +265,7 @@ function sideHTML() {
   const row = (r, cls, st) => `<button type="button" class="bqk-r${cls}" data-bqk-open="${esc(r.id)}" data-pid="${esc(r.partyId)}"><span><b>${esc(r.partyName || 'Supplier')}</b><b>${num(Math.round(Number(r.rs) || 0))}</b></span><span><small>${nOf(r.billNo)} · ${dayT(r.date)}</small>${st}</span></button>`;
   for (const r of L) {
     const j = bad.find(x => x.id === r.id), n = countOf(r), m = miss.get(r.id);
-    rows.push([j ? 0 : 1, row(r, (r.id === cur ? ' cur' : '') + (j ? ' err' : ''), j ? '<small class="r">✕ post nahi hua</small>' : m ? `<small class="r">✕ ${esc(m)}</small>` : n == null ? '<small>…</small>' : n ? `<small class="r">${n} shak</small>` : '<small class="g">shak nahi mila</small>')]);
+    rows.push([j ? 0 : 1, row(r, (r.id === cur ? ' cur' : '') + (j ? ' err' : ''), j ? '<small class="r">✕ post nahi hua</small>' : m ? `<small class="r">✕ ${esc(m)}</small>` : n == null ? '<small>…</small>' : n.n ? `<small class="r">${n.n} shak</small>` : n.np ? `<small>${n.np < 0 ? 'pichhla rate nahi' : n.np + ' pehli dafa'}</small>` : '<small class="g">shak nahi mila</small>')]);
   }
   rows.sort((a, b) => a[0] - b[0]);
   const R = RNG.find(x => x[0] === rng());
@@ -284,7 +315,7 @@ export function bqPaint() {   // render ke baad + har tabdeeli par (khane ka foc
   for (const e of document.querySelectorAll('#list .bqk-hot')) e.classList.remove('bqk-hot');
   S = new Map(); B = [];
   if (on) {
-    if (seenFor !== cur.id) { seenFor = cur.id; seen = new Set(); known = new Set(); hand = new Set(); newAt = Date.now(); C.undo(''); }
+    if (seenFor !== cur.id) { seenFor = cur.id; seen = new Set(); known = new Set(); hand = new Set(); newAt = Date.now(); nmSeen = 0; }
     S = shak(C.rows(), prevOf(cur.pid), okMap()); B = billShak(cur.id, cur.rs, xOf(cur.id), all());
     const ch = C.dirty(); for (const x of S.values()) if (!known.has(x.key)) { known.add(x.key); if (ch) hand.add(x.key); }
     for (const [i, x] of S) {
@@ -297,7 +328,12 @@ export function bqPaint() {   // render ke baad + har tabdeeli par (khane ka foc
     }
   }
   if (on && bqSlim()) for (const e of document.querySelectorAll('#list .bqk-s')) { const i = Number(e.dataset.bqkLn), h = bqLine(i); if (e.__h !== h) { e.__h = h; e.innerHTML = h; } }
-  const c = $('bqkShak'); if (c) { const n = S.size; setH(c, `${n ? `<button type="button" class="bqk-c r" data-bqk="nx">${n} line dekhein</button>` : cur && !B.length ? '<span class="bqk-c g">Shak nahi mila</span>' : ''}`); setH($('bqkShakB'), B.map(b => `<span class="bqk-c r"><span>${b.t}${b.s ? `, ${b.s}` : ''}</span></span>`).join('')); }
+  if (on) for (const e of document.querySelectorAll('#list [data-bqk-pv]')) { const t = bqPvText(e.dataset.bqkPv), h = t ? (e.dataset.sep || '') + t : ''; if (e.textContent !== h) e.textContent = h; }
+  const c = $('bqkShak'); if (c) {   // v2.606.0: 'Shak nahi mila' sirf tab jab HAR item ka pichhla rate mila ho aur bill ki tasveer ki koi line reh na gayi ho
+    const n = S.size, np = on ? noPrev(C.rows(), cur.pid) : 0, nm = on ? C.naMila() : 0;
+    setH(c, `${n ? `<button type="button" class="bqk-c r" data-bqk="nx">${n} line dekhein</button>` : ''}${nm ? `<button type="button" class="bqk-c r" data-bqk="nm">${nm} item bill mein nahi</button>` : ''}${n || nm || !cur || B.length ? '' : np < 0 ? '<button type="button" class="bqk-c" data-bqk="np">Pichhla rate nahi aaya</button>' : np ? `<button type="button" class="bqk-c" data-bqk="np">${np} item pehli dafa</button>` : '<span class="bqk-c g">Shak nahi mila</span>'}`);
+    setH($('bqkShakB'), B.map(b => `<span class="bqk-c r"><span>${b.t}${b.s ? `, ${b.s}` : ''}</span></span>`).join(''));
+  }
   document.documentElement.classList.toggle('bqk-dt', on && C.dirty());   // phone: 💾 sirf jab kuch badla ho
   C.fit(); seenSoon();
 }
@@ -307,20 +343,25 @@ const lnOf = i => document.querySelector(`#list .pp-line[data-pp-line="${i}"]`);
 function markSeen() { for (const [i, x] of S) if (!hand.has(x.key) && vis(lnOf(i))) seen.add(x.key); }
 let seenT = 0; const seenSoon = () => { clearTimeout(seenT); if (S.size) seenT = setTimeout(markSeen, Math.max(350, newAt + 800 - Date.now())); };   // v2.603.0: 'dekhi hui' = ruk kar nazar aayi; naya bill khulte waqt pichhle bill ki scroll jagah par nahi
 addEventListener('scroll', seenSoon, { passive: true, capture: true });
-let nxI = -1;
+let nxI = -1, npI = -1, nmSeen = 0;
 function jump(i) { const e = lnOf(i), x = S.get(i); if (!e) return; nxI = i; if (x) seen.add(x.key); C.openLine(i, true); e.scrollIntoView({ block: 'center', behavior: 'smooth' }); e.classList.remove('bqk-fl'); void e.offsetWidth; e.classList.add('bqk-fl'); const inp = e.querySelector('.bqk-hot'); if (inp && bqWideW()) { try { inp.focus({ preventScroll: true }); inp.select?.(); } catch {} } }
+const nextNew = () => { const m = prevOf(C.cur()?.pid); if (!m) { C.notice('PC se is bill ke pichhle rate nahi aaye. Khareed ke rate khud dekh lein.'); return; } const L = C.rows().map((x, i) => Number(m.get(String(x.id))?.[0]) > 0 ? -1 : i).filter(i => i >= 0); if (L.length) { npI = L.find(i => i > npI) ?? L[0]; jump(npI); } };
+const showNm = () => { nmSeen = 1; const e = document.querySelector('#list [data-pp-jn]'); if (!e) return; e.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
 const nextBad = () => { const L = [...S.keys()].sort((a, b) => a - b); if (!L.length) return; jump(L.find(i => i > nxI) ?? L[0]); };
 
 // ---------- "Theek hai" ----------
-let openAt = 0; export const bqOpened = () => { openAt = Date.now(); nxI = -1; };
+let openAt = 0; export const bqOpened = () => { openAt = Date.now(); nxI = npI = -1; };
 async function go() {
   const cur = C.cur(); if (!cur || C.busy()) return;
   if (Date.now() - openAt < 1000) return;   // do dafa tap = agla bin dekha bill post na ho
+  clearTimeout(sT); bqPaint();   // v2.606.0: laal hona 260 ms baad hota tha — likhte hi dabaya to ghalat rate bina laal hue chala jata tha
   markSeen(); const L = [...S.entries()].sort((a, b) => a[0] - b[0]).filter(([, x]) => !seen.has(x.key));
   const H = L.filter(([, x]) => hand.has(x.key)); hand.clear();
   if (L.length) { jump((H[0] || L[0])[0]); C.notice(H.length ? 'Aap ke badalne ke baad yeh line laal hui. Dekh lein, phir dobara Theek hai.' : `Neeche ${L.length} laal line baqi, pehle woh dekh lein`); return; }
+  if (!nmSeen && C.naMila() > 0) { showNm(); C.notice('Bill ki tasveer ki kuch lines ka item nahi mila. Dekh lein, phir dobara Theek hai.'); return; }
+  if (Q.some(x => x.id === cur.id && ['upd', 'post'].includes(x.st))) { C.notice(`⏳ Bill ${cur.no} ka pehla kaam abhi PC par chal raha hai, thora ruk kar dabayein`); return; }
   const post = canPost(), J = { id: cur.id, pid: cur.pid, no: cur.no, party: cur.party, partyId: cur.partyId, rs: cur.rs, stamp: cur.stamp, post };
-  if (C.dirty()) { const r = await C.save(); if (!r || !r.ok) { if (r?.why?.length) C.notice('✕ ' + r.why[0]); return; } J.app = r.id; J.rs = r.pay || J.rs; }
+  if (C.dirty()) { const r = await C.save(); if (!r || !r.ok) { if (r?.why?.length) C.notice('✕ ' + r.why[0]); return; } J.app = r.id; J.rs = r.pay || J.rs; if (r.send) { J.send = r.send; J.back = r.back; J.un = 1; } }
   bqPush(J); dropOpen = false; await C.next(); try { window.scrollTo(0, 0); } catch {}
 }
 
@@ -361,10 +402,12 @@ document.addEventListener('click', e => {
   if (d.bqkJ) { void jobAct(d.bqkJ, d.bqkId); return; }
   if (d.bqkOk) { const m = okMap(); m[d.bqkOk] = Date.now(); const L = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 400); ls(OK_KEY, JSON.stringify(Object.fromEntries(L))); cnt.clear(); bqPaint(); paintSide(); const k = d.bqkOk; if (bqSlim()) C.undo('Laal nishan hata diya', () => { const m = okMap(); delete m[k]; ls(OK_KEY, JSON.stringify(m)); cnt.clear(); bqPaint(); paintSide(); }); return; }
   if (d.bqkRng) { ls('sam-bq-d', d.bqkRng); rngOpen = false; if (dropOpen) setH($('bqkDrop'), sideHTML()); else paintSide(); C.rerender(); return; }
-  if (d.bqkOpen) { const id = d.bqkOpen; if (id === C.cur()?.id) { dropOpen = false; C.rerender(); return; } if (C.busy()) return; if (C.dirty() && !confirm(C.cur() ? 'Is bill mein tabdeeli SAVE nahi hui. Chhor kar doosra kholein?' : 'Naya purchase adhoora hai. Chhor kar yeh bill kholein?')) return; miss.delete(id); dropOpen = false; void C.open(id, d.pid || '', 0); return; }
+  if (d.bqkOpen) { const id = d.bqkOpen; { const j = Q.find(x => x.id === id && x.st === 'bad' && x.un && x.back); if (j) { dropOpen = false; void jobAct('open', id); return; } } if (id === C.cur()?.id) { dropOpen = false; C.rerender(); return; } if (C.busy()) return; if (C.dirty() && !confirm(C.cur() ? 'Is bill mein tabdeeli SAVE nahi hui. Chhor kar doosra kholein?' : 'Naya purchase adhoora hai. Chhor kar yeh bill kholein?')) return; miss.delete(id); dropOpen = false; void C.open(id, d.pid || '', 0); return; }
   const k = d.bqk;
   if (k === 'go') void go();
   else if (k === 'nx') nextBad();
+  else if (k === 'np') nextNew();
+  else if (k === 'nm') showNm();
   else if (k === 'drop') { dropOpen = !dropOpen; C.rerender(); void prefetch(); }
   else if (k === 'rng') { rngOpen = !rngOpen; if (dropOpen) setH($('bqkDrop'), sideHTML()); else paintSide(); }
   else if (k === 'new') { dropOpen = false; C.fresh(); }

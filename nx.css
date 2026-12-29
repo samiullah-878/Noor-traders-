@@ -520,9 +520,12 @@ html body #list .bqk-s .z i{font-size:.88em;font-weight:800;opacity:.85}
 html body #list .bqk-s .z :is(b,u){font-size:1em;font-weight:700;letter-spacing:0;color:inherit}
 html body #list .bqk-s .z u{font-weight:800}
 html body #list .bqk-s .z u::before{content:"·";margin-right:.28em;opacity:.6}
-html body #list .bqk-s .z em{font-size:.86em;font-weight:700;color:#0f6b3d}
+html body #list .bqk-s .z em{font-size:.92em;font-weight:700;color:#0f6b3d}
 html body #list .bqk-s .z em.neg{color:#b42318}
 html body #list .bqk-s .z .bad{color:#c81e1e}
+html body #list .bqk-s .z.own .r{flex:1 1 100%;justify-content:flex-start;padding-left:9px}
+html body #list .bqk-s .t>u small{font-size:.92em;font-weight:600;color:#46536f}
+html body #summary .bqk-bar button.bqk-c[data-bqk="np"]{border-color:#c98a00!important;background:#fff6e0!important;color:#6b4800!important}
 html body #list .bqk-s .z .k{color:#1f2937;background:#eef1f6}
 html body #list .bqk-s .z .w{color:#9f1239;background:#ffebed}
 html body #list .bqk-s .z .r{color:#1e3a8a;background:#e8f0ff}
