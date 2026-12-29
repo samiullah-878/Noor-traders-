@@ -1,3 +1,6 @@
+// v23 (2026-12-29): 📋 AUDIT screen (app stock-audit.js) — ek jagah ek din mein rack rack kar ke gini jati hai (stockAudit/<audit>_<rack>_<item>).
+//   (1) har ginti par USI LAMHE ka POS stock: sp / spT (stockAt, SIRF SELECT) — ginti ke dauran bikri hoti rahe to bhi farq theek. (2) audit ka bill = _adj-* {aud, kind 'dono'}: kam + zyada EK bill mein
+//   (400 items tak), nateeja stockAudit/<audit>.bls.<bk> mein bhi. (3) jis jagah audit chal raha ho wahan ginti farq ka bill NAHI; pakke audit se pehle ki ginti (sirf un items ki) chhori jati hai (_aud.pk) — farq do dafa na kate.
 // v22 (2026-12-25): ⛔ PURANE band items (feature / naye server se pehle wale) par app ka '↩️ Chalu' ab POS mein bhi ACTIVE karta hai (pehle sirf app khulti thi — naya server lagne par sab 144 'purane' maan liye gaye the).
 //   Kis ne band / chalu kiya = _hidden.who[id] {n, at, on} (app likhe) → log mein naam · haal ke chalu app ko _bandDone.on[id] {at, name, code, pos 1 POS mein khola | 2 pehle se khula, by, why}.
 //   Hifazat: _hidden doc na mile = kuch nahi khulta · ek saath 15 se zyada gayab hon to sirf wo khulein jin par app ka 'chalu' nishan (who.on 0) ho.
@@ -203,6 +206,10 @@ async function fillSysPos(pool) {
   if (n) log(`${n} ginti par POS ka us waqt ka stock likha`);
 }
 
+// ---- v23: 📋 Audit ka haal (stockCount/_aud {on: {<jagah>: audit}, pk: {<jagah>: {t, i: 'item,item'}}}) ----
+async function audInfo() { try { const d = await countCol.doc('_aud').get(), x = d.exists ? d.data() || {} : {}, pk = {}; for (const [b, v] of Object.entries(x.pk || {})) pk[b] = { t: Number(v && v.t) || 0, ids: new Set(String((v && v.i) || '').split(',').filter(Boolean)) }; return { on: x.on || {}, pk }; } catch (e) { log('Audit ka haal nahi mila: ' + e.message); throw e; } }
+const audGone = (a, c) => { const x = a.pk[c.branch]; return !!x && Number(c.at) <= x.t && x.ids.has(String(c.itemId)); };
+
 // ---- App ke hukam ki list banao (SQL mein kuch nahi likhta) ----
 async function buildList(pool, req) {
   const { round, branch } = req;
@@ -229,8 +236,11 @@ async function buildList(pool, req) {
     const kam = [], zyada = [], skipped = [];
     // v14 (2026-10-16): malik app mein items chun kar "Sale (kam)" ya "Return (zyada)" alag alag banata hai — req.items / req.kind
     const only = Array.isArray(req.items) && req.items.length ? new Set(req.items.map(String)) : null, kind = req.kind === 'kam' || req.kind === 'zyada' ? req.kind : '';
+    const aud = await audInfo();   // v23
+    if (aud.on[branch]) return { error: 'Is jagah ka Audit chal raha hai — pehle ☰ Audit pakka karein' };
     for (const c of counts) {
       if (c.del) continue;
+      if (audGone(aud, c)) continue;   // v23: is ke baad audit pakka ho chuka = farq audit ke bill mein
       if (only && !only.has(String(c.itemId))) continue;
       if (hidden[String(c.itemId)]) { skipped.push({ id: String(c.itemId), name: c.name, why: 'band item (safai ho chuki)' }); continue; }
       const it = await findItem(pool, c, branch);
@@ -532,15 +542,16 @@ function receiptText(b) {
   const big = t => ESC + '!' + '\x30' + t + ESC + '!' + '\x00';
   const barcode = code => { const c = String(code || '').trim(); if (!c) return '';
     return GS + 'h' + '\x50' + GS + 'w' + '\x02' + GS + 'H' + '\x02' + GS + 'k' + '\x49' + String.fromCharCode(c.length + 2) + '{B' + c + '\n'; };
-  const out = [ESC + '@', ESC + 'a' + '\x01', big('NOOR TRADERS'), b.adj ? 'STOCK THEEK' : 'STOCK GINTI FARQ', ...urHead(b.adj ? 'اسٹاک درستی' : 'اسٹاک گنتی فرق', b.doneAt || Date.now()), ESC + 'a' + '\x00', hr,
+  const out = [ESC + '@', ESC + 'a' + '\x01', big('NOOR TRADERS'), b.aud ? 'AUDIT' : b.adj ? 'STOCK THEEK' : 'STOCK GINTI FARQ', ...urHead(b.aud ? 'آڈٹ' : b.adj ? 'اسٹاک درستی' : 'اسٹاک گنتی فرق', b.doneAt || Date.now()), ESC + 'a' + '\x00', hr,
     line('Sale No:', b.saleNo || '-')];
   if (b.saleNo) { out.push(ESC + 'a' + '\x01', barcode(String(b.saleNo).trim()), ESC + 'a' + '\x00'); }
   if (b.returnNo) out.push(line('Return No:', b.returnNo));
   out.push(line('Tareekh:', new Date(b.doneAt || Date.now()).toLocaleString('en-GB')));
-  if (b.adj) { out.push(line('Kaam:', 'Stock theek (app)')); if (b.byName) out.push(line('Kis ne:', String(b.byName).replace(/[^\x20-\x7e]/g, '').slice(0, 20) || '-')); } else out.push(line('Ginti:', b.round || ''));
+  if (b.adj) { out.push(line('Kaam:', b.aud ? String(b.aud).replace(/[^\x20-\x7e]/g, '').slice(0, 30) : 'Stock theek (app)')); if (b.byName) out.push(line('Kis ne:', String(b.byName).replace(/[^\x20-\x7e]/g, '').slice(0, 20) || '-')); } else out.push(line('Ginti:', b.round || ''));
   out.push(line('Account:', String(b.party || '').replace(/["']/g, '')));
   const section = (title, list, sign) => {
     if (!list || !list.length) return;
+    if (b.aud && (b.kam || []).length + (b.zyada || []).length > 40) { out.push(hr, line(title, list.length + ' items')); return; }   // v23: bara audit = sirf jor (kaghaz), items app ki PDF mein
     out.push(hr, title, hr);
     list.forEach(x => {
       out.push(String(x.name).slice(0, W));
@@ -967,19 +978,23 @@ function watchAdj() {
 async function adjList(pool, j, desc) {
   const party = (await pool.request().query(PARTY_SQL_TEXT)).recordset;
   if (party.length !== 1) return { error: `POS mein "${PARTY_NAME}" naam ka ${party.length ? 'ek se zyada' : 'koi'} account mila` };
-  const P = party[0], branch = Number(j.branch) || 0, kind = j.kind === 'zyada' ? 'zyada' : 'kam', kam = [], zyada = [], skipped = [];
-  for (const x of (Array.isArray(j.items) ? j.items : []).slice(0, 40)) {
+  const P = party[0], branch = Number(j.branch) || 0, kam = [], zyada = [], skipped = [];
+  for (const x of (Array.isArray(j.items) ? j.items : []).slice(0, j.aud ? 400 : 40)) {   // v23: audit ka bill bara hota hai
+    const kind = (j.aud ? !!(x && x.z) : j.kind === 'zyada') ? 'zyada' : 'kam';   // v23: audit = har item ki apni taraf (z = zyada)
     const qty = round3(Number(x && x.qty) || 0); if (!(qty > 0)) continue;
     const it = await findItem(pool, { itemId: x.id, name: x.name }, branch);
     if (!it) { skipped.push({ id: String(x.id), name: x.name, why: 'POS mein yeh item pakka nahi pehchana gaya (naam / jagah)' }); continue; }
     const cost = Number(it.Cost) || 0, rate = RATE_MODE === 'sale' ? (Number(it.SaleRate) || 0) : cost, cur = Number(it.CurrStock) || 0;
-    (kind === 'kam' ? kam : zyada).push({ ...it, key: (kind === 'kam' ? '' : 'R') + it.ItemID, qty, cost, rate, sys: cur, count: round3(kind === 'kam' ? cur - qty : cur + qty), amount: round2(qty * rate), cogs: round2(qty * cost) });
+    (kind === 'kam' ? kam : zyada).push({ ...it, xid: String(x.id), key: (kind === 'kam' ? '' : 'R') + it.ItemID, qty, cost, rate, sys: cur, count: round3(kind === 'kam' ? cur - qty : cur + qty), amount: round2(qty * rate), cogs: round2(qty * cost) });
   }
   const sum = (list, f) => round2(list.reduce((t, k) => t + k[f], 0));
   const saleTotal = sum(kam, 'amount'), saleCogs = sum(kam, 'cogs'), retTotal = sum(zyada, 'amount'), retCogs = sum(zyada, 'cogs');
   return { P, round: '', branch, postedKey: '', already: {}, kam, zyada, skipped, saleTotal, saleCogs, retTotal, retCogs, net: round2(saleTotal - retTotal), adj: true, desc };
 }
+// v23: 📋 audit ke bill ka nateeja audit ke apne doc mein bhi (app wahin se dekhti hai). it = jo WAQAI bill mein gaya
+async function audBl(j, d) { if (!j.aud || !j.bk) return; const o = {}; for (const [k, v] of Object.entries(d)) if (v !== undefined) o[`bls.${j.bk}.${k}`] = v; try { await audCol.doc(String(j.aud)).update(o); } catch (e) { log('Audit ka nateeja nahi likha: ' + e.message); } }
 async function adjJob(pool, ref, j, deps = {}) {
+  const tag = j.aud ? '📋 Audit' : '⚖️ Stock theek';
   const make = deps.createBill || createBill, print = deps.printBill || printBill, now = Date.now();
   if (j.afterTn) {
     const t = await trJobCol.doc(String(j.afterTn)).get(), st = t.exists ? (t.data() || {}).status : '';
@@ -999,16 +1014,17 @@ async function adjJob(pool, ref, j, deps = {}) {
     const desc = ('Stock theek ' + String(ref.id).replace(/^_adj-/, '')).slice(0, 150);
     let prev = (await pool.request().input('d', sql.VarChar(150), desc).query('SELECT TOP 1 SaleNo AS No FROM dbo.Sale WHERE Description = @d ORDER BY SaleID DESC')).recordset[0];
     if (!prev && farqMode() !== 'sale') { try { prev = (await pool.request().input('d', sql.VarChar(150), desc).query('SELECT TOP 1 AdjustmentNo AS No FROM dbo.Adjustment WHERE Description = @d ORDER BY AdjustmentID DESC')).recordset[0]; } catch (e) { log('Stock theek purana adjustment jaanch: ' + e.message); } }
-    if (prev) { await ref.set({ status: 'done', saleNo: String(prev.No || '').trim(), again: true, doneAt: Date.now() }, { merge: true }); log('⚖️ Stock theek pehle se bana tha: ' + String(prev.No || '').trim()); return 'done'; }
+    if (prev) { await ref.set({ status: 'done', saleNo: String(prev.No || '').trim(), again: true, doneAt: Date.now() }, { merge: true }); await audBl(j, { st: 'ok', dn: Date.now(), sale: String(prev.No || '').trim() }); log(tag + ' pehle se bana tha: ' + String(prev.No || '').trim()); return 'done'; }
     const L = await adjList(pool, j, desc);
-    if (L.error) { await ref.set({ status: 'fail', error: L.error, doneAt: Date.now() }, { merge: true }); log('⚖️ Stock theek: ' + L.error); return 'fail'; }
-    if (!L.kam.length && !L.zyada.length) { await ref.set({ status: 'fail', error: (L.skipped[0] && L.skipped[0].why) || 'Tadad khali', doneAt: Date.now() }, { merge: true }); return 'fail'; }
+    if (L.error) { await ref.set({ status: 'fail', error: L.error, doneAt: Date.now() }, { merge: true }); await audBl(j, { st: 'fail', dn: Date.now(), err: L.error }); log(tag + ': ' + L.error); return 'fail'; }
+    if (!L.kam.length && !L.zyada.length) { await ref.set({ status: 'fail', error: (L.skipped[0] && L.skipped[0].why) || 'Tadad khali', doneAt: Date.now() }, { merge: true }); await audBl(j, { st: 'fail', dn: Date.now(), err: (L.skipped[0] && L.skipped[0].why) || 'Tadad khali' }); return 'fail'; }
     const r = await make(pool, L);
     await ref.set({ status: 'done', saleNo: r.saleNo || '', returnNo: r.returnNo || '', total: L.net, party: String((L.P && L.P.PartyName) || '').slice(0, 60), doneAt: Date.now() }, { merge: true });
-    log(`⚖️ Stock theek bill: ${r.saleNo || ''}${r.returnNo ? ' / ' + r.returnNo : ''} · branch ${L.branch} · ${L.kam.length + L.zyada.length} item · Rs ${L.net}${j.byName ? ' · ' + j.byName : ''}`);
-    try { await print({ ...brief(L), ...r, adj: true, byName: j.byName || '', doneAt: Date.now() }); } catch (e) { log('Stock theek print: ' + e.message); }
+    await audBl(j, { st: 'ok', dn: Date.now(), sale: r.saleNo || '', ret: r.returnNo || '', tot: L.net, n: L.kam.length + L.zyada.length, it: JSON.stringify(Object.fromEntries([...L.kam.map(k => [k.xid, -k.qty]), ...L.zyada.map(k => [k.xid, k.qty])])), ...(L.skipped.length ? { sk: L.skipped.length } : {}) });
+    log(`${tag} bill: ${r.saleNo || ''}${r.returnNo ? ' / ' + r.returnNo : ''} · branch ${L.branch} · ${L.kam.length + L.zyada.length} item · Rs ${L.net}${j.byName ? ' · ' + j.byName : ''}`);
+    try { await print({ ...brief(L), ...r, adj: true, ...(j.aud ? { aud: j.note || 'Audit' } : {}), byName: j.byName || '', doneAt: Date.now() }); } catch (e) { log('Stock theek print: ' + e.message); }
     return 'done';
-  } catch (e) { await ref.set({ status: 'fail', error: String((e && e.message) || e).slice(0, 200), doneAt: Date.now() }, { merge: true }); log('⚖️ Stock theek bill nahi bana: ' + ((e && e.message) || e)); return 'fail'; }
+  } catch (e) { await ref.set({ status: 'fail', error: String((e && e.message) || e).slice(0, 200), doneAt: Date.now() }, { merge: true }); await audBl(j, { st: 'fail', dn: Date.now(), err: String((e && e.message) || e).slice(0, 200) }); log(tag + ' bill nahi bana: ' + ((e && e.message) || e)); return 'fail'; }
 }
 async function adjOnce(deps = {}) {
   watchAdj();
@@ -1024,8 +1040,40 @@ async function adjOnce(deps = {}) {
   return n;
 }
 
+// ============================================================
+//  v23 (2026-12-29): 📋 AUDIT — har ginti ke LAMHE ka POS stock. App: stockAudit/<audit>_<rack>_<item> {ty 'c', b, i, nm, t} -> yahan sp + spT (= t). SIRF SELECT.
+//  Chalte audit + 2 din tak ke pakke (net wale phone ki der se aayi ginti). Ginti dobara badle (t naya) = dobara.
+// ============================================================
+const audCol = db.collection('businesses').doc(BUSINESS_ID).collection('stockAudit');
+let audUnsub = null, audRows = new Map(), audStops = new Map();
+const audDue = c => c && c.ty === 'c' && !c.del && Number(c.t) > 0 && c.spT !== c.t;
+function watchAud() {
+  if (audUnsub) return;
+  audUnsub = audCol.where('ty', '==', 'p').onSnapshot(s => {
+    const want = new Set(s.docs.filter(d => { const p = d.data() || {}; return p.st === 'on' || (p.st === 'pakka' && Date.now() - (Number(p.end) || 0) < 2 * 864e5); }).map(d => d.id));
+    for (const [id, f] of audStops) if (!want.has(id)) { try { f(); } catch {} audStops.delete(id); for (const k of [...audRows.keys()]) if (k.startsWith(id + '_')) audRows.delete(k); }
+    for (const id of want) if (!audStops.has(id)) audStops.set(id, audCol.where('a', '==', id).onSnapshot(r => {
+      let fresh = false; r.docChanges().forEach(c => { if (c.type === 'removed' || !audDue(c.doc.data())) audRows.delete(c.doc.id); else { audRows.set(c.doc.id, c.doc); fresh = true; } });
+      if (fresh && kickFarq) kickFarq();
+    }, e => { log('Audit ginti listener masla: ' + e.message + ' — 1 min baad dobara'); audStops.delete(id); if (audUnsub) { try { audUnsub(); } catch {} audUnsub = null; setTimeout(watchAud, 60000); } }));
+  }, e => { log('Audit listener masla: ' + e.message + ' — 1 min baad dobara'); audUnsub = null; for (const f of audStops.values()) { try { f(); } catch {} } audStops.clear(); setTimeout(watchAud, 60000); });
+}
+async function audOnce(deps = {}) {
+  watchAud(); const due = [...audRows.values()].filter(d => audDue(d.data())).slice(0, 400); if (!due.length) return 0;
+  const pool = deps.pool || await sql.connect(SQL_CONFIG); let n = 0;
+  try {
+    for (const d of due) {
+      const c = d.data(), it = await findItem(pool, { itemId: c.i, name: c.nm }, Number(c.b)), up = it ? { sp: await stockAt(pool, it, Number(c.b), { at: c.t }), spT: c.t } : { spT: c.t, spE: 'POS mein is jagah yeh item nahi pehchana (naam / jagah)' };
+      try { await d.ref.update(up); n++; } catch (e) { log('Audit ginti par stock nahi likha: ' + e.message); }
+      const now = audRows.get(d.id); if (now && now.data().t === c.t) audRows.delete(d.id);
+    }
+  } finally { if (!deps.pool) await pool.close(); }
+  if (n) log(`📋 Audit: ${n} ginti par us waqt ka POS stock likha`);
+  return n;
+}
+
 async function autoLoop() {
-  log(`post-farq v22 --auto chal raha hai. App ka hukam listener se (foran), SQL kaam har ${POLL_SECONDS} second. Band: Ctrl+C`);
+  log(`post-farq v23 --auto chal raha hai. App ka hukam listener se (foran), SQL kaam har ${POLL_SECONDS} second. Band: Ctrl+C`);
   let busy = false, again = false, timer = null;
   const tick = async () => {
     if (busy) { again = true; return; }
@@ -1034,6 +1082,7 @@ async function autoLoop() {
       again = false;
       try { await autoOnce(); } catch (e) { log('Masla: ' + e.message); }
       try { await bandOnce(); } catch (e) { log('Band masla: ' + e.message); }
+      try { await audOnce(); } catch (e) { log('Audit masla: ' + e.message); }   // v23
       try { await adjOnce(); } catch (e) { log('Stock theek masla: ' + e.message); }   // v18
     } while (again);
     busy = false;
@@ -1042,11 +1091,12 @@ async function autoLoop() {
   watchBand();
   watchCtl();
   watchAdj();   // v18: ⚖️ stock theek
+  watchAud();   // v23: 📋 audit
   await tick();
   setInterval(ZINDA.guard(tick, 10 * 60000, 'farq tick'), POLL_SECONDS * 1000);   // 2026-10-11: chowkidar
 }
 
-module.exports = { _t: { adjOnce, adjJob, adjList, receiptText, adjDocs: () => adjDocs }, createBill, PARTY_SQL: `SELECT PartyID, PartyName, AccountID FROM dbo.Party
+module.exports = { _t: { adjOnce, adjJob, adjList, receiptText, adjDocs: () => adjDocs, audOnce, audRows: () => audRows, buildList }, createBill, PARTY_SQL: `SELECT PartyID, PartyName, AccountID FROM dbo.Party
   WHERE (LOWER(PartyName) LIKE '%stock%fraq%' OR LOWER(PartyName) LIKE '%stock%farq%')`, SQL_CONFIG, round2, round3 };
 
 if (require.main === module) {

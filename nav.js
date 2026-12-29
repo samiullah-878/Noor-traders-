@@ -7,7 +7,7 @@ const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const GROUPS = [
   ['📒 Rozana', ['khataNav', 'dailyNav', 'expenseNav', 'cashNav', 'dastiNav', 'dueNav', 'notesNav']],
-  ['📦 Maal', ['stockNav', 'transferNav', 'purchaseNav', 'posNav', 'barcodeNav', 'factoryNav']],
+  ['📦 Maal', ['stockNav', 'audNav', 'transferNav', 'purchaseNav', 'posNav', 'barcodeNav', 'factoryNav']],
   ['🧾 Sale / Galla', ['saleNav', 'wsaleNav', 'gallaNav', 'nazarNav', 'larkaNav', 'gaariNav', 'webNav']],
   ['📊 Report', ['irepNav', 'historyNav', 'hblNav']],
 ];

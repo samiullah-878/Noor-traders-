@@ -1,6 +1,6 @@
 {
- "version": "2026-12-29.1",
-  "note": "Bill edit par purana rate aur kya badla, wapsi usi bill ke rate par - sale-post v1.19. Transfer note chhapa ya nahi, Rok do - transfer-sync v4.27",
+ "version": "2026-12-29.2",
+  "note": "Audit screen: system stock ginti ke lamhe ka + stock fraq bill - post-farq v23",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "345e5351749b0a5b32fad03ad5dd5207a022b7e8ee14bee72da936732bb9fe92",
@@ -17,7 +17,7 @@
   "label-auto.bat": "7094351892e48c7a2d4a32b2ac49e96e8d39e66856a3ff276d36b27b91368824",
   "label-print.js": "76aec0f2ae836a37cd192e93ffc62194ff8b6bf2c4101f790793430d5d63c36f",
   "pos-khata-sync.js": "12fe822b00ca56f7a72e17ddcee366970bb499cda0227987482a9b5dd112704f",
-  "post-farq.js": "cc3508e97ebb1936d25be19588f0d09ff340865a93f4ab6f9cdf26cd6d70346d",
+  "post-farq.js": "304185f8277cda4d5d4dad167fe732a2f8341e9655a9dc5fa8817b4ddac7433d",
   "purchase-auto.bat": "f877f7a5c14ad0a654b499396e8661c20a1140c2b99d68c1a91b18cae440fb85",
   "purchase-post.js": "5e02ab11923a88c5e18910256760a158943e2bed497eb1fbd50a4c1048e84bf3",
   "rate-auto.bat": "5ef8ee9e5dab8c93513083444c472c8be819e6c5e21973008a31552f8c23152f",

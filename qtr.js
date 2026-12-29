@@ -216,6 +216,7 @@ async function fixGo() {
   const p = planNow(), nm = b => A.branchName(b);
   if (!p.any) { msg('⚠️ Asal stock likhein (ya ☐ 0 khali)', 'bad'); $('qtrDlg')?.querySelector('[data-qtf-q]')?.focus(); return; }
   if (!p.tn && !p.bills.length) { msg('✓ Barabar — kuch theek nahi karna', 'ok'); return; }
+  { const au = p.P.find(x => x.on && A.audOn?.(x.b)); if (au) { msg(`${nm(au.b)} ka Audit chal raha hai — stock ☰ Audit se theek hoga (warna farq do dafa katega)`, 'bad'); return; } }   // v2.604.0
   const own = A.isOwner(), pw = own ? '' : String($('qtrPw')?.value || '').trim();
   if (p.tn && !own && !pw) { msg('🔒 Transfer ke liye password likhein (⛔ Band wala — malik se)', 'bad'); $('qtrPw')?.focus(); return; }
   if (p.bills.length && !own && !A.askCan?.()) { msg('⛔ Bill ke liye malik se manzoori ki ijazat nahi — malik se kahein', 'bad'); return; }

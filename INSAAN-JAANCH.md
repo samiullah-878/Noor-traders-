@@ -71,5 +71,10 @@ v2.604.0 (29 Dec): 44 theek (naqli data par tap kar ke dekhi, asal phone / PC / 
 - **S12 ✅ v2.604.0** edit patti ki likhai halki; edit kholte hi camera khul jata; cancel bill par kis ne / kab nahi.
 - Sab ka ek hal: khule bill ke andar EK pakki qatar, har haal mein: `✏️ Edit` (ya wajah + ab kya karein) · `↩ Wapsi` · `🖨 Print`.
 
+### Audit screen (v2.605.0, 29 Dec 2026)
+- Push se PEHLE chalaya: 30 kamiyan (6 bari), 29 ✅ usi update mein (jaldi do tap doosra button daba deta tha · likhi tadad gum · scan kar ke tadad bhoole to khamoshi · dobara ginwao phone ki ghari par · pakka karte waqt adhoore kaam ki khabar nahi · back / PDF).
+- **A30 🟠 ⏳** phone Audit ke beech poori app band kar de (call / memory): dobara ☰ Audit kholna parta hai aur jo tadad abhi ✓ nahi hui woh jati hai. Likhi hui ginti mehfooz.
+- Bacha hua khatra (bug nahi, malik ka faisla): jis larke ko stock dekhne ki ijazat hai woh audit ke dauran Stock screen par system stock dekh sakta hai.
+
 ## 3. Abhi nahi dekhi gayi screens
-Stock ginti, Bank / HBL, Reminder, Factory, Item report, Hazri, WhatsApp Parchi Sale, Voucher posting, Settings.
+Stock ginti, Bank / HBL (Baqi hissa 29 Dec ko chal raha hai), Reminder, Factory, Item report, Hazri, WhatsApp Parchi Sale, Voucher posting, Settings.
