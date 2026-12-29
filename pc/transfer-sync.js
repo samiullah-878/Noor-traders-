@@ -1,3 +1,4 @@
+// v4.28 (2026-12-29, malik: Bank ki Baqi screen + 'Ok'): bank-parchi v3.0 — raat ko PC band tha to kal ka aaya paisa subah khud lagta hai, kal ki tareekh se (yeh file dobara shuru ke liye chhui).
 // v4.27 (2026-12-29, insaan jaanch -> malik: 'sab theek kar do'): note ki parchi chhapi ya nahi = transferJobs.pr 'ok' | 'err' + prErr (app 'Dobara chhapo' dikhati hai;
 //   pehle printer band ho to bhi app 'printer par' kehti thi) · edit aadha fail (purana hata, naya nahi bana) = oldGone 1 · status 'stop' (app ka 'Rok do') = PC uthata hi nahi.
 // v4.26 (2026-12-26, malik: 'dobara print ka option purchase par sirf malik — baqi sab ke liye band, wo bolein to malik ko call karo'): printJobs kind 'purchase' = dobara-ok.js se jaanch (malik, ya mulazim jis par app.purredo ka tick) — warna 'failed' + 'malik ko call karein'. Naye / badle bill ki khud wali parchi wahi. AI nahi.

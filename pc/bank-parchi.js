@@ -1,5 +1,5 @@
 // =========================================================
-//  bank-parchi.js  v2.9 (2026-12-24: naam SAAF alag = jurwan nahi — do alag gahak ki barabar raqam, doosri payment chhupti thi) · v2.8 (2026-11-19: 🔔 Alfa app ki NOTIFICATION bhi — malik: "aisa pop aaye to add kar do, SMS aaye to double na ho": BAF A/C wali notif = Alfalah parser, wahi Tx ID / waqt = SMS ka jurwan, sirf ek lagta) · v2.7 (2026-11-09: apne naam (Sami Ullah / Noor Traders) se AAYA paisa — 5 min mein doosri taraf GAYE na mile = khud lagao) · v2.6 (2026-11-08: aaye paise bank ki VALUE DATE (Sunday = agla din) par bhi khud, entry aaj) · v2.5 (2026-10-20: chhoti parchi par Urdu sar-khi + bari Urdu tareekh) · v2.4 (2026-10-14: ✉️ Alfalah EMAIL bhi parhna (ibanking: naam · email.notification: account + charges) + wahi Ref / TXN do docs mein = EK, doosra post nahi) · v2.3 (2026-10-14: 🏦 BANK ALFALAH SMS (8287) parhna — aaye / 💳 card / fee / statement; Alfalah NT (@pcin) mein aaye
+//  bank-parchi.js  v3.0 (2026-12-29: raat ko PC band tha to kal ka AAYA paisa subah khud, KAL ki tareekh se (malik ka OK) · 'wapas' = jo malik ne wapas li, PC dobara kabhi nahi lagata · tareekh na ho to Alfalah ke FT number se) · v2.9 (2026-12-24: naam SAAF alag = jurwan nahi — do alag gahak ki barabar raqam, doosri payment chhupti thi) · v2.8 (2026-11-19: 🔔 Alfa app ki NOTIFICATION bhi — malik: "aisa pop aaye to add kar do, SMS aaye to double na ho": BAF A/C wali notif = Alfalah parser, wahi Tx ID / waqt = SMS ka jurwan, sirf ek lagta) · v2.7 (2026-11-09: apne naam (Sami Ullah / Noor Traders) se AAYA paisa — 5 min mein doosri taraf GAYE na mile = khud lagao) · v2.6 (2026-11-08: aaye paise bank ki VALUE DATE (Sunday = agla din) par bhi khud, entry aaj) · v2.5 (2026-10-20: chhoti parchi par Urdu sar-khi + bari Urdu tareekh) · v2.4 (2026-10-14: ✉️ Alfalah EMAIL bhi parhna (ibanking: naam · email.notification: account + charges) + wahi Ref / TXN do docs mein = EK, doosra post nahi) · v2.3 (2026-10-14: 🏦 BANK ALFALAH SMS (8287) parhna — aaye / 💳 card / fee / statement; Alfalah NT (@pcin) mein aaye
 //                     paise khud; apne naam (Noor Traders / Samiullah) se aaye = khud nahi, app EK transfer banati hai) · v2.2 (2026-10-13: 🔔 HBL Mobile app ki NOTIFICATION (src 'notif') bhi parhta hai + notification / SMS / email jurwan = ek) · v2.1 (2026-10-12) — 🏦 sirf apne HBL account ke (A/C ke aakhri 4 number app mein yaad) · v2.0 (2026-10-12) — 🤖 aaye paise khud HBL khate mein (neeche) · v1.0 — 💰 PAISE AAYE ki parchi (Server PC, TM-T88IV)
 //  Malik: "jaise hi koi paisa aya usi time computer se print bi nikl aiya".
 //  📩 HBL Inbox (Firestore bankSms) mein naya SMS / email aate hi -> parchi: raqam (bara), kis se, bank, via, waqt, TXN.
@@ -32,6 +32,8 @@ function splitName(raw) {
 }
 const lineVal = (t, label) => { const m = t.match(new RegExp(label + '\\s*[:\\-]?\\s*([^\\n\\r]+)', 'i')); return m ? m[1].replace(/\s+/g, ' ').trim() : ''; };
 
+// v3.0: Alfalah ka FT number khud din batata hai (FT + saal 26 + saal ka 362wa din = 28 Dec 2026). App bank-sms.js mein BILKUL yehi. Notification par nahi
+const ftDay = x => { const a = String(x || '').match(/^FT(\d{2})(\d{3})/i), n = a ? Number(a[2]) : 0; return n >= 1 && n <= 366 ? new Date(Date.UTC(2000 + Number(a[1]), 0, n)).toISOString().slice(0, 10) : ''; };
 function parseBank(text, src = 'sms', subj = '') {
   const t = String(text || '').replace(/ /g, ' '), out = { ok: false, dir: '', amt: 0, name: '', bank: '', via: '', kind: 'party', day: '', time: '', txn: '', acct: '', src };
   if (!t.trim()) return out;
@@ -122,6 +124,7 @@ function parseBank(text, src = 'sms', subj = '') {
       const dm = t.match(/on\s+(\d{1,2})-([A-Za-z]{3})-(\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::\d{2})?)?/i);
       if (dm && MON[dm[2].toLowerCase()]) { const y = dm[3].length === 2 ? '20' + dm[3] : dm[3]; out.day = `${y}-${p2(MON[dm[2].toLowerCase()])}-${p2(dm[1])}`; out.time = dm[4] ? `${p2(dm[4])}:${dm[5]}` : ''; }
     }
+    if (!out.day && src !== 'notif') out.day = ftDay(tx);   // v3.0
     out.txn = tx; out.amt = amtOf(t);
     out.acct = (t.match(/A\/C:?\s*\*?\s*([0-9*\-]{3,})/i) || [])[1] || ''; out.acct = out.acct.replace(/\D/g, '').slice(-4);
     const vv = t.match(/via\s+(?:your\s+)?(Raast(?:\s+ID)?|IBFT|[A-Za-z][A-Za-z ]{1,20}?)(?=\s+on\b|$)/i); if (vv) out.via = vv[1].replace(/\s+ID$/i, '');
@@ -225,16 +228,19 @@ function createBankWatcher({ biz, log, sendRaw, head, stateFile, cfgRef, now = (
   const khata = () => biz.collection('blueKhata');
   async function post(doc, d, r) {
     if (!cfg.bankPost || r.dir !== 'in' || d.st || r.kind === 'stmt') return '';
+    if (d.kind === 'wapas') return '';   // v3.0: malik ne khud wapas li — PC dobara chale to bhi nahi
     // v2.6 (8 Nov, malik: "aaye paisa dukan ka hai — counter sale mein jata hai, poochna kyun?"): Alfalah / HBL ki SMS mein VALUE DATE hoti hai — Sunday / chhutti ka
     //   len-den "10-Nov" (agla kaam ka din) likh kar aata hai, PC "aaj nahi" samajh kar app se poochta tha. Ab: SMS ABHI aayi ho (6 ghante) aur bank ki tareekh
     //   aaj se 2 din peeche – 4 din aage ho to bhi khud lagao — entry ki tareekh AAJ (jis din paisa / SMS aaya), bank ki tareekh note mein. Sach-much purani = poochho.
     const today = pktDay(now()), created = doc.createTime && doc.createTime.toMillis ? doc.createTime.toMillis() : Number(d.at) || 0;
-    let eDay = r.day;
+    let eDay = r.day, raat = false;
     if (!r.day) return '';
     if (r.day !== today) {
-      const diff = Math.round((Date.parse(r.day + 'T12:00:00+05:00') - Date.parse(today + 'T12:00:00+05:00')) / 86400000);
-      if (!(created && now() - created < 6 * 3600000 && diff >= -2 && diff <= 4)) return '';   // purani tareekh: app mein malik se poochho
-      eDay = pktDay(created);
+      const gap = (a, b) => Math.round((Date.parse(a + 'T12:00:00+05:00') - Date.parse(b + 'T12:00:00+05:00')) / 86400000), diff = gap(r.day, today), cDay = created ? pktDay(created) : '';
+      // v3.0 (29 Dec 2026, malik: 'Ok' — "raat ko PC band ho to aaya paisa subah PC khud laga diya kare"): SMS KAL aayi (24 ghante ke andar) = aaj bhi lagao, entry KAL ki tareekh se
+      raat = !!cDay && gap(today, cDay) === 1 && now() - created < 24 * 3600000 && gap(r.day, cDay) >= -2 && gap(r.day, cDay) <= 4;
+      if (!raat && !(created && now() - created < 6 * 3600000 && diff >= -2 && diff <= 4)) return '';   // purani tareekh: app mein malik se poochho
+      eDay = cDay;
     }
     // v2.1: SMS / email mein account number ho (maslan loan wala) aur app ne us number ko HBL Noor Traders ka nahi maana = khud nahi — app poochegi
     // v2.3: Alfalah bhi — account ka khata app mein chuna ho aur malik ne PC ko ijazat di ho (@pcin:<4 number>, Alfalah NT 0294 = haan)
@@ -242,6 +248,7 @@ function createBankWatcher({ biz, log, sendRaw, head, stateFile, cfgRef, now = (
     if (k) { const a = amap['@a:' + k]; if (!a || (a !== hblId && amap['@pcin:' + k] !== '1')) return ''; tgt = a; }
     else if (r.bankAc === 'alfalah') return '';
     if (!tgt) return '';
+    if (raat && /noor\s*traders|sami\s*ullah|samiullah/i.test(r.name)) return '';   // v3.0: subah sab purani SMS ek saath aati hain, doosri taraf (GAYE) abhi parhi na ho — apna naam = malik se
     if (/noor\s*traders|sami\s*ullah|samiullah/i.test(r.name)) {   // v2.3: apna paisa (HBL <-> Alfalah) — app dono taraf jor kar EK transfer banati hai
       // v2.7 (9 Nov, malik: "ye aaya paisa auto lagna chahiye — phir pooch raha hai"): naam apna ho to bhi pehle 5 min doosri taraf (GAYE, wahi raqam, ±30 min) ka
       //   intezar — mile = apna transfer (app jore), na mile = dukan ka paisa → aam tarah khud lagao (SAMI ULLAH T… jaisa gahak / dusre bank se).

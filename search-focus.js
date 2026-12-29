@@ -17,7 +17,7 @@ export function installSearchFocus(){
   }else{
    const room=input.closest('.workspace');
    if(room){const top=input.getBoundingClientRect().top-room.getBoundingClientRect().top;room.classList.add('search-room');room.style.setProperty('--search-room-height',Math.ceil(top+height+24)+'px');}
-   const top=input.closest('.toolbar')||input.closest('label')||input;
+   const top=input.closest('[data-sf-top]')||input.closest('.toolbar')||input.closest('label')||input;   // data-sf-top: khane ke saath us ki poori qatar nazar aaye (Bank: kis ka, kitna)
    const delta=top.getBoundingClientRect().top-offset-8;
    if(Math.abs(delta)>2)window.scrollTo(window.scrollX,Math.max(0,window.scrollY+delta));
   }

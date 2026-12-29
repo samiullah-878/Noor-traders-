@@ -29,6 +29,8 @@ function splitName(raw) {
 }
 const lineVal = (t, label) => { const m = t.match(new RegExp(label + '\\s*[:\\-]?\\s*([^\\n\\r]+)', 'i')); return m ? m[1].replace(/\s+/g, ' ').trim() : ''; };
 
+// v2.608.0: Alfalah ka FT number khud din batata hai (FT + saal 26 + saal ka 362wa din = 28 Dec 2026) — SMS mein tareekh na ho to yehi. Notification par nahi (us ka waqt alag se aata hai)
+const ftDay = x => { const a = String(x || '').match(/^FT(\d{2})(\d{3})/i), n = a ? Number(a[2]) : 0; return n >= 1 && n <= 366 ? new Date(Date.UTC(2000 + Number(a[1]), 0, n)).toISOString().slice(0, 10) : ''; };
 export function parseBank(text, src = 'sms', subj = '') {
   const t = String(text || '').replace(/ /g, ' '), out = { ok: false, dir: '', amt: 0, name: '', bank: '', via: '', kind: 'party', day: '', time: '', txn: '', acct: '', src };
   if (!t.trim()) return out;
@@ -115,6 +117,11 @@ export function parseBank(text, src = 'sms', subj = '') {
     const tx = (t.match(/Tx\s*ID\s*[:\-]?\s*([A-Z0-9]{4,})/i) || [])[1] || '';
     const dd = t.match(/on\s+(\d{1,2})-(\d{1,2})-(\d{2,4})(?:\s+at\s+(\d{1,2}):(\d{2}))?/i);
     if (dd) { const y = dd[3].length === 2 ? '20' + dd[3] : dd[3]; out.day = `${y}-${p2(dd[2])}-${p2(dd[1])}`; out.time = dd[4] ? `${p2(dd[4])}:${dd[5]}` : ''; }
+    else {   // v2.608.0: "on 28-Dec-26 21:19:18 via FT" (PC v2.6 se pata tha, app ko nahi — entry par "aaj" ki tareekh lag jati)
+      const dm = t.match(/on\s+(\d{1,2})-([A-Za-z]{3})-(\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::\d{2})?)?/i);
+      if (dm && MON[dm[2].toLowerCase()]) { const y = dm[3].length === 2 ? '20' + dm[3] : dm[3]; out.day = `${y}-${p2(MON[dm[2].toLowerCase()])}-${p2(dm[1])}`; out.time = dm[4] ? `${p2(dm[4])}:${dm[5]}` : ''; }
+    }
+    if (!out.day && src !== 'notif') out.day = ftDay(tx);
     out.txn = tx; out.amt = amtOf(t);
     out.acct = (t.match(/A\/C:?\s*\*?\s*([0-9*\-]{3,})/i) || [])[1] || ''; out.acct = out.acct.replace(/\D/g, '').slice(-4);
     const vv = t.match(/via\s+(?:your\s+)?(Raast(?:\s+ID)?|IBFT|[A-Za-z][A-Za-z ]{1,20}?)(?=\s+on\b|$)/i); if (vv) out.via = vv[1].replace(/\s+ID$/i, '');
