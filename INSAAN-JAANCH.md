@@ -97,6 +97,11 @@ v2.604.0 (29 Dec): 44 theek (naqli data par tap kar ke dekhi, asal phone / PC / 
 - Nayi list par doosri jaanch (33 haalat): 15 kamiyan, sab ✅ (v2.608.0): gaya paisa dobara dabane par do transfer · PC pehle laga de to wasooli gum · server mana kare to 'lag gayi' jhoot · ghalat khata wapas lene ke baad bhi yaad · apna paisa andaze se card mein · net band par khamoshi · keyboard mein naam chhupna · khata chunne ke baad screen khali.
 - **B10 🟡 ⏳** Anjaan account wali SMS ('kaun sa account?') har account ki Baqi ginti mein aati hai.
 - **B11 🟡 ⏳** 'Sab lagao' do din purani aur Wasooli wali entries chhor deta hai, screen par wajah nahi likhi.
+### Item Sale + Larka Sale (jaanch 29 Dec 2026, v2.608.0; nayi screen v2.609.0)
+- Pehli jaanch 30 kamiyan, sab ✅ (v2.609.0). Bari: purani tareekh agle din tak lagi rehti aur order us se banta · net dheema ho to ghalat raqam, Dobara nahi · larke ka adhoora number doosre ka number mita deta · ek larke ki PDF mein sab ki raqam · purane mahine ke bills 'koi bill nahi' · mulazim ki tick se Mera Khata khulta · stock khud nahi aata · andheri theme.
+- Push se pehle doosri jaanch 25 kamiyan, 24 ✅ (v2.609.0): khirki mein purani tareekh aur talash · talash ke baad raqam sab bills ki · 'Kis bill mein bika' sirf ek din aur likha nahi · mahina badalte hi yaad ki hui tareekh ghalat · jura hua naam chup-chaap muqable se bahar · do alag nafe · barcode ki talash.
+- **R1 🟡 ⏳** Khirki ke andar bill khula ho to phone ka back poori khirki band karta hai, pehle bill nahi.
+- **R2 🟡 ⏳** PDF dekhne wali khirki mein (phone) daayein ke khane bahar reh jate hain, khiskana parta hai (poori app ki PDF khirki).
 
 ## 3. Abhi nahi dekhi gayi screens
-Stock ginti, Bank ka Din-war aur card ka hissa, Reminder, Factory, Item report, Hazri, WhatsApp Parchi Sale, Voucher posting, Settings.
+Stock ginti, Bank ka Din-war aur card ka hissa, Reminder, Factory, Hazri, WhatsApp Parchi Sale, Voucher posting, Settings.

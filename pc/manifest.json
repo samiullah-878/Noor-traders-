@@ -1,6 +1,6 @@
 {
- "version": "2026-12-29.4",
-  "note": "Bank: raat ko PC band tha to kal ka aaya paisa subah khud lagta hai, kal ki tareekh se - bank-parchi v3.0, transfer-sync v4.28",
+ "version": "2026-12-29.5",
+  "note": "Larka Sale: bills 10-10 din ke hisson mein, 90 din tak - larka-stats v4",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "345e5351749b0a5b32fad03ad5dd5207a022b7e8ee14bee72da936732bb9fe92",
@@ -78,7 +78,7 @@
   "bank-parchi.js": "e2e0cc8fdefada4f9a58537f2631190ed70411676d80c09412427559ac4a75b4",
   "photo-print.js": "e14e3374c4d15f1298182698db34b1973a4cc1da468ead1d5717b97ae49e659e",
   "jpeg-decode.js": "412c390c80f81adea63c0a926825a771fbc6b745276ba8f5aea742b5a0f4466e",
-  "larka-stats.js": "aa6ef1fa1ec2be65fb1f057c46bd6edc0a173d36ab1840d26d6fe47afadabb2f",
+  "larka-stats.js": "de263fb8247501e4c4de704e7ae020990749a16d787bafd047395b7a6f939423",
   "larka-auto.bat": "6e5fb05d9f276d058b34404eba6de40e7d26189469c097873dce19682a3c43fa",
   "LABEL-JAANCH.bat": "a0cb24c0d582021691bda4bfe7afb6735d7afe28cbe32e48b1085e853e57893b",
   "LABEL-URDU-TEXT.bat": "9512e92ba1ce5c89a43ee8cd11241c15d1b46da0552b3316863a107dd66939af",

@@ -546,7 +546,8 @@ html body #list .bqk-cl.is-in>div.bqk-why{gap:6px;margin-top:6px;padding:6px 9px
 html body header .stock-head button.sk-aud:not(.selected):not(.on),html body button.sk-aud{width:100%;display:flex;align-items:center;gap:9px;min-height:40px!important;padding:5px 6px 5px 13px!important;margin:0!important;border-radius:999px!important;border:1px solid var(--nx-okl)!important;background:var(--nx-okb)!important;color:var(--nx-ok)!important;font-size:14px;font-weight:600;text-align:left}
 html body button.sk-aud b{font-weight:700;color:inherit!important;white-space:nowrap}html body button.sk-aud span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:inherit!important}html body button.sk-aud i{font-style:normal;font-weight:700;background:var(--nx-grn);color:#fff;border-radius:999px;padding:4px 13px}
 
-/* ================= v2.608.0 🏦 BANK → BAQI (bank-inbox.js, malik 29 Dec 2026: 3 tasveer -> "Ok") =================
+/* ================= v2.608.0 🏦 BANK → BAQI (bank-inbox.js, malik 29 Dec 2026: 3 tasveer -> "Ok") ==========
+
    Har entry 2 patli line + daayein EK button; 390x844 par 11, 360x740 par 9. bkn-* sirf yahan. */
 html body #summary .bkp-hero.cmp .bkn-hn{flex:1 1 auto;min-width:0;display:flex!important;align-items:center;gap:5px;min-height:0!important;height:30px!important;padding:0!important;margin:0!important;background:none!important;border:0!important;box-shadow:none!important;color:inherit!important;text-align:left}
 html body #summary .bkp-hero.cmp .bkn-hn .bkp-hn{flex:0 1 auto;font-size:14px!important;line-height:1.08!important;text-align:left;color:inherit!important;opacity:1;white-space:normal;text-overflow:clip;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
@@ -619,3 +620,132 @@ html body .bkp-hero.cmp .bkp-hs{font-size:12px}
 html body .bkp-hero.cmp .bkp-h2>span i{font-size:12px;opacity:.85}
 html body .bkp .bkp-row.cmp .bkp-ics{font-size:12px}
 html body #list .bkp-dh i{font-size:12.5px}
+=======
+/* ================= v2.609.0: 📊 REPORTS (Larka Sale · Item Sale) — ek patti (tareekh + kul raqam), 2 patli line fi naam, dabao to wahin khule. rp-nx.js ================= */
+html body:has(#summary .rpn) main>header{background:none!important;padding:0!important;border-radius:0!important;box-shadow:none!important;border:0!important}
+html body:has(#summary .rpn) main>header>.top{box-sizing:border-box;margin:0!important;padding:8px 10px!important;background:var(--nx-hd)!important;border-radius:0!important}
+html body:has(#summary .rpn) main>header>.top small,html body:has(#summary .rpn) main>header>#syncStatus[data-ok="1"],html body:has(#summary .rpn) main .toolbar,html body:has(#summary .rpn) main label.search{display:none!important}
+html body main>header #summary#summary:has(.rpn){background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;margin:0!important;overflow:visible!important;display:block!important;min-height:0!important;-webkit-mask:none!important;mask:none!important}
+html body main>header #summary#summary:has(.rpn)::before,html body main>header #summary#summary:has(.rpn)::after{display:none!important}
+html body main>header #summary#summary>.rpn{text-align:left;background:var(--nx-bg)!important;border:0!important;border-radius:0!important;box-shadow:none!important;margin:0!important;padding:0 0 14px!important;min-height:calc(108.7dvh - 60px);width:100%;min-width:0;box-sizing:border-box}
+html body .rpn .rpn-mn{display:none!important}
+html body #navFloat:not(.nvf-on){visibility:hidden!important}   /* band tairti patti ka saaya har lambi screen ke upar kaali lakeer bana raha tha */
+html body #summary .rpn .rpn-top{position:sticky;top:0;z-index:6;background:var(--nx-card);border-bottom:1px solid var(--nx-line)}
+html body #summary .rpn .rpn-bar{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 12px;box-sizing:border-box}
+html body #summary .rpn .rpn-bar>div{margin-left:auto;min-width:0;text-align:right}
+html body #summary .rpn .rpn-bar>div b{display:block;font-size:18.5px;line-height:1.2;font-weight:800;white-space:nowrap;color:var(--nx-ink)}
+html body #summary .rpn .rpn-bar>div small{display:block;font-size:13px;line-height:1.3;font-weight:600;white-space:nowrap;color:var(--nx-ink2)}
+html body #summary .rpn .rpn-bar>div small.neg{color:var(--nx-red)!important}
+
+html body #summary .rpn button.rpn-dt{flex:none;display:flex;align-items:center;gap:7px;height:42px;padding:0 9px 0 12px!important;border:1.5px solid var(--nx-bd2)!important;border-radius:13px!important;background:var(--nx-soft)!important;color:var(--nx-navy)!important;text-align:left}
+html body #summary .rpn button.rpn-dt b{display:block;font-size:15px;line-height:1.15;font-weight:700;white-space:nowrap}
+html body #summary .rpn button.rpn-dt small{display:block;font-size:12.5px;line-height:1.2;font-weight:600;white-space:nowrap;color:var(--nx-ink2)}
+html body #summary .rpn button.rpn-dt.is-in{background:var(--nx-blue)!important;border-color:var(--nx-blue)!important;color:#fff!important}
+html body #summary .rpn button.rpn-dt.is-in small{color:#e4ecff!important}
+html.dk body #summary .rpn button.rpn-dt.is-in,html.dk body #summary .rpn button.rpn-dt.is-in small{color:#0b1530!important}
+html body #summary .rpn button.rpn-dt .nx-i{transition:transform .15s}html body #summary .rpn button.rpn-dt.is-in .nx-i{transform:rotate(180deg)}
+html body #summary .rpn .rpn-dd{position:absolute;left:10px;right:10px;top:calc(100% + 1px);z-index:7;max-width:460px;max-height:calc(100dvh - 130px);overflow-y:auto;overscroll-behavior:contain;background:var(--nx-card);border:1.5px solid var(--nx-bd2);border-radius:16px;box-shadow:0 16px 34px rgba(10,22,52,.28)}
+html body #summary .rpn .rpn-dd[hidden]{display:none!important}
+html body #summary .rpn button.rpn-dr{width:100%;height:45px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px!important;border-bottom:1px solid var(--nx-line)!important;color:var(--nx-ink)!important}
+html body #summary .rpn button.rpn-dr b{font-size:16px;font-weight:700}html body #summary .rpn button.rpn-dr small{font-size:14px;font-weight:600;color:var(--nx-ink2)}
+html body #summary .rpn button.rpn-dr.is-in{background:var(--nx-soft)!important;color:var(--nx-blue)!important}
+html body :is(#summary,#dialogBody) .rpn .rpn-ps{display:flex;flex-wrap:wrap;gap:7px;padding:10px 12px 12px}
+html body :is(#summary,#dialogBody) .rpn button.rpn-pl{height:34px;padding:0 13px!important;border:1px solid var(--nx-bd)!important;border-radius:999px!important;background:var(--nx-soft2)!important;color:var(--nx-navy)!important;font-size:14px;font-weight:600;white-space:nowrap}
+html body #summary .rpn button.rpn-pl.is-in{background:var(--nx-blue)!important;border-color:var(--nx-blue)!important;color:#fff!important}html.dk body #summary .rpn button.rpn-pl.is-in{color:#0b1530!important}
+html body #summary .rpn .rpn-ow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px 12px;border-bottom:1px solid var(--nx-line)}
+html body #summary .rpn .rpn-ow label{display:grid;gap:3px;min-width:0;font-size:13px;font-weight:600;color:var(--nx-ink2)}
+html body #summary .rpn .rpn-ow input[type=date]{width:100%;height:42px!important;box-sizing:border-box;padding:0 9px!important;border:1.5px solid var(--nx-bd2)!important;border-radius:11px!important;background:var(--nx-soft2)!important;font-size:15px;font-weight:600;color:var(--nx-ink)!important}
+html body #summary .rpn button.rpn-go{grid-column:1/-1;height:44px;border-radius:13px!important;background:#157347!important;color:#fff!important;font-size:16.5px;font-weight:700}
+html body #summary .rpn p.rpn-st{margin:0;padding:5px 12px 4px;font-size:13px;line-height:1.35;font-weight:600;color:var(--nx-ink2)}
+html body #summary .rpn p.rpn-st.w{color:var(--nx-red)}
+html body #summary .rpn .rpn-sb{padding:0 10px 8px}html body #summary .rpn .rpn-sb .nx-sb{height:42px;border-radius:13px}html body #summary .rpn .rpn-sb .nx-sb input[type=search]{height:38px!important;font-size:16px}
+html body :is(#summary,#dialogBody) .rpn small{color:var(--nx-ink2)!important;opacity:1!important}   /* andheri theme inhein bohat mand kar deti thi */
+/* list ki line */
+html body :is(#summary,#dialogBody) .rpn .rpn-ls{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(370px,100%),1fr));align-items:start;gap:5px;padding:2px 8px}
+html body :is(#summary,#dialogBody) .rpn .rpn-ls>.rpn-w100{grid-column:1/-1}
+html body :is(#summary,#dialogBody) .rpn .rpn-r{min-width:0;background:var(--nx-card);border:1px solid var(--nx-line);border-radius:12px;overflow:hidden}
+html body :is(#summary,#dialogBody) .rpn .rpn-r.is-in{border:2px solid var(--nx-blue);margin:0 -1px}
+html body :is(#summary,#dialogBody) .rpn button.rpn-h{width:100%;min-height:50px!important;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:4px 10px!important;text-align:left;color:var(--nx-ink)!important}
+html body .rpn .rpn-l1{display:flex;align-items:center;gap:7px;width:100%;min-width:0;font-size:15.5px;line-height:1.3}
+html body .rpn .rpn-l1>s{flex:none;min-width:22px;text-align:center;font-weight:800;font-size:14.5px;color:var(--nx-navy)}
+html body .rpn .rpn-l1>b{flex:0 1 auto;min-width:0;font-weight:700;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+html body .rpn .rpn-l1>q{flex:none;quotes:none;font-size:12px;font-weight:700;line-height:18px;padding:0 7px;border-radius:9px;background:var(--nx-soft);color:var(--nx-navy)}
+html body .rpn .rpn-l1>em{flex:none;margin-left:auto;font-weight:800;font-size:15.5px;white-space:nowrap}
+html body .rpn em.up,html body .rpn b.up{color:var(--nx-ok)}html body .rpn em.dn,html body .rpn b.dn{color:var(--nx-red)}html body .rpn em.eq,html body .rpn b.eq{color:var(--nx-ink2)}html body .rpn .rpn-l1>em.rs{color:var(--nx-ink)}html body .rpn .rpn-l1>em.bk{font-size:14px;font-weight:700;color:var(--nx-navy)}
+html body .rpn .rpn-l2{display:flex;align-items:center;gap:10px;width:100%;min-width:0;padding-left:29px;box-sizing:border-box;font-size:13.5px;line-height:1.35;font-weight:600;color:var(--nx-ink2)}
+html body .rpn .rpn-l2>*{white-space:nowrap}html body .rpn .rpn-l2>b{font-weight:800;color:var(--nx-ink)}
+html body .rpn .rpn-l2>b.up{color:var(--nx-ok)}html body .rpn .rpn-l2>b.dn{color:var(--nx-red)}html body .rpn .rpn-l2>b.eq{color:var(--nx-ink2)}
+html body .rpn .rpn-l2.p0{padding-left:0}
+html body .rpn .rpn-l2>.rt{margin-left:auto}
+@media (max-width:374px){html body .rpn .rpn-l2{gap:8px;font-size:13px}}
+html body .rpn .rpn-gh{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;padding:8px 12px 2px;font-size:15px;font-weight:700;color:var(--nx-navy)}
+html body .rpn .rpn-gh small{font-size:13px;font-weight:600;color:var(--nx-ink2)}
+html body .rpn .rpn-gh .rpn-sg{display:flex;gap:4px}
+html body :is(#summary,#dialogBody) .rpn .rpn-sg button{height:32px;padding:0 12px!important;border:1px solid var(--nx-bd)!important;border-radius:999px!important;background:var(--nx-card)!important;color:var(--nx-navy)!important;font-size:13.5px;font-weight:600}
+html body :is(#summary,#dialogBody) .rpn .rpn-sg button.is-in{background:var(--nx-blue)!important;border-color:var(--nx-blue)!important;color:#fff!important}html.dk body :is(#summary,#dialogBody) .rpn .rpn-sg button.is-in{color:#0b1530!important}
+html body :is(#summary,#dialogBody) .rpn .rpn-r.lt{background:transparent;border-style:dashed;border-color:var(--nx-bd)}
+html body :is(#summary,#dialogBody) .rpn button.rpn-h.dy{flex-direction:row;align-items:center;gap:8px;min-height:40px!important}
+html body .rpn .dy>b{flex:1 1 auto;min-width:0;font-size:15px;font-weight:600}html body .rpn .dy>small{flex:none;font-size:13.5px;font-weight:600;color:var(--nx-ink2);white-space:nowrap}html body .rpn .dy>em{flex:none;min-width:96px;text-align:right;font-size:15px;font-weight:800;white-space:nowrap}
+html body .rpn p.rpn-n{margin:0;padding:6px 14px;font-size:13px;line-height:1.45;font-weight:500;color:var(--nx-ink2)}
+/* khuli line ke andar */
+html body .rpn .rpn-ox{border-top:1px solid var(--nx-line);padding:7px 10px 10px;font-size:14.5px;line-height:1.5}
+html body .rpn .rpn-ox p{margin:0 0 6px;font-weight:500;color:var(--nx-ink)}html body .rpn .rpn-ox p b{font-weight:700}
+html body .rpn .rpn-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px;margin:0 0 8px}
+html body .rpn .rpn-kv>div{min-width:0;padding:5px 9px;border-radius:10px;background:var(--nx-soft2)}html body .rpn .rpn-kv small{display:block;font-size:12.5px;font-weight:600;line-height:1.3;color:var(--nx-ink2)}html body .rpn .rpn-kv b{display:block;font-size:15px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+html body .rpn .rpn-kv b.neg,html body .rpn b.neg,html body .rpn em.neg{color:var(--nx-red)!important}
+html body :is(#summary,#dialogBody) .rpn .rpn-tb{display:grid;margin:0 0 8px}
+html body :is(#summary,#dialogBody) .rpn .rpn-tb>*{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(86px,auto);align-items:center;gap:10px;min-height:33px!important;width:100%;border-bottom:1px solid var(--nx-line)!important;font-size:14.5px;font-weight:600;text-align:left;color:var(--nx-ink)!important}
+html body .rpn .rpn-tb>*>b{min-width:0;font-weight:600;overflow-wrap:anywhere}html body .rpn .rpn-tb>*>small{font-size:13.5px;font-weight:600;color:var(--nx-ink2);white-space:nowrap}html body .rpn .rpn-tb>*>em{text-align:right;font-weight:800;white-space:nowrap}
+html body :is(#summary,#dialogBody) .rpn .rpn-bt{display:flex;flex-wrap:wrap;gap:7px}
+html body :is(#summary,#dialogBody) .rpn .rpn-bt button{flex:1 1 auto;min-width:max-content;min-height:40px!important;padding:0 10px!important;border:1px solid var(--nx-bd2)!important;border-radius:12px!important;background:var(--nx-soft)!important;color:var(--nx-navy)!important;font-size:14.5px;font-weight:700;white-space:nowrap}
+/* khali / intezar */
+html body .rpn .rpn-wt{padding:54px 22px 60px;text-align:center}html body .rpn .rpn-wt>b{display:block;font-size:18px;font-weight:700;color:var(--nx-ink)}html body .rpn .rpn-wt>p{margin:7px 0 16px;font-size:15px;line-height:1.5;font-weight:500;color:var(--nx-ink2)}
+html body :is(#summary,#dialogBody) .rpn .rpn-wt button{min-width:170px;height:46px;margin:0 4px 9px!important;padding:0 18px!important;border-radius:14px!important;background:var(--nx-blue)!important;color:#fff!important;font-size:16px;font-weight:700}html.dk body :is(#summary,#dialogBody) .rpn .rpn-wt button{color:#0b1530!important}
+html body :is(#summary,#dialogBody) .rpn .rpn-wt button.b2{background:transparent!important;border:1.5px solid var(--nx-bd2)!important;color:var(--nx-navy)!important}
+/* khirkiyan (bills · saare din · naam · number) */
+html body #dialogBody .rpn-w .nx-in{gap:6px}
+html body #dialogBody .rpn-w button.rpn-bk{align-self:flex-start;display:flex;align-items:center;height:34px;padding:0 14px!important;border:1px solid var(--nx-bd2)!important;border-radius:999px!important;background:var(--nx-card)!important;color:var(--nx-navy)!important;font-size:14.5px;font-weight:700}
+html body #dialogBody .rpn-w .rpn-ls{padding:0}
+html body #dialogBody .rpn-w .rpn-nr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px;padding:9px 12px;background:var(--nx-card);border:1px solid var(--nx-line);border-radius:13px}
+html body #dialogBody .rpn-w .rpn-nr.off{border-style:dashed;background:transparent}
+html body #dialogBody .rpn-w .rpn-nr>b{min-width:0;font-size:15.5px;font-weight:700;overflow-wrap:anywhere}html body #dialogBody .rpn-w .rpn-nr>small{grid-column:1/-1;font-size:13px;font-weight:600;color:var(--nx-ink2)}html body #dialogBody .rpn-w .rpn-nr>small.w{color:var(--nx-red)!important}html body #dialogBody .rpn-w .rpn-nr>small.k{color:var(--nx-ok)!important}
+html body #dialogBody .rpn-w .rpn-nr>button{height:34px;padding:0 13px!important;border:1px solid var(--nx-bd2)!important;border-radius:999px!important;background:var(--nx-soft)!important;color:var(--nx-navy)!important;font-size:13.5px;font-weight:700;white-space:nowrap}
+html body #dialogBody .rpn-w .rpn-nr>:is(select,input[type=tel]){grid-column:1/-1;width:100%;height:44px!important;box-sizing:border-box;padding:0 12px!important;border:1.5px solid var(--nx-bd2)!important;border-radius:12px!important;background:var(--nx-soft2)!important;color:var(--nx-ink)!important;font-family:inherit;font-size:16px;font-weight:600}
+html.dk body #dialogBody .rpn-w .rpn-nr>select option{background:#16244a;color:#eaf0ff}
+@media (min-width:1100px){html.pcm body #summary .rpn :is(.rpn-bar,.rpn-ls,.rpn-gh,.rpn-n,.rpn-st,.rpn-sb,.rpn-grow){width:100%;box-sizing:border-box;max-width:1180px;margin-left:auto!important;margin-right:auto!important}html.pcm body #summary .rpn .rpn-dd{left:max(10px,calc(50% - 578px));right:auto;width:420px}}
+
+/* ---- Item Sale: stock ke ghere · leti pattiyan · supplier ---- */
+html body :is(#summary,#dialogBody) .rpn .irs{display:flex;flex-wrap:wrap;gap:2px 9px;min-width:0;white-space:nowrap;font-size:13.5px;font-weight:700;color:var(--nx-ink)}
+html body .rpn .irs>u{display:inline-flex;align-items:center;gap:4px;text-decoration:none;white-space:nowrap}
+html body .rpn .irs>u>i{font-style:normal;display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 4px;box-sizing:border-box;border-radius:10px;font-size:12px;font-weight:800;line-height:1;background:var(--nx-goldl);color:#241800}
+html body .rpn .irs>u.nt>i{background:#b3261e;color:#fff}html body .rpn .irs>u.z{font-weight:600;color:var(--nx-ink2)}
+html body .rpn .rpn-l2>.irs{flex:1 1 auto}html body .rpn .rpn-l2>b.rt{font-size:14.5px}
+html body .rpn .rpn-l2>.tr{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+html body .rpn .rpn-l1>em.od,html body .rpn .rpn-l2>b.od{color:var(--nx-blue)}html body .rpn .rpn-l1>em.od{font-size:14px}
+html body .rpn .rpn-l1>q.dm{background:#b3261e;color:#fff}
+html body :is(#summary,#dialogBody) .rpn .rpn-grow{width:100%;box-sizing:border-box;padding:8px 10px 2px}html body #dialogBody .rpn .rpn-grow{padding:6px 0 0}
+html body #summary .rpn .rpn-bb{display:flex;align-items:center;gap:10px;padding:0 12px 6px;font-size:16px}
+html body #summary .rpn button.rpn-bk{height:34px;padding:0 14px!important;border:1px solid var(--nx-bd2)!important;border-radius:999px!important;background:var(--nx-card)!important;color:var(--nx-navy)!important;font-size:14.5px;font-weight:700}
+html body #summary .rpn .rpn-bar>div.l{margin:0 auto 0 0;text-align:left}
+html body :is(#summary,#dialogBody) .rpn .rpn-box{margin:4px 8px;padding:9px 11px;background:var(--nx-card);border:1px solid var(--nx-line);border-radius:12px;font-size:14.5px;line-height:1.5}html body #dialogBody .rpn .rpn-box{margin:0}
+html body .rpn .rpn-box p{margin:0 0 7px;font-weight:500;color:var(--nx-ink)}html body .rpn .rpn-box p.s{font-size:13px;font-weight:600;color:var(--nx-ink2)}html body .rpn .rpn-box>:last-child{margin-bottom:0}
+html body .rpn .rpn-box .rpn-sg{display:flex;flex-wrap:wrap;gap:6px}
+html body #dialogBody .rpn .rpn-col{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}html body #dialogBody .rpn .rpn-gh{padding:6px 2px 0}html body #dialogBody .rpn .rpn-gh .rpn-sg{flex-wrap:wrap}
+html body .rpn .rpn-li{padding:5px 0;border-bottom:1px solid var(--nx-line)}html body .rpn .rpn-li .rpn-l1>b{font-size:15px;font-weight:600}html body .rpn .rpn-li+.rpn-bt{margin-top:9px}
+html body .rpn .rpn-ox.t{border-top:0}
+html body :is(#summary,#dialogBody) .rpn .rpn-brs{display:grid;padding:0 12px}html body #dialogBody .rpn .rpn-brs{padding:0 2px}
+html body :is(#summary,#dialogBody) .rpn .rpn-br{display:grid!important;grid-template-columns:104px minmax(0,1fr) auto;align-items:center;gap:9px;width:100%;min-height:38px!important;padding:3px 0!important;box-sizing:border-box;border-bottom:1px solid var(--nx-line)!important;text-align:left;font-size:14px;color:var(--nx-ink)!important}
+html body .rpn .rpn-br>b{min-width:0;font-weight:700;line-height:1.25;overflow-wrap:anywhere}html body .rpn .rpn-br>b small{display:block;font-size:12.5px;font-weight:600}
+html body .rpn .rpn-br>i{display:grid;gap:3px;min-width:0}html body .rpn .rpn-br>i>u{display:block;height:11px;min-width:2px;border-radius:0 5px 5px 0;background:var(--nx-blue)}html body .rpn .rpn-br>i>s{display:block;height:6px;min-width:2px;border-radius:0 4px 4px 0;background:var(--nx-ok)}html body .rpn .rpn-br>i>s.neg{background:var(--nx-red)}
+html body .rpn .rpn-br>em{min-width:74px;text-align:right;font-weight:800;line-height:1.25;white-space:nowrap}html body .rpn .rpn-br>em small{display:block;font-size:12.5px;font-weight:700}html body .rpn .rpn-br>em small.pos{color:var(--nx-ok)!important}html body .rpn .rpn-br>em small.neg{color:var(--nx-red)!important}
+html body .rpn p.rpn-lg{display:flex;align-items:center;gap:6px;margin:0;padding:2px 12px 0;font-size:13px;font-weight:600;color:var(--nx-ink2)}html body .rpn p.rpn-lg i{width:14px;height:9px;border-radius:3px;background:var(--nx-blue)}html body .rpn p.rpn-lg i.p{margin-left:8px;background:var(--nx-ok)}html body #dialogBody .rpn p.rpn-lg{padding:0 2px}
+html body :is(#summary,#dialogBody) .rpn .rpn-pl b{font-weight:800;margin-left:3px}html body #summary .rpn .rpn-ls+.rpn-n{padding-top:8px}
+@media (min-width:1100px){html.pcm body #summary .rpn :is(.rpn-bb,.rpn-box,.rpn-brs,.rpn-lg,.rpn-ps){width:100%;box-sizing:border-box;max-width:1164px;margin-left:auto!important;margin-right:auto!important}}
+html body #summary .rpn .rpn-bar>button.rpn-ks{display:grid!important;justify-items:end;gap:0;margin-left:auto!important;min-height:42px!important;padding:0 2px!important;font-weight:800}
+html body #summary .rpn .rpn-bar>button.rpn-ks b{font-size:19px;line-height:1.2;color:var(--nx-ink)}html body #summary .rpn .rpn-bar>button.rpn-ks small{font-size:13px;font-weight:700;line-height:1.3;color:var(--nx-ok)}html body #summary .rpn .rpn-bar>button.rpn-ks small.neg{color:var(--nx-red)}
+html body .rpn .rpn-kv.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+html body #dialogBody .rpn #irNb .rpn-ls,html body #dialogBody .rpn .rpn-gh+.rpn-ls{margin-top:7px}html body #dialogBody .rpn button.rpn-bk{width:auto!important;justify-self:start}
+html body :is(#summary,#dialogBody) .rpn :is(em,b).pos,html body :is(#summary,#dialogBody) .rpn b.up{color:var(--nx-ok)!important}html body :is(#summary,#dialogBody) .rpn :is(em,b).neg,html body :is(#summary,#dialogBody) .rpn b.dn{color:var(--nx-red)!important}
+html body .rpn .rpn-nv{display:flex;align-items:center;gap:8px;margin:2px 0 8px}html body .rpn .rpn-nv>div{flex:1;min-width:0;text-align:center}html body .rpn .rpn-nv b{display:block;font-size:16px;font-weight:800;line-height:1.25}html body .rpn .rpn-nv small{display:block;font-size:13.5px;font-weight:600;line-height:1.3;color:var(--nx-ink2)}
+html body #dialogBody .rpn .rpn-nv button{flex:none;width:46px!important;height:42px!important;min-height:42px!important;border:1.5px solid var(--nx-bd2)!important;border-radius:13px!important;background:var(--nx-soft)!important;color:var(--nx-navy)!important;font-size:22px;font-weight:700;line-height:1}html body #dialogBody .rpn .rpn-nv button:disabled{opacity:.35}
+html body #dialogBody .rpn .up{color:var(--nx-ok)!important}html body #dialogBody .rpn .dn{color:var(--nx-red)!important}
