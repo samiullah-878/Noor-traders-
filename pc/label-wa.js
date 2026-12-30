@@ -1,4 +1,9 @@
 // =========================================================
+//  v1.6 (2026-12-30) — ⚡ TEZ (malik: 'WhatsApp wala tasveer wala kaam bohat late reply karta hai, phir printer foran print bhi nahi nikalta' -> plan -> 'Pehla label wala kaam taz kar lo'):
+//    (1) item list + rate ISI PC ki file se (label-items.json, sync-stock v7 har 5 s dekhta hai) — pehle har 3 min baad pehli tasveer poore stock ke Firestore se aane ka intezar karti thi.
+//    (2) number likhte hi rate TAZA (tasveer ke waqt wala nahi) aur hukum seedha label-print ko (127.0.0.1:47816), Urdu tasveer sawal poochte hi ban jati hai.
+//    (3) barcode 2 tez chakkar mein na mile to PC ke baqi chakkar aur AI SAATH saath; PC ka jawab hamesha pehle maana jata hai. (4) rabta toot kar jure to beech ki tasveerein bhi (wa-out).
+//    (5) waqt log mein + app ke 🏷 Barcode label safhe par (lblWaSt.tz).
 //  v1.5 (2026-12-29) — ✏️ GHALAT HO TO USI PAIGHAM PAR REPLY MEIN SAHI NUMBER (malik: 'us ka ek dafa jaanch to karwao' -> insaan agent ki kamiyan -> plan 1-7 -> 'Ok'):
 //    (1) sawal / tasveer / 'print ho rahe hain' par reply mein number = us item ki KUL tadad ('itne aur' nahi, is liye do dafa likhne se dohra print nahi): kam ho to baqi label ruk jate
 //        hain (labelJobs cancelReq, label-print ka apna raasta), zyada ho to sirf farq nikalta hai. 0 / cancel / galat = ruk jao. List ke 3 min ke andar akela number bhi (ek hi item ho).
@@ -34,7 +39,7 @@
 //  Haal: blueAccess/lblWaSt {at, v, rd, err, j}. Number / naam log mein nahi — sirf code. AI: haan, sirf jab PC barcode na parh sake.
 // =========================================================
 const fs = require('fs'), path = require('path');
-const VERS = '1.5', DEF_G = 2;   // DEF_G = 'Godam N' (NAAM se), jab larka number na likhe aur malik ne us ka alag na chuna ho
+const VERS = '1.6', DEF_G = 2;   // DEF_G = 'Godam N' (NAAM se), jab larka number na likhe aur malik ne us ka alag na chuna ho
 const { forms } = require('./bc-read.js');
 const PKG = '@undecaf/zbar-wasm@0.11.0 jpeg-js@0.4.4';
 const T = {
@@ -138,21 +143,39 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
     W.on('message', r => { const w = wait.get(r.id); if (!w) return; wait.delete(r.id); r.err ? w.no(Error(r.err)) : w.ok(r.r); }); W.on('error', dead); W.on('exit', c => dead('exit ' + c));
     return W;
   }
-  async function scan(buf, deep) {   // -> {codes:[{c,t,ok}]}; thread / library na ho = khali
+  // pr = {key, a, b}: tasveer ka number aur kaun se chakkar (0-1 tez, 2-7 ghuma kar). Ek ek chakkar alag hukum — beech mein doosri tasveer bhi dekhi jati hai
+  async function scan(buf, deep, pr) {   // -> {codes:[{c,t,ok}]}; thread / library na ho = khali
     const X = await stock();
-    if (reader) return reader(buf, { deep, isKnown: c => forms(c).some(f => X.by.has(f)) });
+    if (reader) return reader(buf, { deep, ...(pr || {}), isKnown: c => forms(c).some(f => X.by.has(f)) });
     if (!haveMods()) { install(); return { codes: [], none: 1 }; }
     const w = worker(), id = ++wId; if (wSeen !== X.at) { w.postMessage({ known: [...X.by.keys()] }); wSeen = X.at; }
-    return new Promise((ok, no) => { const tm = setTimeout(() => { wait.delete(id); no(Error('30 s')); try { const o = W; W = null; o && o.terminate(); } catch {} }, 30000); wait.set(id, { ok: v => { clearTimeout(tm); ok(v); }, no: e => { clearTimeout(tm); no(e); } }); w.postMessage({ id, buf, deep }); });
+    return new Promise((ok, no) => { const tm = setTimeout(() => { wait.delete(id); no(Error('30 s')); try { const o = W; W = null; o && o.terminate(); } catch {} }, 30000); wait.set(id, { ok: v => { clearTimeout(tm); ok(v); }, no: e => { clearTimeout(tm); no(e); } }); w.postMessage({ id, buf, deep, ...(pr || {}) }); });
   }
   let idle = 0; const idleKick = () => { idle = now(); };
+  const garam = () => { try { if (!reader && haveMods()) worker(); } catch {} stock().catch(() => {}); };   // tasveer utarne ke SAATH hi parhne wala aur list tayyar
+  // ⚡ label-print (isi PC) ko seedhi khabar: 'L' = hukum likh diya · 'U' = Urdu tasveer bana kar rakho. Na pohanche to koi nuqsan nahi (label-print Firestore se bhi dekhta hai)
+  const LP = Number(process.env.LABEL_PORT) || 47816;
+  function kaho(k, o) { if (!tick) return; try { const c = require('net').connect(LP, '127.0.0.1', () => { c.end(k + ' ' + JSON.stringify(o) + '\n'); }); c.setTimeout(3000, () => c.destroy()); c.on('error', () => {}); c.on('data', () => {}); } catch {} }
+  const TZ = { q: [], p: [] }, tzPut = (k, ms) => { if (ms >= 0 && ms < 30 * 60000) { TZ[k].push(Math.round(ms / 100) / 10); if (TZ[k].length > 20) TZ[k].shift(); } }; let rk = 0;
   // ---------- POS ke barcode (posStock) ----------
   let STK = null, stkP = null;
+  // v1.6: ⚡ ISI PC ki file (sync-stock.js har 5 s POS dekh kar) — 3 min se purani / na ho = Firestore wala purana raasta
+  const LI = path.join(dir, 'label-items.json'), LOK = path.join(dir, 'label-items.ok');
+  function apni() {
+    try { const [a, ok] = fs.readFileSync(LOK, 'utf8').split('|').map(Number); if (!(a > 0) || Math.abs(now() - ok) > 3 * 60000) return null; if (STK && STK.f === a) return STK;
+      const x = banao(JSON.parse(fs.readFileSync(LI, 'utf8'))); if (!x.by.size) return null; x.f = a; return (STK = x); } catch { return null; }
+  }
   async function stock(fresh) {
+    const ap = apni(); if (ap) return ap;
     if (STK && now() - STK.at < (fresh ? 20000 : 3 * 60000)) return STK; if (stkP) return stkP;
     stkP = (async () => {
-      const sn = await biz.collection('posStock').get(), it = new Map(), BR = new Map();
-      for (const d of sn.docs) { const x = d.data() || {}; if (Number(x.branch) > 0 && x.name) BR.set(Number(x.branch), cln(x.name, 40)); if (x.meta || !Array.isArray(x.items)) continue; const nm = String(x.name || ''), shop = nm ? /noor/i.test(nm) && !/godam/i.test(nm) : Number(x.branch) === 1; for (const r of x.items) { if (!r || !r.id) continue; const k = String(r.id); if (!it.has(k) || shop) it.set(k, r); } }
+      const sn = await biz.collection('posStock').get(), n = banao(sn.docs.map(d => d.data() || {})); if (n.by.size) STK = n; return STK || { ...n, at: 0 };
+    })().finally(() => { stkP = null; });
+    return stkP;
+  }
+  function banao(docs) {
+      const it = new Map(), BR = new Map();
+      for (const x of docs) { if (Number(x.branch) > 0 && x.name) BR.set(Number(x.branch), cln(x.name, 40)); if (x.meta || !Array.isArray(x.items)) continue; const nm = String(x.name || ''), shop = nm ? /noor/i.test(nm) && !/godam/i.test(nm) : Number(x.branch) === 1; for (const r of x.items) { if (!r || !r.id) continue; const k = String(r.id); if (!it.has(k) || shop) it.set(k, r); } }
       const by = new Map(), put = (c, o) => { c = String(c || '').trim(); if (/[1-9A-Za-z]/.test(c) && (!by.has(c) || (o.main && !by.get(c).main))) by.set(c, o); };
       for (const r of it.values()) {   // = app ka labelRows (asal code · sub-barcode, un ka rate)
         const pr = Number(r.rate2) || Number(r.rate) || 0, base = { id: String(r.id), name: cln(r.name), u: String(r.uName || ''), pack: Number(r.pack) || 0, cn: String(r.cName || 'Ctn') }, main = String(r.code || '').trim(), q = new Map((Array.isArray(r.bq) ? r.bq : []).map(x => [String(x.b || '').trim(), Number(x.q) || 1]));
@@ -161,9 +184,7 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
         for (const x of Array.isArray(r.sb) ? r.sb : []) if (String(x.b || '').trim() !== main) add(x.b, Number(x.q) || 1, Number(x.r) || 0, false);
         for (const c of [...(Array.isArray(r.bs) ? r.bs : []), ...(Array.isArray(r.bc) ? r.bc : []), ...q.keys()]) { const s = String(c || '').trim(); if (s && s !== main && !by.has(s)) add(s, q.get(s) || 1, 0, false); }
       }
-      if (by.size) STK = { by, at: now(), G: godams(BR) }; return STK || { by, at: 0, G: godams(BR) };
-    })().finally(() => { stkP = null; });
-    return stkP;
+      return { by, at: now(), G: godams(BR) };
   }
   // v1.1: 🏬 jagah NAAM se — {shop, L: [{b branch, n naam, k likhne wala number, u Urdu}]}
   function godams(BR) {
@@ -175,33 +196,34 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
   // ---------- 🤖 AI — sirf jab PC na parh sake ----------
   let AI = null, aiAt = 0, good = '', aiDay = '', aiN = 0; const aiBy = new Map();
   const dayOf = () => new Date(now() + 5 * 3600000).toISOString().slice(0, 10);
-  async function ask1(mdl, buf, mt) {
-    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 25000);
+  let think0 = true;   // jawab se pehle 'sochna' band (tez); model na maane (400) = pehle jaisa
+  async function ask1(mdl, buf, mt, sig) {
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 15000), kat = () => ac.abort(); if (sig) sig.addEventListener('abort', kat);
     try {
       const r = await fetchFn('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mdl) + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': AI.key }, signal: ac.signal,
-        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mt, data: buf.toString('base64') } }, { text: 'The photo shows one or more product barcodes: a shop sticker or a printed packet. For EVERY barcode return what is printed with it. "code" = the characters printed for that barcode itself: on a packet the digits under the bars; on our small white shop sticker the code stands at the BOTTOM LEFT and may be very short (for example 7, 49 or 121). At the bottom right of our sticker there is a print date such as 25-D or 3-J (day, dash, one letter): it is NOT a code, never return it. A price or a weight is not a code either. "name" = the product name in Latin letters exactly as printed on the sticker, "" if there is none. "weight" = the number after the dash at the end of the name (for example 0.25), "" if there is none. Read digit by digit. If the code is not clearly readable, leave that barcode out. Never guess and never invent. Return ONLY JSON {"labels":[{"name":"","weight":"","code":""}]} — an empty list if none is readable.' }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } }) });
-      const txt = await r.text(); if (!r.ok) { const e = Error('AI ' + r.status); e.code = r.status; throw e; }
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mt, data: buf.toString('base64') } }, { text: 'The photo shows one or more product barcodes: a shop sticker or a printed packet. For EVERY barcode return what is printed with it. "code" = the characters printed for that barcode itself: on a packet the digits under the bars; on our small white shop sticker the code stands at the BOTTOM LEFT and may be very short (for example 7, 49 or 121). At the bottom right of our sticker there is a print date such as 25-D or 3-J (day, dash, one letter): it is NOT a code, never return it. A price or a weight is not a code either. "name" = the product name in Latin letters exactly as printed on the sticker, "" if there is none. "weight" = the number after the dash at the end of the name (for example 0.25), "" if there is none. Read digit by digit. If the code is not clearly readable, leave that barcode out. Never guess and never invent. Return ONLY JSON {"labels":[{"name":"","weight":"","code":""}]} — an empty list if none is readable.' }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json', ...(think0 ? { thinkingConfig: { thinkingBudget: 0 } } : {}) } }) });
+      const txt = await r.text(); if (!r.ok) { const e = Error('AI ' + r.status); e.code = r.status; e.th = r.status === 400 && think0; throw e; }
       const j = JSON.parse(txt), raw = ((((j.candidates || [])[0] || {}).content || {}).parts || []).filter(p => !p.thought).map(p => p.text || '').join('').replace(/^```json|```$/g, '').trim(), o = JSON.parse(raw || '{}');
       return (Array.isArray(o.labels) ? o.labels : []).map(x => ({ name: cln(x && x.name, 80), weight: cln(x && x.weight, 12), code: digits(cln(x && x.code, 30)).replace(/[^0-9A-Za-z-]/g, '') })).filter(x => x.code && x.code.length <= 20 && !isTag(x.code) && eanOk(x.code)).slice(0, 10);
-    } finally { clearTimeout(tm); }
+    } finally { clearTimeout(tm); if (sig) sig.removeEventListener('abort', kat); }
   }
-  async function aiRead(buf, mt, ph) {
+  async function aiRead(buf, mt, ph, sig) {
     if (aiDay !== dayOf()) { aiDay = dayOf(); aiN = 0; aiBy.clear(); } if (aiN >= AI_DAY || (aiBy.get(ph) || 0) >= AI_ONE || buf.length > 6 * 1048576) return [];
     if (!AI || now() - aiAt > 5 * 60000) { try { const sn = await BA.doc('aiConfig').get(), d = sn.exists ? sn.data() || {} : {}; AI = { key: String(d.key || ''), model: String(d.model || '').replace(/^models\//, '').trim() }; aiAt = now(); } catch { AI = AI || { key: '', model: '' }; } }
     if (!AI.key) return [];
     aiN++; aiBy.set(ph, (aiBy.get(ph) || 0) + 1); let last = null;
-    for (const mdl of [...new Set([good, AI.model, 'gemini-flash-latest', 'gemini-flash-lite-latest'].filter(Boolean))].slice(0, 3)) { try { const c = await ask1(mdl, buf, mt); good = mdl; return c; } catch (e) { last = e; if (good === mdl) good = ''; if ([400, 401, 402, 403].includes(Number(e.code))) break; } }
+    for (const mdl of [...new Set([good, AI.model, 'gemini-flash-latest', 'gemini-flash-lite-latest'].filter(Boolean))].slice(0, 3)) { if (sig && sig.aborted) return []; try { let c; try { c = await ask1(mdl, buf, mt, sig); } catch (e) { if (!e.th) throw e; think0 = false; c = await ask1(mdl, buf, mt, sig); } good = mdl; return c; } catch (e) { if (sig && sig.aborted) return []; last = e; if (good === mdl) good = ''; if ([400, 401, 402, 403].includes(Number(e.code))) break; } }
     log('🤖 barcode AI: ' + ((last && last.message) || last)); return [];
   }
   // ---------- larke ka silsila ----------
-  const S = new Map(), Q = new Map(), WATCH = new Map(), doneMsg = new Set(), ALB = new Map(), LB = new Map(), FIN = new Map(), LS = new Map(), MS = new Map(), TA = new Map(), TW = new Map(), BQ = new Map(), OT = new Map(), FX = new Map(), PK = new Map(), LATE = new Map(), CH = new Map(), HN = new Map(), PF = new Map(), LNUM = new Map(), hist = [];   // v1.5: FX = bane note ki durusti (malik ke 1 / 2 ka intezar) · PK = malik ki tasveer abhi parhi ja rahi · LATE = waqt guzra sawal · CH = ek ke baad ek
+  const S = new Map(), Q = new Map(), WATCH = new Map(), doneMsg = new Set(), ALB = new Map(), LB = new Map(), FIN = new Map(), LS = new Map(), MS = new Map(), TA = new Map(), TW = new Map(), BQ = new Map(), OT = new Map(), FX = new Map(), PK = new Map(), LATE = new Map(), CH = new Map(), HN = new Map(), PF = new Map(), LNUM = new Map(), hist = [], PIC = [];   // v1.5: FX = bane note ki durusti (malik ke 1 / 2 ka intezar) · PK = malik ki tasveer abhi parhi ja rahi · LATE = waqt guzra sawal · CH = ek ke baad ek
   // PF = is number ka printer kab ruka · LNUM = aakhri ginti jo lagi (do dafa likhi wohi ginti chhorne ke liye)
   // BQ (v1.4) = 'saaf nahi' / 'nahi mila' paigham aur us ki tasveer ka id -> {ph, at}
   let saveT = null;
   const lite = i => ({ key: i.key, id: i.id, code: i.code, name: i.name, ur: i.ur, qty: i.qty, rate: i.rate, u: i.u || '', ord: i.ord, pid: i.pid, st: i.st === 'busy' ? 'ask' : i.st, n: i.n, qid: i.qid || '', by: i.by, ...(i.am ? { am: i.am } : {}), ...(i.j && i.j.length ? { j: i.j.slice(-8) } : {}) });
   function save() { if (saveT) return; saveT = setTimeout(() => { saveT = null; try {
-    fs.writeFileSync(FILE, JSON.stringify({ at: now(), S: [...S.values()].map(o => ({ ph: o.ph, jid: o.jid, at: o.at, askAt: o.askAt, tn: o.tn || 0, tg: o.tg || 0, I: o.I.map(lite), lost: o.P.filter(p => p.st === 'wait').length + (o.lost || 0) })), W: [...WATCH.values()], T: [...TW.values()], L: [...LS.values()], M: [...MS], A: [...TA], B: [...BQ].slice(-120), F: [...FX.values()], Q: [...Q].filter(([, v]) => v.i && v.i.st !== 'done').slice(-40).map(([k, v]) => [k, { ph: v.ph, i: lite(v.i), at: v.at || 0 }]), h: hist.slice(-40) })); } catch (e) { log('⚠️ label-wa yaad: ' + e.message); } }, 300); }
-  (function load() { try { const d = JSON.parse(fs.readFileSync(FILE, 'utf8')); for (const x of d.h || []) hist.push(x);
+    fs.writeFileSync(FILE, JSON.stringify({ at: now(), S: [...S.values()].map(o => ({ ph: o.ph, jid: o.jid, at: o.at, askAt: o.askAt, tn: o.tn || 0, tg: o.tg || 0, I: o.I.map(lite), lost: o.P.filter(p => p.st === 'wait').length + (o.lost || 0) })), W: [...WATCH.values()], T: [...TW.values()], L: [...LS.values()], M: [...MS], A: [...TA], B: [...BQ].slice(-120), F: [...FX.values()], Q: [...Q].filter(([, v]) => v.i && v.i.st !== 'done').slice(-40).map(([k, v]) => [k, { ph: v.ph, i: lite(v.i), at: v.at || 0 }]), h: hist.slice(-40), D: PIC.slice(-120) })); } catch (e) { log('⚠️ label-wa yaad: ' + e.message); } }, 300); }
+  (function load() { try { const d = JSON.parse(fs.readFileSync(FILE, 'utf8')); for (const x of d.h || []) hist.push(x); for (const x of d.D || []) { PIC.push(x); doneMsg.add(x); }
     for (const w of d.T || []) if (now() - w.at < 30 * 60000) TW.set(w.id, w);
     for (const v of d.L || []) { if (Array.isArray(v)) { const o = v[1] || {}; if (now() - o.at < RUK && o.I) { const id = 'p' + String(v[0]).slice(-6) + (o.at || 0).toString(36); LS.set(id, { ...o, id, ph: v[0], c: o.at, rk: o.k && !o.tn ? o.at : 0 }); } } else if (v && v.id && now() - Math.max(v.c || 0, v.at || 0) < DAY) LS.set(v.id, v); }   // pehli shakal = v1.2 ki yaad
     for (const [k, v] of d.M || []) if (now() - v.at < DAY) MS.set(k, v);
@@ -225,15 +247,24 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
       o.I.push({ key, id: x.id, code: x.code, name: x.name, u: x.u, ur: cln((UR && UR.item && UR.item(x.id, x.name)) || x.name, 80), qty: x.qty, rate: x.rate, ord: ord + k / 10000, pid, st: 'new', n: 0, by, alb: album0 || '' }); n++; });
     return n;
   }
+  const CHK = 8;   // bc-read ke kul chakkar: 0-1 tez, 2-7 ghuma kar
   async function resolve(buf, mt, ph, { deep = true, ai = true } = {}) {
-    let r = { codes: [] }, X = await stock();
-    try { r = await scan(buf, deep); } catch (e) { log('⚠️ barcode parhna: ' + e.message); }
+    let X = await stock(); const key = ++rk, C = [], nap0 = ms => new Promise(r => setTimeout(r, ms));
+    const pass = async (a, b) => { let r = { codes: [] }; try { r = await scan(buf, a > 0, { key, a, b }); } catch (e) { log('⚠️ barcode parhna: ' + e.message); r.none = 1; } for (const x of r.codes) if (!C.some(y => y.c === x.c)) C.push(x); return r; };
     const got = (codes, by) => { const L = [], no = []; for (const c of codes) { const f = find(X, c); if (f) { if (!L.some(y => y.id === f.id && y.code === f.code)) L.push(f); } else no.push(c); } return { L, no, by }; };
-    let g = got(r.codes.map(x => x.c), 'pc'); if (!g.L.length && g.no.length) { X = await stock(true); g = got(r.codes.map(x => x.c), 'pc'); }
-    if (g.L.length || !ai) return g;
-    const strong = r.codes.filter(x => /EAN13|EAN8|UPCA|ISBN13|CODE128/.test(x.t)).map(x => x.c);
-    const a = await aiRead(buf, mt, ph); if (a.length) { const h = { L: [], no: [], by: 'ai' }, sus = []; for (const x of a) { const f = find(X, x.code); if (!f) h.no.push(x.code); else if (!aiFits(x, f)) sus.push(x.code); else if (!h.L.some(y => y.id === f.id && y.code === f.code)) h.L.push(f); }
-      if (sus.length) log(`🏷 AI ka code ${sus.join(', ').slice(0, 60)} label ke naam / wazan se nahi mila — chhora`); if (h.L.length) return h; if (!strong.length) return sus.length ? { L: [], no: [], by: 'ai' } : h; }
+    await pass(0, 2);
+    let g = got(C.map(x => x.c), 'pc'); if (!g.L.length && g.no.length) { X = await stock(true); g = got(C.map(x => x.c), 'pc'); }
+    if (g.L.length || !deep) return g;
+    // 2 tez chakkar mein nahi mila: PC ke baqi chakkar aur AI SAATH saath. PC ka jawab pakka hai — AI pehle aa jaye to bhi PC ko 1.5 s aur
+    let bas = false; const ac = new AbortController();
+    const pc = (async () => { for (let k = 2; k < CHK && !bas; k++) { if ((await pass(k, k + 1)).none) break; const h = got(C.map(x => x.c), 'pc'); if (h.L.length) return h; } return null; })();
+    const aiJ = a => { const h = { L: [], no: [], by: 'ai', sus: [] }; for (const x of a) { const f = find(X, x.code); if (!f) h.no.push(x.code); else if (!aiFits(x, f)) h.sus.push(x.code); else if (!h.L.some(y => y.id === f.id && y.code === f.code)) h.L.push(f); } return h; };
+    const aip = (ai ? aiRead(buf, mt, ph, ac.signal).catch(() => []) : Promise.resolve([])).then(aiJ), kabhi = new Promise(() => {});
+    let h = await Promise.race([pc.then(x => x || kabhi), aip.then(x => x.L.length ? x : kabhi), Promise.all([pc, aip]).then(() => null)]);
+    if (h && h.by === 'ai') h = (await Promise.race([pc, nap0(1500)])) || h; bas = true; if (h) { if (h.by === 'pc') ac.abort(); return h; }
+    const a = await aip; if (a.sus.length) log(`🏷 AI ka code ${a.sus.join(', ').slice(0, 60)} label ke naam / wazan se nahi mila — chhora`);
+    const strong = C.filter(x => /EAN13|EAN8|UPCA|ISBN13|CODE128/.test(x.t)).map(x => x.c); if (!ai) return got(C.map(x => x.c), 'pc');
+    if ((a.no.length || a.sus.length) && !strong.length) return a.sus.length ? { L: [], no: [], by: 'ai' } : a;
     return { L: [], no: strong, by: 'pc' };
   }
   const dl = (m, s) => within(B.downloadMediaMessage(m, 'buffer', {}, { logger, reuploadRequest: s && s.updateMediaMessage }), 60000, 'tasveer download');
@@ -241,8 +272,8 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
   async function badSay(ph, jid, text, q, pid) { LB.set(ph, now()); const v = { ph, at: now() }; if (pid) BQ.set(pid, v); const id = await say(jid, text, q); if (id) BQ.set(id, v); while (BQ.size > 300) BQ.delete(BQ.keys().next().value); save(); return true; }
   // 📷 tasveer (larka: hamesha · malik / Mubeen: caption 'barcode' / 'label')
   async function take(m, c, img, ph, s, pre) {
-    const id = String((m.key && m.key.id) || ''), jid = String((m.key && m.key.remoteJid) || ''); if (!id || !jid || doneMsg.has(id)) return; doneMsg.add(id); if (doneMsg.size > 600) doneMsg.delete(doneMsg.values().next().value);
-    if (now() - tsOf(m) > LIVE) return; idleKick();
+    const id = String((m.key && m.key.id) || ''), jid = String((m.key && m.key.remoteJid) || ''); if (!id || !jid || doneMsg.has(id)) return; doneMsg.add(id); PIC.push(id); if (PIC.length > 150) PIC.splice(0, 50); if (doneMsg.size > 600) doneMsg.delete(doneMsg.values().next().value);
+    if (now() - tsOf(m) > LIVE) return; idleKick(); garam();
     const o = sess(ph, jid), al = parentOf(m); if (al && al.id) { o.alb.add(al.id); const a = ALB.get(al.id) || { n: 0, got: 0 }; a.got++; a.at = now(); ALB.set(al.id, a); }
     if (o.P.filter(p => p.st === 'wait').length + open(o).length >= MAXP) { if (!o.full) { o.full = 1; await say(jid, T.max, m); } return; }
     const p = { id, m, st: 'wait', at: now(), alb: al ? 1 : 0, ord: al ? (o.alb0 = o.alb0 || {}, o.alb0[al.id] = o.alb0[al.id] || (o.seq = (o.seq || 0) + 1000)) + al.i * 10 + (o.P.length % 100) / 100 : (o.seq = (o.seq || 0) + 1000) };
@@ -261,7 +292,7 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
   function peek(m, c, img, ph, s) { const r = peek0(m, c, img, ph, s), x = r.then(() => {}, () => {}); PK.set(ph, x); x.then(() => { if (PK.get(ph) === x) PK.delete(ph); }); return r; }   // v1.5: is dauran aaya number ('12') hazri ko nahi jata
   async function peek0(m, c, img, ph, s) {
     try {
-      if (!who(ph) || Number(img.fileLength) > 12 * 1048576 || now() - tsOf(m) > LIVE) return null;
+      if (!who(ph) || Number(img.fileLength) > 12 * 1048576 || now() - tsOf(m) > LIVE) return null; garam();
       const buf = await dl(m, s); let g = { L: [] }; try { g = await within(resolve(buf, '', ph, { deep: false, ai: false }), 6000, 'barcode'); } catch {}
       if (g.L.length) { take(m, c, img, ph, s, buf).catch(e => log('⚠️ barcode: ' + e.message)); return { ours: true, buf }; }
       return { ours: false, buf, later: () => resolve(buf, '', ph, { deep: true, ai: false }).then(h => h.L.length ? take(m, c, img, ph, s, buf) : null).catch(() => {}) };
@@ -278,18 +309,19 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
     if (f.pre) { const p = f.pre; f.pre = null; if (p.n <= MAXN) { await apply(o, f, p.n, p.mid, 0); o.again = 1; return; } }
     if (o.pre && o.pre.all) { const p = o.pre; if (Wt.length || mis) return later(o, 500); o.pre = null; for (let k = 0; k < L.length; k++) await apply(o, L[k], p.n[0], p.mid, k); o.again = 1; return; }
     if (o.pre) { const p = o.pre; if (p.n.length > 1 && (Wt.length || mis)) return later(o, 500); o.pre = null; if (p.n.length === tot && L.length === tot && L.every(i => i.by === 'pc') && p.n.every(n => n <= MAXN)) { for (let k = 0; k < L.length; k++) await apply(o, L[k], p.n[k], p.mid, k); o.again = 1; return; } }
-    f.st = 'ask'; o.askAt = now(); o.hint = 0; save(); const pk = f.qty === 1 ? packOf(f) : 0;
+    kaho('U', { itemId: f.id, name: f.name }); f.st = 'ask'; o.askAt = now(); o.hint = 0; save(); const pk = f.qty === 1 ? packOf(f) : 0;
     const pic = o.P.find(p => p.id === f.pid), qid = await say(o.jid, (tot > 1 ? `*${no} / ${tot}*\n` : '') + `*${nmUr(f)}*\n${f.name}${f.qty !== 1 ? ' · ' + f.qty : ''}${pk > 1 ? '\n' + T.ctn1(pk) : ''}\n${tot > 1 ? T.ask : T.ask1}`, pic && pic.m);
     if (!qid) { f.st = 'new'; o.tries = (o.tries || 0) + 1; if (o.tries < 8) later(o, 6000); return; } o.tries = 0;   // WhatsApp ruka hua tha — dobara
-    if (qid) { f.qid = qid; Q.set(qid, { ph: o.ph, i: f, at: now() }); if (Q.size > 500) Q.delete(Q.keys().next().value); } save();
+    if (qid) { if (pic && !pic.tz) { pic.tz = 1; const t1 = tsOf(pic.m), ms = now() - t1; if (now() - (pic.at || 0) < 5 * 60000 && no === 1) { tzPut('q', ms); log(`⏱ tasveer -> sawal ${(ms / 1000).toFixed(1)} s (PC tak ${((pic.at - t1) / 1000).toFixed(1)}, ${f.by === 'ai' ? 'AI' : 'PC'} ne parha)`); } } f.qid = qid; Q.set(qid, { ph: o.ph, i: f, at: now() }); if (Q.size > 500) Q.delete(Q.keys().next().value); } save();
   }
   const packOf = i => { const f = STK && STK.by.get(i.code); return Number(f && f.pack) || 0; };
   // ek label ka hukum (WAHI labelJobs). false = nahi gaya. Id = larke ke paigham se, is liye ek paigham do dafa kabhi nahi chhapta
   async function mkJob(ph, jid, i, n, mid, k) {
     const w = who(ph) || { c: '?', n: 'Larka' }, id = 'wa' + (String(mid || '').replace(/[^A-Za-z0-9]/g, '').slice(-24) || now().toString(36)) + '-' + k + '-' + i.id.replace(/[^A-Za-z0-9]/g, '').slice(0, 12);
+    const X = apni() || STK, tz = X && X.by.get(i.code); if (tz && tz.id === i.id && tz.qty === i.qty && tz.rate > 0) i.rate = tz.rate;   // v1.6: rate ABHI ka, tasveer ke waqt ka nahi
     try { await JOBS.doc(id).create({ itemId: i.id, code: i.code, name: i.name, qty: i.qty, rate: i.rate, copies: n, status: 'new', by: 'wa-' + w.c, bn: cln(w.n, 40), via: 'wa', at: now() }); }
     catch (e) { if (!/already exists/i.test(String(e && e.message))) { log('⚠️ label hukum: ' + ((e && e.message) || e)); return false; } }
-    if (!(i.j = i.j || []).includes(id)) i.j.push(id); WATCH.set(id, { id, ph, jid, nm: nmUr(i), n, at: now() }); hist.push([now(), w.n, i.name + (i.qty !== 1 ? ' - ' + i.qty : ''), n, i.by]); if (hist.length > 60) hist.splice(0, hist.length - 60);
+    kaho('L', { id, itemId: i.id, name: i.name }); if (!(i.j = i.j || []).includes(id)) i.j.push(id); WATCH.set(id, { id, ph, jid, nm: nmUr(i), n, at: now() }); hist.push([now(), w.n, i.name + (i.qty !== 1 ? ' - ' + i.qty : ''), n, i.by]); if (hist.length > 60) hist.splice(0, hist.length - 60);
     log(`🏷 ${w.c}: ${i.name} ${i.code} x ${n} label (${i.by === 'ai' ? 'AI ne parha' : 'PC ne parha'})`); push(); return true;
   }
   async function apply(o, i, n, mid, k) {
@@ -654,9 +686,10 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
   let tBusy = false; const warned = new Map();
   async function warn(w, t, g = 0) { const k = w.jid; if (now() - (warned.get(k) || 0) < 5 * 60000) return; warned.set(k, now()); const x = ofJob(w.id); if (g) PF.set(w.ph, now()); await bata(w.jid, t, x.la, g, x.i, w.ph); }
   async function watchTick() {
-    const A = [...WATCH.values()]; if (!A.length) return; const sn = await biz.firestore.getAll(...A.map(w => JOBS.doc(w.id))); let ch = 0, run = null;
+    const A = [...WATCH.values()].filter(w => !w.nx || now() >= w.nx); if (!A.length) return; const sn = await biz.firestore.getAll(...A.map(w => JOBS.doc(w.id))); let ch = 0, run = null;
     for (let i = 0; i < A.length; i++) { const w = A[i], d = sn[i].exists ? sn[i].data() || {} : null, st = d && d.status, drop = () => { WATCH.delete(w.id); ch = 1; };
-      if (!d || st === 'done' || st === 'cancelled') { drop(); continue; }
+      if (st === 'done') { if (!w.k && d.tm && d.tm.k >= 0) { tzPut('p', d.tm.k); push(); } w.k = (w.k || 0) + 1; if (w.k > 2) drop(); else { w.nx = now() + (w.k === 1 ? 165 : 480) * 1000; ch = 1; } continue; }   // v1.6: 'chhap gaye' ke baad bhi label printer ki line mein phans sakta hai (label-line 2 / 10 min mein hata kar 'failed' likhta hai) = do dafa aur dekho, larke ko batao
+      if (!d || st === 'cancelled') { drop(); continue; }
       if (st === 'failed' || st === 'skipped') { drop(); log(`🏷 label nahi nikla: ${String(d.error || '').slice(0, 90)}`); warned.delete(w.jid); await warn(w, `${T.prn}\n${w.nm}: ${Number(d.sent) || 0} / ${w.n}\n\n${T.dob}`, 4); continue; }
       if (d.stuck) { await warn(w, T.prn + '\n' + T.khud); if (now() - w.at > 20 * 60000) drop(); continue; }
       if (st === 'new' && now() - w.at > 90000) { if (run === null) { const q = await JOBS.where('status', '==', 'printing').limit(1).get().catch(() => null); run = !!(q && !q.empty); } if (!run) { await warn(w, T.off + '\n' + T.khud); drop(); } }
@@ -677,9 +710,9 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
       for (const [k, v] of TA) if (now() - v.at > LIVE) TA.delete(k); for (const [k, v] of MS) if (now() - v.at > DAY) MS.delete(k); for (const [k, v] of LS) if (now() - Math.max(v.c || 0, v.at || 0) > DAY) LS.delete(k);
       await watchTick(); tnSoon(); dueSoon();
     } catch (e) { log('⚠️ label tick: ' + ((e && e.message) || e)); } finally { tBusy = false; } }
-  let stAt = 0, stT = null; function push(f) { const go = () => { stT = null; stAt = now(); BA.doc('lblWaSt').set({ at: now(), v: VERS, rd: npmBusy ? 'install' : haveMods() || reader ? 'ok' : rd, err: rdErr, gd: JSON.stringify(((STK && STK.G) || { L: [] }).L.map(x => ({ b: x.b, n: x.n }))), ai: aiDay === dayOf() ? aiN : 0, j: JSON.stringify(hist.slice(-40)) }).catch(() => {}); }; if (f || now() - stAt > 15000) return go(); if (!stT) stT = setTimeout(go, 15000); }
+  let stAt = 0, stT = null; function push(f) { const go = () => { stT = null; stAt = now(); BA.doc('lblWaSt').set({ at: now(), v: VERS, rd: npmBusy ? 'install' : haveMods() || reader ? 'ok' : rd, err: rdErr, gd: JSON.stringify(((STK && STK.G) || { L: [] }).L.map(x => ({ b: x.b, n: x.n }))), ai: aiDay === dayOf() ? aiN : 0, tz: JSON.stringify(TZ), j: JSON.stringify(hist.slice(-40)) }).catch(() => {}); }; if (f || now() - stAt > 15000) return go(); if (!stT) stT = setTimeout(go, 15000); }
   if (tick) { setInterval(tickAll, 10000); setInterval(() => push(true), 10 * 60000); setTimeout(() => { if (!reader && !haveMods()) install(); tnSoon(); stock().catch(() => {}).then(() => push(true)); }, 20000); }
   if (tick) dueSoon();
-  return { ver: VERS, who, take, peek, album, answer, own, isNum: t => { const p = parse(String(t || ''), false); return !!(p && !p.code && ((p.n && p.n.length === 1 && /\d/.test(digits(t))) || p.t)); }, tick: tickAll, isCap: t => /\b(?:bar\s*-?\s*codes?|labels?|lables?)\b|بارکوڈ|لیبل/i.test(String(t || '')), _: { S, Q, WATCH, LS, MS, TA, TW, BQ, LB, FX, OT, LATE, PK, dueTick, busy: () => CH.size > 0 || TW.size > 0, idle: async () => { for (let k = 0; k < 50 && CH.size; k++) await Promise.all([...CH.values()]); }, tnTick, tnLines, stock, parse, resolve, push, cfg: () => cfg } };
+  return { ver: VERS, who, take, peek, late: LIVE, tsOf, album, answer, own, isNum: t => { const p = parse(String(t || ''), false); return !!(p && !p.code && ((p.n && p.n.length === 1 && /\d/.test(digits(t))) || p.t)); }, tick: tickAll, isCap: t => /\b(?:bar\s*-?\s*codes?|labels?|lables?)\b|بارکوڈ|لیبل/i.test(String(t || '')), _: { S, Q, WATCH, LS, MS, TA, TW, BQ, LB, FX, OT, LATE, PK, dueTick, busy: () => CH.size > 0 || TW.size > 0, idle: async () => { for (let k = 0; k < 50 && CH.size; k++) await Promise.all([...CH.values()]); }, tnTick, tnLines, stock, parse, resolve, push, cfg: () => cfg } };
 };
 module.exports.parse = parse; module.exports.isTag = isTag; module.exports.nmLike = nmLike; module.exports.aiFits = aiFits; module.exports.eanOk = eanOk; module.exports.T = T; module.exports.qUr = qUr; module.exports.digits = digits;

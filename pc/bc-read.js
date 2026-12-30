@@ -1,4 +1,5 @@
 // =========================================================
+//  v1.2 (2026-12-30) — ⚡ chakkar alag alag bhi (from / to): label-wa pehle 2 tez chakkar, phir baqi ek ek kar ke (AI ke saath saath). Khuli hui tasveer yaad (3) — har chakkar par dobara nahi khulti.
 //  v1.1 (2026-12-28) — 🔢 CHHOTE CODE bhi (malik ki photo: garam masala 0.25, code '49' -> 'saaf nazar nahi aaya'): 1-3 harf wala code sirf CODE128 (apni jaanch rakhta hai) + 3 lakeeron par
 //    ek jaisa parha ho. Naap: 150 asal tasveeron (parchi, screen, rasid) ke 1200 chakkar mein ek bhi jhoota chhota code nahi.
 //  bc-read.js  v1.0 (2026-12-26) — 📷 TASVEER SE BARCODE PARHNA (AI ke baghair)
@@ -43,16 +44,17 @@ async function scan(s) {
   return r.map(x => ({ t: String(x.typeName || '').replace(/^ZBAR_/, ''), c: String(x.decode() || '').trim(), q: Number(x.quality) || 0 })).filter(x => x.c && OKQ.test(x.t) && (x.c.length >= 4 || (x.t === 'CODE128' && x.q >= 3 && /[1-9A-Za-z]/.test(x.c))));
 }
 // buf: JPEG · deep: ghuma kar bhi · isKnown(code) -> sach = dukan ka barcode
-async function read(buf, { mods, deep = true, isKnown = () => false } = {}) {
+const YAAD = new Map();   // key -> khuli tasveer (gray)
+async function read(buf, { mods, deep = true, isKnown = () => false, key = 0, a = 0, b = 0 } = {}) {
   load(mods);
-  const t0 = Date.now(); let s = gray(J.decode(buf, { useTArray: true, maxMemoryUsageInMB: 1024, maxResolutionInMP: 60 }));
-  while (Math.max(s.w, s.h) > 2600) s = half(s);
+  const t0 = Date.now(); let s = key ? YAAD.get(key) : null;
+  if (!s) { s = gray(J.decode(buf, { useTArray: true, maxMemoryUsageInMB: 1024, maxResolutionInMP: 60 })); while (Math.max(s.w, s.h) > 2600) s = half(s); if (key) { YAAD.set(key, s); while (YAAD.size > 3) YAAD.delete(YAAD.keys().next().value); } }
   const big = Math.max(s.w, s.h) > 1700, k2 = big ? 1.5 : 2, kr = big ? 1.2 : 1.5;
-  const P = deep ? [[0, 1], [0, k2], [35, kr], [-35, kr], [17, k2], [-17, k2], [60, kr], [-60, kr]] : [[0, 1], [0, k2]];
+  const P0 = [[0, 1], [0, k2], [35, kr], [-35, kr], [17, k2], [-17, k2], [60, kr], [-60, kr]], P = b > a ? P0.slice(a, b) : deep ? P0 : P0.slice(0, 2);
   const seen = new Map(); let hit = false, n = 0;
-  for (const [a, k] of P) {
+  for (const [an, k] of P) {
     n++;
-    for (const x of await scan(!a && k === 1 ? s : warp(s, a, k))) { const ok = isKnown(x.c); if (!ok && !STRONG.test(x.t)) continue; if (!seen.has(x.c)) seen.set(x.c, { c: x.c, t: x.t, ok }); if (ok) hit = true; }
+    for (const x of await scan(!an && k === 1 ? s : warp(s, an, k))) { const ok = isKnown(x.c); if (!ok && !STRONG.test(x.t)) continue; if (!seen.has(x.c)) seen.set(x.c, { c: x.c, t: x.t, ok }); if (ok) hit = true; }
     if (hit) break;
   }
   return { codes: [...seen.values()], n, ms: Date.now() - t0 };
@@ -65,7 +67,7 @@ if (!isMainThread && workerData && workerData.bcRead) {
   let known = new Set();
   parentPort.on('message', async m => {
     if (m.known) { known = new Set(m.known); return; }
-    try { const r = await read(Buffer.from(m.buf), { mods: workerData.mods, deep: m.deep, isKnown: c => forms(c).some(x => known.has(x)) }); parentPort.postMessage({ id: m.id, r }); }
+    try { const r = await read(Buffer.from(m.buf), { mods: workerData.mods, deep: m.deep, key: m.key, a: m.a, b: m.b, isKnown: c => forms(c).some(x => known.has(x)) }); parentPort.postMessage({ id: m.id, r }); }
     catch (e) { parentPort.postMessage({ id: m.id, err: String((e && e.message) || e).slice(0, 160) }); }
   });
 }

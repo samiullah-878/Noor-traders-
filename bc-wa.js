@@ -1,6 +1,7 @@
 // bc-wa.js — v2.576.0: 🏷 BARCODE LABEL WHATSAPP SE (malik 26 Dec 2026: "larka business number par barcode ki tasveer bheje · Urdu naam se poochhe kitni tadad · larka tadad likhe, utne barcode print").
 //   Kaam PC karta hai (pc/label-wa.js, wa-out ke andar). Yahan sirf malik ki setting blueAccess/lblWa {on, off:[number]} — na likha ho = SAB ON — aur haal blueAccess/lblWaSt {at, v, rd, err, ai, j}.
 //   v2.583.0: 🧾 label ke saath transfer note ('12 t' / '12 t2') — har larke ka godam lblWa.g {number: branch | 'x' = note mana}; na ho = Godam 2 (v2.584.0, malik: 'Godam 2 par default rahe, ye option na aaye' — PC ab poochta nahi). Godam ki list PC se (lblWaSt.gd).
+//   v2.614.0: ⏱ aam tor par kitne second (lblWaSt.tz, PC naapta hai).
 //   Screen par kisi ka number nahi, sirf naam. Rules nahi badle (blueAccess = malik). AI: PC barcode na parh sake to Gemini tasveer par chhapa number parhta hai.
 let C = null, cfg = null, cd = null, wp = null, st = null, stops = [];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -22,7 +23,8 @@ function pcLine() {
   if (!st) return '⏳ PC ka haal abhi nahi aaya (PC on hai?)'; const old = Date.now() - (Number(st.at) || 0) > 25 * 60000;
   if (old) return `⚪ PC ki aakhri khabar ${esc(tm(st.at))} — PC band ho to jawab nahi aata`;
   if (st.rd === 'install') return '⏳ PC barcode parhne wala laga raha hai (1-2 minute)'; if (st.rd === 'err') return '⚠️ ' + esc(st.err || 'barcode parhne wala nahi laga') ;
-  return `🟢 PC taiyar hai${Number(st.ai) ? ` · aaj AI ne ${Number(st.ai)} dafa parha` : ''}`;
+  let tz = {}; try { tz = JSON.parse(st.tz || '{}'); } catch {} const aam = L => { const x = (Array.isArray(L) ? L : []).map(Number).filter(n => n >= 0).sort((p, q) => p - q); return x.length ? x[x.length >> 1] : null; }, q = aam(tz.q), p = aam(tz.p);
+  return `🟢 PC taiyar hai${Number(st.ai) ? ` · aaj AI ne ${Number(st.ai)} dafa parha` : ''}${q != null || p != null ? `<br>⏱ Aam tor par: ${[q != null ? `sawal ${q} second mein` : '', p != null ? `label printer ko ${p} second mein` : ''].filter(Boolean).join(' · ')}` : ''}`;
 }
 function html() {
   if (!cfg) return '<p class="gr-empty">⏳ Aa raha hai…</p>'; const on = isOn(), P = people(cd, wp), F = offL(); let H = []; try { H = JSON.parse(st?.j || '[]'); } catch {}

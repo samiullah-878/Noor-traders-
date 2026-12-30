@@ -240,6 +240,7 @@ const QUIET=/Service Worker registration blocked|net::ERR_|Failed to load resour
 
 SCREENS.push(...require('./bq.cjs')({click}));   // v2.602.0: ⚡ bill check jaldi
 SCREENS.push(...require('./bank.cjs')());   // v2.608.0: 🏦 Bank ki Baqi list
+SCREENS.push(...require('./lbl.cjs')({click}));   // v2.614.0: 🏷 Label screen
 SCREENS.push(...require('./aud.cjs')({click}));   // v2.604.0: 📋 Audit screen
 SCREENS.push(...require('./report.cjs')({click}));   // v2.609.0: 📊 Item Sale + Larka Sale
 SCREENS.push(...require('./likhi.cjs')({click}));   // v2.607.0: ✍️ Likhi hui items

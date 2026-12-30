@@ -1,5 +1,5 @@
 // =========================================================
-//  label-line.js v1.0 (2026-12-30) — label printer ki WINDOWS LINE ka hisaab (label-print.js v5.2 ke andar, alag service nahi)
+//  label-line.js v1.1 (2026-12-30: hisse ke naam ke aakhir mein hukum ki pehchan = script dobara chale to bhi Cancel sirf usi ke label hataye; ready({first}) = pehla sawal pehle se poocha hua, label jaldi jaye) · v1.0 (2026-12-30) — label printer ki WINDOWS LINE ka hisaab (label-print.js v5.2 ke andar, alag service nahi)
 //  Malik: 'Barcode printer bar bar ruk rha ha' -> PC record: 30 Dec 10 dafa ruka, 12:37 se 1:28 tak band -> 4 hisson ka plan -> 'Ok'.
 //  (1) Har bheja hissa apne naam se ('Label <no>') yaad rehta hai: line se khud nikla = chhap gaya. (2) Windows jise 'Printed / Complete' kahe magar line mein
 //  para rahe = khatam, saaf. (3) Line na hile: aam atak 2 min, roll / error / offline / pause (insaan theek kar raha hai) 10 min -> SIRF hamare label line se hataye,
@@ -12,7 +12,8 @@ const DONE = /\b(printed|complete|deleted)\b/i, BAD = /blocked|error|paper|offli
 module.exports = function line({ ps, psq, printer, now = Date.now, nap = ms => new Promise(r => setTimeout(r, ms)), log = () => {}, lost = async () => {}, beat = () => {} }) {
   let lastLost = new Map(), seq = 0, last = '', movedAt = now(), looks = 0;
   const run = `${String(now()).slice(-6)}`, fly = new Map();   // naam -> {id, n}
-  const name = (id, n) => { const k = `Label ${run}-${++seq}`; fly.set(k, { id, n }); movedAt = now(); return k; };
+  const idOf = id => String(id || '').replace(/[^\w-]/g, '').slice(0, 40);
+  const name = (id, n) => { const k = `Label ${run}-${++seq} ${idOf(id)}`.trim(); fly.set(k, { id, n }); movedAt = now(); return k; };
   const drop = k => fly.delete(k);
   const mine = d => /^Label\b/.test(d);
   // null = PowerShell ne jawab nahi diya
@@ -37,7 +38,7 @@ module.exports = function line({ ps, psq, printer, now = Date.now, nap = ms => n
   // SIRF hamare label. only = sirf is hukum ke. Jin ke label hate: lost(id, kitne, wajah)
   async function clean(only, reason) {
     const L = await look(); if (!L) return 0;
-    const J = L.filter(j => mine(j.doc) && (!only || fly.get(j.doc)?.id === only)); if (!J.length) return 0;
+    const J = L.filter(j => mine(j.doc) && (!only || fly.get(j.doc)?.id === only || (idOf(only) && j.doc.endsWith(' ' + idOf(only))))); if (!J.length) return 0;
     await remove(J); const by = new Map();
     for (const j of J) { const f = fly.get(j.doc); fly.delete(j.doc); if (f) by.set(f.id, (by.get(f.id) || 0) + f.n); }
     if (!only) for (const [id, n] of by) await lost(id, n, reason);
@@ -45,12 +46,12 @@ module.exports = function line({ ps, psq, printer, now = Date.now, nap = ms => n
   }
   const limitOf = w => w.man ? LIMIT_MAN : LIMIT;
   // agla hissa tab jab line mein <= 1 (aur woh kharab na ho). 'ok' = bhejo · 'cancel' · {lost: n} = isi hukum ke n label line se hataye gaye · Error = printer chal hi nahi raha
-  async function ready(id, { cancel = () => false, stuck = async () => {} } = {}) {
+  async function ready(id, { cancel = () => false, stuck = async () => {}, first = null } = {}) {
     let shown = false, resumed = false, cleaned = 0; const own = () => [...fly.values()].some(f => f.id === id); movedAt = now();
     const off = async () => { if (shown) { shown = false; await stuck(''); } };
     for (;;) {
       if (cancel()) return 'cancel';
-      beat(); const L = await look();
+      beat(); const L = (first && await first) || await look(); first = null;
       if (!L) { if (++looks >= 3) { looks = 0; await off(); return 'ok'; } await nap(2500); continue; }   // PowerShell na chale = purana tareeqa: bhej do
       looks = 0;
       if (!L.length || (L.length === 1 && !BAD.test(L[0].st))) { await off(); return 'ok'; }

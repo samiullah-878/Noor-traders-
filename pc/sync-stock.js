@@ -1,6 +1,7 @@
 // =========================================================
 //  sync-stock.js  —  POS ka stock Firestore par bhejta hai
 //  SQL mein kuch LIKHTA nahi - sirf padhta hai.
+//  v7 (2026-12-30): ⚡ label-items.json — barcode label ke liye item ki list ISI PC par bhi (naam · code · bechne ka rate; KHAREED kabhi nahi). label-wa.js isi se foran 'kitne label?' poochta hai.
 //  2026-10-04: har item ke saath category ka naam (cat) — Items ka '%ategor%ID' khana + category table khud dhoondta hai
 //  v2 (2026-10-11): har 5 sec fingerprint -> tabdeeli par foran sync · sachi dhadkan · 90 sec chowkidar · posStock/_live (app chip)
 //  2026-10-08: ws = W PCS (SaleRateSize) jab W CTN÷pack (SaleRate3 = wrate) se alag ho — app CTN aur PCS alag dikhaye
@@ -508,6 +509,19 @@ async function fingerprint() {
   }
 }
 
+// v7: ⚡ label-wa.js ke liye (isi folder mein). label-items.json = list, label-items.ok = 'kab bani|kab tak taza' (har 5 s wali jaanch bhi likhti hai). Khareed / nafa / stock is mein KABHI nahi.
+const LI_FILE = require('path').join(__dirname, 'label-items.json'), LI_OK = require('path').join(__dirname, 'label-items.ok'), LI_K = ['id', 'code', 'bc', 'bq', 'bs', 'sb', 'name', 'pack', 'cName', 'uName', 'rate', 'rate2'];
+let liAt = 0, liTx = '';
+function labelOk() { if (!liAt) return; try { fs.writeFileSync(LI_OK, liAt + '|' + Date.now()); } catch {} }
+function labelItems(byBranch, names) {
+  try {
+    const all = [...byBranch].map(([b, items]) => ({ branch: Number(b), name: names[b] || 'Branch ' + b, items })), shop = all.find(x => /noor/i.test(x.name) && !/godam/i.test(x.name)) || all.find(x => x.branch === 1), hai = new Set(shop ? shop.items.map(r => String(r.id)) : []);
+    const out = all.map(x => ({ branch: x.branch, name: x.name, items: x.items.filter(r => x === shop || !hai.has(String(r.id))).map(r => { const o = {}; for (const k of LI_K) if (r[k] != null) o[k] = r[k]; return o; }) })), tx = JSON.stringify(out);
+    if (tx !== liTx || !liAt) { fs.writeFileSync(LI_FILE + '.tmp', tx); fs.renameSync(LI_FILE + '.tmp', LI_FILE); liTx = tx; liAt = Date.now(); }
+    labelOk();
+  } catch (e) { console.log('label-items.json nahi likhi:', e.message); }
+}
+
 let lastChange = 0;
 async function markLive(changed) {
   const now = Date.now();
@@ -539,6 +553,7 @@ async function runOnce() {
       const tag = r.fullCheck ? ' | poora milaan' : '';
       console.log(`[${new Date().toLocaleTimeString()}] ${name} (${branch}): ${r.total} items, ${r.chunks} chunks | likhe ${r.written} | chhore ${r.skipped} | hataye ${r.removed}${tag}`);
     }
+    labelItems(byBranch, names);
     await pushWeb(byBranch, names);
     await pushWs(byBranch, names);   // v6: webBand / webUr pushWeb ne abhi taza kiye
   } catch (e) { await resetPool(); throw e; }
@@ -572,9 +587,10 @@ async function fastTick() {
     beat();   // SQL ne jawab diya = zinda
     if (lastFp && fp !== lastFp) await cycleNow('tabdeeli');
     else if (!lastFp) lastFp = fp;
+    else labelOk();   // POS wahi hai = list taza
   } catch (e) { console.log('5-sec check fail:', e.message); if (!/Invalid|clash|not valid/i.test(e.message)) await resetPool(); }
 }
-module.exports._t = { fingerprint, runOnce, cycleNow, fastTick, markLive, getPool, Q_FP };
+module.exports._t = { labelItems, fingerprint, runOnce, cycleNow, fastTick, markLive, getPool, Q_FP };
 
 if (require.main === module) (async () => {
   const ok = await cycleNow('shuru');

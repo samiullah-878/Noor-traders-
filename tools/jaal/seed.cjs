@@ -101,7 +101,7 @@ module.exports.seed=function seed(now,opt){opt=opt||{};const S={},put=(c,id,d)=>
 
  /* ---------- MULAZIM (login ka naqli record: jaal ka 👦 mulazim inhi se banta hai) ---------- */
  put('blueStaffSessions','jaal-staff',{credentialId:'jaal-key',at:now-DAY});
- put('blueStaffKeys','jaal-key',{active:true,loginEnabled:true,name:'Namoona Mulazim',staffId:'s-1',perms:['full','purchase','stock','sale'],scope:'full',last:'full',deny:[],allow:(process.env.JAAL_ALLOW||'').split(',').filter(Boolean)});
+ put('blueStaffKeys','jaal-key',{active:true,loginEnabled:true,name:'Namoona Mulazim',staffId:'s-1',perms:process.env.JAAL_SCOPE?[process.env.JAAL_SCOPE]:['full','purchase','stock','sale'],scope:process.env.JAAL_SCOPE||'full',last:process.env.JAAL_SCOPE||'full',deny:[],allow:(process.env.JAAL_ALLOW||'').split(',').filter(Boolean)});
  put('blueStaff','s-1',{id:'s-1',name:'Namoona Mulazim',active:true,perms:['full','purchase','stock','sale'],deny:[],allow:(process.env.JAAL_ALLOW||'').split(',').filter(Boolean),createdAt:now-30*DAY});
  put('staffDevices','JAL-001',{staffId:'s-1',name:'Namoona Mulazim',by:'jaal-staff',at:now-20*DAY,seen:now-5*60000,ua:'Android 14 · Chrome',scope:'',cred:'',dn:'Counter ka phone',dp:[]});
  put('blueAccess','pcStatus',{host:'NAMOONA-PC',at:now-60000,services:[]});

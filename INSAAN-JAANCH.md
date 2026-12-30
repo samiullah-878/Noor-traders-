@@ -123,5 +123,15 @@ Gino · badlo · hatao · adhoori (Aur ginna) · scan · bill, sab chala kar dek
 - **S6** ✅ (v2.613.0) khula item: doosre godam aur aakhri khareed nazar nahi aati thi · Item band ke sawal mein stock · ginti band ho to wajah nahi likhi thi · rate line mein tha to pehle → ab nahi likha tha.
 - **S5 🟡** Sale aur Transfer note ki talaash mein stock nazar aata hai (chhupe stock wale larke ko bhi): bill / note banane ke liye chahiye; band karna malik ke kehne par.
 
+### Label screen (jaanch 30 Dec 2026, v2.614.0)
+Scan · number · Print · Rok do · Baqi · Transfer note · edit / cancel · net band · PC chup, sab chala kar dekha (malik / larka / PC / sirf Sale wala login).
+- **L1** ✅ rack / sale / purchase se nikle label khud ☑ hote the aur note mein chale jate.
+- **L2** ✅ note ja raha hota tha to label dobara ☑ rehte (do note ban jate) · note cancel / edit par nishan purana.
+- **L3** ✅ apna adhoora note label ke note se mit jata tha · form mein badli tadad gum.
+- **L4** ✅ 'Rok do' ke baad 'Baqi' = note mein maal zyada / kam.
+- **L5** ✅ band packet scan karo to doosra wazan khud chun leta tha (ghalat rate ka label).
+- **L6** ✅ kal ke label ka note banane ka raasta nahi · printer ki wajah larke ko Roman mein · PC par keyboard nahi · sirf Sale wale login ko note ka button.
+- **L7 🟡** ☑ aur 'note ban gaya' ka nishan sirf usi phone par (doosre phone se note banao to pehle phone ko pata nahi).
+
 ## 3. Abhi nahi dekhi gayi screens
 Bank ka Din-war aur card ka hissa, Reminder, Factory, Hazri, WhatsApp Parchi Sale, Voucher posting, Settings.

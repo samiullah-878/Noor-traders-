@@ -1,7 +1,8 @@
 // 2026-12-02: th-drv v1.2 (transfer note ki table qatar) + urdu-names v1.9 + nt-parchi v1.4 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // 2026-12-02 (v2.430.0): th-drv v1.3 (purchase parchi ki table qatar PRow) + urdu-names v2.0 + nt-parchi v1.5 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // =========================================================
-//  label-print.js  v5.2 (2026-12-30: malik 'Barcode printer bar bar ruk rha ha' -> 'Ok': line ka hisaab label-line.js mein: atki line 2 min mein khud saaf (roll / error par 10), jin ke label hate woh app mein ▶ Baqi, agla item chalta rahe; label-print.kaam = doctor chalte program ko band na kare; khud dobara chhapna KABHI nahi) · v5.1 (2026-11-19: 🔤 malik — "Urdu barcode par auto aana chahiye, naya server lagne se nahi aa raha": (1) save hua Urdu naam na ho = roman2ur (bina AI, urdu-names) — Urdu line kabhi gayab nahi (parchi wala qaida) · (2) Urdu tasveer na bane to ab HAMESHA ke liye band nahi (pehle null yaad ho jata tha jab tak script dobara na chale) — 2 min baad dobara, PowerShell ka poora raasta bhi · (3) har job par `ur` = Urdu ka haal (ok / roman / naam nahi / band / ✕ wajah) → app ki label patti par dikhta hai — khamosh nahi) · v5.0 (2026-11-09: 🏷 job.x = zyada label (Godam 2 default +5, app lagati hai) — copies + x chhapte, total mein bhi) · v4.9 (2026-10-27: 📅 malik — daayein kone ka number ('7J-463') HATA, us ki jagah chhapne ke din ki tareekh + mahine ka pehla harf
+//  label-print.js  v5.3 (2026-12-30: ⚡ TEZ — malik: 'printer foran print bhi nahi nikalta barcode': (1) ek PowerShell madadgar hamesha chalta rehta hai (label-srv.js), har label par 3 naye PowerShell nahi. (2) label-wa ka hukum seedha 47816 par, Urdu tasveer pehle se + yaad (label-urdu.json).
+//                     (3) line ka hisaab doosri chat ke label-line.js se (v5.2), hisse ke naam mein hukum ki pehchan bhi. (4) label-mark.json: chhap chuka label net / restart se kabhi dobara nahi, na 'fail'. (5) waqt job.tm + log mein) · v5.2 (2026-12-30: malik 'Barcode printer bar bar ruk rha ha' -> 'Ok': line ka hisaab label-line.js mein: atki line 2 min mein khud saaf (roll / error par 10), jin ke label hate woh app mein ▶ Baqi, agla item chalta rahe; label-print.kaam = doctor chalte program ko band na kare; khud dobara chhapna KABHI nahi) · v5.1 (2026-11-19: 🔤 malik — "Urdu barcode par auto aana chahiye, naya server lagne se nahi aa raha": (1) save hua Urdu naam na ho = roman2ur (bina AI, urdu-names) — Urdu line kabhi gayab nahi (parchi wala qaida) · (2) Urdu tasveer na bane to ab HAMESHA ke liye band nahi (pehle null yaad ho jata tha jab tak script dobara na chale) — 2 min baad dobara, PowerShell ka poora raasta bhi · (3) har job par `ur` = Urdu ka haal (ok / roman / naam nahi / band / ✕ wajah) → app ki label patti par dikhta hai — khamosh nahi) · v5.0 (2026-11-09: 🏷 job.x = zyada label (Godam 2 default +5, app lagati hai) — copies + x chhapte, total mein bhi) · v4.9 (2026-10-27: 📅 malik — daayein kone ka number ('7J-463') HATA, us ki jagah chhapne ke din ki tareekh + mahine ka pehla harf
 //                     '27-O' (J F M A M J J A S O N D), font 2 (bara) — Godam 2 theke ki packing: larka aaj ke packet jaldi gine, kal ka maal mix na ho. Factory batch label par batch no wahi.
 //                     labelJobs numFrom/numTo pehle jaise likhe jate hain (app ka hisaab), sirf chhapai se number gaya) · v4.6 (2026-10-18: 🖨 PRINTER RUKA — malik: rice 350 SHAEEN BADSHA 48/100 par atka. Agla hissa bhejne se pehle line 30 s na
 //                     chale to Windows se printer / job ka haal (Paper khatam / Error / Offline / Ruka hua) -> labelJobs.stuck {at, why} (app mein dikhe);
@@ -100,7 +101,7 @@ const urCache = new Map(), urFail = new Map();   // v5.1: urFail = key -> waqt (
 let urLastErr = '';
 const PS_EXE = () => { const p = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'); try { if (fs.existsSync(p)) return p; } catch {} return 'powershell.exe'; };
 function urduRaster(text, S, widthDots) {
-  const key = text + '|' + widthDots + '|' + S.urduPx + '|' + S.urduInvert + '|' + !!S.urduBold;
+  const key = urKey(text, S, widthDots);
   if (urCache.has(key)) return urCache.get(key);
   if (Date.now() - (urFail.get(key) || 0) < 120000) return null;
   try {
@@ -108,8 +109,14 @@ function urduRaster(text, S, widthDots) {
     const out = path.join(DIR, 'urdu-raster.bin');
     try { fs.unlinkSync(out); } catch {}   // v5.1: purani tasveer kabhi naye naam par na lage
     require('child_process').execFileSync(PS_EXE(), ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', PS_UR, '-text', text, '-fonts', S.urduFont, '-px', String(S.urduPx), '-width', String(widthDots), '-out', out, '-bold', S.urduBold ? '1' : '0'], { timeout: 30000, windowsHide: true });
-    const b = fs.readFileSync(out);
+    return urPut(key, fs.readFileSync(out), S);
+  } catch (e) { urLastErr = String((e && (e.stderr ? (String(e.stderr).split(/\r?\n/).find(x => x.trim()) || '').trim() : '') || e.message) || e).slice(0, 140); log('Urdu raster nahi bana: ' + urLastErr); urFail.set(key, Date.now()); if (urFail.size > 500) urFail.clear(); return null; }
+}
+const urKey = (text, S, widthDots) => text + '|' + widthDots + '|' + S.urduPx + '|' + S.urduInvert + '|' + !!S.urduBold;
+// v5.2: PowerShell ke bytes -> tasveer (kaat kar) -> yaad. Dono raaste (madadgar / purana ek dafa wala) isi se.
+function urPut(key, b, S) {
     const wb = b[0] | (b[1] << 8), h = b[2] | (b[3] << 8);
+    if (!(wb > 0 && h > 0) || b.length < 4 + wb * h) throw new Error('Urdu tasveer adhoori');
     let data = b.subarray(4);
     if (S.urduInvert) data = Buffer.from(data.map(x => 255 - x));
     const r = { wb, h, data: data.toString('latin1') };
@@ -121,17 +128,38 @@ function urduRaster(text, S, widthDots) {
         r.crop = { xb: x0, y: y0, wb: cw, h: y1 - y0 + 1, data: out.toString('latin1') }; } }
     r.data = safeBits(r.data); if (r.crop) r.crop.data = safeBits(r.crop.data);   // v4.2
     if (urCache.size > 2000) urCache.clear();
-    urCache.set(key, r); urFail.delete(key); urLastErr = ''; return r;
-  } catch (e) { urLastErr = String((e && (e.stderr ? (String(e.stderr).split(/\r?\n/).find(x => x.trim()) || '').trim() : '') || e.message) || e).slice(0, 140); log('Urdu raster nahi bana: ' + urLastErr); urFail.set(key, Date.now()); if (urFail.size > 500) urFail.clear(); return null; }
+    urCache.set(key, r); urFail.delete(key); urLastErr = ''; urSaveSoon(); return r;
+}
+// v5.2: Urdu tasveerein disk par bhi yaad (label-urdu.json) - PC / script dobara chale to pehla label bhi foran. Font ki setting badle to yaad khud be-kaar.
+const UR_FILE = path.join(DIR, 'label-urdu.json'); let urSaveT = null;
+function urSaveSoon() { if (!LS || urSaveT) return; urSaveT = setTimeout(() => { urSaveT = null; try { const o = {}; for (const [k, r] of [...urCache].slice(-1500)) if (r && r.crop) o[k] = [r.wb, r.h, r.crop.xb, r.crop.y, r.crop.wb, r.crop.h, Buffer.from(r.crop.data, 'latin1').toString('base64')]; fs.writeFileSync(UR_FILE + '.tmp', JSON.stringify({ f: settings().urduFont, o })); fs.renameSync(UR_FILE + '.tmp', UR_FILE); } catch (e) { log('label-urdu.json: ' + e.message); } }, 20000); urSaveT.unref?.(); }
+function urLoad() { try { const S = settings(), d = JSON.parse(fs.readFileSync(UR_FILE, 'utf8')); if (d.f !== S.urduFont || S.urduMode === 'putbmp-test') return; for (const k in d.o) { const a = d.o[k]; urCache.set(k, { wb: a[0], h: a[1], data: '', crop: { xb: a[2], y: a[3], wb: a[4], h: a[5], data: Buffer.from(a[6], 'base64').toString('latin1') } }); } } catch {} }
+// v5.2: tasveer PEHLE se (label-wa sawal poochte hi, aur hukum uthate waqt saath saath) - madadgar se; na ho to purana raasta
+async function urduPrep(text, S) {
+  if (!text || !S.urdu || S.urduMode === 'ttf') return null; const w = urW(S), key = urKey(String(text), S, w); if (urCache.has(key)) return urCache.get(key);
+  if (LS && Date.now() - (urFail.get(key) || 0) >= 120000) { const r = await LS.raster(String(text), S.urduFont, S.urduPx, w, !!S.urduBold); if (r && r.ok) { try { return urPut(key, Buffer.from(r.ok, 'base64'), S); } catch (e) { log('Urdu tasveer: ' + e.message); } } else if (r && r.err) log('Urdu tasveer (madadgar): ' + r.err.slice(0, 120)); }
+  return urduRaster(String(text), S, w);
 }
 // v4.2: TSC 'foran hukm' (ESC ! R = reset, ESC ! P = pause …) BITMAP ke andar bhi pakar leta hai -> label ka baqi hissa ghayab.
 // 0x1B -> 0x1F, 0x7E -> 0x7F (1 = safed: sirf ek pixel aur safed)
 const safeBits = str => String(str).replace(/[\x1B\x7E]/g, c => c === '\x1B' ? '\x1F' : '\x7F');
+let LS = null;   // v5.2: ⚡ label-srv.js (ek chalta PowerShell) — sirf jab yeh service chal rahi ho, test wale hukum purane raaste se
 let urduMap = {}, urduAt = 0;
 async function urduNames() {
   if (Date.now() - urduAt < 5 * 60000) return urduMap;
+  if (urduAt && Object.keys(urduMap).length) { urduAt = Date.now(); urduFetch(); return urduMap; }   // v5.2: label intezar na kare - pichhli list foran, nayi peeche se
+  await urduFetch(); return urduMap;
+}
+async function urduFetch() {
   try { const d = await db.collection('businesses').doc(BUSINESS_ID).collection('blueAccess').doc('urduNames').get(); urduMap = (d.exists && d.data().map) || {}; } catch (e) { log('urduNames nahi mile: ' + e.message); }
-  urduAt = Date.now(); return urduMap;
+  urduAt = Date.now();
+}
+// v5.2: item ka Urdu (save hua naam, na ho to roman2ur bina AI)
+async function urduOf(itemId, name, S) {
+  if (!S.urdu) return { ur: '', st: 'band (label-settings)' };
+  const umap = await urduNames(), saved = String(umap[String(itemId)] || ''); if (saved) return { ur: saved, st: 'ok' };
+  let r = ''; if (UR && UR.roman2ur) { const t0 = String(name || '').replace(/\s+/g, ' ').trim(); if (/[a-z]/i.test(t0)) { try { r = String(UR.roman2ur(t0.slice(0, 60)) || ''); } catch {} } }
+  return { ur: r, st: r ? 'roman' : 'naam nahi' + (Object.keys(umap).length ? '' : ' (Urdu list khali)') };
 }
 function settings() {
   try { return { ...DEFAULTS, ...JSON.parse(fs.readFileSync(path.join(DIR, 'label-settings.json'), 'utf8')) }; }
@@ -270,16 +298,8 @@ async function ensureFont(S, force = false) {
   try { fs.writeFileSync(FONT_FILE, JSON.stringify({ ...sig, at: Date.now() })); } catch {}
   ttfSent = true; log('Urdu font tayyar'); return null;
 }
-function sendRaw(text, printerName, docName = 'Label') {
-  const PRINTER_NAME = printerName;
-  const file = path.join(DIR, 'label-print.bin');
-  fs.writeFileSync(file, Buffer.from(text, 'latin1'));
-  const ps = `
-$ErrorActionPreference='Stop'
-$name='${PRINTER_NAME.replace(/'/g, "''")}'
-$bytes=[System.IO.File]::ReadAllBytes('${file.replace(/'/g, "''")}')
-# 2026-10-02 TEZ PRINT: C# helper ek dafa RawCached.dll mein compile, phir har print par sirf load (pehle har dafa compile = 3-8 sec)
-$dll=Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) 'RawCached.dll'
+const RAW_PART = String.raw`# 2026-10-02 TEZ PRINT: C# helper ek dafa RawCached.dll mein compile, phir har print par sirf load (pehle har dafa compile = 3-8 sec)
+$dll=Join-Path $PSScriptRoot 'RawCached.dll'
 if(!(Test-Path $dll)){ Add-Type -TypeDefinition @"
 using System;using System.IO;using System.Runtime.InteropServices;
 public class RawCached{
@@ -297,21 +317,32 @@ public class RawCached{
   Marshal.FreeCoTaskMem(p);EndPagePrinter(h);EndDocPrinter(h);ClosePrinter(h);}
 }
 "@ -OutputAssembly $dll }
-Add-Type -Path $dll
-[RawCached]::Send($name,$bytes,'${String(docName).replace(/'/g, '')}')
+Add-Type -Path $dll`;
+// v5.2: madadgar chal raha ho to wahi bhejta hai (naya PowerShell nahi khulta). DOHRA NAHI: hindse us ko de diye aur jawab na aaya = 'shak' wali ghalti, dobara kabhi nahi bheja jata.
+async function sendRaw(text, printerName, docName = 'Label') {
+  const file = path.join(DIR, 'label-print.bin');
+  fs.writeFileSync(file, Buffer.from(text, 'latin1'));
+  if (LS && LS.ready()) { const r = await LS.send(printerName, file, docName);
+    if (r.ok != null) return null; if (r.err) return new Error(r.err.slice(0, 200)); if (r.gone) { const e = new Error('Printer se jawab nahi aaya, label shayad nikal chuke hon. Pehle printer dekhein, phir baqi bhejein'); e.shak = true; return e; } }
+  const ps = `
+$ErrorActionPreference='Stop'
+$bytes=[System.IO.File]::ReadAllBytes('${file.replace(/'/g, "''")}')
+${RAW_PART}
+[RawCached]::Send('${String(printerName).replace(/'/g, "''")}',$bytes,'${String(docName).replace(/'/g, '')}')
 `;
   const psFile = path.join(DIR, 'label-raw.ps1');
   fs.writeFileSync(psFile, ps);
   return new Promise(res => {
-    require('child_process').execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', psFile],
+    require('child_process').execFile(PS_EXE(), ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', psFile],
       { timeout: 30000 }, (err, so, se) => { if (err) err.message = String(se || '').trim().split(/\r?\n/)[0] || err.message; res(err); });
   });
 }
 
 // v4.0: 🖨 LIVE + ✕ CANCEL — printer ki Windows line (spooler) dekhna / saaf karna
 const psq = s => "'" + String(s || '').replace(/'/g, "''") + "'";
-function psRun(cmd, ms = 20000) {
-  return new Promise(res => require('child_process').execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', cmd], { timeout: ms, windowsHide: true }, (e, so) => res(e ? null : String(so || '').trim())));
+async function psRun(cmd, ms = 20000) {
+  if (LS && LS.ready()) { const r = await LS.cmd(cmd, ms); if (r.ok != null) return r.ok.trim(); if (r.err) return null; }   // v5.2: madadgar se (naya PowerShell nahi)
+  return new Promise(res => require('child_process').execFile(PS_EXE(), ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', cmd], { timeout: ms, windowsHide: true }, (e, so) => res(e ? null : String(so || '').trim())));
 }
 async function queueCount(printer) {   // abhi printer ki line mein kitne (chhape / retained wale nahi)
   const o = await psRun(`@(Get-PrintJob -PrinterName ${psq(printer)} -ErrorAction SilentlyContinue | Where-Object { $_.JobStatus -notmatch 'Printed|Deleted' }).Count`);
@@ -320,29 +351,45 @@ async function queueCount(printer) {   // abhi printer ki line mein kitne (chhap
 async function waitQueue(printer, max = 1, ms = 90000, stopIf = () => false) {   // agla hissa tab bhejo jab line mein <= max ho — ginti asal chhapai jaisi, cancel foran
   const t0 = Date.now(); while (Date.now() - t0 < ms) { if (stopIf()) return; if (await queueCount(printer) <= max) return; await new Promise(r => setTimeout(r, 2500)); }   // v4.1: cancel aaye to intezar foran khatam
 }
-// v5.2: atki line, chhape hue magar pare label, wajah — sab label-line.js. lost = line se hataye gaye label us hukum par likho (chahe 'done' ho chuka ho)
-const KAAM = path.join(DIR, 'label-print.kaam'), kaam = () => { try { fs.writeFileSync(KAAM, String(Date.now())); } catch {} };   // v5.2: 'kaam ho raha hai' — doctor taaza dekhe to band nahi karta
-const LINE = require('./label-line.js')({ ps: psRun, psq, printer: () => settings().printer, log, beat: kaam,
-  lost: async (id, n, why) => {
-    if (live.has(id)) return;   // chalta hukum khud likhega
-    const ref = jobCol.doc(id);
-    await db.runTransaction(async t => { const c = (await t.get(ref)).data(); if (!c || c.status !== 'done') return; const tot = Number(c.total) || copiesOf(c); t.update(ref, { status: 'failed', sent: Math.max(0, tot - n), total: tot, error: baqiTxt(n, why), doneAt: Date.now() }); }).catch(e => log('Baqi label likhne mein masla: ' + e.message));
-    log(`⚠ ${id}: ${n} label line se hataye — app mein ▶ Baqi`);
-  } });
-const baqiTxt = (n, why) => `${n} label shayad nahi nikle (${String(why || '').split(' — ')[0]}) — gin kar ▶ Baqi dabayein`.slice(0, 300);
+// v5.3: NISHAN (label-mark.json) - printer ko kitne ja chuke. Net beech mein toote / script gire to 'chhap gaye' ka jawab gum na ho: pehle hukum 'fail, 0 chhape' ban jata tha aur larka dobara chhaap leta.
+const MARK_FILE = path.join(DIR, 'label-mark.json'); let MK = {}; try { MK = JSON.parse(fs.readFileSync(MARK_FILE, 'utf8')) || {}; } catch {}
+function mark(id, v) { if (v) MK[id] = { ...MK[id], ...v, at: Date.now() }; else delete MK[id]; for (const k in MK) if (Date.now() - (Number(MK[k].at) || 0) > 26 * 3600e3) delete MK[k]; try { fs.writeFileSync(MARK_FILE, JSON.stringify(MK)); } catch (e) { log('label-mark.json: ' + e.message); } }
+const UND = k => ({ stuck: FieldValue.delete(), ...(k ? {} : { error: FieldValue.delete() }) });
+async function finish(id, data) {   // aakhri haal: na likha jaye to nishan mein para rehta hai, har 20 s dobara (label dobara NAHI)
+  mark(id, { fin: data }); try { await jobCol.doc(id).update({ ...UND(data.error), ...data }); mark(id, null); return true; } catch (e) { log(`⚠️ ${id}: haal app tak nahi pohancha (${String(e.message).slice(0, 60)}), dobara likhunga`); return false; }
+}
+async function finRetry() { for (const id of Object.keys(MK)) { const f = MK[id].fin; if (!f || live.has(id)) continue; try { await jobCol.doc(id).update({ ...UND(f.error), ...f }); mark(id, null); } catch (e) { if (e.code === 5) mark(id, null); else return; } } }
 
 const busy = new Set();
 const live = new Map();   // v4.1: jo hukum ABHI yeh script chhap rahi hai -> { cancel } (cancel watcher yahin jhanda lagata hai)
 let queue = Promise.resolve();
 const later = fn => { queue = queue.then(fn).catch(e => { log('Masla: ' + e.message); if (e?.code === 16 || /UNAUTHENTICATED|invalid authentication credentials/i.test(String(e?.message))) { log('Firebase ka rabta toot gaya (UNAUTHENTICATED) — script 30 sec mein nayi chabi se dobara shuru hogi'); setTimeout(() => process.exit(1), 500); } }); };   // 2026-09-30: pehle bas likh kar aage chal padti thi, bill atak jate
 
+// v5.2: atki line, chhape hue magar pare label, wajah — sab label-line.js. lost = line se hataye gaye label us hukum par likho (chahe 'done' ho chuka ho)
+const KAAM = path.join(DIR, 'label-print.kaam'), kaam = () => { try { fs.writeFileSync(KAAM, String(Date.now())); } catch {} };   // v5.2: 'kaam ho raha hai' — doctor taaza dekhe to band nahi karta
+const baqiTxt = (n, why) => `${n} label shayad nahi nikle (${String(why || '').split(' — ')[0]}) — gin kar ▶ Baqi dabayein`.slice(0, 300);
+const LINE = require('./label-line.js')({ ps: psRun, psq, printer: () => settings().printer, log, beat: kaam, nap: ms => new Promise(r => setTimeout(r, LS && LS.ready() ? Math.min(ms, 1200) : ms)),   // v5.3: madadgar ke saath sawal halka, agla hissa der se na jaye
+  lost: async (id, n, why) => {
+    if (live.has(id)) return;   // chalta hukum khud likhega
+    const f = MK[id] && MK[id].fin; if (f) { if (f.status === 'done') mark(id, { fin: { ...f, status: 'failed', sent: Math.max(0, (Number(f.total) || 0) - n), error: baqiTxt(n, why) } }); return; }   // v5.3: 'chhap gaye' abhi app tak gaya hi nahi (net band) = wohi jawab badlo
+    lostPut(id, n, why, 5);
+  } });
+async function lostPut(id, n, why, k) {
+  const ref = jobCol.doc(id);
+  try { await db.runTransaction(async t => { const c = (await t.get(ref)).data(); if (!c || c.status !== 'done') return; const tot = Number(c.total) || copiesOf(c); t.update(ref, { status: 'failed', sent: Math.max(0, tot - n), total: tot, error: baqiTxt(n, why), doneAt: Date.now() }); }); log(`⚠ ${id}: ${n} label line se hataye — app mein ▶ Baqi`); }
+  catch (e) { log('Baqi label likhne mein masla: ' + e.message); if (k > 0) setTimeout(() => lostPut(id, n, why, k - 1), 20000); }
+}
+
 async function handle(doc) {
   if (busy.has(doc.id)) return;
   busy.add(doc.id); kaam();
-  const ctl = { cancel: false, retry: 0 }; live.set(doc.id, ctl);
+  const ctl = { cancel: false }; live.set(doc.id, ctl);
   let beat = null;
   try {
-    const ref = jobCol.doc(doc.id);
+    const ref = jobCol.doc(doc.id), id = doc.id, t0 = Date.now(), tm = {}, S = settings();
+    const d0 = doc.pre || (typeof doc.data === 'function' ? doc.data() : null) || {};
+    const preUr = d0.itemId != null ? urduOf(d0.itemId, d0.name, S).then(u => urduPrep(u.ur, S)).catch(() => {}) : null;   // v5.2: Urdu tasveer hukum pakka hone ke SAATH saath
+    const preL = LS && LS.ready() ? LINE.look().catch(() => null) : null;
     const j = await db.runTransaction(async t => {
       const cur = (await t.get(ref)).data();
       if (!cur || cur.status !== 'new') return null;
@@ -352,21 +399,20 @@ async function handle(doc) {
     });
     if (!j) return;
     if (j.cancelledEarly) { log(`✕ Cancel (line mein): ${j.name} ${j.code}`); return; }
+    tm.p = Math.max(0, t0 - (Number(j.at) || t0)); tm.c = Date.now() - t0;   // hukum likhne se uthane tak · pakka karne mein
     beat = setInterval(() => { ref.update({ beatAt: Date.now() }).catch(() => {}); }, 20000);   // v4.1: dhadkan — app / doosra sweep 'atka hua' na samjhe
-    // bohat purana hukum (2 ghante se zyada) na chhapo â€” PC band raha ho to subah dher na nikle
-    if (Date.now() - (Number(j.at) || 0) > 2 * 3600 * 1000) {
-      await ref.update({ status: 'skipped', error: 'purana hukum (2 ghante se zyada) â€” dobara bhejein', doneAt: Date.now() });
-      log(`Chhora (purana): ${j.name} ${j.code}`); return;
-    }
-    const S = settings();
+    // 2 ghante se purana hukum na chhapo: PC band raha ho to subah dher na nikle
+    const age = Date.now() - (Number(j.at) || 0);
+    if (age > 2 * 3600 * 1000) { await finish(id, { status: 'skipped', error: 'purana hukum (2 ghante se zyada), dobara bhejein', doneAt: Date.now() }); log(`Chhora (purana): ${j.name} ${j.code}`); return; }
+    // v5.2: hukum der se utha (script / net band tha) aur isi bande ne isi item ka NAYA hukum bhej diya = purana chhoro (warna dono chhapte)
+    if (age > 3 * 60000) { let nw = false; try { nw = (await jobCol.where('at', '>', Number(j.at) || 0).limit(200).get()).docs.some(x => { const d = x.data() || {}; return x.id !== id && d.by === j.by && String(d.code) === String(j.code) && !['cancelled', 'failed', 'skipped'].includes(d.status); }); } catch {}
+      if (nw) { await finish(id, { status: 'skipped', error: 'isi item ka naya hukum aa chuka, yeh purana nahi chhapa', doneAt: Date.now() }); log(`Chhora (naya hukum aa chuka): ${j.name} ${j.code}`); return; } }
     const copies2 = copiesOf(j);
     const nums = nextNums(j.code || j.itemId, copies2);            // v3.3: har BARCODE (sub-barcode) ka apna silsila — surf 1kg alag, 2kg alag
-    const umap = S.urdu ? await urduNames() : {}, urSaved = S.urdu ? String(umap[String(j.itemId)] || '') : '';   // v3.4: Urdu naam (ho to)
-    // v5.1: save hua naam na ho = roman2ur (bina AI) — parchi jaisa, Urdu line kabhi gayab nahi. PC (transfer-sync fillItems) har 10 min AI se asal naam bhi bana deta hai.
-    let urRoman = ''; if (S.urdu && !urSaved && UR && UR.roman2ur) { const t0 = String(j.name || '').replace(/\s+/g, ' ').trim(); if (/[a-z]/i.test(t0)) { try { urRoman = String(UR.roman2ur(t0.slice(0, 60)) || ''); } catch {} } }
-    const ur = urSaved || urRoman;
-    let urState = !S.urdu ? 'band (label-settings)' : !ur ? 'naam nahi' + (Object.keys(umap).length ? '' : ' (Urdu list khali)') : urRoman ? 'roman' : 'ok';
-    if (ur && S.urduMode !== 'ttf' && !urduRaster(String(ur), S, urW(S))) urState = '✕ tasveer nahi bani: ' + (urLastErr || '?');   // v5.1: pehle hi bana kar dekho (cache) — na bane to wajah app ko
+    const t1 = Date.now(); if (preUr) await preUr;
+    const U = await urduOf(j.itemId, j.name, S), ur = U.ur; let urState = U.st;   // v3.4 / v5.1: save hua naam, na ho to roman2ur (bina AI) — Urdu line kabhi gayab nahi
+    if (ur && S.urduMode !== 'ttf' && !(await urduPrep(ur, S))) urState = '✕ tasveer nahi bani: ' + (urLastErr || '?');   // v5.1: na bane to wajah app ko
+    tm.u = Date.now() - t1;
     let err = (S.urdu && ur) ? await ensureFont(S) : null;   // v3.9
     // v3.8: chhote jobs ek ke baad ek · v4.0: har hisse se pehle cancel dekho, line khali hone tak ruko (ginti = asal chhapai), ginti likho
     const SX = (ur && S.urduMode !== 'ttf') || copies2 >= 100 ? { ...S, rowsPerJob: Math.min(rowsPer(S), 4), rowsMax: Math.min(Number(S.rowsMax) || 8, 4) } : S;   // v4.6: Urdu tasveer = chhote hisse · v4.7: bara order bhi
@@ -375,27 +421,31 @@ async function handle(doc) {
     const stuck = why => ref.update(why ? { stuck: { at: Date.now(), why } } : { stuck: FieldValue.delete(), beatAt: Date.now() }).catch(() => {});
     for (let k = 0; k < parts.length && !err; k++) {
       if (ctl.cancel) { cancelled = true; break; }   // v4.1: watcher ne jhanda lagaya
-      const before = sent, w = await LINE.ready(doc.id, { cancel: () => ctl.cancel, stuck });   // v5.2
+      const w = await LINE.ready(id, { cancel: () => ctl.cancel, stuck, first: k === 0 ? preL : null });   // v5.2: ruka = wajah app ko, atki line khud saaf
       if (w === 'cancel' || ctl.cancel) { cancelled = true; break; } if (w && w.lost != null) { gone = w.lost; err = Error('line'); break; } if (w !== 'ok') { err = w; break; }
-      try { if (((await ref.get()).data() || {}).cancelReq) { cancelled = true; break; } } catch {}
-      kaam(); const now2 = Math.min(copies2, (k + 1) * perPart), nm = LINE.name(doc.id, now2 - before);
-      err = await sendRaw(parts[k], S.printer, nm); if (err) { LINE.drop(nm); break; } await new Promise(r => setTimeout(r, 400));   // v4.7: saans
-      sent = now2;
-      if (parts.length > 1) ref.update({ sent: Math.max(0, sent - perPart), total: copies2, beatAt: Date.now() }).catch(() => {});   // line mein abhi ek hissa — chhap chuke ≈ pichhle
+      if (k > 0) { try { if (((await ref.get()).data() || {}).cancelReq) { cancelled = true; break; } } catch {} }   // pehle hisse par abhi abhi dekha ja chuka (upar)
+      kaam(); if (k === 0) tm.k = Date.now() - (Number(j.at) || t0);   // hukum likhne se printer ko jane tak
+      const upto = Math.min(copies2, (k + 1) * perPart), nm = LINE.name(id, upto - sent); mark(id, { fl: upto, tot: copies2 });
+      const ts = Date.now(); err = await sendRaw(parts[k], S.printer, nm); if (k === 0) tm.s = Date.now() - ts;
+      if (err) { if (err.shak) sent = upto; else LINE.drop(nm); break; }
+      sent = upto; mark(id, { fl: 0, sent });
+      if (k < parts.length - 1) { await new Promise(r => setTimeout(r, 400));   // v4.7: saans
+        ref.update({ sent: Math.max(0, sent - perPart), total: copies2, beatAt: Date.now() }).catch(() => {}); }   // line mein abhi ek hissa — chhap chuke ≈ pichhle
     }
     if (!cancelled && !err && ctl.cancel) cancelled = true;   // v4.1: aakhri hissa bhejte hi cancel aaya — line saaf karo
     if (cancelled) {
-      const n = await LINE.clean(doc.id);   // v5.2: sirf ISI hukum ke label hatao (pehle doosre item ke bhi hat jate the)
+      const n = await LINE.clean(id).catch(() => 0);   // v5.2: sirf ISI hukum ke label hatao (pehle doosre item ke bhi hat jate the)
       const done0 = Math.max(0, sent - (n || (sent ? perPart : 0)));
-      await ref.update({ status: 'cancelled', sent: done0, total: copies2, stuck: FieldValue.delete(), doneAt: Date.now() });
+      await finish(id, { status: 'cancelled', sent: done0, total: copies2, doneAt: Date.now() });
       log(`✕ Cancel: ${j.name} — ~${done0} / ${copies2} chhapne ke baad`); return;
     }
     if (err) {
-      if (!gone && sent > 0 && err.message !== 'line') gone = await LINE.clean(doc.id).catch(() => 0);
-      const ok0 = Math.max(0, sent - gone);
-      await ref.update({ status: 'failed', error: String(err.message) === 'line' ? baqiTxt(copies2 - ok0, 'print line atak gayi') : String(err.message).slice(0, 300), sent: ok0, total: copies2, stuck: FieldValue.delete(), doneAt: Date.now() });
+      if (!gone && sent > 0 && !err.shak && err.message !== 'line') gone = await LINE.clean(id).catch(() => 0);
+      const ok0 = err.shak ? sent : Math.max(0, sent - gone);
+      await finish(id, { status: 'failed', error: err.message === 'line' ? baqiTxt(copies2 - ok0, 'print line atak gayi') : String(err.message).slice(0, 300), sent: ok0, total: copies2, doneAt: Date.now() });   // v4.6: sent = jitne asal mein nikle, app ka Baqi isi se
       log(`Label NAHI chhapa: ${j.name} — ~${ok0} / ${copies2} · ${err.message}`); }
-    else { await ref.update({ status: 'done', sent: copies2, total: copies2, doneAt: Date.now(), error: FieldValue.delete(), stuck: FieldValue.delete(), numFrom: nums.from, numTo: nums.to, numCode: nums.code, day: dayKey(), ur: String(urState).slice(0, 160) }); log(`Label chhapa: ${j.name}${Number(j.qty) !== 1 ? ' - ' + num(j.qty) : ''} x ${copies2} -> ${nums.code}-${nums.from}${copies2>1?' se '+nums.code+'-'+nums.to:''}`); }
+    else { await finish(id, { status: 'done', sent: copies2, total: copies2, doneAt: Date.now(), numFrom: nums.from, numTo: nums.to, numCode: nums.code, day: dayKey(), ur: String(urState).slice(0, 160), tm });
+      log(`Label chhapa: ${j.name}${Number(j.qty) !== 1 ? ' - ' + num(j.qty) : ''} x ${copies2} · printer ko ${(tm.k / 1000).toFixed(1)} s mein (uthaya ${(tm.p / 1000).toFixed(1)} · pakka ${(tm.c / 1000).toFixed(1)} · Urdu ${(tm.u / 1000).toFixed(1)} · bheja ${((tm.s || 0) / 1000).toFixed(1)})`); }
   } finally { busy.delete(doc.id); live.delete(doc.id); if (beat) clearInterval(beat); }
 }
 
@@ -416,7 +466,7 @@ async function onCancel(doc) {
     return cur;
   });
   if (!r) return;
-  if (r.status === 'printing' && (!r.pc || r.pc === os.hostname()) && !live.size) { try { await LINE.clean(null, 'cancel'); } catch {} }   // koi aur chhap raha ho to line nahi chhedte
+  if (r.status === 'printing' && (!r.pc || r.pc === os.hostname()) && !live.size) { try { await LINE.clean(id); } catch {} }   // sirf isi hukum ke hisse
   log(`✕ Cancel (${r.status === 'new' ? 'line mein — foran' : 'atka hua'}): ${r.name} ${r.code}`);
 }
 // v4.1: ATKE HUE 'printing' — script beech mein band hui (PC restart / doctor) to hukum hamesha 'printing' par reh jata tha
@@ -428,13 +478,15 @@ async function sweepStuck(first) {
     const mine = !d.pc || d.pc === os.hostname();
     if (!(mine || Date.now() - lastBeat(d) > STALE)) continue;
     if (!first && mine && Date.now() - lastBeat(d) < 60000) continue;   // abhi abhi shuru hua (race) — agli dafa
-    const ref = jobCol.doc(id), tot = Number(d.total) || Number(d.copies) || 0, sent = Number(d.sent) || 0;
+    const mk = mine ? MK[id] : null; if (mk && mk.fin) { await finRetry(); continue; }   // v5.2: chhap chuke the, sirf jawab likhna reh gaya tha
+    const ref = jobCol.doc(id), tot = Number(d.total) || Number(d.copies) || 0, sent = Math.max(Number(d.sent) || 0, Number(mk && (mk.fl || mk.sent)) || 0), full = tot > 0 && sent >= tot && !(mk && mk.fl);
     const ok = await db.runTransaction(async t => {
       const cur = (await t.get(ref)).data(); if (!cur || cur.status !== 'printing' || live.has(id)) return false;
       t.update(ref, cur.cancelReq ? { status: 'cancelled', doneAt: Date.now() }
-        : { status: 'failed', error: `ruk gaya — ~${sent} / ${tot} chhape, baqi ke liye dobara bhejein`, doneAt: Date.now() });
+        : full ? { status: 'done', sent, doneAt: Date.now() } : { status: 'failed', sent, error: `ruk gaya, taqreeban ${sent} / ${tot} printer ko ja chuke. Printer dekh kar sirf baqi bhejein`, doneAt: Date.now() });
       return true;
     }).catch(() => false);
+    if (ok) mark(id, null);
     if (ok) log(`⚠ Atka hua hukum saaf: ${d.name} ${d.code} (~${sent} / ${tot} chhape${d.cancelReq ? ', cancel' : ''})`);
   }
 }
@@ -480,18 +532,27 @@ if (process.argv.includes('--calibrate')) {   // v2.1: roll badalne ke baad prin
   sendRaw(tsplTest(S), S.printer)
     .then(e => { console.log(e ? 'Nahi hua: ' + e.message : 'Test qatar (box wale labels) bhej di.'); process.exit(e ? 1 : 0); });
 } else {
-  const lock = net.createServer();
+  // v5.2: SEEDHA HUKUM — label-wa (isi PC par) hukum Firestore mein likhte hi yahan bhi batata hai ('L {id, itemId, name}'), Firestore ki khabar ka intezar nahi.
+  //   'U {itemId, name}' = sawal poocha gaya hai, Urdu tasveer abhi se bana lo. Hukum phir bhi Firestore se pakka hota hai (status 'new' na ho = kuch nahi) — is raaste se dohra label nahi ban sakta.
+  const lock = net.createServer(c => { let b = ''; c.setEncoding('utf8'); c.setTimeout(5000, () => c.destroy()); c.on('error', () => {});
+    c.on('data', d => { b += d; if (b.length > 4000) { c.destroy(); return; } let i; while ((i = b.indexOf('\n')) >= 0) { const l = b.slice(0, i); b = b.slice(i + 1); let o = null; try { o = JSON.parse(l.slice(2)); } catch {} if (!o) continue;
+      if (l[0] === 'L' && /^[\w-]{4,60}$/.test(String(o.id || ''))) later(() => handle({ id: String(o.id), pre: { itemId: o.itemId, name: o.name } }));
+      else if (l[0] === 'U' && o.itemId != null) { const S = settings(); urduOf(o.itemId, o.name, S).then(u => urduPrep(u.ur, S)).catch(() => {}); } } }); });
   lock.once('error', () => { console.log('label-print pehle se chal raha hai.'); process.exit(3); });
   lock.listen(LOCK_PORT, '127.0.0.1', () => {
-    { const S = settings(); log(`label-print v5.2 chal raha hai — printer "${S.printer}", ${S.cols} x ${S.w}x${S.h} mm. Band: Ctrl+C`); }
-    sweepStuck(true).catch(e => log('Atke hue dekhne mein masla: ' + e.message));   // v4.1
+    { const S = settings(); log(`label-print v5.3 chal raha hai — printer "${S.printer}", ${S.cols} x ${S.w}x${S.h} mm. Band: Ctrl+C`); }
+    try { LS = require('./label-srv.js')({ dir: DIR, log, exe: PS_EXE, rawPart: RAW_PART }); } catch (e) { LS = null; log('⚠️ label madadgar nahi, purana raasta: ' + e.message); }
+    urLoad(); urduNames().catch(() => {});
+    finRetry().catch(() => {}).then(() => sweepStuck(true)).catch(e => log('Atke hue dekhne mein masla: ' + e.message));   // v4.1
+    setInterval(() => { finRetry().catch(() => {}); }, 20000);
     setInterval(() => { sweepStuck(false).catch(() => {}); }, 2 * 60000);
     setInterval(() => { if (LINE.flying() && !live.size) later(() => live.size ? null : LINE.idle()); }, 15000);   // v5.2: aakhri label line mein phanse to bhi pata chale
-    jobCol.where('cancelReq', '==', true).onSnapshot(s => {   // v4.1: cancel foran (queue ke peeche nahi)
-      s.docChanges().forEach(c => { if (c.type !== 'removed') onCancel(c.doc).catch(e => log('Cancel masla: ' + e.message)); });
-    }, e => log('Cancel listener: ' + e.message));
-    jobCol.where('status', '==', 'new').onSnapshot(s => {
-      s.docChanges().forEach(c => { if (c.type !== 'removed') later(() => handle(c.doc)); });
-    }, e => { log('Listener toot gaya: ' + e.message + ' â€” band, bat 30 second mein dobara chalayega'); process.exit(1); });
+    let bad = 0;
+    // listener toote = naya listener (script band nahi, chalta print beech mein nahi kat-ta) · 5 dafa lagatar = script dobara (print khatam hone par)
+    const dekho = (q, fn, nm) => q.onSnapshot(s => { bad = 0; s.docChanges().forEach(c => { if (c.type !== 'removed') fn(c.doc); }); }, e => { log(`${nm} toota: ${e.message}, dobara jor raha`); if (++bad >= 5 || e.code === 16) { later(() => { setTimeout(() => process.exit(1), 300); }); return; } setTimeout(() => dekho(q, fn, nm), 3000); });
+    dekho(jobCol.where('cancelReq', '==', true), d => onCancel(d).catch(e => log('Cancel masla: ' + e.message)), 'Cancel listener');   // v4.1: cancel foran (queue ke peeche nahi)
+    const naya = jobCol.where('status', '==', 'new'), utha = d => later(() => handle(d));
+    dekho(naya, utha, 'Listener');
+    setInterval(() => { if (!live.size) naya.limit(20).get().then(s => s.docs.forEach(utha)).catch(() => {}); }, 30000);   // hifazat: listener chup ho to bhi 30 s mein
   });
 }
