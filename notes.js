@@ -6,8 +6,8 @@
 // - HBL: khata ka jo account naam mein "HBL" rakhta hai (ya ek dafa chuna hua) — "💸 HBL payment" = account transfer
 //   (HBL -> supplier, POS mein bhi) + order ka reminder note.
 // - Notification: FCM token pushTokens/<hash>; Cloud Function (cloud-functions/) har 10 minute waqt aaye reminder bhejti hai.
-import { saleStock } from './pos-stock.js?v=2.612.0';   // 📢 demand ke items (v2.106.0: 🛒 purchase order + po-formula hata diye)
-import { voiceSearch, smartSearch, partyScore, smartHit } from './smart-search.js?v=2.612.0';
+import { saleStock } from './pos-stock.js?v=2.613.0';   // 📢 demand ke items (v2.106.0: 🛒 purchase order + po-formula hata diye)
+import { voiceSearch, smartSearch, partyScore, smartHit } from './smart-search.js?v=2.613.0';
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => new Intl.NumberFormat('en-PK').format(Math.round((Number(n) || 0) * 100) / 100);
@@ -287,10 +287,10 @@ function dmHTML() {
     ${mine.length ? `<div class="dm-list"><b>📢 Khuli demand (${mine.length})</b>${mine.slice(0, 40).map(d => `<div class="dm-row${d.lvl === 'out' ? ' out' : ''}"><span>${esc(d.n)}<small>${d.lvl === 'out' ? 'khatam' : 'kam'} · ${esc(d.byName || '')} · ${esc(new Date(d.at).toLocaleString('en-PK', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</small></span>${(d.by === w.uid || w.role === 'owner' || w.scope === 'full') ? `<button type="button" data-dm-x="${esc(d.id)}">✕</button>` : ''}</div>`).join('')}</div>` : ''}
   </div>`;
 }
-export function openDemand() { dmWatch(); dmQ = ''; dlgOf('📢 Demand — kya khatam / kam hai?', `<div id="dmBody">${dmHTML()}</div>`); setTimeout(() => $('dmQ')?.focus(), 50); }
+export function openDemand(nm = '') { dmWatch(); dmQ = String(nm || ''); dlgOf('📢 Demand — kya khatam / kam hai?', `<div id="dmBody">${dmHTML()}</div>`); setTimeout(() => $('dmQ')?.focus(), 50); }
 document.addEventListener('input', e => { if (e.target?.id !== 'dmQ') return; dmQ = e.target.value || ''; const d = $('dmBody'); if (d) { d.innerHTML = dmHTML(); const q = $('dmQ'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } } });
 document.addEventListener('click', async e => {
-  if (e.target.closest?.('[data-demand]')) { openDemand(); return; }
+  const dB = e.target.closest?.('[data-demand]'); if (dB) { openDemand(dB.dataset.demand === '1' ? '' : dB.dataset.demand); return; }   // v2.613.0: khule item se = naam pehle se likha
   if (e.target.closest?.('[data-dm-mic]')) { const ok = voiceSearch(t => { dmQ = t; const d = $('dmBody'); if (d) d.innerHTML = dmHTML(); }); if (!ok) notice('Is phone mein awaz nahi chalti'); return; }
   const a = e.target.closest?.('[data-dm-add]');
   if (a) { const it = dmItems().find(x => String(x.id) === a.dataset.dmAdd); if (!it) return; const w = whoOf() || {};

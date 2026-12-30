@@ -114,12 +114,13 @@ Badalna · 0 (roko) · dobara · note cancel · bana note theek (malik / Mubeen)
 - **W5 🟡** '16 aur' (mazeed label) par tasveer dobara maangta hai, khud nahi jorta.
 - **W6 🟡** 10 minute se purani cheez aakhri 't' ke ek note mein nahi aati (us ke apne paigham par reply 't' chalta hai).
 
-### Stock ki ginti (jaanch 30 Dec 2026, v2.612.0)
+### Stock (jaanch 30 Dec 2026, v2.612.0 + v2.613.0)
 Gino · badlo · hatao · adhoori (Aur ginna) · scan · bill, sab chala kar dekha (malik / larka / chhupa stock).
 - **S1** ✅ Enter par ginti save nahi hoti thi · khane mein purana hindsa (3 likho = 13) · Aaj ki ginti ki line khulti hi nahi thi · NT + G2 par ginti zaya.
 - **S2** ✅ likha hua back / godam badalne / refresh par gum · net band = button atka · back = poori screen band.
 - **S3** ✅ camera scan ne khud 1 likh kar save karwa diya · back par list upar · 30 item ke baad Enter ruk jata tha · adhoori ginti bina pooche pakki.
 - **S4** ✅ chhupa stock 10 jagah nazar aata tha (label, camera ki talaash, PDF, Demand, bara card, paigham).
+- **S6** ✅ (v2.613.0) khula item: doosre godam aur aakhri khareed nazar nahi aati thi · Item band ke sawal mein stock · ginti band ho to wajah nahi likhi thi · rate line mein tha to pehle → ab nahi likha tha.
 - **S5 🟡** Sale aur Transfer note ki talaash mein stock nazar aata hai (chhupe stock wale larke ko bhi): bill / note banane ke liye chahiye; band karna malik ke kehne par.
 
 ## 3. Abhi nahi dekhi gayi screens

@@ -86,6 +86,9 @@ module.exports.seed=function seed(now,opt){opt=opt||{};const S={},put=(c,id,d)=>
  put('posStats','rack',{at:now-60000,z:'[]',j:JSON.stringify([R(1,60,{k:1}),R(3,110),R(4,30),R(9,30),R(12,90),R(15,45),R(16,160),R(17,50),R(18,60),R(5,9)]),pj:JSON.stringify([{i:121,n:'Daal Chana',g:2,gs:588,ss:420,from:w,sold:{'0.5':14,'0.25':9}},{i:120,n:'Cheeni Khuli',g:2,gs:1190,ss:850,from:w,sold:{'5':8}}])});
  put('blueAccess','stockConfig',{rackPct:50,rackPk:{121:JSON.stringify({g:2,at:w,p:{'0.5':{n:10,a:12,b:16},'0.25':{n:6,a:8,b:12}}}),120:JSON.stringify({g:2,at:w,p:{'5':{n:6,a:8,b:10}}})}});}
 
+ /* ---------- AAKHRI KHAREED (posStats/lastPur: PC reorder.js v1.3) ---------- */
+ put('posStats','lastPur',{at:now-60000,n:its.length,j:JSON.stringify({p:['Madina Oil Mills','National Foods Distributor','Qureshi Rice Dealer'],m:Object.fromEntries(its.map((x,i)=>[x.id,[now-(i%9)*DAY,(x.pack>1?x.pack:10)*(5+i%6)+(i===4?7:0),x.prate,i%3]]).slice(0,-2))})});
+
  /* ---------- REMINDER (notes) ---------- */
  [['n-1','Ahmed Kiryana se 25,000 lena hai','p-c1','Ahmed Kiryana Store',0],['n-2','Madina Oil Mills ko cheque dena hai','p-s1','Madina Oil Mills',1],['n-3','Godam 2 ki chhat theek karwani hai','','',-1]].forEach(([id,text,partyId,partyName,d])=>put('notes',id,{id,kind:'note',text,partyId,partyName,remindDay:dayOf(now+d*DAY),remindTime:'',allDay:true,done:false,by:UID,byName:'Malik',createdAt:now-3*DAY,updatedBy:UID,updatedAt:now-3*DAY,nag:0}));
 

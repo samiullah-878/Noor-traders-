@@ -1,6 +1,6 @@
 {
- "version": "2026-12-29.8",
-  "note": "Barcode label WhatsApp se: ghalat ginti reply se theek, note 20 s baad, kai tasveeron ka ek note - label-wa v1.5, wa-out v1.79, transfer-sync v4.30, tn-wa v1.3, gate-pic v1.2",
+ "version": "2026-12-30.1",
+  "note": "Stock screen: har item ki aakhri khareed (kab, kis se, kitna, rate) - reorder v1.3",
  "files": {
   "thermal-name.js": "d52ca57cdf07b98c3faeda7f8f7b30dfaed85b8c0fd0f26c67d4cce881795ef9",
   "th-drv.js": "9773e0ed2558eb1e6dcb3028d5054c35bdb69fcd2513e631f76606f4dac5766b",
@@ -94,7 +94,7 @@
   "irep-today-auto.bat": "8f7842cfabb15e6ceb5c4f9cbe55ea6433d7c609b8d346d2490deec4da716d23",
   "rack-bharo.js": "6d29701ec2c5f6aeef2f4d087581125f88ea887ebf2e6a90df924f978cec379e",
   "rack-auto.bat": "89540d9e4ef5de1c1a4c672ba065f80e1fdbfb5fa70403a36f703c3896afc902",
-  "reorder.js": "21ded98a4bde7b66de6441bc700bd8cdec13e4e4d49f993b8a328165591e9cef",
+  "reorder.js": "9e6a473b0cfcd3f13fd1f65b7c252e3a1ea0332830d7cd4524eefb6f791d9ebc",
   "reorder-auto.bat": "5464a06406b8991a2a3ac9a8a4e396a80eb2939f8d669cb28784695ac618727d",
   "proc-fill.js": "e47043ef0dec77aec80d0011ccfceea0d730b38f2f811fdeed728abe372942f8",
   "owner-login.js": "094be9cf5b5ee5b443ed08e04ce504e742f7aec82bb43412b9fadf209fca7c38",

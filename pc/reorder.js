@@ -1,5 +1,5 @@
 // =========================================================
-//  reorder.js  v1.2 (2026-10-20: likhna kam az kam 5 min baad — mulazim ke phone slow) · v1.1 (2026-10-20) — aakhri 6 purchase + har ek ka rate (r = avg); har 1 min (malik: 'stock ki tarah'). v1.0 (2026-10-19) — 🛒 MANGWAO (supplier se re-order) — malik: "godam ka stock sahi hai; usi ka re-order supplier se kaise dekhein —
+//  reorder.js  v1.3 (2026-12-30: 📥 posStats/lastPur = har item ki SIRF aakhri khareed (kab · kitna · rate · supplier) chhote doc mein — Stock screen ke khule item ki 'Aaya …' line, malik) · v1.2 (2026-10-20: likhna kam az kam 5 min baad — mulazim ke phone slow) · v1.1 (2026-10-20) — aakhri 6 purchase + har ek ka rate (r = avg); har 1 min (malik: 'stock ki tarah'). v1.0 (2026-10-19) — 🛒 MANGWAO (supplier se re-order) — malik: "godam ka stock sahi hai; usi ka re-order supplier se kaise dekhein —
 //    aakhri purchase kab hui, kitna aaya, us waqt kitna stock tha → poora (100%) = us waqt + aaya; chips 10/20/30/40% reh gaya".
 //  Har item (jo 365 din mein khareeda gaya): aakhri 3 purchase (Purchase + PurchaseDetail, cancel nahi): tareekh, tadad (pcs), party, aur us waqt
 //  (purchase se theek pehle) SAB branches ka kul stock = abhi ka kul − ledger ka net (LedgerDate >= purchase date). Abhi ka stock branch-war.
@@ -40,7 +40,20 @@ async function read(p, now = new Date()) {
     x.h.push({ at: new Date(r.PurchaseDate).getTime(), q: r3(r.Q), pre: r3(cur - Number(r.NetAfter || 0)), p: String(r.PartyName || '').trim().slice(0, 50), pid: Number(r.PartyID) || 0, r: Math.round((Number(r.R) || 0) * 100) / 100 }); }
   return [...by.values()].filter(x => x.h.length);
 }
-module.exports = { read };
+// v1.3: aakhri khareed, chhoti shakal: { p: [supplier naam], m: { <ItemID>: [waqt ms, tadad pcs, rate fi piece, supplier ka number] } }
+function lastPur(rows) {
+  const p = [], ix = new Map(), m = {};
+  for (const x of rows || []) { const h = x.h && x.h[0]; if (!h || !(h.at > 0)) continue; const n = h.p || ''; if (!ix.has(n)) { ix.set(n, p.length); p.push(n); } m[x.i] = [h.at, h.q, h.r, ix.get(n)]; }
+  return { p, m };
+}
+async function putLast(col, rows) {   // sirf badla ho to likho; ghalti = Mangwao ka purana kaam na ruke
+  const j = JSON.stringify(lastPur(rows)), h = crypto.createHash('sha1').update(j).digest('hex'), f = require('path').join(__dirname, 'last-pur.json'), fs = require('fs');
+  let was = {}; try { was = JSON.parse(fs.readFileSync(f, 'utf8')); } catch {}
+  if (was.h === h && Date.now() - (Number(was.at) || 0) < 24 * 3600e3) return false;
+  if (j.length > 900000) throw new Error('lastPur bohat bara (' + j.length + ')');
+  await col.doc('lastPur').set({ at: Date.now(), n: Object.keys(JSON.parse(j).m).length, j }); fs.writeFileSync(f, JSON.stringify({ h, at: Date.now() })); return true;
+}
+module.exports = { read, lastPur, putLast };
 
 if (require.main === module) (async () => {
   let pool; const t0 = Date.now();
@@ -51,7 +64,8 @@ if (require.main === module) (async () => {
     pool = await new sql.ConnectionPool(SQL_CONFIG).connect();
     const rows = await read(pool);
     await pool.close(); pool = null;
-    const ref = getFirestore().collection('businesses').doc('noor-traders').collection('posStats').doc('reorder');
+    const col = getFirestore().collection('businesses').doc('noor-traders').collection('posStats'), ref = col.doc('reorder');
+    try { if (await putLast(col, rows)) console.log(new Date().toLocaleString('en-PK') + ' — 📥 aakhri khareed likhi'); } catch (e) { console.log(new Date().toLocaleString('en-PK') + ' — ⚠️ aakhri khareed: ' + (e?.message || e)); }
     const j = JSON.stringify(rows), h = crypto.createHash('sha1').update(j).digest('hex');
     if (j.length > 900000) throw new Error('data bohat bara (' + j.length + ')');
     let old = null; try { const o = await ref.get(); old = o.exists ? o.data() : null; } catch {}
