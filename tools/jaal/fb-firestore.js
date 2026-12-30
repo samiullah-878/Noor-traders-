@@ -79,7 +79,8 @@ const doUpd=(ref,args)=>{G.writes.push(['update',ref.path]);if(!DB.has(ref.path)
  if(typeof args[0]==='string'||args[0] instanceof FieldPath){for(let i=0;i+1<args.length;i+=2){const f=args[i];setPath(d,f instanceof FieldPath?f.s:String(f).split('.'),args[i+1])}}
  else for(const [k,x] of Object.entries(args[0]||{}))setPath(d,k.split('.'),x);DB.set(ref.path,d);touch(ref.path)};
 const doDel=ref=>{G.writes.push(['delete',ref.path]);DB.delete(ref.path);touch(ref.path)};
-export async function setDoc(ref,data,opt){doSet(ref,data,opt)}
+/* G.net (v2.612.0): 'off' = net band (likhai phone mein, server ka jawab kabhi nahi) · 'mana' = server ne mana kiya (likhai wapas) — sirf G.netOn jis raaste mein ho */
+export async function setDoc(ref,data,opt){if(G.net&&String(ref.path).includes(G.netOn||'')){if(G.net==='mana'){await new Promise(r=>setTimeout(r,700));const e=Error('Missing or insufficient permissions.');e.code='permission-denied';throw e}doSet(ref,data,opt);return new Promise(()=>{})}doSet(ref,data,opt)}
 export async function updateDoc(ref,...args){doUpd(ref,args)}
 export async function deleteDoc(ref){doDel(ref)}
 export async function getDoc(ref){const d=window.__slow?window.__slow(ref.path):0;if(d)await new Promise(r=>setTimeout(r,d));return dsnap(ref.path)}

@@ -7,7 +7,7 @@
      (sirf jab us ka apna khali ho); KHULI khirki ka bill kabhi nahi.
    Naya 'adhoora kaam' localStorage mein rakho to winKey('...') se + KINDS mein jodo. navigator.locks na ho = sab 1 (pehle jaisa). AI nahi. */
 const MAX = 9, PRE = 'sam-win-', SS = 'sam-win', BYE = 'sam-win-bye~';
-const KINDS = ['sam-pp-draft', 'sam-sale-draft', 'sam-ws-draft', 'sam-tn-draft'];
+const KINDS = ['sam-pp-draft', 'sam-sale-draft', 'sam-ws-draft', 'sam-tn-draft', 'sam-sk-draft'];
 const L = (() => { try { return navigator.locks && typeof navigator.locks.request === 'function' ? navigator.locks : null; } catch { return null; } })();
 let no = 1, mem = false, fixed = false, busy = 0;
 const from = {}, leads = {};
@@ -44,7 +44,7 @@ export function winLead(what) {
 const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
 const dayOf = d => String(d?.saved || d?.day || '');
-const full = d => !!d && dayOf(d) === today() && ((Array.isArray(d.cart) && d.cart.length > 0) || !!d.jd?.rows?.length || !!d.holds?.length);
+const full = d => !!d && dayOf(d) === today() && ((Array.isArray(d.cart) && d.cart.length > 0) || !!d.jd?.rows?.length || !!d.holds?.length || Object.keys(d.m || {}).length > 0);   // v2.612.0: m = Stock ki likhi hui ginti (sam-sk-draft)
 // uthane ke qabil: POS ka bill sirf dekhne ko khola tha (un = kuch badla nahi) ya purani sale ka edit = nahi
 const lift = d => full(d) && (!d.editing || !!d.holds?.length) && !(d.edit && d.un);   // v2.604.0: sale ke ruke hue bill bhi
 const left = n => { try { return Date.now() - (Number(localStorage.getItem(BYE + n)) || 0); } catch { return 1e9; } };

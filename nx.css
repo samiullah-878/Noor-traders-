@@ -758,3 +758,23 @@ html body .rpn .rpn-nv{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
 html body #dialogBody .rpn .rpn-nv button{flex:none;width:46px!important;height:42px!important;min-height:42px!important;border:1.5px solid var(--nx-bd2)!important;border-radius:13px!important;background:var(--nx-soft)!important;color:var(--nx-navy)!important;font-size:22px;font-weight:700;line-height:1}html body #dialogBody .rpn .rpn-nv button:disabled{opacity:.35}
 html body #dialogBody .rpn .up{color:var(--nx-ok)!important}html body #dialogBody .rpn .dn{color:var(--nx-red)!important}
 html body .rpn .rpn-gh>span:first-child{white-space:nowrap}html body .rpn .rpn-sg button{white-space:nowrap!important}
+/* ===== v2.612.0: Stock ki ginti theek — rok ki peeli patti · "Save nahi hui" · Ginti kahan · bill ka haal ===== */
+html body .sk-rok{display:flex;align-items:center;gap:10px;flex-basis:100%;margin:2px 0 9px;padding:9px 10px 9px 12px;border:1.5px solid #e7c04a;border-radius:11px;background:#fff4cc;color:#5b4100;font-size:15px;font-weight:700;line-height:1.4}
+html body .sk-rok>span{flex:1;min-width:0;overflow-wrap:anywhere}
+html body :is(#list,#dialogBody) .sk-rok>button{flex:none;height:38px;min-height:0!important;margin:0!important;padding:0 14px!important;border:1.5px solid #d9b23a!important;border-radius:999px!important;background:#fff!important;color:#5b4100!important;font-size:14.5px!important;font-weight:800!important;white-space:nowrap;box-shadow:none!important}
+html body .sk-rok>button:disabled{opacity:.4}
+.stock-row.sk-c.is-in .sk-mk.dr{display:none}
+.stock-row.sk-c:not(.is-in) .sk-mk.dr~.sk-mk{display:none}
+html body #list .sk-kah{margin:0 0 9px;padding:9px 11px;border:1.5px solid #e7c04a;border-radius:11px;background:#fff4cc;color:#5b4100;font-size:15px}
+html body #list .sk-kah>b{display:block;margin:0 0 7px;font-weight:800}html body #list .sk-kah>span{display:flex;flex-wrap:wrap;gap:8px}
+html body #list .sk-kah button{flex:1 1 40%;height:42px;min-height:0!important;margin:0!important;padding:0 12px!important;border:0!important;border-radius:11px!important;background:#1f4079!important;color:#fff!important;font-size:15px!important;font-weight:800!important;white-space:nowrap}
+html body #dialogBody .skg-q{display:grid;gap:4px;margin:0 0 10px;padding:9px 12px;border:1px solid #dce3ef;border-radius:12px;background:#f5f7fb;font-size:14.5px;line-height:1.4;color:#1e3768}
+html body #dialogBody .skg-q p{margin:0}html body #dialogBody .skg-q p.ok{color:#11663a}html body #dialogBody .skg-q p.bad{color:#a3242b;font-weight:700}
+html body #dialogBody .sk-sheet .skg-go{width:100%;font-size:17px;padding:9px 12px}html body #dialogBody .sk-sheet .skg-go small{font-size:13.5px;line-height:1.45;opacity:1}
+html.dk body :is(.sk-rok,#list .sk-kah){background:#3b3112;border-color:#8a6d1f;color:#ffe6a3}html.dk body :is(#list,#dialogBody) .sk-rok>button{background:#241d08!important;color:#ffe6a3!important}
+html.dk body #dialogBody .skg-q{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.14);color:#dbe6ff}html.dk body #dialogBody .skg-q p.ok{color:#8ee6b4}html.dk body #dialogBody .skg-q p.bad{color:#ffadb2}
+@media (max-width:384px){html body .sk-rok{flex-wrap:wrap}html body .sk-rok>button{margin-left:auto!important}}
+#skUndo.dc-undo>span{white-space:normal;line-height:1.3}
+html body #dialogBody .sk-sheet .sk-btn.p{background:#13693f!important;color:#fff!important;border-color:transparent!important}
+/* camera ka pad: chuna hua Pcs / Ctn aur +1 halki theme mein neele par neela tha */
+html body .scan-pad .scan-pad-row button:is(.selected,[data-qty="+1"]){color:#fff!important}

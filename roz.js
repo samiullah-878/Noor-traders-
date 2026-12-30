@@ -71,7 +71,7 @@ function farqRows() {
   const T = Date.now(), out = [], Ls = A.locs(), by = new Map();
   for (const L of Ls) { const items = new Map(A.items(L.b).map(r => [String(r.id), r])), pend = A.pend(L.b);
     for (const [k, c] of A.counts()) { if (!k.startsWith(`c-${L.b}-`) || c.del || !/^\d{4}-\d{2}-\d{2}$/.test(String(c.round || '')) || (Number(c.at) || 0) < T - 7 * D) continue;
-      const id = k.slice(`c-${L.b}-`.length), r = items.get(id); if (!r) continue;
+      const id = k.slice(`c-${L.b}-`.length), r = items.get(id); if (!r || A.baqi?.(id, L.b)) continue;   // v2.612.0: adhoori ginti
       const f = r3(A.counted(c) - Number(A.sys(c, r))); if (Math.abs(f) < 0.001) continue;
       const key = f < 0 ? id : 'R' + id, q = A.postedQ(`_posted-${c.round}-${L.b}`, key, c); if (q >= Math.abs(f) - 0.001) continue;   // bill ho chuka (v2.564.0: bill ke baad ki ginti = naya farq)
       const hToday = (c.history || []).filter(h => (Number(h?.at) || 0) >= dayStart(c.at)).length, pk = Number(r.pack) || 0, val = f * (Number(r.prate) || 0);

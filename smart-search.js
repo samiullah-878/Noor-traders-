@@ -39,7 +39,7 @@ let idx = new WeakMap();
 function entry(r) {
   const nameF = fold(r.name), words = nameF.split(' ').filter(Boolean);
   const aliasF = fold(aliases[String(r.id)] || ''), awords = aliasF.split(' ').filter(Boolean);
-  const codes = [r.code, ...(Array.isArray(r.bc) ? r.bc : [])].map(x => String(x || '').trim().toLowerCase()).filter(Boolean);
+  const codes = [r.code, ...(Array.isArray(r.bc) ? r.bc : []), ...(Array.isArray(r.bq) ? r.bq.map(x => x?.b) : [])].map(x => String(x || '').trim().toLowerCase()).filter(Boolean);
   return { nameF, words: words.concat(awords), aliasF, codes, raw: String(r.name || '').toLowerCase() };
 }
 function scoreItem(e, toks, qF) {   // v2.18: ab { sc, fz } — fz = sirf andaze (ghalti wali) match

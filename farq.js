@@ -22,7 +22,7 @@ function build() {
   const T = Date.now(), brs = A.branches(), out = new Map(), pendBy = new Map(brs.map(b => [b, A.pend(b)]));
   for (const [k, c] of A.counts()) {
     const m = /^c-(\d+)-(.+)$/.exec(k); if (!m || !c || c.del || !/^\d{4}-\d{2}-\d{2}$/.test(String(c.round || '')) || (Number(c.at) || 0) < T - 7 * D) continue;
-    const b = Number(m[1]), id = m[2], r = A.item(b, id); if (!r || A.hidden(r)) continue;
+    const b = Number(m[1]), id = m[2], r = A.item(b, id); if (!r || A.hidden(r) || A.baqi?.(id, b)) continue;   // v2.612.0: "Aur ginna" wali adhoori ginti abhi farq nahi
     const f0 = r3(A.counted(c) - Number(A.sys(c, r)));
     const q = Math.abs(f0) < 0.001 ? 0 : A.postedQ(`_posted-${c.round}-${b}`, f0 < 0 ? id : 'R' + id, c);   // v2.564.0: bill ke baad ki ginti = naya farq
     const f = Math.abs(f0) < 0.001 || q >= Math.abs(f0) - 0.001 ? 0 : r3(f0 - (f0 < 0 ? -q : q));

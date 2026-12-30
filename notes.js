@@ -6,8 +6,8 @@
 // - HBL: khata ka jo account naam mein "HBL" rakhta hai (ya ek dafa chuna hua) — "💸 HBL payment" = account transfer
 //   (HBL -> supplier, POS mein bhi) + order ka reminder note.
 // - Notification: FCM token pushTokens/<hash>; Cloud Function (cloud-functions/) har 10 minute waqt aaye reminder bhejti hai.
-import { saleStock } from './pos-stock.js?v=2.611.0';   // 📢 demand ke items (v2.106.0: 🛒 purchase order + po-formula hata diye)
-import { voiceSearch, smartSearch, partyScore, smartHit } from './smart-search.js?v=2.611.0';
+import { saleStock } from './pos-stock.js?v=2.612.0';   // 📢 demand ke items (v2.106.0: 🛒 purchase order + po-formula hata diye)
+import { voiceSearch, smartSearch, partyScore, smartHit } from './smart-search.js?v=2.612.0';
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => new Intl.NumberFormat('en-PK').format(Math.round((Number(n) || 0) * 100) / 100);
@@ -280,9 +280,10 @@ function dmItems() { try { const m = stockOf(); if (m && m.size) return [...m.va
 function dmHTML() {
   const w = whoOf() || {}, mine = dmOpen(), items = dmItems(), q = dmQ.trim();
   const hits = q ? smartSearch(items, q, 8) : [];
+  const see = w.role === 'owner' || !!window.ntCan?.('stock.see');   // v2.612.0: jis larke se stock chhupa hai us ko Demand ki talaash mein bhi nahi
   return `<div class="dm-root">
     <label class="hs-search"><input type="search" id="dmQ" placeholder="🔍 item ka naam / code…" value="${esc(dmQ)}" autocomplete="off"><button type="button" class="dm-mic" data-dm-mic="1" title="Bol kar">🎤</button></label>
-    ${q ? `<div class="dm-hits">${hits.map(it => `<div class="dm-hit"><span><b>${esc(it.name)}</b><small>stock ${esc(num(Number(it.stock) || 0))} ${esc(it.uName || '')}</small></span><button type="button" class="give" data-dm-add="${esc(String(it.id))}" data-lvl="out">Khatam</button><button type="button" data-dm-add="${esc(String(it.id))}" data-lvl="low">Kam hai</button></div>`).join('') || '<p class="muted">Kuch nahi mila — naam ka hissa likhein</p>'}</div>` : '<p class="muted">Item likhein ya 🎤 bolein, phir "Khatam" ya "Kam hai".</p>'}
+    ${q ? `<div class="dm-hits">${hits.map(it => `<div class="dm-hit"><span><b>${esc(it.name)}</b>${see ? `<small>stock ${esc(num(Number(it.stock) || 0))} ${esc(it.uName || '')}</small>` : ''}</span><button type="button" class="give" data-dm-add="${esc(String(it.id))}" data-lvl="out">Khatam</button><button type="button" data-dm-add="${esc(String(it.id))}" data-lvl="low">Kam hai</button></div>`).join('') || '<p class="muted">Kuch nahi mila — naam ka hissa likhein</p>'}</div>` : '<p class="muted">Item likhein ya 🎤 bolein, phir "Khatam" ya "Kam hai".</p>'}
     ${mine.length ? `<div class="dm-list"><b>📢 Khuli demand (${mine.length})</b>${mine.slice(0, 40).map(d => `<div class="dm-row${d.lvl === 'out' ? ' out' : ''}"><span>${esc(d.n)}<small>${d.lvl === 'out' ? 'khatam' : 'kam'} · ${esc(d.byName || '')} · ${esc(new Date(d.at).toLocaleString('en-PK', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</small></span>${(d.by === w.uid || w.role === 'owner' || w.scope === 'full') ? `<button type="button" data-dm-x="${esc(d.id)}">✕</button>` : ''}</div>`).join('')}</div>` : ''}
   </div>`;
 }

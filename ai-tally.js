@@ -5,7 +5,7 @@
 // v1.81 — sham ka milan: kaapi ki tasveer (AI sirf PARHTA hai) vs Daily Sale (milan yeh code karta hai).
 // AI se hisaab nahi karwaya jata — sirf raqmein parhwai jati hain. Koi entry khud nahi badalti.
 
-import { seedhi, ulta as ultaKaro } from './bill-seedha.js?v=2.611.0';   // v2.599.0: 🔄 leti / tirchhi bill ki tasveer khud seedhi
+import { seedhi, ulta as ultaKaro } from './bill-seedha.js?v=2.612.0';   // v2.599.0: 🔄 leti / tirchhi bill ki tasveer khud seedhi
 
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 
