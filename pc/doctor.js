@@ -1,4 +1,6 @@
 // =========================================================
+//  v3.21 (2026-12-30, malik: 'Barcode printer bar bar ruk rha ha' + 'Ok'): <script>.kaam 2.5 min se taaza = script kaam kar rahi hai, line lambi ho to bhi dobara nahi chalate
+//    (30 Dec: printer atka tha, doctor ne label-print 3 dafa beech mein band kiya). Abhi sirf label-print likhti hai. AI nahi.
 //  v3.20 (2026-12-19, malik: 'TP link wala hamara router hai, baqi sab hotspot — un par camera ruk jaye' + 'Bana do'): 📶 net-mode.js v1.1 —
 //    WiFi sirf 'TP-Link' naam / malik ka bataya / NVR wala network = dukan; baqi har WiFi hotspot. Doctor sirf naya net-mode lene ke liye dobara shuru. AI nahi.
 //  v3.19 (2026-12-17, app v2.523.0, malik: 'Firestore ka bill script mein jor do — khatam hone se pehle bhara ja sake' + OK): 💳 fs-bill.js — har ghante
@@ -51,7 +53,7 @@ const crypto = require('crypto');
 const { execSync, execFileSync, execFile, spawn } = require('child_process');
 
 const DIR = __dirname;
-const VER = '3.20';
+const VER = '3.21';
 const EVERY = 30 * 60 * 1000;          // GitHub
 const QUICK = 2 * 60 * 1000;           // zinda + atka kaam
 const GITQ = 3 * 60 * 1000;            // v2.7: GitHub naya version? (chhota manifest)
@@ -502,6 +504,7 @@ const kick = {};   // script -> { at, n, key }
 async function stuckOf(s) {
   const d = fb(); if (!d || !Array.isArray(s.queues) || !s.queues.length) return null;
   const now = Date.now(); let n = 0, oldest = Infinity, key = '';
+  try { if (now - Number(fs.readFileSync(path.join(DIR, s.script.replace(/\.js$/, '') + '.kaam'), 'utf8')) < 150000) return null; } catch {}   // v3.21: script khud kaam / intezar kar rahi hai (label printer ruka) = band mat karo
   for (const q of s.queues) {
     try {
       const snap = await d.collection('businesses').doc('noor-traders').collection(q.col).where('status', 'in', q.status || ['new']).limit(30).get();
