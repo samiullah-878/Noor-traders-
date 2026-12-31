@@ -10717,6 +10717,35 @@ html body #dnzBar .dnz-sv{flex:0 0 220px;width:220px!important}
 .dnz{padding-bottom:40px}.dnz-cols:not(.one){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}.dnz-cols:not(.one)>div+div{border-left:1px solid var(--dzl)}
 html body .dnz div.dy-e.dnz-r{min-height:46px;padding:3px 14px!important}.dnz-pad{max-width:760px}
 }
+/* v2.615.0: 🔍 DAILY KI SEARCH (daily-naya.js, #dnzS) — chip "Gaya" ki line ke beech; khirki = neeli patti (‹ khana ✕) + khula din + baqi din. Media query nahi (sirf PC ka "screen and"), is liye pcm.py ki zaroorat nahi */
+html body #summary#summary .dnz-bl>button.dnz-fs{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;width:auto!important;height:26px;min-height:26px!important;padding:0 12px 0 9px!important;border:1px solid #fff!important;border-radius:999px!important;background:#fff!important;color:#1b3364!important;font-size:13.5px!important;font-weight:700!important;line-height:1;text-align:center}
+html body #summary#summary .dnz-bl>button.dnz-fs.ic{width:40px!important;padding:0!important}#summary .dnz-fs.ic>span{display:none}
+#dnzMs{display:none}
+html.dnz-on.dnz-mini body #dnzMs{position:fixed;top:5px;right:8px;z-index:20;display:grid!important;place-items:center;width:40px!important;height:40px;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:12px!important;background:rgba(255,255,255,.17)!important;color:#fff!important;box-shadow:none!important}
+#dnzMini>span i,#dnzMini>div{margin-right:44px}
+#dnzS{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;margin:0;background:var(--dz);color:var(--dzi)}
+#dnzS .dnz-sb{flex:none;display:flex;align-items:center;gap:2px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px 4px;background:#1b3364}
+html body #dnzS .dnz-sb button{display:grid;place-items:center;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;min-height:0!important}
+html body #dnzS [data-dnz-sx]{flex:none;width:44px!important;height:46px;color:#fff!important}
+#dnzS .dnz-sb label{position:relative;flex:1;min-width:0;display:block;margin:0}
+html body #dnzS input#dnzSi{display:block;width:100%;height:46px;min-height:46px;margin:0;padding:0 46px 0 14px;border:0!important;border-radius:14px!important;background:#fff!important;color:#16233f!important;font-size:17px!important;font-weight:600;box-shadow:none!important;outline:none}
+html body #dnzS input#dnzSi::placeholder{color:#56637f;font-weight:500;opacity:1}html body #dnzS input#dnzSi:focus{box-shadow:0 0 0 3px rgba(242,182,50,.75)!important}
+html body #dnzS [data-dnz-sc]{position:absolute;right:2px;top:2px;width:42px!important;height:42px;color:#56637f!important;visibility:hidden}html body #dnzS.has [data-dnz-sc]{visibility:visible}
+#dnzS .dnz-sl{flex:1;width:100%;min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+#dnzS .dnz{margin:0;min-height:0;padding-bottom:28px}
+html body #dnzS .dnz-gh{top:0}#dnzS .dnz-fh>strong{font-size:14px}#dnzS .dnz-fh em{font-style:normal}#dnzS .dnz-fh em+em{margin-left:10px}
+#dnzS .dnz-m .d{font-weight:700;color:var(--dzi)}#dnzS .dnz-m .qk{padding:0 7px;border-radius:6px;font-size:12px;line-height:17px;font-weight:700;background:#e4e8f1;color:#1f2c4d}
+#dnzS .dnz-m .s-was{background:#a6e5c8;color:#07351f}#dnzS .dnz-m .s-g1{background:#f8c873;color:#4a2f00}#dnzS .dnz-m .s-g2{background:#7a45d6;color:#fff}#dnzS .dnz-m .s-sale{background:#cddcfb;color:#10244f}
+#dnzS mark{padding:0;border-radius:3px;background:#ffe48a;color:#16233f}
+html body #dnzS .dnz div.dnz-r.dnz-kb{box-shadow:inset 0 0 0 2px #f2b632}
+#dnzS .dnz-r .dy-ex .dy-xn{order:-1}
+html body #dnzS .dnz-r.is-in .dy-ex>button.dnz-ud{min-height:34px!important;padding:0 14px!important;border:1px solid #1b3364!important;background:#1b3364!important;color:#fff!important;font-size:13.5px!important;font-weight:700!important}html.dk body #dnzS .dnz-r.is-in .dy-ex>button.dnz-ud{border-color:#5d7cc4!important}
+html body #dnzS button.dnz-more,html body #dnzS .dnz-mk>button{display:block;width:auto!important;min-height:44px!important;margin:12px auto!important;padding:0 20px!important;border:1.5px solid #cfd8ea!important;border-radius:999px!important;background:var(--dzk)!important;box-shadow:none!important;color:var(--dzi)!important;font-size:14.5px!important;font-weight:700!important}
+#dnzS .dnz-no{padding-bottom:16px}
+@media screen and (min-width:1100px){
+#dnzS .dnz-sb{padding:9px 20px 9px 8px}#dnzS .dnz-sb label{flex:0 1 620px}
+#dnzS .dnz-fg:not(.one){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#dnzS .dnz-fg>section+section{border-left:1px solid var(--dzl)}
+}
 html.lt header .perm-bar button:not(.on){color:#1b3058!important}
 
 /* v2.593.0: 📄 KAGHAZ (kaghaz.js) — phone ki Purchase: bill ka apna kaghaz neeli mez par. Sab class kg-* (sirf .kg-desk / .kg-go ke andar) */

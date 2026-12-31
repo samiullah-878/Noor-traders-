@@ -4,11 +4,11 @@
 // Counter = R rate (COUNTER SALE, cash) · Wholesale = W rate ("whole sale" party, udhaar + cash ka CRV)
 // Malik rate badal sakta hai; mulazim ka rate fix (PC bhi mulazim ki sale POS ke rate se hi banata hai).
 
-import { saleStock, setSaleScanHook, setSaleStepHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload, salePkItem } from './pos-stock.js?v=2.614.0';
-import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.614.0';
-import { winKey } from './win.js?v=2.614.0';   // v2.601.0: 🪟 har khirki ka apna adhoora bill
-import { lkWatch, lkChipHTML, lkMenuHTML } from './likhi.js?v=2.614.0';   // v2.607.0: ✍️ likhi hui items ka chip
-import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.614.0';   // v2.180.0: 👦 larka (POS SP Man) chip
+import { saleStock, setSaleScanHook, setSaleStepHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload, salePkItem } from './pos-stock.js?v=2.615.0';
+import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.615.0';
+import { winKey } from './win.js?v=2.615.0';   // v2.601.0: 🪟 har khirki ka apna adhoora bill
+import { lkWatch, lkChipHTML, lkMenuHTML } from './likhi.js?v=2.615.0';   // v2.607.0: ✍️ likhi hui items ka chip
+import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.615.0';   // v2.180.0: 👦 larka (POS SP Man) chip
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

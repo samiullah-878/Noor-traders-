@@ -133,5 +133,14 @@ Scan · number · Print · Rok do · Baqi · Transfer note · edit / cancel · n
 - **L6** ✅ kal ke label ka note banane ka raasta nahi · printer ki wajah larke ko Roman mein · PC par keyboard nahi · sirf Sale wale login ko note ka button.
 - **L7 🟡** ☑ aur 'note ban gaya' ka nishan sirf usi phone par (doosre phone se note banao to pehle phone ko pata nahi).
 
+### Daily ki search (jaanch 31 Dec 2026, v2.615.0)
+Dhoondo · kholo · Edit · Delete / Wapas · Receipt · Khata · Us din · back, sab chala kar dekha (malik / larka tick ke saath aur baghair / PC), jsdom mein.
+- **DS1** ✅ 'Us din ko kholo' ke baad Khata ya kisi aur screen se wapas = Daily purane din par reh jati, nayi entry us din mein chali jati.
+- **DS2** ✅ search ka kul upar ke khanon se nahi milta tha ('Sirf khata' bhi jama).
+- **DS3** ✅ neeche ki adhoori likhai gum · chip '‹' purani reh jati · POS bill se wapas par search gum.
+- **DS4** ✅ 'Rs. 5000', 'hamza bhai', 'hamza ka khata' nahi milte the · 'hamza 5000' par 50,000 bhi · PC: nayi entry aate hi Enter ghalat line kholta.
+- **DS5 🟡** tareekh likho ('25 dec') to sirf raasta batata hai, us din ko khud nahi kholta.
+- **DS6 🟡 ⏳** larka search ke baghair bhi upar ki tareekh badal kar purana din dekh sakta hai (pehle se aisa): band karna malik ke kehne par.
+
 ## 3. Abhi nahi dekhi gayi screens
 Bank ka Din-war aur card ka hissa, Reminder, Factory, Hazri, WhatsApp Parchi Sale, Voucher posting, Settings.
