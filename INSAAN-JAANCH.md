@@ -11,7 +11,7 @@ Nishan: 🔴 paisa / maal ghalat ya kaam ruk jata · 🟠 lamba raasta · 🟡 c
 | Khate / Daily ki entry | ✅ malik · larka sirf aaj ki, print se pehle | ✅ | malik ✅ foran "↩ Wapas" patti · larka ✕ | ✅ | ✅ History | ✕ |
 | Bank ka paisa (SMS wali entry) | malik ✅ (Wapas -> Khata badlo) | malik ✅ Wapas · Chhoro | ✅ Baqi / ⋮ Chhori hui | ✅ Dobara print | ✅ History | - |
 | Haath ki sale, change | ✅ | ✅ | malik ✅ | ✅ | ✅ | - |
-| ⇄ Transfer (khate se khata) | ✅ khate se | ✅ khate se | malik ✅ | ✅ | ✅ | ✕ |
+| ⇄ Transfer (khate se khata) | malik ✅ khate se · larka 📲 ijazat | malik ✅ · larka 📲 ijazat | malik ✅ (reminder saath) | ✅ | ✅ | ✕ |
 | Larke ki purchase entry | ✅ | ✅ | malik ✅ | 🚫 larka | ✅ | - |
 | POS purchase bill, khula | ✅ | ✕ 🖥 | - | 🚫 larka | sawal mein ✅ · History ✕ (P10) | ✕ |
 | POS purchase bill, posted | malik ✅ "Unpost kar ke edit" | 🖥 | - | ✅ malik | ✅ | ✕ |
@@ -153,6 +153,15 @@ Har chip chala kar dekha (malik / larka / PC), jsdom mein. Naqsha: khata / entry
 - **KH14** ✅ (v2.617.0) wasooli ki tareekh lag jati thi, badalne / hatane ka raasta nahi; 'Aaj ki haalat' ka 🔔 khali screen par; band khate se paisa transfer; kaali theme mein kharcha khata safed par safed.
 - **KH12 🟡 ⏳** larka doosre mulazimon ke khate aur baqaya dekh sakta hai (pehle se aisa): malik ke kehne par.
 - **KH13 🟡** pehle ke akele reh gaye 'cash wapas' khud nahi hate: malik dekh kar hataye.
+
+### ⇄ Payment transfer (jaanch 31 Dec 2026, v2.617.0; ghaltiyan theek v2.618.0)
+Har khana chala kar dekha (malik / larka), jsdom mein. Daily / Closing mein raqam nahi lagti ✅.
+- **TR1** ✅ do kharche barabar raqam = khate se ek hi dafa kam. **TR2** ✅ kis se kis ko nahi likha, supplier ke khate par ulti line.
+- **TR3** ✅ larke ka apna ghalat transfer: koi raasta nahi. **TR4** ✅ loan / card ki limit nahi poochhi jati. **TR5** ✅ reminder purani raqam ke saath zinda.
+- **TR6** ✅ kai transfer: tareekh aur 'baad' adhoore, reminder lagta hi nahi. **TR9** ✅ khali tareekh = Save chup. **TR10** ✅ '0 transfer save'. **TR11** ✅ note mein ↩ code.
+- **TR7 🟠** back / × = likhi lines gum. **TR8 🟠** ghalat khate SE ho gaya: Edit mein badalta nahi. (dono hissa 2 mein)
+- **TR12 🟡 ⏳** 'Naya account' ki ijazat band = larke ka transfer chip bhi gum (Settings mein transfer alag ON dikhta hai): Settings > Mulazim wale kaam mein.
+- **TR13 🔴 ⏳** HBL: do alag bank SMS, wohi khata wohi raqam 10 s ke andar = doosri entry kabhi kabhi nahi banti (`save()` ki wohi rok, id `bk…`). Malik se poochha.
 
 ## 3. Abhi nahi dekhi gayi screens
 Bank ka Din-war aur card ka hissa, Reminder, Factory, Hazri, WhatsApp Parchi Sale, Voucher posting, Settings.

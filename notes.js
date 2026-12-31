@@ -6,8 +6,8 @@
 // - HBL: khata ka jo account naam mein "HBL" rakhta hai (ya ek dafa chuna hua) — "💸 HBL payment" = account transfer
 //   (HBL -> supplier, POS mein bhi) + order ka reminder note.
 // - Notification: FCM token pushTokens/<hash>; Cloud Function (cloud-functions/) har 10 minute waqt aaye reminder bhejti hai.
-import { saleStock } from './pos-stock.js?v=2.617.0';   // 📢 demand ke items (v2.106.0: 🛒 purchase order + po-formula hata diye)
-import { voiceSearch, smartSearch, partyScore, smartHit } from './smart-search.js?v=2.617.0';
+import { saleStock } from './pos-stock.js?v=2.618.0';   // 📢 demand ke items (v2.106.0: 🛒 purchase order + po-formula hata diye)
+import { voiceSearch, smartSearch, partyScore, smartHit } from './smart-search.js?v=2.618.0';
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => new Intl.NumberFormat('en-PK').format(Math.round((Number(n) || 0) * 100) / 100);
@@ -577,6 +577,9 @@ export async function entryRemSave({ transferId, text = '', partyId = '', partyN
     remindDay: /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : '', remindTime: /^\d{2}:\d{2}$/.test(time) ? time : '', allDay: false, done: false }, keep || undefined);
   badge(); return d;
 }
+/* v2.618.0: ⇄ transfer hata = us ka reminder band (done) · ↩ Wapas = naye transfer se jur kar phir chalu (sirf woh jo hatane ke saath band hua) */
+export async function entryRemOff(link) { const x = remFor(link); if (!x || x.done || !cloud?.saveNote) return null; const d = await saveNote({ ...x, done: true, doneAt: Date.now() }, x); badge(); return d; }
+export async function entryRemBack(oldLink, link, at = 0) { const x = notes.find(q => q.transferId === oldLink && q.done && !q.deleted && Math.abs((Number(q.doneAt) || 0) - at) < 120000); if (!x || !cloud?.saveNote) return null; const d = await saveNote({ ...x, transferId: link, done: false, doneAt: 0 }, x); badge(); return d; }
 function openEntryOf(n) { const m = /^(entry|transfer):(.+)$/.exec(n.transferId || ''); if (!m) return;
   const r = (recordsOf() || []).find(x => x && !x.deleted && (m[1] === 'entry' ? x.id === m[2] : x.transferId === m[2]));
   const pid = r?.partyId || r?.fromPartyId || n.partyId; if (!pid) { notice('Entry nahi mili (shayad delete ho gayi)'); return; }

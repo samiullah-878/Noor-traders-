@@ -10945,3 +10945,7 @@ html body #lkhDrop .lkh-d{margin:0;padding:0 12px 9px;font-size:13px;font-weight
 @media screen and (max-width:480px){html body #summary .sl-top label.sm-chip~.lkh-chip>span{display:none}}
 @media screen and (max-width:349px){html body #summary .sl-top .lkh-chip>span{display:none}}
 @media screen and (min-width:900px){html body #lkhDrop{max-width:860px}}
+
+/* v2.618.0 ⇄ transfer: search ki wajah */
+html body #dialogBody #transferPartyResults .trm-no{margin:4px 6px;font-size:14px;font-weight:600;color:#475569}
+html.dk body #dialogBody #transferPartyResults .trm-no{color:#cbd5e1}
