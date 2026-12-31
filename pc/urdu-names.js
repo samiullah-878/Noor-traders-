@@ -1,4 +1,5 @@
 // =====================================================================================================
+//  urdu-names.js  v2.2 (2026-12-31: 🧾 CHHOTI PARCHI — lay(o) = nt-lay ki qatar (nishan wali line): toJob = {ly, d, x, xu}, strip() = saadi likhai x · note wali qatar layNote (Urdu usi qatar mein, fillNotes bharta hai) · Urdu tareekh mein '—' nahi (Jameel font mein lambi lakeer 31 ke upar se guzarti thi)).
 //  urdu-names.js  v2.1 (2026-12-04: 🛒 purchase qatar mein 1 piece ka rate — prow p / q -> th-drv PRow pp / pq · prowPlain '1 pcs:' line).
 //  urdu-names.js  v2.0 (2026-12-02: 🛒 PURCHASE TABLE KI QATAR — malik: "pehli line mein naam, aage rate, aage bechna ka rate, neeche nafa % · kaali lines jaise transfer note": prow({k, n, b, a, s, z}) = ek nishan wali line (JSON) — th-drv PRow tasveer, purane RAW raaste par prowPlain saadi likhai).
 //  urdu-names.js  v1.9 (2026-12-02: 🧾 TABLE KI QATAR — malik: "transfer note ki parchi lines ke saath · oper Urdu neeche English · moti lakeer · aage tadad": row({u, e, q, q2, k}) = ek nishan wali line (JSON) → toJob = {t, u, e, q, q2} (th-drv tasveer ki qatar banata hai: Urdu upar, English neeche, beech mein moti khari lakeer, daayein bari tadad, neeche lakeer); strip() = tasveer na bane to wahi qatar saadi likhai (item kabhi gayab nahi); has() qatar ko bhi ginta hai) · v1.8 (2026-11-09: 🚚 DELIVERY PATTI — malik: "POS bill ke upar delivery charges + delivery har gaon ke liye": printConfig.dlv (default ON) + dlvChg (khali = gaon ke hisaab se) → dlv() = 2 English + 2 bari Urdu lines, nt-print / sale-post ki sale rasid ke upar · bina AI) · v1.7 (2026-11-06: 🔤 ITEM ke Urdu naam KHUD — malik: "capri jumbo 3in1 ka Urdu nahi bana, larke ne nahi diya": fillItems = PC (transfer-sync) har 10 min jin items ka Urdu naam nahi un ka AI (Gemini) se, sirf NAYE (malik ka likha kabhi nahi badalta; map parhe baghair kabhi nahi likhta) · item(id, name) = parchi par Urdu naam, na ho to roman2ur bina AI (line kabhi gayab nahi) · gemAny: model band (404) ho to Google ki LIST se agla, pakka naam nahi) · v1.6 (2026-10-21: 🔤 Tafseel / Note / Wajah HAR parchi par Urdu — AI 4 s mein na aaye to roman2ur (lughat + harf-ba-harf, bina AI); AI pas-e-parda 20 s mein behtar likh kar yaad kare · note(text, px, lab) — 'تفصیل:' / 'نوٹ:' / 'وجہ:' Urdu label bara) · v1.5 (2026-10-20: 📅 dateUr / dateLine — Urdu tareekh (آج / کل کا بل / N دن پرانا) · 📝 note() + fillNotes() — Tafseel / Note / Wajah AI se Urdu, 4 s hadd, yaad (urdu-notes.json); printConfig.urduNote) · v1.4 (2026-10-16: line(ur, px, a) — a=1 beech mein, voucher ka bara Urdu naam) · v1.3 (2026-10-15: partyAny + fillParties force — 💰 galla parchi) · v1.2 (2026-10-14: fillParties — Server PC khud AI (Gemini, blueAccess/aiConfig) se baqi parties ke Urdu naam, har 10 min) · v1.1 (2026-10-14: + PARTY ke Urdu naam blueAccess/urduParties — voucher parchi) · v1.0 (2026-10-14) — 🔤 PARCHI PAR URDU NAAM (transfer note + gate pass)
@@ -43,7 +44,16 @@ const prowPlain = (o, W = 42) => { if (!o) return []; const B0 = '\x1b!\x08', B1
   if (asc(o.p) || asc(o.q)) out.push('  1 pcs:'.padEnd(W - 19) + R(asc(o.p) || '-', asc(o.q) || '-'));   // v2.1: piece ka rate
   const b = asc(o.b), z = asc(o.z); out.push(('  ' + b).slice(0, Math.max(2, W - z.length - 1)).padEnd(W - z.length) + z);
   out.push('-'.repeat(W)); return out; };
-const has = t => String(t || '').includes(MARK) || String(t || '').includes(ROW) || String(t || '').includes(PRW);
+// v2.2: 🧾 nt-lay ki qatar — o ki shakal nt-lay.js mein. x = saadi likhai (ESC/POS, tasveer na bane to), xu = [Urdu, px] us ke saath
+//   nt = { t matn, px, lab 'نوٹ', c khana, w, mn } -> print se pehle fillNotes Urdu bana kar usi qatar mein rakhta hai
+let LYM = null; try { LYM = require('./nt-lay.js'); } catch { LYM = null; }
+const LAY = '\u0001LY\u0001', LNT = '\u0001LN\u0001';
+const lay = o => (o && o.nt && /[a-z\u0600-\u06ff]/i.test(String(o.nt.t || '')) ? LNT : LAY) + JSON.stringify(o || {});
+const layOf = l => { try { return JSON.parse(String(l).slice(LAY.length)) || null; } catch { return null; } };
+const isLay = l => l.startsWith(LAY) || l.startsWith(LNT);
+const hasNote = t => String(t || '').includes(NOTE) || String(t || '').includes(LNT);
+const layX = l => { const o = layOf(l), x = o && o.x != null ? String(o.x) : ''; return x ? x.split('\r\n') : []; };
+const has = t => String(t || '').includes(MARK) || String(t || '').includes(ROW) || String(t || '').includes(PRW) || String(t || '').includes(LAY) || String(t || '').includes(LNT);
 // v1.9: qatar ki saadi likhai (tasveer na bane) — naam + tadad ek line, q2 aur doosri English line neeche, phir '-' lakeer. W = 42 harf.
 const rowPlain = (o, W = 42) => { if (!o) return []; const B0 = '\x1b!\x08', B1 = '\x1b!\x00', asc = x => String(x || '').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
   if (Number(o.k) === 1) return ['='.repeat(W), B0 + (asc(o.e) || 'ITEM').padEnd(W - asc(o.q).length) + asc(o.q) + B1, '='.repeat(W)];
@@ -53,7 +63,7 @@ const rowPlain = (o, W = 42) => { if (!o) return []; const B0 = '\x1b!\x08', B1 
   for (const l of ls.slice(1)) out.push(l.slice(0, W));
   if (q2) out.push(' '.repeat(Math.max(0, W - q2.length)) + q2.slice(0, W));
   out.push('-'.repeat(W)); return out; };
-const strip = t => String(t || '').split('\r\n').flatMap(l => l.startsWith(ROW) ? rowPlain(rowOf(l)) : l.startsWith(PRW) ? prowPlain(prowOf(l)) : [l]).filter(l => !l.startsWith(MARK) && !l.startsWith(NOTE)).join('\r\n');   // tasveer na ban sake to bina Urdu (v1.5: NOTE bhi · v1.9: qatar = saadi likhai)
+const strip = t => String(t || '').split('\r\n').flatMap(l => isLay(l) ? layX(l) : l.startsWith(ROW) ? rowPlain(rowOf(l)) : l.startsWith(PRW) ? prowPlain(prowOf(l)) : [l]).filter(l => !l.startsWith(MARK) && !l.startsWith(NOTE)).join('\r\n');   // tasveer na ban sake to bina Urdu (v1.5: NOTE bhi · v1.9: qatar = saadi likhai)
 
 // ---------- v1.5 (2026-10-20): 📅 URDU TAREEKH — malik: "har parchi ke upar bara aaj / kal ka narration bhi Urdu mein" ----------
 const UD = n => String(n).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
@@ -61,10 +71,10 @@ const UMON = ['جنوری', 'فروری', 'مارچ', 'اپریل', 'مئی', '�
 const toDay = v => { if (v == null || v === '') return null; const d = /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? new Date(v + 'T00:00:00') : new Date(v); return isNaN(d) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
 function dateUr(date, now = new Date()) {   // -> { d: '۲۰ اکتوبر ۲۰۲۶', k: 'aaj'|'kal'|'old'|'aage', n, t: poori line }
   const d = toDay(date) || toDay(now), t0 = toDay(now), n = Math.round((t0 - d) / 864e5), ds = UD(d.getDate()) + ' ' + UMON[d.getMonth()] + ' ' + UD(d.getFullYear());
-  if (n === 0) return { d: ds, k: 'aaj', n, t: 'آج — ' + ds };
-  if (n === 1) return { d: ds, k: 'kal', n, t: 'کل کا بل — ' + ds };
-  if (n > 1) return { d: ds, k: 'old', n, t: UD(n) + ' دن پرانا — ' + ds };
-  return { d: ds, k: 'aage', n, t: 'آگے کی تاریخ — ' + ds };
+  if (n === 0) return { d: ds, k: 'aaj', n, t: 'آج ' + ds };
+  if (n === 1) return { d: ds, k: 'kal', n, t: 'کل کا بل ' + ds };
+  if (n > 1) return { d: ds, k: 'old', n, t: UD(n) + ' دن پرانا ' + ds };
+  return { d: ds, k: 'aage', n, t: 'آگے کی تاریخ ' + ds };
 }
 const dateLine = (date, px = 56, now) => { if (!on) return ''; const u = dateUr(date, now); return line(u.t, u.k === 'aaj' ? px : Math.round(px * 0.86), 1); };   // khali = Urdu band · lambi line (kal / purana) thori chhoti
 
@@ -144,9 +154,14 @@ async function aiUr(t, ms) {
   ur = ur.replace(/[\u0001\r\n]+/g, ' ').slice(0, 200); m[k] = ur; nsave(); return ur;
 }
 async function fillNotes(text, ms = 4000) {
-  const ls = String(text || '').split('\r\n'); if (!ls.some(l => l.startsWith(NOTE))) return text;
+  const ls = String(text || '').split('\r\n'); if (!ls.some(l => l.startsWith(NOTE) || l.startsWith(LNT))) return text;
   const out = [];
   for (const l of ls) {
+    if (l.startsWith(LNT)) {   // v2.2: Urdu usi qatar ka ek khana (alag line nahi)
+      const o = layOf(l); if (!o) continue; const nt = o.nt || {}, t = String(nt.t || '').replace(/\s+/g, ' ').trim().slice(0, 160); delete o.nt;
+      if (on && noteOn && t) { const ur = /[a-z]/i.test(t) ? (await noteUr(t, ms)) || roman2ur(t) : t; if (/[\u0600-\u06ff]/.test(ur)) o.c = [...(o.c || []), { c: Number(nt.c) || 0, t: (nt.lab ? nt.lab + ': ' : '') + ur, px: Number(nt.px) || 40, w: nt.w, mn: nt.mn }]; if (o.c.length && !o.xu && /[\u0600-\u06ff]/.test(ur)) o.xu = [o.c[o.c.length - 1].t, Math.round((Number(nt.px) || 40) * 0.9)]; }
+      if ((o.c || []).some(z => z && z.t) || o.x) out.push(LAY + JSON.stringify(o)); continue;
+    }
     if (!l.startsWith(NOTE)) { out.push(l); continue; }
     if (!on || !noteOn) continue;
     const [t, px, lab] = l.slice(NOTE.length).split('\u0001'), ur = (await noteUr(t, ms)) || roman2ur(t);   // v1.6: AI na aaye to bhi Urdu
@@ -165,6 +180,12 @@ function toJob(text, { font = 'Jameel Noori Nastaleeq,Urdu Typesetting,Segoe UI,
     if (l.startsWith(MARK)) { const [ur, px, al] = l.slice(MARK.length).split('\u0001'); flush(); s.push({ i: ur, f: font, px: Number(px) || 32, b: true, w: dots, a: al === '1' ? 1 : al === '0' ? 0 : 2 }); }
     else if (l.startsWith(ROW)) { const o = rowOf(l); flush(); if (o) s.push({ t: Number(o.k) === 1 ? 1 : 2, u: o.u || '', e: o.e || '', q: o.q || '', q2: o.q2 || '', f: font, w: dots }); }
     else if (l.startsWith(PRW)) { const o = prowOf(l); flush(); if (o) s.push({ p: Number(o.k) === 1 ? 1 : 2, pn: o.n || '', pb: o.b || '', pa: o.a || '', ps: o.s || '', pz: o.z || '', pp: o.p || '', pq: o.q || '' }); }   // v2.0: 🛒 purchase ki qatar (th-drv PRow)   // v1.9: 🧾 table ki qatar (th-drv)
+    else if (isLay(l)) {   // v2.2: 🧾 nt-lay ki qatar; nt-lay.js na ho = saadi likhai + Urdu tasveer / purani table ki qatar
+      const o = layOf(l); flush(); if (!o) return; const x = o.x ? Buffer.from(String(o.x) + '\r\n', 'latin1').toString('base64') : '', tr = o.tr || null, xu = Array.isArray(o.xu) ? o.xu : null;
+      if (LYM) s.push({ ly: 1, d: LYM.enc(o), f: font, w: dots, ...(x ? { x } : {}), ...(xu ? { xu: String(xu[0]), xp: Number(xu[1]) || 32 } : {}), ...(tr ? { lt: 1, u: tr.u || '', e: tr.e || '', q: tr.q || '', q2: tr.q2 || '' } : {}) });
+      else if (tr) s.push({ t: 2, u: tr.u || '', e: tr.e || '', q: tr.q || '', q2: tr.q2 || '', f: font, w: dots });
+      else { if (xu) s.push({ i: String(xu[0]), f: font, px: Number(xu[1]) || 32, b: true, w: dots, a: 1 }); if (x) s.push({ r: x }); }
+    }
     else if (l.startsWith(NOTE)) { /* v1.5: fillNotes na chala ho to nishan chhapo mat */ }
     else buf += l + (i < ls.length - 1 ? '\r\n' : '');
   });
@@ -278,4 +299,4 @@ function dlv() {
   const ur2 = !c ? 'ڈیلیوری چارجز: گاؤں کے حساب سے' : n != null ? 'ڈیلیوری چارجز: ' + UD(n.toLocaleString('en-US')) + ' روپے' : 'ڈیلیوری چارجز: ' + (/[\u0600-\u06ff]/.test(c) ? c : (roman2ur(c) || c));
   return { en1: 'DELIVERY AVAILABLE - HAR GAON', en2, ur1: 'ہر گاؤں کے لیے ڈیلیوری دستیاب ہے', ur2, ur: on };   // ur = Urdu ON (printConfig.urduSlip)
 }
-module.exports = { ROW, row, rowOf, rowPlain, PRW, prow, prowOf, prowPlain, fillParties, dlv, _dlv: c => { dlvCfg = { on: c?.on !== false, chg: String(c?.chg || '') }; }, fillItems, item, watch, get, party, partyAny, isOn, line, has, strip, toJob, MARK, NOTE, dateUr, dateLine, UD, note, noteUr, fillNotes, noteSeg, roman2ur, _set: (m, o = true, pm) => { map = m || {}; mapReady = true; on = o; if (pm) pmap = pm; }, _ai: (k, m, no = true) => { aiKey = k; aiModel = m; noteOn = no; nmap = {}; noteWaitTill = 0; } };
+module.exports = { lay, layOf, isLay, hasNote, LAY, LNT, ROW, row, rowOf, rowPlain, PRW, prow, prowOf, prowPlain, fillParties, dlv, _dlv: c => { dlvCfg = { on: c?.on !== false, chg: String(c?.chg || '') }; }, fillItems, item, watch, get, party, partyAny, isOn, line, has, strip, toJob, MARK, NOTE, dateUr, dateLine, UD, note, noteUr, fillNotes, noteSeg, roman2ur, _set: (m, o = true, pm) => { map = m || {}; mapReady = true; on = o; if (pm) pmap = pm; }, _ai: (k, m, no = true) => { aiKey = k; aiModel = m; noteOn = no; nmap = {}; noteWaitTill = 0; } };

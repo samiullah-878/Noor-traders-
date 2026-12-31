@@ -1,3 +1,4 @@
+// 2026-12-31: 🧻 th-drv v1.11 (khali jagah simti, kaghaz kam) + nt-lay v1.0 + urdu-names v2.2 + nt-parchi v2.1 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // v23 (2026-12-29): 📋 AUDIT screen (app stock-audit.js) — ek jagah ek din mein rack rack kar ke gini jati hai (stockAudit/<audit>_<rack>_<item>).
 //   (1) har ginti par USI LAMHE ka POS stock: sp / spT (stockAt, SIRF SELECT) — ginti ke dauran bikri hoti rahe to bhi farq theek. (2) audit ka bill = _adj-* {aud, kind 'dono'}: kam + zyada EK bill mein
 //   (400 items tak), nateeja stockAudit/<audit>.bls.<bk> mein bhi. (3) jis jagah audit chal raha ho wahan ginti farq ka bill NAHI; pakke audit se pehle ki ginti (sirf un items ki) chhori jati hai (_aud.pk) — farq do dafa na kate.

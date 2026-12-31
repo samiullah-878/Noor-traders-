@@ -1,3 +1,6 @@
+// 2026-12-31 (ar): 🧻 CHHOTI PARCHI (malik ki photo: 'paper BHT zyaya ho Raha ha .... Paper Ka zaya Hona Kam kr do' + namoona 1 ka OK): voucher / kharcha / cash + udhar purchase = receiptN, HBL / Alfalah = bankN (nt-lay ki qatarein).
+//   wasooli ~19 cm -> ~11 · kharcha 14 -> ~8 · bank 18 -> ~9. Naam / raqam / baqaya ki naap wahi; dohra unwan + dohri tareekh + barcode + khali lines gayin; dastakhat sirf paisa dene wali parchi par.
+//   nt-lay na mile ya qatar na bane = purani shakal (receiptBig0). Baqi sab parchiyan: th-drv v1.11 khali jagah khud simta deta hai. AI nahi.
 // 2026-12-29 (aq): 🧾 tally parchi chhoti (nt-parchi v2.0, th-drv v1.10) — yeh file sirf dobara chalne ke liye chhui. AI nahi.
 // 2026-12-27 (ap): 🧾 tally parchi par CARTON + PIECE alag khane (app v2.587.0, malik: 'cotton pieces jaise ana chahie') — server wali parchi ab bilkul counter wali (nt-parchi tlJob, qatar NtRow2); Urdu band = saadi English. AI nahi.
 // 2026-12-26 (am): 🔒 PURCHASE KI DOBARA PARCHI SIRF MALIK (app v2.573.0) — printJobs 'PUR:' / cash purchase ka CPV = dobara-ok.js jaanch (malik, ya app.purredo ka tick), warna 'malik ko call karein'.
@@ -582,7 +585,83 @@ const dateMark = (date, big, C, where) => {   // where 'top' | 'bot'
   if (where === 'bot') o.push(C + rv(' ' + tag + ' '));
   return o;
 };
-function receiptBig({ title, code, date, lines, note, copy, pay }) {
+// 2026-12-31: 🧻 CHHOTI PARCHI (nt-lay ki qatarein) — malik ki photo: 'paper BHT zyaya ho Raha ha .... Paper Ka zaya Hona Kam kr do' + namoona 1 'Chhoti, bina dastakhat'.
+//   Naam, raqam, sabqa / ab baqaya ki likhai WAHI naap; hata: dohra unwan (…VOUCHER), dohri tareekh (AAJ - 31 DEC + Tareekh:), barcode (app mein koi nahi parhta), 'Tafseel:' lafz, khali lines, dohri patti.
+//   Dastakhat SIRF paisa dene wali parchi par. Rahi: KAL KA BILL / N DIN PURANA patti, PAYMENT DE DO / COPY / GALLE SE NAHI, (Dobara print), samaan + bill ki tasveer. nt-lay na mile = purani parchi (receiptBig0 / purani bank).
+const V_BIG = { 'CASH RECEIPT VOUCHER': ['RAQAM WASOOL HUI', 'رقم وصول ہوئی'], 'CASH PAYMENT VOUCHER': ['RAQAM DI GAYI', 'رقم دی گئی'], 'UDHAR SALE VOUCHER': ['UDHAR SALE', 'ادھار سیل'], 'UDHAR PURCHASE VOUCHER': ['UDHAR PURCHASE', 'ادھار خریداری'],
+  'KHARCHA VOUCHER': ['KHARCHA', 'خرچہ'], 'PURCHASE - CASH': ['PURCHASE - CASH', 'خریداری نقد'], 'PURCHASE - UDHAR': ['PURCHASE - UDHAR', 'خریداری ادھار'], 'TRANSFER VOUCHER': ['TRANSFER', 'ٹرانسفر'],
+  'BANK PAYMENT VOUCHER': ['BANK PAYMENT', 'بینک سے ادائیگی'], 'BANK RECEIPT VOUCHER': ['BANK RECEIPT', 'بینک میں وصولی'] };
+const V_LAB = ['wasool kiye', 'diye', 'udhar', 'kharcha diya', 'bank / khate se', 'maal liya (udhar)', 'cash diya (maal liya)', 'udhar maal liya'];   // yeh label unwan mein aa chuke
+const vKit = date => {   // dono parchiyon ke saanjhe hisse
+  const ESC = '\x1b', GS = '\x1d', C = ESC + 'a\x01', L = ESC + 'a\x00', W = PRINT_WIDTH, now = new Date();
+  const k = { ESC, GS, C, L, W, big: t => ESC + '!\x38' + t + ESC + '!\x00', bold: t => ESC + 'E\x01' + t + ESC + 'E\x00', rv: t => GS + 'B\x01' + t + GS + 'B\x00', on: UR.isOn(),
+    n: v => Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }), lr: (a, b) => { a = String(a); b = String(b); return (a + ' '.repeat(Math.max(1, W - a.length - b.length))).slice(0, Math.max(0, W - b.length)) + b; },
+    I: dateInfo(date, now), ps: printStamp(now).replace('Print: ', '') };
+  k.ud = k.on && k.I && UR.dateUr ? UR.dateUr(date, now).t : ''; k.dt = k.I ? k.I.txt : String(date || '');
+  k.bar = () => UR.lay({ k: 2, h: 5, g: 8, x: '-'.repeat(W) });
+  k.mid = (t, px, sx, sy, x, o = {}) => UR.lay({ g: 8, ...(o.g != null ? { g: o.g } : {}), c: [{ c: 2, t, px, sx, sy, mx: o.mx, mn: o.mn }], ...(o.xu ? { xu: [t, Math.round(px * 0.9)] } : {}), x });
+  k.ur = (t, px, o = {}) => t && k.on ? [UR.lay({ g: o.g != null ? o.g : 8, c: [{ c: 2, t, px, mn: Math.round(px * 0.7) }], xu: [t, px] })] : [];
+  k.dob = () => UR.lay({ inv: 1, h: 38, g: 8, c: [{ c: 2, t: 'DOBARA PRINT', px: 21, sx: 1.4, sy: 1.2 }], x: C + k.rv(' DOBARA PRINT ') });   // chhoti parchi mein nayi aur dobara ek jaisi na lagein
+  k.lab = (l, many3) => { const t = String(l.label || '').toUpperCase() + (many3 ? '  Rs.' + k.n(l.amount) : ''); return k.mid(t, 21, 1, 1, C + k.bold(t), { g: 6 }); };
+  k.old = () => !k.I || k.I.age === 0 ? [] : [UR.lay({ inv: 1, h: 48, g: 8, c: [{ t: k.I.age === 1 ? 'KAL KA BILL' : k.I.age > 1 ? k.I.age + ' DIN PURANA' : 'AAGE KI TAREEKH', px: 21, sx: 1.6, sy: 1.8, mx: 1 }, { c: 1, t: k.dt, px: 21, sx: 1.4, sy: 1.8, mx: 1 }], x: C + k.rv(k.big(' ' + (k.I.age === 1 ? 'KAL KA BILL' : k.I.age > 1 ? k.I.age + ' DIN PURANA' : 'AAGE KI TAREEKH') + ' ')) })];
+  k.nm = l => /[\u0600-\u06ff]/.test(String(l.name || '')) && !/[a-z]/i.test(String(l.name || '')) ? '' : ascii(l.name);   // '… 2' = akela hindsa naam nahi
+  k.name = l => { const nm = k.nm(l).toUpperCase(), ur = urPartyOf(l) || (nm ? '' : String(l.name || '').trim());   // naam sirf Urdu mein ho to wohi chhape
+    return [...(nm ? [UR.lay({ g: 8, c: [{ c: 2, t: nm, px: 21, sx: 2, sy: 2, mx: 1.7, mn: 21 }], x: wrap(nm, Math.floor(W / 2)).slice(0, 3).map(x => C + k.big(x.trim())).join('\r\n') })] : []), ...(ur ? [UR.lay({ g: 8, c: [{ c: 2, t: ur, px: 48, mn: 34 }], xu: [ur, 48], x: nm ? '' : C + '(NAAM URDU MEIN)' })] : [])]; };
+  k.note = (note, px, lab, now0) => { const t = String(note || '').replace(/\s+/g, ' ').trim(); if (!t) return [];
+    const a0 = ascii(t), as = !a0 ? '' : /[a-z]/i.test(a0) ? (k.on ? a0 : 'Tafseel: ' + a0) : /[\u0600-\u06ff]/.test(t) ? '' : 'Tafseel: ' + a0;   // akele hindse bina naam ke raqam lagte hain
+    const en = as ? UR.lay({ g: 8, c: [{ t: as, px: as.length > 84 ? 17 : 21, mn: 17 }], x: wrap(as, W).map((z, i) => (i ? '' : L) + z).join('\r\n') }) : '';
+    if (now0) { const u = k.on ? (/[a-z]/i.test(t) ? UR.roman2ur(t.slice(0, 160)) : t.slice(0, 160)) : ''; return [...(/[\u0600-\u06ff]/.test(u) ? k.ur(lab + ': ' + u, px, { g: 6 }) : []), en].filter(Boolean); }   // bank: bina AI foran
+    return [...(/[a-z\u0600-\u06ff]/i.test(t) ? [UR.lay({ g: 6, nt: { t, px, lab, c: 2, mn: 32 }, x: '' })] : []), en].filter(Boolean); };
+  return k;
+};
+function receiptN({ title, code, date, lines, note, copy, pay }) {
+  const k = vKit(date), { C, L, n } = k, many = lines.length > 1, T = V_BIG[title] || [title, ''], one = lines[0] || {}, out = [k.ESC + '@' + L];
+  out.push(UR.lay({ g: 8, s: 8, c: [{ t: 'NOOR TRADERS', px: 21, w: 200 }, { t: SHOP_PHONE, px: 19, w: 200 }, { c: 1, t: k.ud || k.dt, px: k.ud ? 40 : 21, sx: k.ud ? 1 : 1.5, sy: k.ud ? 1 : 2, w: 340, mn: 26 }], x: C + k.bold('NOOR TRADERS') + '  ' + SHOP_PHONE + '\r\n' + C + k.big((k.I && k.I.age === 0 ? 'AAJ - ' : '') + k.dt) }));
+  out.push(...k.old());
+  for (const l of lines) { if (many) out.push(k.lab(l, lines.length > 2)); out.push(...k.name(l)); }
+  out.push(k.bar());
+  out.push(k.mid(T[0], 21, 2, 2, C + k.big(T[0]), { mx: 1.1, g: 6 }));
+  if (!many && one.label && !V_LAB.includes(String(one.label).toLowerCase())) out.push(k.mid(String(one.label).toUpperCase(), 21, 1, 1, C + k.bold(String(one.label).toUpperCase())));
+  if (copy && pay !== 'copy') out.push(k.dob());
+  else if (copy) out.push(k.mid('(Dobara print)', 21, 1, 1, C + '(Dobara print)'));
+  if (pay === 'do') out.push(...k.ur('ادائیگی کر دیں', 51), UR.lay({ inv: 1, h: 58, g: 8, c: [{ c: 2, t: 'PAYMENT DE DO', px: 21, sx: 2, sy: 2 }], x: C + k.rv(k.big(' PAYMENT DE DO ')) }));
+  else if (pay === 'copy') out.push(...k.ur('کاپی: ادائیگی نہیں', 45), UR.lay({ inv: 1, h: 58, g: 8, c: [{ c: 2, t: 'COPY-PAYMENT NAHI', px: 21, sx: 2, sy: 2 }], x: C + k.rv(k.big(' COPY-PAYMENT NAHI ')) }));
+  else if (pay === 'nocash') out.push(...k.ur('بینک / کھاتے سے: گلے سے پیسے نہیں', 40), UR.lay({ inv: 1, h: 58, g: 8, c: [{ t: 'BANK / KHATE SE', px: 21, sx: 1.35, sy: 2 }, { c: 1, t: 'GALLE SE NAHI', px: 21, sx: 1.35, sy: 2 }], x: C + k.rv(k.big(' BANK / KHATE SE ')) + '\r\n' + C + k.rv(k.big(' GALLE SE NAHI ')) }));
+  else out.push(...k.ur(T[1], 45));
+  const total = 'Rs.' + n(Math.max(0, ...lines.map(l => Number(l.amount) || 0)));
+  out.push(k.mid(total, 21, 3, 3, C + k.GS + '!' + (total.length <= 14 ? '\x22' : '\x11') + k.bold(total) + k.GS + '!\x00', { mx: 1.9, g: 10 }), k.bar());
+  let bq = 0;
+  for (const l of lines) {   // sabqa + ab baqaya: do guna oonche; do party hon to naam saath
+    const who = many ? (k.nm(l) || String(l.label || '').split(' ')[0].toUpperCase() || 'Party').slice(0, 20) + ' ' : '', bk = many ? '' : ' baqaya', side = v => (v > 0 ? 'Lene ' : v < 0 ? 'Dene ' : '') + 'Rs.' + n(Math.abs(v)), tall = t => k.ESC + '!\x18' + t + k.ESC + '!\x00';
+    const pair = (a, b) => { bq++; out.push(UR.lay({ g: 8, s: 4, c: [{ t: a, px: 21, sy: 2 }, { c: 1, t: b, px: 21, sy: 2 }], x: a.length + b.length + 3 <= k.W ? L + tall(k.lr(' ' + a, b + ' ')) : L + tall(' ' + a.slice(0, k.W - 2)) + '\r\n' + tall(k.lr('', b + ' ')) })); };
+    if (l.before != null) pair(who + 'Sabqa' + bk + ':', side(Number(l.before) || 0));
+    if (l.after != null) { const a = Number(l.after) || 0; pair(who + 'Ab' + bk + ' ' + (a > 0 ? 'LENE' : a < 0 ? 'DENE' : 'BARABAR') + ':', 'Rs.' + n(Math.abs(a))); }
+  }
+  if (bq) out.push(k.bar());
+  out.push(...k.note(note, 42, 'تفصیل'));
+  out.push(UR.lay({ g: 2, c: [{ t: ascii(code), px: 21 }, { c: 1, t: 'Print ' + k.ps, px: 21 }], x: L + k.lr(ascii(code), 'Print ' + k.ps) }));
+  if ((title === 'CASH PAYMENT VOUCHER' || title === 'PURCHASE - CASH') && pay !== 'copy') out.push(UR.lay({ k: 3, h: 58, c: [{ c: 1, t: k.on ? 'دستخط:' : 'Dastakhat', px: k.on ? 28 : 21 }], x: '\r\n' + L + 'Dastakhat: ______________________' }));
+  out.push(k.GS + 'V\x42\x00');
+  return out.join('\r\n');
+}
+function bankN({ code, date, lines, note, copy, bank }) {   // 🏦 HBL / Alfalah: baqaya nahi (malik 7 Nov), raqam lafzon mein (malik 12 Oct)
+  const k = vKit(date), { C, L, n } = k, many = lines.length > 1, out = [k.ESC + '@' + L], BK = bank.bk === 'ALFALAH' ? 'ALFALAH' : 'HBL', go = bank.dir === 'out';
+  const hE = BK + (go ? ' SE PAISE GAYE' : ' MEIN PAISE AAYE'), hU = (BK === 'ALFALAH' ? 'الفلاح' : 'ایچ بی ایل') + (go ? ' سے پیسے گئے' : ' میں پیسے آئے'), tall = t => k.ESC + '!\x18' + t + k.ESC + '!\x00';
+  out.push(UR.lay({ g: 8, c: [{ y: 'v', t: BK, px: 21, sx: BK === 'HBL' ? 3 : 1.6, sy: BK === 'HBL' ? 2.6 : 2.2, w: 190 }, { c: 1, t: k.ud || k.dt, px: k.ud ? 38 : 21, sx: k.ud ? 1 : 1.5, sy: k.ud ? 1 : 2, w: BK === 'HBL' ? 350 : 290, mn: 24 }], x: C + k.rv(k.big(' ' + BK + ' ')) + '\r\n' + C + k.dt }));
+  if (k.I && k.I.age !== 0 && !k.on) out.push(...k.old());
+  out.push(k.on ? UR.lay({ g: 8, c: [{ c: 2, t: hU, px: 42, mn: 30 }], xu: [hU, 40], x: L + tall(' ' + hE) }) : k.mid(hE, 21, 1.35, 2, L + tall(' ' + hE), { mx: 1 }));
+  if (copy) out.push(k.dob());
+  out.push(k.bar());
+  for (const l of lines) { if (many) out.push(k.lab(l, lines.length > 2)); out.push(...k.name(l)); }
+  const amt = Math.max(0, ...lines.map(l => Number(l.amount) || 0)), total = 'Rs.' + n(amt), w = inWords(amt);
+  out.push(k.mid(total, 21, 3, 3, C + k.GS + '!' + (total.length <= 14 ? '\x22' : '\x11') + k.bold(total) + k.GS + '!\x00', { mx: 1.9 }), k.mid(w, 21, 1, 1, wrap(w, k.W - 2).map(x => C + x.trim()).join('\r\n'), { mn: 18 }), k.bar());
+  out.push(...k.note(note, 34, 'تفصیل', true));
+  const s = bank.at > 0 ? Math.max(0, Math.round((Date.now() - bank.at) / 1000)) : -1;   // ⏱ entry bante hi parchi tak kitni dair (malik 2 Nov: 'der kahan') — ab waqt ke saath
+  const wt = k.ps + (s >= 0 && s < 86400 ? ' (' + s + ' s)' : '');
+  out.push(UR.lay({ g: 2, c: [{ t: ascii(code), px: 21 }, { c: 1, t: wt, px: 21 }], x: L + k.lr(ascii(code), wt) }), k.GS + 'V\x42\x00');
+  return out.join('\r\n');
+}
+function receiptBig0({ title, code, date, lines, note, copy, pay }) {
   const W = PRINT_WIDTH, WB = 56;                                  // Font A 42 / Font B 56 akshar (TM-T88IV 80mm)
   const n = v => Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
   const rowW = (w, l, r) => { l = String(l); r = String(r); return (l + ' '.repeat(Math.max(1, w - l.length - r.length))).slice(0, w - r.length) + r; };
@@ -739,7 +818,8 @@ async function waQueue(e, T, code, plines, bank) {
 function receipt({ title, code, date, lines, note, copy, bank, pay }) {
   if (bank) lines = lines.map(l => ({ ...l, before: null, after: null }));   // 2026-11-07 (r): 🏦 bank parchi par Sabqa / Ab baqaya NAHI (malik: "banks ki parchiyon par baqaya jaat nahi")
   if (bank || (!PAY_DO && pay !== 'nocash')) pay = '';   // 2026-10-23: 'nocash' (galle se nahi) payDo band ho tab bhi
-  if (!bank && BIG_SLIP) return receiptBig({ title, code, date, lines, note, copy, pay });
+  if (UR.lay && (bank || BIG_SLIP)) { try { return bank ? bankN({ code, date, lines, note, copy, bank }) : receiptN({ title, code, date, lines, note, copy, pay }); } catch (e) { log('Chhoti parchi nahi bani (' + e.message + ') — purani shakal'); } }   // 2026-12-31: 🧻
+  if (!bank && BIG_SLIP) return receiptBig0({ title, code, date, lines, note, copy, pay });
   const W = PRINT_WIDTH;
   const n = v => Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
   const row = (l, r) => { l = String(l); r = String(r); return (l + ' '.repeat(Math.max(1, W - l.length - r.length))).slice(0, W - r.length) + r; };
@@ -802,6 +882,7 @@ function receipt({ title, code, date, lines, note, copy, bank, pay }) {
 }
 // RAW print: ESC/POS bytes seedha PRINTER_NAME ko (sale-post.js wala tareeqa, apni alag files)
 const tdOf = () => { try { return require('./th-drv.js'); } catch { return null; } };   // 2026-11-30: 🖨 th-drv — Epson driver wala thermal = parchi tasveer ban kar driver se (RAW nahi)
+setTimeout(() => { try { const TD = tdOf(); if (TD && TD.warm) TD.warm(PRINTER_NAME); } catch {} }, 40000).unref?.();   // 2026-12-31: printer ka madadgar pehle se tayyar (nayi DLL banne ka waqt pehli parchi na khaye); transfer-sync 5 s par banata hai, yeh baad mein sirf load
 const RAW_PS = String.raw`param([string]$Printer, [string]$Bin)
 $ErrorActionPreference='Stop'
 $bytes=[System.IO.File]::ReadAllBytes($Bin)

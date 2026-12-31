@@ -30,7 +30,7 @@ const fit = (s, big, mid, small) => { const n = String(s).length; return n <= 12
 function slipJob(Seg, ESC, c, partyUr, checkUr) {
   const rs = Math.round((Number(c.amount) || 0) / 100), s = Seg();
   s.raw(ESC + '@' + ESC + 'a\x01');
-  { const d = new Date(Number(c.checkAt) || Date.now()); s.img(`آج — ${urDigits(d.getDate())} ${MON[d.getMonth()]} ${urDigits(d.getFullYear())}`, 56, true, 1); }   // v1.1 (2026-10-20): 📅 upar bari tareekh (malik: har parchi par)
+  { const d = new Date(Number(c.checkAt) || Date.now()); s.img(`آج ${urDigits(d.getDate())} ${MON[d.getMonth()]} ${urDigits(d.getFullYear())}`, 56, true, 1); }   // v1.1 (2026-10-20): 📅 upar bari tareekh (malik: har parchi par)
   s.img('ادائیگی پرچی', 40, true, 1);
   s.raw('\r\n');
   s.img(partyUr, fit(partyUr, 72, 58, 44), true, 1);

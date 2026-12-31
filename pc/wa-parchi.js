@@ -1,3 +1,4 @@
+// 2026-12-31: 🧻 th-drv v1.11 (khali jagah simti, kaghaz kam) + nt-lay v1.0 + urdu-names v2.2 + nt-parchi v2.1 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // 2026-12-19 (v2.77, malik: 'customer ko mere number se hi bill ki pictures chali jayein, yeh bhi add kar do script mein' + 'Bana do'): 🤖 AI ki parchi ka BILL bhi malik ke APNE number se —
 //   billOwn: gahak ki usi chat (t.jid, track ke waqt yaad) mein bill ki tasveer + caption, phir usi par reply mein POS list ki tasveer(ein); delivery ki line NAHI (location sirf Business number parhta hai).
 //   Apne number se na ja sake (link band / t.jid nahi = purani parchi) = purana raasta Business number (pt-). Malik khud 'bill ban gaya?' wale paigham par bill ki tasveer reply kare = wohi bill (trackMsg fromMe + TR.al).

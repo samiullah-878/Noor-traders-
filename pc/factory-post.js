@@ -1,3 +1,4 @@
+// 2026-12-31: 🧻 th-drv v1.11 (khali jagah simti, kaghaz kam) + nt-lay v1.0 + urdu-names v2.2 + nt-parchi v2.1 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // 2026-12-02: th-drv v1.2 (transfer note ki table qatar) + urdu-names v1.9 + nt-parchi v1.4 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // 2026-12-02 (v2.430.0): th-drv v1.3 (purchase parchi ki table qatar PRow) + urdu-names v2.0 + nt-parchi v1.5 — yeh file sirf dobara shuru ke liye chhui (shared module badla).
 // =====================================================================================================

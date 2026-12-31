@@ -1,5 +1,6 @@
 // ============================================================
-//  nt-parchi.js  v2.0 (2026-12-29: 🧾 TALLY PARCHI CHHOTI — malik: 'tally mazeed parchi chhoti banana' + namoona 1 ka OK: 1 item ~8.5 cm -> ~3.5 cm, 10 item ~16.4 -> ~11. Likhai ki naap wahi, sirf khali jagah + dohrai gayi:
+//  nt-parchi.js  v2.1 (2026-12-31: 🧾 chhoti parchi ki qatar (ly, nt-lay.js) — server par th-drv tasveer banata hai; is purane RAW raaste par wahi qatar saadi likhai + Urdu tasveer (rowsPlain), kuch gayab nahi. Counter ki parchiyan bilkul wahi)
+//  v2.0 (2026-12-29: 🧾 TALLY PARCHI CHHOTI — malik: 'tally mazeed parchi chhoti banana' + namoona 1 ka OK: 1 item ~8.5 cm -> ~3.5 cm, 10 item ~16.4 -> ~11. Likhai ki naap wahi, sirf khali jagah + dohrai gayi:
 //                     unwan + tareekh ek line · #bill waqt larka CASH ek line · qatar ki oonchai naam ki asal siyahi se · ginti kul ki kaali qatar mein · 1 item = kul ki qatar nahi (sar-khi mein کل) · PC code / (ikatthi) / Tally-Dastakhat line hatayi. NtRow3.dll)
 //  v1.9 (2026-12-27, app v2.587.0: 🧾 tally parchi mein CARTON + PIECE alag khane (malik ki photo: 'cotton pieces jaise ana chahie', namoona B) — NtRow2.dll, ROW_PS server (th-drv) bhi yahi istemal karta hai)
 //  v1.8 (2026-12-27, app v2.584.0: 🧾 tally parchi URDU — har item ek qatar ki tasveer (NtRow1.dll alag, na bane = purana tareeqa), tlParts) · v1.6 (2026-12-20, app v2.541.0: 📋 WHOLESALE QR PARCHI — malik: 'har wholesale bill ke saath QR, scan kare to wholesale rate list'. Link pakka hai is liye QR
@@ -248,7 +249,11 @@ function compactJobs(jobs) {
 // v1.4: 🧾 table ki qatar (t) — th-drv tasveer banata hai; yahan (RAW) Urdu naam tasveer + English / tadad saadi likhai + lakeer (item kabhi gayab nahi)
 const asc1 = x => String(x || '').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
 function rowsPlain(jobs) {
-  return (Array.isArray(jobs) ? jobs : []).map(j => (j && Array.isArray(j.s) && j.s.some(g => g && (g.t || g.p))) ? { ...j, s: j.s.flatMap(g => {
+  return (Array.isArray(jobs) ? jobs : []).map(j => (j && Array.isArray(j.s) && j.s.some(g => g && (g.t || g.p || g.ly))) ? { ...j, s: j.s.flatMap(g => {
+    if (g && g.ly) {   // v2.1: 🧾 nt-lay ki qatar
+      if (!g.lt) return [...(g.xu ? [{ i: String(g.xu), f: g.f || FONT_UR, px: Number(g.xp) || 32, b: true, w: DOTS, a: 1 }] : []), ...(g.x ? [{ r: String(g.x) }] : [])];
+      g = { t: 2, u: g.u, e: g.e, q: g.q, q2: g.q2, f: g.f, w: g.w };
+    }
     if (g && g.p) {   // v1.5: 🛒 purchase ki qatar — saadi likhai
       let L = null; try { L = require('./urdu-names.js').prowPlain({ k: g.p, n: g.pn, b: g.pb, a: g.pa, s: g.ps, z: g.pz }, W); } catch { L = null; }
       if (!L) L = [asc1(g.pn) + '  ' + asc1(g.pa) + '  ' + asc1(g.ps), '  ' + asc1(g.pb) + '  ' + asc1(g.pz), '-'.repeat(W)];

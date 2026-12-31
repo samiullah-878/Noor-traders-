@@ -1,3 +1,5 @@
+// v4.32 (2026-12-31, malik ki photo: 'paper BHT zyaya ho Raha ha .... Paper Ka zaya Hona Kam kr do' + namoona 1 ka OK 'Chhoti, bina dastakhat'): 🧻 transfer note chhota — 3 item ~19 cm -> ~9.6 (transferText, nt-lay ki qatarein).
+//   Item + tadad ki naap wahi, barcode rahe (app ka Transfer check), neeche 'N ITEM | N CTN + N PCS'. Dobara print / badla hua note = kaali patti upar. nt-lay na ho = purani shakal (transferText0).
 // v4.30 (2026-12-29, malik 'Ok' — label wala WhatsApp): ✏️ note badalne se PEHLE dekho ke naya note ban sakta hai (editCheck: godam ka stock + purane note ka maal) — na ban sake to purana note WAISA HI rehta hai (pehle hat jata tha)
 //   · group / godam ki tasveer par 'note 901 ki jagah' · WhatsApp se cancel hua note = group / godam ko 'maal mat dein'.
 // v4.29 (2026-12-29, malik ki 'Baqi bill 16' ki photo: 'jo bill post hai wo un-post dikha raha hai'): 🧾 billMilaan har 10 min (app ka asal nishan vs POS, dono taraf) · applyStatus posBills.docStatus bhi · khata entry na mile to 'ho gaya' yaad nahi. Saath sync.js v9.
@@ -272,7 +274,7 @@ function tqOf(x) {
 }
 // v4.16: stock (minus bhi) ka matn — "3 Ctn + 2 Pcs" / "-10 Ctn"
 const bachaTxt = (v, l) => { const x = Number(v); if (!Number.isFinite(x)) return ''; return x < 0 ? '-' + ctnPcs(-x, l) : ctnPcs(x, l); };
-function transferText(r, note, reprint) {
+function transferText0(r, note, reprint) {
   const out = head('STOCK TRANSFER NOTE', 'اسٹاک ٹرانسفر نوٹ', r.at);
   out.push(line('STN No: ' + r.transferNo, stamp(r.at)));
   { const c = String(r.transferNo || '').replace(/[^\x20-\x7e]/g, '').trim(); if (c) out.push(ESC + 'a' + '\x01' + GS + 'h' + '\x50' + GS + 'w' + '\x02' + GS + 'H' + '\x02' + GS + 'k' + '\x49' + String.fromCharCode(c.length + 2) + '{B' + c + '\n' + ESC + 'a' + '\x00'); }   // v4.1: barcode (CODE128) — app ka 🧾 Transfer check scan
@@ -292,6 +294,51 @@ function transferText(r, note, reprint) {
     out.push(ESC + 'a' + '\x00' + 'Wajah: ' + ascii(reprint.reason).slice(0, PRINT_WIDTH - 7), stamp(reprint.at) + (reprint.by ? ' · ' + ascii(reprint.by) : ''));
   }
   out.push('', 'Dastakhat (nikala): ____________', '', 'Dastakhat (mila):   ____________', '', GS + 'V' + '\x42' + '\x00');   // 2026-10-27: kaghaz kam
+  return out.join('\r\n');
+}
+// v4.32 (2026-12-31): 🧻 CHHOTI PARCHI — malik ki photo ("paper BHT zyaya ho Raha ha"), namoona 1 ka OK: 3 item ~19 cm -> ~9. Item + tadad ki likhai wahi naap.
+//   Upar: unwan | Urdu tareekh · number + waqt | barcode (📷 Transfer check isi ko scan karta hai) · "Se -> Ko" ek moti line · note English | Urdu · table (Urdu upar, English neeche)
+//   · kaali patti "N ITEM | N CTN + N PCS". Hata: dukan ka naam + phone, English unwan, doosri tareekh, ITEM / TADAD patti, 'Kul POS', dono dastakhat.
+//   Dobara print / badla hua note = kaali patti upar hi. old = is note ki jagah bana (edit).
+function trKul(rows) {   // app ke tnnSum jaisa: carton / piece / kg / packet alag alag (jama kabhi nahi milate)
+  const m = new Map(), add = (u, v) => { v = Number(v) || 0; if (v) m.set(u, r3((m.get(u) || 0) + v)); };
+  for (const x of rows) {
+    const pk = Array.isArray(x.pk) ? x.pk.filter(p => Number(p.n) > 0) : []; if (pk.length) { for (const p of pk) add('PACKET', p.n); continue; }
+    const pack = Number(x.pack) || 0, un = (ascii(x.uName) || 'Pcs').toUpperCase(), q = Number(x.qty) || 0;
+    if (pack > 1) { let c = Number(x.ctn) || 0, p = Number(x.pcs) || 0; if (!c && !p) { c = Math.floor(q / pack + 1e-9); p = r3(q - c * pack); } add((ascii(x.cName) || 'Ctn').toUpperCase(), c); add(un, p); } else add(un, q);
+  }
+  const K = [...m.keys()].sort((a, b) => (a === 'PACKET') - (b === 'PACKET')); return K.map(u => n(m.get(u)) + ' ' + u).join(' + ');
+}
+// note ka English hissa: Urdu saath hai to lafz hi kaafi; akele hindse ("5") bina naam ke tadad lagte hain — Urdu note ke hindse dobara nahi, warna 'Note:' saath
+const enNote = (t, lab, max) => { const a = ascii(t).slice(0, max); if (!a) return ''; if (/[a-z]/i.test(a)) return UR.isOn() ? a : lab + a; return /[\u0600-\u06ff]/.test(String(t)) ? '' : lab + a; };
+// kai packet size: '250 gm x 4 + 500 gm x 4' — size aur ginti kabhi alag line par nahi (godam wala isi se ginta hai); 27 harf = khane ki chauraai
+const pkSplit = t => { const out = []; for (const p of String(t || '').split(' + ').filter(Boolean)) { const l = out[out.length - 1]; if (l != null && (l + ' + ' + p).length <= 27) out[out.length - 1] = l + ' + ' + p; else out.push(p); } return out.map((l, i) => i < out.length - 1 && (l + ' +').length <= 27 ? l + ' +' : l); };
+const nmOf = t => /[\u0600-\u06ff]/.test(String(t || '')) && !/[a-z]/i.test(String(t || '')) ? '' : ascii(t);   // sirf Urdu naam ("… 2") = angrezi mein akela hindsa nahi
+function transferText(r, note, reprint, old) {
+  if (!UR.lay) return transferText0(r, old ? (note ? note + ' · ' : '') + 'EDIT (purana ' + old + ')' : note, reprint);   // urdu-names purani ho to purani parchi
+  const C = ESC + 'a\x01', L0 = ESC + 'a\x00', B = t => ESC + '!\x08' + t + ESC + '!\x00', big = t => ESC + '!\x30' + t + ESC + '!\x00', rv = t => GS + 'B\x01' + t + GS + 'B\x00';
+  const no = String(r.transferNo || '').replace(/[^\x20-\x7e]/g, '').trim(), st = stamp(r.at), sh = v => stamp(v).replace(/-\d{4} /, ' '), on = UR.isOn(), out = [ESC + '@' + L0];
+  const okD = r.at != null && r.at !== '' && !isNaN(new Date(r.at)), ud = on && okD && UR.dateUr ? UR.dateUr(r.at).t : '';
+  out.push(UR.lay({ g: 8, c: [{ t: on ? 'ٹرانسفر نوٹ' : 'TRANSFER NOTE', px: on ? 34 : 21, sy: on ? 1 : 1.7, w: 170, mn: 22 }, { c: 1, t: ud || st.split(' ')[0], px: ud ? 40 : 21, sy: ud ? 1 : 1.7, sx: ud ? 1 : 1.35, w: 324, mn: 26 }], x: C + B('STOCK TRANSFER NOTE') + '\r\n' + L0 + line('STN No: ' + no, st) }));
+  out.push(UR.lay({ g: 10, s: 9, c: [{ t: no + (r.pos ? ' POS' : ''), px: 30, w: 240, mn: 18 }, { t: sh(r.at), px: 21, w: 240 }, { c: 1, y: 'b', t: no, px: 56, sx: 2 }],
+    x: no ? C + GS + 'h\x50' + GS + 'w\x02' + GS + 'H\x02' + GS + 'k\x49' + String.fromCharCode(no.length + 2) + '{B' + no + '\n' + L0 + (r.pos ? '(POS se bana note)' : '') : '' }));   // v4.1: barcode (CODE128) — app ka 🧾 Transfer check scan · v4.4: POS mein bana
+  if (old) out.push(UR.lay({ inv: 1, h: 38, g: 8, c: [{ t: 'BADLA HUA NOTE', px: 21, sx: 1.2, sy: 1.2 }, { c: 1, t: 'purana ' + ascii(old), px: 21 }], x: L0 + rv(' BADLA HUA NOTE - purana ' + ascii(old) + ' ') }));   // v4.7: edit
+  if (reprint) {
+    const wj = String(reprint.reason || '').replace(/\s+/g, ' ').trim(), by = ascii(reprint.by);
+    out.push(UR.lay({ inv: 1, h: 38, g: 8, c: [{ t: 'DOBARA PRINT ' + reprint.n, px: 21, sx: 1.2, sy: 1.2 }, { c: 1, t: sh(reprint.at) + (by ? ' ' + by : ''), px: 21, w: 290, mn: 15 }], x: C + big('DOBARA PRINT (' + reprint.n + ')') + '\r\n' + L0 + stamp(reprint.at) + (by ? ' ' + by : '') }));
+    if (wj) out.push(UR.lay({ g: 8, rf: 1, c: [{ t: enNote(wj, 'Wajah: ', 84), px: 21, mn: 18 }], nt: { t: wj, px: 35, lab: 'وجہ', c: 1, mn: 28 }, x: L0 + 'Wajah: ' + ascii(wj).slice(0, PRINT_WIDTH - 7) }));   // v4.10: 📝 Wajah Urdu (AI)
+  }
+  out.push(UR.lay({ g: 8, c: [{ t: ascii(r.from) + ' -> ' + ascii(r.to), px: 21, sx: 1.35, sy: 1.7, mn: 19 }], x: L0 + 'Se : ' + ascii(r.from) + '\r\nKo : ' + ascii(r.to) }));
+  if (note) out.push(UR.lay({ g: 8, rf: 1, c: [{ t: enNote(note, 'Note: ', 200), px: 21, mn: 18 }], nt: { t: String(note), px: 38, lab: 'نوٹ', c: 1, mn: 30 }, x: ascii(note) ? L0 + 'Note: ' + ascii(note).slice(0, PRINT_WIDTH - 6) : '' }));   // v4.10: 📝 Note Urdu (AI)
+  out.push(UR.lay({ k: 2, h: 3, x: '-'.repeat(PRINT_WIDTH) }));
+  for (const x of r.rows) {
+    const t = tqOf(x), nm = nmOf(x.name), ur = (UR.item ? UR.item(x.itemId, x.name) : UR.get(x.itemId)) || (nm ? '' : String(x.name || ''));   // v4.8 / v4.12: Urdu naam (na ho to bina AI Urdu)
+    out.push(UR.lay({ k: 1, h: 44, c: [{ t: ur, px: 31, w: 325, mn: 31 }, { t: nm || (ur ? '' : 'Item ' + x.itemId), px: 21, w: 325, mn: 21 }, ...pkSplit(t.pkl).map(p => ({ t: p, px: 21, w: 325, mn: 18 })), { c: 1, t: t.q, px: 31, w: 144, mn: 15 }, { c: 1, t: t.q2, px: 18, w: 144, mn: 12 }],
+      tr: { u: ur, e: nm + (t.pkl ? '\n' + t.pkl : ''), q: t.q, q2: t.q2 }, x: UR.rowPlain({ k: 2, e: (nm || 'Item ' + x.itemId) + (t.pkl ? '\n' + t.pkl : ''), q: t.q, q2: t.q2 }).join('\r\n') }));   // v4.16: Urdu upar · English neeche · moti lakeer · tadad aage
+  }
+  const N = r.rows.length, kul = trKul(r.rows);
+  out.push(UR.lay({ inv: 1, h: 38, p: 5, c: [{ t: N + ' ITEM', px: 21 }, { c: 1, t: kul, px: 21, w: 380, mn: 15 }], x: kul.length <= 30 ? L0 + rv(line(' ' + N + ' ITEM', kul + ' ')) : L0 + rv(line(' ' + N + ' ITEM', ' ')) + '\r\n' + kul }));
+  out.push(GS + 'V\x42\x00');
   return out.join('\r\n');
 }
 // v4.16: 📦📲 TN WhatsApp par — rows [[English, Urdu, tadad, packet, godam ka bacha]] · bacha SIRF godam wali taraf (malik: Noor Traders ka nahi)
@@ -327,8 +374,9 @@ function purchaseText(b, entry) {
   return out.join('\r\n');
 }
 const tdOf = () => { try { return require('./th-drv.js'); } catch { return null; } };   // 2026-11-30: 🖨 th-drv — Epson driver wala thermal = parchi tasveer ban kar driver se (RAW nahi)
+setTimeout(() => { try { const TD = tdOf(); if (TD && TD.warm) TD.warm(PRINTER_NAME); } catch {} }, 5000).unref?.();   // 2026-12-31: printer ka madadgar pehle se tayyar (nayi DLL banne ka waqt pehli parchi na khaye)
 function sendRaw(text, docName) {
-  if (UR.NOTE && String(text).includes(UR.NOTE)) return UR.fillNotes(text, 4000).catch(() => UR.strip(text)).then(t => sendRaw(t, docName));   // v4.10: 📝 Note / Wajah Urdu (AI 4 s) pehle
+  if (UR.hasNote ? UR.hasNote(text) : UR.NOTE && String(text).includes(UR.NOTE)) return UR.fillNotes(text, 4000).catch(() => UR.strip(text)).then(t => sendRaw(t, docName));   // v4.10: 📝 Note / Wajah Urdu (AI 4 s) pehle
   if (UR.has(text)) {   // v4.8: Urdu tasveer wali parchi — nt-parchi worker (tez). Na chale to bina Urdu purana tareeqa (parchi kabhi na ruke)
     return Promise.resolve().then(() => getParchi().sendJobs([UR.toJob(text, { font: getParchi().FONT_UR, dots: 512 })], PRINTER_NAME))
       .catch(e => (log('Urdu parchi masla: ' + e.message + ' — bina Urdu'), sendRaw(UR.strip(text), docName)));   // printer ki ghalti (Error wapas) = wahi lautao, dobara mat chhapo
@@ -401,7 +449,7 @@ async function handleTransfer(doc) {
         await ref.update({ status: 'done', transferId: r.transferId, transferNo: r.transferNo, oldNo: old.transferNo, oldId: Number(j.transferId) || 0, cogs: r.cogs, doneAt: Date.now(), error: FieldValue.delete(), baqi: r.rows.map(x => ({ itemId: x.itemId, f: x.baqiFrom ?? null, t: x.baqiTo ?? null })) });
         log(`✏️ Edit ho gaya: ${old.transferNo} -> naya ${r.transferNo} · ${r.rows.length} items`);
         tnWa(r, j.from, j.to, j.note, old.transferNo);   // v4.16
-        { const nC = Math.min(3, Math.max(1, Number(j.copies) || 1)), txt = transferText(r, (j.note ? j.note + ' · ' : '') + 'EDIT (purana ' + old.transferNo + ')'); let e = null; for (let i = 0; i < nC && !e; i++) e = await sendRaw(txt, 'STN ' + r.transferNo); if (e) log('Print masla: ' + e.message); await prMark(ref, e); }
+        { const nC = Math.min(3, Math.max(1, Number(j.copies) || 1)), txt = transferText(r, j.note, null, old.transferNo); let e = null; for (let i = 0; i < nC && !e; i++) e = await sendRaw(txt, 'STN ' + r.transferNo); if (e) log('Print masla: ' + e.message); await prMark(ref, e); }
       } else {
         const r = await createTransfer({ ...j, id: doc.id });
         await ref.update({ status: 'done', transferId: r.transferId, transferNo: r.transferNo, cogs: r.cogs, doneAt: Date.now(), error: FieldValue.delete(), baqi: r.rows.map(x => ({ itemId: x.itemId, f: x.baqiFrom ?? null, t: x.baqiTo ?? null })) });   // v4.2: baqi save — reprint par bhi dikhe
@@ -444,7 +492,7 @@ async function handlePrint(doc) {
         if (!tj || tj.status !== 'done') throw new Error('Transfer note nahi mila');
         const names = await branchNames(await getPool());
         const rp = { n: (Array.isArray(tj.reprints) ? tj.reprints.length : 0) + 1, reason: j.reason || '', at: Date.now(), by: j.byName || '' };
-        text = transferText({ transferNo: tj.transferNo, at: tj.doneAt || Date.now(), from: names[tj.from] || tj.from, to: names[tj.to] || tj.to, rows: (tj.lines || []).map(l => { const b = (tj.baqi || []).find(z => Number(z.itemId) === Number(l.itemId)); return b ? { ...l, baqiFrom: b.f, baqiTo: b.t } : l; }) }, tj.note, rp);   // v4.2: reprint par bhi baqi
+        text = transferText({ transferNo: tj.transferNo, at: tj.doneAt || Date.now(), from: names[tj.from] || tj.from, to: names[tj.to] || tj.to, rows: (tj.lines || []).map(l => { const b = (tj.baqi || []).find(z => Number(z.itemId) === Number(l.itemId)); return b ? { ...l, baqiFrom: b.f, baqiTo: b.t } : l; }) }, tj.note, rp, tj.op === 'edit' ? tj.oldNo || '' : '');   // v4.2: reprint par bhi baqi
         await tRef.update({ reprints: FieldValue.arrayUnion({ at: rp.at, reason: rp.reason, by: j.by || '', n: rp.n }) });
       } else throw new Error('Print ki qisam nahi pehchani: ' + j.kind);
       const nC = Math.min(3, Math.max(1, Number(j.copies) || 1)); let e = null; for (let i = 0; i < nC && !e; i++) e = await sendRaw(text, 'Print ' + j.kind);   // 2026-10-02: copies 1-3

@@ -1,4 +1,7 @@
 // ============================================================
+//  th-drv.js  v1.11 (2026-12-31, malik: 'paper BHT zyaya ho Raha ha .... Paper Ka zaya Hona Kam kr do' + namoona 1 ka OK): har server parchi ki KHALI jagah 10 dot (1.4 mm) tak simti (sikor):
+//    tasveer / QR / barcode ke andar kabhi nahi (un ke saath 16 dot), '[ ]' wali list 24 dot, dastakhat '______' ke upar 40 dot (likhne ki jagah). Tally, wholesale QR aur WhatsApp wali tasveer (SaveOut) bilkul wahi.
+//    + nt-lay ki qatar (ly) — transfer note / khata / bank ki chhoti parchi. DLL NtDrv10 (na bane to purani NtDrv9 = parchi purani shakal mein, kabhi na ruke) · ps1 srv6 / one6.
 //  th-drv.js  v1.10 (2026-12-29): 🧾 tally parchi chhoti — qatar ab NtRow3.dll (nt-parchi v2.0), ps1 srv5 / one5; baqi parchiyan bilkul wahi.
 //  th-drv.js  v1.9 (2026-12-27): 🧾 bill tally ki qatar (rw: naam | carton | piece | raqam) — NtRow2.dll (nt-parchi se), ps1 srv4 / one4; baqi parchiyan bilkul wahi.
 //  th-drv.js  v1.8 (2026-12-16, malik: 'carton rate chhota kar do, piece rate bara'): PRow — carton item par upar wali (bari, 24) patti '1 pc' rate, neeche chhoti (17) patti 'ctn' rate · DLL NtDrv9 · ps1 srv3 / one3
@@ -34,17 +37,18 @@
 //  Aakhri parchi ka haal th-drv-last.json (doctor app ke 🖨 dabbe mein dikhata hai). AI nahi. POS / printer ki setting nahi chhoota.
 // ============================================================
 const fs = require('fs'), path = require('path'), { spawn, execFile } = require('child_process');
-const DIR = __dirname, VER = '1.10';
-const SRV = path.join(DIR, 'th-drv-srv5.ps1'), ONE = path.join(DIR, 'th-drv-one5.ps1'), LAST = path.join(DIR, 'th-drv-last.json');
+const DIR = __dirname, VER = '1.11';
+const SRV = path.join(DIR, 'th-drv-srv6.ps1'), ONE = path.join(DIR, 'th-drv-one6.ps1'), LAST = path.join(DIR, 'th-drv-last.json');
 
-// ---------- C# — ESC/POS parhne wala + tasveer + driver print (DLL ka naam badlo jab C# badlo: NtDrv8) ----------
+// ---------- C# — ESC/POS parhne wala + tasveer + driver print (DLL ka naam badlo jab C# badlo: NtDrv10) ----------
 const CS = String.raw`using System;using System.Collections.Generic;using System.Drawing;using System.Drawing.Drawing2D;using System.Drawing.Imaging;using System.Drawing.Printing;using System.Drawing.Text;using System.Runtime.InteropServices;using System.Text;
 public class NtDrvR{
  public const int DW=512;
  class Ch{public char c;public bool fb,b,u,rv;public int wm,hm;}
- class Pc{public Bitmap bm;public bool blank;}
+ class Pc{public Bitmap bm;public bool blank;public int k;}
  List<Pc> P=new List<Pc>();
  List<List<Pc>> D=new List<List<Pc>>();
+ List<int> S=new List<int>();public int Sq=0;
  List<Ch> L=new List<Ch>();
  int al,ls,wm,hm,bw=2,bh=162,hri=0;bool fb,em,ds,ul,rv;
  static Encoding E437;
@@ -79,7 +83,8 @@ public class NtDrvR{
     if(c.u){sp=false;g.FillRectangle(Brushes.Black,x,y+chh-2*c.hm,cw,c.hm*2);}
     x+=cw;}
   }
-  L.Clear();P.Add(new Pc{bm=bm,blank=sp});
+  int us=0;foreach(var c in L)if(c.c=='_')us++;
+  L.Clear();P.Add(new Pc{bm=bm,blank=sp,k=us>=6?2:0});
  }
  static void Bits(Bitmap bm,bool[] px,int w,int h){var bd=bm.LockBits(new Rectangle(0,0,w,h),ImageLockMode.WriteOnly,PixelFormat.Format32bppArgb);int st=bd.Stride/4;int[] a=new int[st*h];int wh=unchecked((int)0xFFFFFFFF),bk=unchecked((int)0xFF000000);for(int y=0;y<h;y++)for(int x=0;x<w;x++)a[y*st+x]=px[y*w+x]?bk:wh;Marshal.Copy(a,0,bd.Scan0,a.Length);bm.UnlockBits(bd);}
  void Raster(int m,int bwB,int rows,byte[] d,int off){
@@ -91,7 +96,7 @@ public class NtDrvR{
   int oW=Math.Min(W,DW),oH=W>DW?(int)Math.Round(H*(double)DW/W):H;var bm=NB(DW,Math.Max(1,oH));
   int x0=al==1?(DW-oW)/2:(al==2?DW-oW:0);
   using(var g=Graphics.FromImage(bm)){g.InterpolationMode=InterpolationMode.NearestNeighbor;g.PixelOffsetMode=PixelOffsetMode.Half;g.DrawImage(src,new Rectangle(x0,0,oW,oH),new Rectangle(0,0,W,H),GraphicsUnit.Pixel);}
-  src.Dispose();P.Add(new Pc{bm=bm,blank=false});
+  src.Dispose();P.Add(new Pc{bm=bm,blank=false,k=1});
  }
  void Bar(int m,byte[] data){
   if(L.Count>0)Flush(false,0);
@@ -108,7 +113,7 @@ public class NtDrvR{
    if(top>0)g.DrawString(Z(t),Fnt(false,false),Brushes.Black,new RectangleF(0,2,DW,26),sf);
    if(bot>0||codes==null)g.DrawString(Z(t),Fnt(false,false),Brushes.Black,new RectangleF(0,top+hb+2,DW,26),sf);
   }
-  P.Add(new Pc{bm=bm,blank=false});
+  P.Add(new Pc{bm=bm,blank=false,k=1});
  }
  static int A(byte[] d,int i){return i<d.Length?d[i]:0;}
  static int Z(int v){return v>=48&&v<=51?v-48:v;}
@@ -258,7 +263,7 @@ public class NtDrvR{
    P.Add(new Pc{bm=bm,blank=false});
   }
  }
- void Cut(){bool any=false;foreach(var p in P)if(!p.blank){any=true;break;}if(any)D.Add(P);else foreach(var p in P)p.bm.Dispose();P=new List<Pc>();}
+ void Cut(){bool any=false;foreach(var p in P)if(!p.blank){any=true;break;}if(any){D.Add(P);S.Add(Sq);}else foreach(var p in P)p.bm.Dispose();P=new List<Pc>();}
  public void EndJob(){if(L.Count>0)Flush(false,0);Cut();Reset();}
  public int Count(){return D.Count;}
  public Bitmap Doc(int i){
@@ -270,7 +275,21 @@ public class NtDrvR{
   int wh=unchecked((int)0xFFFFFFFF),bk=unchecked((int)0xFF000000);
   for(int q=0;q<a.Length;q++){int v=a[q];int r=(v>>16)&255,gg=(v>>8)&255,bb=v&255;a[q]=(r*3+gg*6+bb)/10<150?bk:wh;}
   Marshal.Copy(a,0,bd.Scan0,a.Length);bm.UnlockBits(bd);
+  if(i<S.Count&&S[i]>0){Bitmap b2=Sikor(bm,ps,n,S[i]);if(b2!=null){bm.Dispose();bm=b2;}}
   bm.SetResolution(180,180);return bm;
+ }
+ // v1.11: safed qatarein (poori line khali) 'lim' dot tak. Tasveer / barcode (k 1) ki apni qatarein kabhi nahi.
+ static Bitmap Sikor(Bitmap bm,List<Pc> ps,int n,int lim){
+  int H=bm.Height;byte[] ty=new byte[H];int y=0;for(int k=0;k<n;k++){int h=ps[k].bm.Height;if(ps[k].k==1){for(int j=0;j<h&&y+j<H;j++)ty[y+j]=1;}else if(ps[k].k==2&&y<H)ty[y]=2;y+=h;}
+  var bd=bm.LockBits(new Rectangle(0,0,DW,H),ImageLockMode.ReadOnly,PixelFormat.Format32bppArgb);int st=bd.Stride/4;int[] a=new int[st*H];Marshal.Copy(bd.Scan0,a,0,a.Length);bm.UnlockBits(bd);
+  bool[] wt=new bool[H];for(int r=0;r<H;r++){bool w=ty[r]!=1;for(int x=0;w&&x<DW;x++)if((a[r*st+x]&255)<128)w=false;wt[r]=w;}
+  var keep=new List<int>();int q=0;
+  while(q<H){if(!wt[q]){keep.Add(q);q++;continue;}int e=q;bool sg=false;while(e<H&&wt[e]){if(ty[e]==2)sg=true;e++;}if(e<H&&ty[e]==2)sg=true;
+   int al=lim;if((q>0&&ty[q-1]==1)||(e<H&&ty[e]==1))al=Math.Max(al,16);if(sg)al=Math.Max(al,40);if(q==0)al=Math.Min(al,6);if(e>=H)al=12;int len=Math.Min(al,e-q);
+   for(int k=0;k<len;k++)keep.Add(q+k);q=e;}
+  if(keep.Count>=H)return null;
+  var o=NB(DW,keep.Count);var od=o.LockBits(new Rectangle(0,0,DW,keep.Count),ImageLockMode.WriteOnly,PixelFormat.Format32bppArgb);int os=od.Stride/4;int[] b=new int[os*keep.Count];
+  for(int r=0;r<keep.Count;r++)Array.Copy(a,keep[r]*st,b,r*os,DW);Marshal.Copy(b,0,od.Scan0,b.Length);o.UnlockBits(od);return o;
  }
  public void SavePng(string prefix){for(int i=0;i<D.Count;i++){using(var b=Doc(i))b.Save(prefix+i+".png",ImageFormat.Png);}}
  public string SaveOut(string prefix,int maxH,int oneMax,int q){
@@ -291,7 +310,7 @@ public class NtDrvR{
    for(int j=0;j<ends.Count;j++){int s0=starts[j],h=ends[j]-s0;if(h>0){var bits=new byte[rb*h];for(int y=0;y<h;y++){int o=(s0+y)*st,r=y*rb;for(int x=0;x<W;x++)if((a[o+x]&255)>=128)bits[r+(x>>3)]|=(byte)(128>>(x&7));}
      string f=prefix+i+"_"+k+".b1";System.IO.File.WriteAllBytes(f,bits);sb.Append("B|"+f+"|"+W+"|"+h+";");k++;}}
   }}
-  foreach(var ps in D)foreach(var p in ps)p.bm.Dispose();D.Clear();
+  foreach(var ps in D)foreach(var p in ps)p.bm.Dispose();D.Clear();S.Clear();
   return sb.ToString();
  }
  public string PrintAll(string printer,string doc){
@@ -299,7 +318,7 @@ public class NtDrvR{
   var chk=new PrinterSettings();chk.PrinterName=printer;if(!chk.IsValid)throw new Exception("printer nahi mila: "+printer);
   string info="";int k=0,total=D.Count;
   for(int i=0;i<total;i++){var bm=Doc(i);k++;try{info=PrintOne(printer,bm,(doc??"NT parchi")+(total>1?" "+k:""));}finally{bm.Dispose();}}
-  foreach(var ps in D)foreach(var p in ps)p.bm.Dispose();D.Clear();
+  foreach(var ps in D)foreach(var p in ps)p.bm.Dispose();D.Clear();S.Clear();
   string ui=urN>0?" · Urdu "+urN+" ("+urF+")":"";urN=0;
   return "docs="+k+ui+" "+info;
  }
@@ -330,21 +349,27 @@ public class NtDrvR{
 // ---------- PowerShell (worker + ek dafa wala) ----------
 // v1.9: 🧾 tally ki qatar (rw) — wohi C# jo counter par (nt-parchi ROW_PS → NtRow3.dll alag); na mile = purani Row. NtDrv9 ka C# nahi badla.
 let ROW_PS = 'function NtRow3Bytes($s){ return $null }'; try { ROW_PS = require('./nt-parchi.js').ROW_PS || ROW_PS; } catch {}
-const DLL_PART = String.raw`$dll=Join-Path $PSScriptRoot 'NtDrv9.dll'
+let LAY_PS = 'function NtLay1Bytes($s){ return $null }'; try { LAY_PS = require('./nt-lay.js').LAY_PS || LAY_PS; } catch {}   // v1.11: 🧾 chhoti parchi ki qatar
+const DLL_PART = String.raw`$dll=Join-Path $PSScriptRoot 'NtDrv10.dll'
+try{
 if(!(Test-Path $dll)){ Add-Type -ReferencedAssemblies System.Drawing -OutputAssembly $dll -TypeDefinition @"
 ` + CS + String.raw`
 "@ }
 Add-Type -Path $dll
-` + ROW_PS + String.raw`
+} catch { $why=$_; $okd=$false; foreach($i in 1..3){ Start-Sleep -Seconds 3; try{ Add-Type -Path $dll; $okd=$true; break } catch {} }
+ if(!$okd){ Remove-Item $dll -Force -ErrorAction SilentlyContinue; $old=Join-Path $PSScriptRoot 'NtDrv9.dll'; if(Test-Path $old){ Add-Type -Path $old } else { throw $why } } }
+` + ROW_PS + '\n' + LAY_PS + String.raw`
 function Run-Jobs($o){
  $r=New-Object NtDrvR
- foreach($job in $o.jobs){ foreach($s in $job.s){ if($s.r){ $r.Feed([Convert]::FromBase64String([string]$s.r)) } elseif($s.rw){ $rb=$null; try{ $rb=NtRow3Bytes $s } catch { $rb=$null }; if($null -ne $rb){ $r.Feed([byte[]]$rb) } elseif([int]$s.v -ne 4){ $r.Row(2,[string]$s.u,([string]$s.e+' '+[string]$s.x).Trim(),'','',[string]$s.f) } } elseif($s.p){ $r.PRow([int]$s.p,[string]$s.pn,[string]$s.pb,[string]$s.pa,[string]$s.ps,[string]$s.pz,[string]$s.pp,[string]$s.pq) } elseif($s.t){ $r.Row([int]$s.t,[string]$s.u,[string]$s.e,[string]$s.q,[string]$s.q2,[string]$s.f) } elseif($s.i){ $r.Img([string]$s.i,[string]$s.f,[float]$s.px,[bool]$s.b,[int]$s.w,[int]$s.a) } }; $r.EndJob() }
+ foreach($job in $o.jobs){ try{ $r.Sq=$(if($o.out){0}else{[int]$job.sq}) }catch{}; foreach($s in $job.s){ if($s.r){ $r.Feed([Convert]::FromBase64String([string]$s.r)) } elseif($s.rw){ $rb=$null; try{ $rb=NtRow3Bytes $s } catch { $rb=$null }; if($null -ne $rb){ $r.Feed([byte[]]$rb) } elseif([int]$s.v -ne 4){ $r.Row(2,[string]$s.u,([string]$s.e+' '+[string]$s.x).Trim(),'','',[string]$s.f) } } elseif($s.ly){ $lb=$null; try{ $lb=NtLay1Bytes $s } catch { $lb=$null }; if($null -ne $lb){ $r.Feed([byte[]]$lb) } elseif($s.lt){ $r.Row(2,[string]$s.u,[string]$s.e,[string]$s.q,[string]$s.q2,[string]$s.f) } else { if($s.xu){ $r.Img([string]$s.xu,[string]$s.f,[float]$s.xp,$true,[int]$s.w,1) }; if($s.x){ $r.Feed([Convert]::FromBase64String([string]$s.x)) } } } elseif($s.p){ $r.PRow([int]$s.p,[string]$s.pn,[string]$s.pb,[string]$s.pa,[string]$s.ps,[string]$s.pz,[string]$s.pp,[string]$s.pq) } elseif($s.t){ $r.Row([int]$s.t,[string]$s.u,[string]$s.e,[string]$s.q,[string]$s.q2,[string]$s.f) } elseif($s.i){ $r.Img([string]$s.i,[string]$s.f,[float]$s.px,[bool]$s.b,[int]$s.w,[int]$s.a) } }; $r.EndJob() }
  if($o.out){ return $r.SaveOut([string]$o.out,[int]$o.mh,[int]$o.om,[int]$o.jq) }
- return $r.PrintAll([string]$o.printer,[string]$o.doc)
+ $x=''; if($script:layOk -eq $false){ $x=' (chhoti qatar nahi bani)' }
+ return ($r.PrintAll([string]$o.printer,[string]$o.doc)+$x)
 }
 `;
 const SRV_TXT = String.raw`$ErrorActionPreference='Stop'
-` + DLL_PART + String.raw`[Console]::Out.WriteLine('READY'); [Console]::Out.Flush()
+` + DLL_PART + String.raw`try{ [void](NtLay1Bytes ([pscustomobject]@{d=(@('2','0','5','0','0','0') -join [string][char]31);f='Arial';w=512})) }catch{}
+[Console]::Out.WriteLine('READY'); [Console]::Out.Flush()
 while($true){
  $line=[Console]::In.ReadLine(); if($line -eq $null){ break }
  try{ $o=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($line)) | ConvertFrom-Json; $res=Run-Jobs $o; [Console]::Out.WriteLine('OK ' + $res) }
@@ -397,6 +422,7 @@ function viaWorker(o) {
     w.onReady.push(() => { clearTimeout(t0); go(); });
   });
 }
+const warm = printer => { try { if (isDrv(printer) && !wk && Date.now() >= wkBad) startWorker(); } catch {} };   // v1.11: worker pehle se khula (DLL ban kar load) — kuch chhapta nahi
 function oneShot(o) {
   try { writeIf(ONE, crlf(ONE_TXT)); } catch (e) { return Promise.resolve('ERR ' + e.message); }
   const spec = path.join(DIR, 'th-drv-job.json');
@@ -405,9 +431,16 @@ function oneShot(o) {
     (err, out, se) => { const l = String(out || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean).pop() || ''; res(!err && l.startsWith('OK') ? l : 'ERR ' + ((String(se || '').trim().split(/\r?\n/).pop()) || (err && err.message) || 'print nahi hua')); }));
 }
 let q = Promise.resolve();
+// v1.11: 🧻 khali jagah kitni rahe (dot): tally / wholesale QR 0 (chhero mat) · '[ ]' (pen se nishan) 24 · baqi 10. Job mein sq likha ho to wohi.
+function sqOf(j) {
+  if (!j || !Array.isArray(j.s)) return 0; if (j.sq != null) return Math.max(0, Math.min(200, Number(j.sq) || 0));
+  if (j.s.some(g => g && g.rw)) return 0;
+  let k = 10; for (const g of j.s) { if (!g || !g.r) continue; const t = Buffer.from(String(g.r), 'base64').toString('latin1'); if (t.includes('WHOLESALE RATE LIST')) return 0; if (t.includes('[ ]')) k = 24; }
+  return k;
+}
 // jobs = nt-parchi wali shakal [{ s: [{ r: base64 ESC/POS } | { i, f, px, b, w, a }] }] -> null (theek) ya Error. Printer ki ghalti = dobara mat chhapo.
 function sendJobs(jobs, printer, doc = 'NT parchi') {
-  const o = { printer: String(printer || ''), doc: String(doc || 'NT parchi').replace(/[\r\n]/g, ' ').slice(0, 60), jobs: Array.isArray(jobs) ? jobs : [] };
+  const o = { printer: String(printer || ''), doc: String(doc || 'NT parchi').replace(/[\r\n]/g, ' ').slice(0, 60), jobs: (Array.isArray(jobs) ? jobs : []).map(j => j && typeof j === 'object' ? { ...j, sq: sqOf(j) } : j) };
   const run = async () => {
     let r = await viaWorker(o);
     if (r.startsWith('ERRW')) r = await oneShot(o);   // worker ka masla = ek dafa wala (parchi kabhi na ruke)
@@ -431,4 +464,4 @@ function renderOut(jobs, prefix, o = {}) {
   };
   const p = q.then(run, run); q = p.catch(() => {}); return p;
 }
-module.exports = { RW: 1, isDrv, sendJobs, sendBuf, sendText, renderOut, CS, VER, LAST };
+module.exports = { RW: 1, isDrv, warm, sendJobs, sendBuf, sendText, renderOut, CS, VER, LAST };
