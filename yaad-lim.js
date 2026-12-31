@@ -121,30 +121,31 @@ export async function ulAll(btn) {
   const all = D.parties().filter(p => D.kTab(p) && D.ulKind(p) && p.active !== false);
   const sp = all.filter(p => SPECIAL.test(String(p.name || '')));
   const L = [], z = [];
-  let sum = 0;
+  let sum = 0, has = 0;   // v2.616.0: jis par limit pehle se hai (haath se lagi) us ko nahi chherna
   for (const p of all) {
     if (SPECIAL.test(String(p.name || ''))) continue;
+    if (D.ulOf(p) > 0) { has++; continue; }
     const b = Math.round(Number(D.balance(p)) || 0);
     if (b >= 100) { L.push({ id: p.id, ul: b }); sum += b; } else z.push(p);
   }
-  if (!L.length) { D.notice('Kisi customer / mulazim ka baqaya lena nahi — limit lagane ko kuch nahi'); return; }
-  const old = L.filter(x => D.ulOf(D.party(x.id))).length, mz = L.filter(x => D.party(x.id)?.hzc).length;
-  const msg = `🔒 Sab customers aur mulazimon ki udhaar limit = un ka abhi ka baqaya\n\nLagegi: ${L.length} khate (kul ${D.money(sum)})${mz ? ' — in mein ' + mz + ' mulazim ke' : ''}${old ? '\n(' + old + ' par pehle se limit — naye baqaye par)' : ''}\nChhode: ${z.length} (baqaya 0 / dena)${sp.length ? '\nKhaas khate nahi: ' + sp.slice(0, 6).map(p => p.name).join(', ') + (sp.length > 6 ? ' +' + (sp.length - 6) : '') : ''}\n\nIs ke baad:\n• baqaya limit se barhe = mulazim ki entry rukegi (📲 malik se ijazat)\n• POS mein barhe = aap ko foran WhatsApp\n• Voucher posting par aise udhaar bill ⏸\n\n↩ ⋮ "🔓 Sab limit hatao" se wapas.`;
+  if (!L.length) { D.notice(has ? 'Baqaye wale sab khaton par limit pehle se hai (' + has + ')' : 'Kisi customer / mulazim ka baqaya lena nahi — limit lagane ko kuch nahi'); return; }
+  const mz = L.filter(x => D.party(x.id)?.hzc).length;
+  const msg = `🔒 Sab customers aur mulazimon ki udhaar limit = un ka abhi ka baqaya\n\nLagegi: ${L.length} khate (kul ${D.money(sum)})${mz ? ' — in mein ' + mz + ' mulazim ke' : ''}${has ? '\nPehle se limit wale: ' + has + ' (un ki limit wahi rahegi)' : ''}\nChhode: ${z.length} (baqaya 0 / dena)${sp.length ? '\nKhaas khate nahi: ' + sp.slice(0, 6).map(p => p.name).join(', ') + (sp.length > 6 ? ' +' + (sp.length - 6) : '') : ''}\n\nIs ke baad:\n• baqaya limit se barhe = mulazim ki entry rukegi (📲 malik se ijazat)\n• POS mein barhe = aap ko foran WhatsApp\n• Voucher posting par aise udhaar bill ⏸\n\n↩ Ghalti ho to neeche 9 second ka ↩ Wapas.`;
   if (!confirm(msg)) return;
   const t0 = btn ? btn.textContent : ''; if (btn) { btn.disabled = true; btn.textContent = '⏳ Limit lag rahi…'; }
   try {
     await D.cloud.setPartyLimits(L);
-    D.notice(`✅ ${L.length} khaton par limit lag gayi (kul ${D.money(sum)})`);
     D.render();
+    D.undo(`🔒 ${L.length} khaton par limit lag gayi (kul ${D.money(sum)})`, async () => { await D.cloud.setPartyLimits(L.map(x => ({ id: x.id, ul: 0 }))); D.render(); });
   } catch (e) { if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = t0; } D.error(e); }
 }
 
 export async function ulNone(btn) {
   if (!D || !D.owner()) return;
-  const L = D.parties().filter(p => D.ulOf(p) > 0).map(p => ({ id: p.id, ul: 0 }));
+  const was = D.parties().filter(p => D.ulOf(p) > 0).map(p => ({ id: p.id, ul: D.ulOf(p) })), L = was.map(x => ({ id: x.id, ul: 0 }));
   if (!L.length) { D.notice('Kisi khate par limit nahi'); return; }
-  if (!confirm(`🔓 ${L.length} khaton se udhaar limit hata dein?\n\nKhata / baqaya / POS par koi asar nahi — sirf rok hategi.`)) return;
+  if (!confirm(`🔓 ${L.length} khaton se udhaar limit hata dein?\n\nKhata / baqaya / POS par koi asar nahi — sirf rok hategi.\n↩ Ghalti ho to neeche 9 second ka ↩ Wapas (wahi purani limit).`)) return;
   const t0 = btn ? btn.textContent : ''; if (btn) { btn.disabled = true; btn.textContent = '⏳ Hata rahe…'; }
-  try { await D.cloud.setPartyLimits(L); D.notice(`🔓 ${L.length} khaton se limit hat gayi`); D.render(); }
+  try { await D.cloud.setPartyLimits(L); D.render(); D.undo(`🔓 ${L.length} khaton se limit hat gayi`, async () => { await D.cloud.setPartyLimits(was); D.render(); }); }
   catch (e) { if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = t0; } D.error(e); }
 }

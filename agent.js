@@ -6,8 +6,8 @@
 //     AI KHUD NAHI chunta — app buttons dikhati hai, user chunta hai. Sirf tools ke diye account_id hi istemal ho sakte hain.
 //   * Entry / transfer / closing cash bhejna / due date = propose_* -> CARD (account, raqam, pehle -> baad ka baqaya) -> user ✓ dabaye
 //     tabhi app ke apne save raaste se (wohi jo haath se: POS voucher + parchi bhi). Ijazat wohi jo app mein (mulazim sirf aaj).
-import { agentStep, askImage, shrinkForAI, hearAudio } from './ai-tally.js?v=2.615.0';
-import { fold, partyScore, notePartyPick, smartHit } from './smart-search.js?v=2.615.0';
+import { agentStep, askImage, shrinkForAI, hearAudio } from './ai-tally.js?v=2.616.0';
+import { fold, partyScore, notePartyPick, smartHit } from './smart-search.js?v=2.616.0';
 
 let H = null;                       // app.js ke hooks (agentSetup)
 export function agentSetup(hooks) { H = hooks; }
@@ -519,6 +519,7 @@ async function run(c) {
     return c.p ? `${KNAME[c.k]} ${money(c.amt)} — ${c.p.name} · ab: ${money(Math.abs(c.after))} ${sideTxt(c.after)}` : `${KNAME[c.k]} ${money(c.amt)}${c.exp ? ' — ' + c.exp : ''}`;   // v2.99.5: card ka 'baad' (save ke foran baad cache purana)
   }
   if (c.type === 'transfer') {
+    H.ulGate?.([{ id: c.t.id, add: c.amt }]);   // v2.616.0: udhaar limit transfer par bhi
     const ok = await H.commitAccountTransfer({ id: crypto.randomUUID(), rev: 0, fromPartyId: c.f.id, toPartyId: c.t.id, amount: c.amt, date: c.date, note: c.note, posPending: false, posVoucher: '' });
     if (!ok) throw Error('Transfer save nahi hua');
     return `Transfer ${money(c.amt)}: ${c.f.name} → ${c.t.name}`;

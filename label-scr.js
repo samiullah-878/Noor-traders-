@@ -4,8 +4,8 @@
 //   Label SIRF Print button (ya PC ka Enter) se nikalta hai: agla scan pichhle ko khud kabhi nahi chhapta, khali tadad = Print band. Khud dobara chhapna kahin nahi.
 //   List = aaj ke MERE label, har line par haal (line mein · chhap raha · printer ruka + wajah · PC chup · net nahi) + Rok do / Baqi N. Line dabao = wohi item dobara khula.
 //   Transfer note: jin par ✓ laga hai un ka ASAL transfer note form (pos-stock lbToNote) — naya form nahi. Ban chuka = line par "Note 123".
-import { nxIc } from './nx-ic.js?v=2.615.0';
-import { smartFind } from './dukan/dhoond.js?v=2.615.0';
+import { nxIc } from './nx-ic.js?v=2.616.0';
+import { smartFind } from './dukan/dhoond.js?v=2.616.0';
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -182,6 +182,7 @@ export function ccNew(C, opt = {}) {
 // ---------- 🏧 Card se payment: gahak ka / apna card kisi ki machine par ----------
 export function ccPay(C, pid) {
   const p = C.party(pid); if (!p) return;
+  const TID = crypto.randomUUID(); let sent = null;   // v2.616.0: ek khuli khirki = EK transfer (dobara Save se doosra nahi banta) · sent = transfer ban chuka, sirf cash wapas baqi
   const lastMc = lsGet('sam-cc-mc', ''), S = { card: null, mc: null, q: { card: '', mc: '' }, open: { card: false, mc: false } };
   const okMc = id => !!id && !!C.party(id) && !C.party(id).ccd;
   if (p.ccd) { S.card = { id: p.id }; if (okMc(lastMc) && lastMc !== p.id) S.mc = lastMc; }
@@ -257,6 +258,19 @@ export function ccPay(C, pid) {
   f.onsubmit = async e => {
     e.preventDefault(); const er = document.getElementById('ccPayErr'), btn = f.querySelector('.cc-save');
     const bad = m => { er.textContent = '✕ ' + m; er.hidden = false; };
+    const done = (mc, Y, Cb) => { lsSet('sam-cc-mc', mc.id); C.close(); C.render(); C.notice('✅ 💳 Card se payment save — ' + mc.name + ' ka dena ' + C.money(Y) + ' kam' + (Cb ? ' · cash wapas ' + C.money(Cb) : '')); };
+    // cash wapas: id transfer se bandhi (ccb-<transferId>) — transfer hatao to yeh bhi hate (app.js ccMate). Limit ki jaanch upar kul asar par ho chuki, yahan dobara nahi.
+    const putCash = async () => {
+      if (!C.entries().some(x => x.id === sent.cash.id)) await C.saveOk(sent.cash);
+      done(sent.mc, sent.Y, sent.cash.amount);
+    };
+    const half = e2 => {   // transfer ban gaya, cash wali nahi — khane band, Save ab sirf cash wali banata hai
+      f.querySelectorAll('input,button:not(.cc-save)').forEach(x => { x.disabled = true; });
+      btn.disabled = false; btn.textContent = '✓ Sirf cash wapas save karein';
+      bad('Card ka transfer ban gaya hai. Sirf cash wapas ' + C.money(sent.cash.amount) + ' baqi hai (' + (e2?.message || e2) + '). Dobara Save dabayein, transfer dobara nahi banega.');
+      C.notice('⚠️ Cash wapas abhi save nahi hua');
+    };
+    if (sent) { btn.disabled = true; btn.textContent = '⏳ Save ho raha hai…'; er.hidden = true; try { await putCash(); } catch (e2) { half(e2); } return; }
     const Y = rsOf(f.elements.amt.value), own = isOwnCard(), Cb = own ? 0 : rsOf(f.elements.cash.value), date = f.elements.date.value || C.today(), nt = String(f.elements.note.value || '').trim().slice(0, 200);
     const g = !document.getElementById('ccGallaL').hidden && f.elements.galla.checked, mc = S.mc ? P(S.mc) : null;
     if (!S.card) return bad('💳 Card kis ka — chunein');
@@ -264,21 +278,22 @@ export function ccPay(C, pid) {
     if (!Y) return bad('Card par kitna kata — raqam likhein');
     if (S.card.id && S.card.id === mc.id) return bad('Card wala aur machine wala ek hi khata nahi ho sakta');
     if (Cb > Y && !confirm('Cash wapas (' + C.money(Cb) + ') card ki raqam (' + C.money(Y) + ') se zyada hai — phir bhi?')) return;
+    // v2.616.0: limit PEHLE, kul asar par: machine wale ka baqaya +Y, card wale ka cash − card. Pehle cash wali entry par rukta tha jab transfer ban chuka hota.
+    try { C.ulGate([{ id: mc.id, add: Y }, ...(S.card.id ? [{ id: S.card.id, add: Cb - Y }] : [])]); } catch (e2) { return bad(e2?.message || String(e2)); }
     btn.disabled = true; btn.textContent = '⏳ Save ho raha hai…'; er.hidden = true;
     try {
       if (S.card.counter) {
         const gn = String(S.card.nm || '').trim().slice(0, 60);
-        await C.save({ type: 'entry', kind: 'payment', partyId: mc.id, amount: Y, date, note: `💳 Card se — ${gn || 'counter gahak'} ka card ${mc.name} ki machine par${Cb ? ' · gahak ko cash wapas ' + C.money(Cb) : ''}${nt ? ' · ' + nt : ''}`, dailyIncluded: g, posPending: false }, undefined, 'noask');
+        await C.save({ id: 'ccg-' + TID, type: 'entry', kind: 'payment', partyId: mc.id, amount: Y, date, note: `💳 Card se — ${gn || 'counter gahak'} ka card ${mc.name} ki machine par${Cb ? ' · gahak ko cash wapas ' + C.money(Cb) : ''}${nt ? ' · ' + nt : ''}`, dailyIncluded: g, posPending: false }, undefined, 'noask');
       } else {
         const cd = P(S.card.id); if (!cd) throw Error('Card wala khata nahi mila');
-        const ok = await C.transfer({ id: crypto.randomUUID(), rev: 0, fromPartyId: cd.id, toPartyId: mc.id, amount: Y, date, note: `💳 Card${cd.ccd?.l4 ? ' ••••' + cd.ccd.l4 : ''} — ${cd.ccd ? 'apna card' : cd.name + ' ka card'} ${mc.name} ki machine par${nt ? ' · ' + nt : ''}`, posPending: false, posVoucher: '' });
+        const ok = await C.transfer({ id: TID, rev: 0, fromPartyId: cd.id, toPartyId: mc.id, amount: Y, date, note: `💳 Card${cd.ccd?.l4 ? ' ••••' + cd.ccd.l4 : ''} — ${cd.ccd ? 'apna card' : cd.name + ' ka card'} ${mc.name} ki machine par${nt ? ' · ' + nt : ''}`, posPending: false, posVoucher: '' });
         if (!ok) throw Error('Transfer save nahi hua — dobara koshish karein');
-        if (Cb > 0) await C.save({ type: 'entry', kind: 'payment', partyId: cd.id, amount: Cb, date, note: `💵 Card ka baqi cash wapas (card ${C.money(Y)} · ${mc.name} ki machine)${nt ? ' · ' + nt : ''}`, dailyIncluded: g, posPending: false }, undefined, 'noask');
+        if (Cb > 0) sent = { mc, Y, cash: { id: 'ccb-' + TID, type: 'entry', kind: 'payment', partyId: cd.id, amount: Cb, date, note: `💵 Card ka baqi cash wapas (card ${C.money(Y)} · ${mc.name} ki machine)${nt ? ' · ' + nt : ''}`, dailyIncluded: g, posPending: false } };
         if (!cd.ccd) { const rc = lsGet('sam-cc-rc', []).filter(x => x !== cd.id); rc.unshift(cd.id); lsSet('sam-cc-rc', rc.slice(0, 8)); }
       }
-      lsSet('sam-cc-mc', mc.id);
-      C.close(); C.render(); C.notice('✅ 💳 Card se payment save — ' + mc.name + ' ka dena ' + C.money(Y) + ' kam' + (Cb ? ' · cash wapas ' + C.money(Cb) : ''));
-    } catch (e2) { btn.disabled = false; btn.textContent = '✓ Save'; bad(e2?.message || String(e2)); C.notice('❌ ' + (e2?.message || e2)); }
+      if (sent) await putCash(); else done(mc, Y, Cb);
+    } catch (e2) { if (sent) { half(e2); return; } btn.disabled = false; btn.textContent = '✓ Save'; bad(e2?.message || String(e2)); C.notice('❌ ' + (e2?.message || e2)); }
   };
 }
 export const _t = { nextDue, dPlus, dShow, nidOf, rsOf, bankGuess, cardName };

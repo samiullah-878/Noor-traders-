@@ -142,5 +142,16 @@ Dhoondo · kholo · Edit · Delete / Wapas · Receipt · Khata · Us din · back
 - **DS5 🟡** tareekh likho ('25 dec') to sirf raasta batata hai, us din ko khud nahi kholta.
 - **DS6 🟡 ⏳** larka search ke baghair bhi upar ki tareekh badal kar purana din dekh sakta hai (pehle se aisa): band karna malik ke kehne par.
 
+### Mera Khata: list, khula khata, ⋮ ke chips (jaanch 31 Dec 2026, v2.614.0; ghaltiyan theek v2.616.0)
+Har chip chala kar dekha (malik / larka / PC), jsdom mein. Naqsha: khata / entry / transfer dekho · banao · badlo · hatao · wapas · dhoondo · PDF / print ✅.
+- **KH1** ✅ Card se payment: cash wapas limit par ruka to dobara Save se doosra transfer. **KH2** ✅ card ka transfer hatao to cash wapas akela reh jata.
+- **KH3** ✅ Din ki entries: do transfer saath hatao to doosra ✕, dobara tick nahi. **KH4** ✅ ⇄ transfer aur card limit se bach jate the (edit mein raqam ghatana bhi).
+- **KH5** ✅ 'Sab ki limit' haath wali limit badal deta, wapas nahi. **KH6** ✅ khate ki PDF: chuni tareekh ka Kul aaj ka baqaya. **KH7** ✅ list ki PDF screen wali list nahi thi, kul nahi.
+- **KH8** ✅ Customers ki list print mein mulazim; net na ho to button atak jata. **KH9** ✅ Khata zero do tap = do transfer.
+- **KH10** ✅ Dasti chip par jhoota 'Nahi hua' · larke ko murda 'Khata band' chip · 0300 / 92300 se number na milna · back se list ke chhaante na hatna.
+- **KH11 ⏳** list mein sirf 5 khate, ⋮ ki tarteeb aur ek kaam ke do chip: nayi shakal agle version mein (malik OK de chuka).
+- **KH12 🟡 ⏳** larka doosre mulazimon ke khate aur baqaya dekh sakta hai (pehle se aisa): malik ke kehne par.
+- **KH13 🟡** pehle ke akele reh gaye 'cash wapas' khud nahi hate: malik dekh kar hataye.
+
 ## 3. Abhi nahi dekhi gayi screens
 Bank ka Din-war aur card ka hissa, Reminder, Factory, Hazri, WhatsApp Parchi Sale, Voucher posting, Settings.

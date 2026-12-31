@@ -47,6 +47,7 @@ export async function kzRun(pid, btn) {
   const old = btn ? btn.textContent : ''; if (btn) { btn.disabled = true; btn.textContent = '⏳ Zero…'; }
   try {
     const ch = await ensureChhoot();
+    const nb = D.balance(D.party(pid) || p); if (nb !== b) throw Error('Is dauran baqaya badal gaya (ab ' + D.money(Math.abs(nb)) + (nb < 0 ? ' dena' : ' lena') + ') — dobara dabayein');   // v2.616.0: sawal ke dauran nayi entry aa jaye to purani raqam se zero nahi
     const amt = Math.abs(b), out = b > 0;
     await D.transfer({ id: crypto.randomUUID(), rev: 0, fromPartyId: out ? p.id : ch, toPartyId: out ? ch : p.id, amount: amt, date: D.today(), note: KZ_NOTE, posPending: false, posVoucher: '' });
     D.notice(`✅ ${p.name} zero · ${D.money(amt)} "${CH_NAME}" mein · POS mein PC khud voucher banayega`);
