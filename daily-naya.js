@@ -1,4 +1,4 @@
-/* daily-naya.js — v1.0 (Blue Khata v2.618.0, 27 Dec 2026)
+/* daily-naya.js — v1.0 (Blue Khata v2.619.0, 27 Dec 2026)
    📒 DAILY SALE KI NAYI SCREEN (malik: "poori daily sale ko naye siray se layout banao, preview do" -> pehla preview -> "is ka samne rakh kar is se bhi acha socho" -> doosra preview -> "Oo")
    · Upar: Galle mein hona chahiye (bari raqam) + do pattiyan jin ka har hissa raqam jitna chaura: AAYA (Sale · Wasooli · kal ka change) aur GAYA (Kharcha · Bank · Purchase · aaj ka change · safed = Galla).
      Hissa dabao = list mein sirf wohi, dobara dabao = sab. Sale = POS ka hisaab + haath ki sale + tasveerein. Change = ginti ka khana.
@@ -8,7 +8,7 @@
    · PC: wohi cheez, khana upar aur list 3 khanon mein.
    · 🔍 Search (v2.615.0): tareekh ke neeche chip -> poori khirki: khula din upar, baqi sab din neeche (naam · raqam · note · voucher). Entry wahin khulti hai, "Us din ko kholo" = woh din, back = wapas nateejon par.
    Hisaab, voucher, print, awaz, limit, ijazat sab app.js ke WAHI functions (api) — yahan koi naya hisaab ya likhne ka raasta nahi. Purani screen: ⋮ → ↩ Purani screen (is phone par, sam-dy-old). AI nahi (🎤 = phone ki Google awaz). */
-import { fold, smartParts, smartTok, hlName } from './smart-search.js?v=2.618.0';
+import { fold, smartParts, smartTok, hlName } from './smart-search.js?v=2.619.0';
 const $ = id => document.getElementById(id);
 const OLD = 'sam-dy-old';
 let A = null, X = null;                 // X = aakhri data {d, day, rows, out, date}
@@ -114,7 +114,7 @@ function strips() {
 <div class="dnz-ln"><div class="dnz-bl"><span>Gaya <b>${f0(gaya)}</b></span>${findChip(f0(gaya) + f0(d.change))}<button type="button" class="u" data-dnz-f="chg">Aaj ka change <b>${f0(d.change)}</b></button></div>${bar(dn)}</div></div>` };
 }
 function rowHTML(e, kind, tag) {
-  const c = Number(e.createdAt) || 0, tm = c > 1e12 ? new Date(c).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase() : '', bad = A.bad(e), cl = String(A.cls(e) || '').trim().replace(/^dy-/, 'dnz-'), prn = A.prn(e), note = String(e.note || '').trim();
+  const c = Number(e.createdAt) || 0, tm = c > 1e12 ? new Date(c).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase() : '', bad = A.bad(e), cl = String(A.cls(e) || '').trim().replace(/^dy-/, 'dnz-'), prn = A.prn(e), note = nt(e).trim();
   return `<div class="dy-e dnz-r${cl ? ' ' + cl : ''}${A.open() === e.id ? ' is-in' : ''}${S.hl === e.id ? ' dnz-new' : ''}" data-dy-e="${esc(e.id)}"><div class="dnz-l"><b class="dnz-n">${esc(A.name(e) || tag || (kind === 'sale' ? 'Cash sale' : '—'))}</b><div class="dnz-m">${tag ? `<span class="k">${esc(tag)}</span>` : ''}${tm ? `<span>${tm}</span>` : ''}${bad ? `<span class="bad">${esc(bad)}</span>` : ''}${bad === 'awaz nahi' ? '' : A.mini(e)}${/ ok"|dy-pm">/.test(prn) || /^POS nahi/.test(bad) ? '' : prn}${A.ph(e) ? `<span class="cam">${ic('cam', 14)}</span>` : ''}${note ? `<span class="nt">${esc(note)}</span>` : ''}</div></div><strong class="dnz-a">${f2(e.amount)}</strong><div class="dy-ex">${/ ok"|dy-pm">/.test(prn) ? prn : ''}${A.ex(e, kind)}</div></div>`;
 }
 const head = (k, name, n, tot, tp) => `<div class="dnz-gh s-${k}"><b>${name}</b><span>${n} ${n === 1 ? 'entry' : 'entries'}</span>${tp && A.can('d.tprint') ? A.chip(tp) : ''}<strong>${f2(tot)}</strong></div>`;
@@ -235,7 +235,7 @@ function findHead(k, name, L, no) {   // jagah tang ho: pehle 'entries' ka lafz,
 }
 const findEx = (e, g) => { const prn = A.prn(e); return `${e.date !== X.date ? `<button type="button" class="dnz-ud" data-dnz-ud="${esc(e.id)}">Us din ko kholo</button>` : ''}${/ ok"|dy-pm">/.test(prn) ? prn : ''}${A.ex(e, g === 'was' ? 'collection' : g === 'out' ? e.kind : g === 'sale' ? 'sale' : 'expense')}`; };
 function findRow([e, g], P) {
-  const day = e.date === X.date, c = Number(e.createdAt) || 0, tm = c > 1e12 ? new Date(c).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase() : '', bad = day ? A.bad(e) : '', note = String(e.note || '').trim(), on = A.open() === e.id, [kn, kc] = QN[g], cl = String(A.cls(e) || '').trim().replace(/^dy-/, 'dnz-'), code = String(e.posCode || '').replace(/^([A-Z]+)-0+/, '$1-'), k = P.c || P.n.length ? codeOf(code) : null;
+  const day = e.date === X.date, c = Number(e.createdAt) || 0, tm = c > 1e12 ? new Date(c).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase() : '', bad = day ? A.bad(e) : '', note = nt(e).trim(), on = A.open() === e.id, [kn, kc] = QN[g], cl = String(A.cls(e) || '').trim().replace(/^dy-/, 'dnz-'), code = String(e.posCode || '').replace(/^([A-Z]+)-0+/, '$1-'), k = P.c || P.n.length ? codeOf(code) : null;
   return `<div class="dy-e dnz-r${cl ? ' ' + cl : ''}${on ? ' is-in' : ''}${F.k === e.id ? ' dnz-kb' : ''}" data-dy-e="${esc(e.id)}" data-g="${g}"><div class="dnz-l"><b class="dnz-n">${hlName(A.name(e) || (g === 'sale' ? 'Cash sale' : '—'), F.t)}</b><div class="dnz-m"><span class="d">${day ? tm || esc(dayName(e.date)) : esc(dMon(e.date))}</span><span class="qk s-${kc}">${kn}</span>${bad ? `<span class="bad">${esc(bad)}</span>` : ''}${k && k.n && (k.a === P.c || P.n.some(x => x.s === k.n)) ? `<span class="d">${esc(code)}</span>` : ''}${A.ph(e) ? `<span class="cam">${ic('cam', 14)}</span>` : ''}${note ? `<span class="nt">${hlName(note, F.t)}</span>` : ''}</div></div><strong class="dnz-a">${f2(e.amount)}</strong><div class="dy-ex">${on ? findEx(e, g) : ''}</div></div>`;
 }
 function findHTML() {
@@ -330,8 +330,9 @@ function look() {
   const k1 = kOf(p), odd = S.pick || !p ? '' : 'kx'.includes(k1 || '-') ? '' : r.od.join(' ');
   return { ...r, hits, way, p: odd ? null : p, k: odd ? '' : k1, near, odd };
 }
+const nt = e => A.note ? String(A.note(e) || '') : String(e.note || '');   // v2.619.0
 function balLine(L) {
-  if (!L.p) return ''; if (L.k === 'k' || L.k === 'x') return L.k === 'x' ? 'Naya kharcha khata banega' : 'Kharcha khata'; if (L.k === 'b') return 'Bank khata'; if (!A.balOk()) return '';
+  if (!L.p) return ''; if (L.k === 'k' || L.k === 'x') return L.k === 'x' ? 'Naya kharcha khata banega' : 'Kharcha khata'; if (L.k === 'b') return 'Bank khata'; if (!A.balOk(L.p)) return '';
   const b = A.balance(L.p), c = Math.round(L.amt * 100), n = L.way === 'in' ? b - c : b + c, w = v => v > 0 ? 'lene ' + f0(v) : v < 0 ? 'dene ' + f0(-v) : 'barabar', W = w(b);
   return W[0].toUpperCase() + W.slice(1) + (L.amt ? `, baad mein ${b * n > 0 ? f0(Math.abs(n)) : w(n)}` : '');
 }
@@ -341,7 +342,7 @@ function card() {
   const nwN = L.odd ? L.nm : L.said, nwOk = !!txt && !L.p && !!nwN && !/^\d+$/.test(nwN), nw = nwOk && canOut() && S.way !== 'in', nk = nwOk && A.newAcc(), ok = !!(L.p && L.amt), ways = [canIn() && ['in', 'Paisa aaya'], canOut() && ['out', 'Paisa gaya']].filter(Boolean);
   c.innerHTML = `<div class="dnz-ag${ways.length < 2 ? ' one' : ''}">${ways.map(([k, t]) => `<button type="button" class="${k}${L.way === k ? ' is-in' : ''}" data-dnz-w="${k}" aria-pressed="${L.way === k}">${t}</button>`).join('')}</div>
 <div class="dnz-who${L.p ? '' : ' no'}"><div><b>${L.p ? esc(L.p.name) : L.odd ? `"${esc(L.nm)}" ka khata nahi` : txt && L.said ? 'Khata nahi mila' : 'Kis ka?'}</b><span>${esc(L.odd ? 'Neeche se sahi khata chunein' : [balLine(L), L.note && (L.p || L.amt) ? 'Note: ' + L.note : ''].filter(Boolean).join(' · ') || (txt ? (L.said ? `"${L.said}" naam ka khata nahi` : 'Khate ka naam bhi likhein') : 'Misaal: hamza 5000'))}</span></div><strong class="${L.amt ? '' : 'no'}">${L.amt ? f2(L.amt * 100) : 'Rs ?'}</strong></div>
-${oth.length || nw || nk ? `<div class="dnz-ot">${oth.map(h => `<button type="button" data-dnz-p="${esc(h.p.id)}">${esc(h.p.name)}</button>`).join('')}${nk ? `<button type="button" class="nw" data-dnz-nk="${esc(nwN)}">+ Naya khata</button>` : ''}${nw ? `<button type="button" class="nw" data-dnz-new="${esc(nwN)}">+ "${esc(nwN)}" kharcha khata</button>` : ''}</div>` : ''}
+${oth.length || nw || nk ? `<div class="dnz-ot">${oth.map(h => `<button type="button" data-dnz-p="${esc(h.p.id)}">${esc(h.p.name)}</button>`).join('')}${nk ? `<button type="button" class="nw" data-dnz-nk="${esc(nwN)}">+ Naya khata</button>` : ''}${nw && A.can('kh.party') ? `<button type="button" class="nw" data-dnz-new="${esc(nwN)}">+ "${esc(nwN)}" kharcha khata</button>` : ''}</div>` : ''}
 <button type="submit" class="dnz-sv${ok ? '' : ' off'}"${S.busy ? ' disabled' : ''}>${ok ? ic('ok', 21, 2.8) : ''}<span>${S.busy ? 'Save ho raha hai…' : ok ? `Save ${f2(L.amt * 100)}${day}` : !L.p && !L.amt ? 'Naam aur raqam likhein' : !L.p ? 'Khata chunein' : 'Raqam likhein'}</span></button>`;
 }
 const setText = (t, keep) => { S.t = t; const i = $('dnzIn'); if (i) { i.value = t; if (keep) { try { i.focus({ preventScroll: true }); i.setSelectionRange(t.length, t.length); } catch {} } } };

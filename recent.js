@@ -91,6 +91,7 @@ async function openMn(o, x) {
 }
 function openEntry(x) {
   if (!x) return;
+  if (!okx(x)) { note('🔒 “' + x.label + '” aap ke liye band hai'); return; }
   const o = x.open || {}; quietUntil = Date.now() + 1500;
   upClose();
   if (o.kind === 'mn') { openMn(o, x); return; }
@@ -105,16 +106,17 @@ const rtDlg = () => document.getElementById('rtDlg');
 const ago = t => { const s = Math.max(0, (Date.now() - (Number(t) || 0)) / 1000); return s < 60 ? 'abhi' : s < 3600 ? Math.floor(s / 60) + ' min pehle' : s < 86400 ? Math.floor(s / 3600) + ' ghante pehle' : Math.floor(s / 86400) + ' din pehle'; };
 const kindTxt = x => { const o = x.open || {}; return x.key.startsWith('k:') ? '📒 Khata' : o.kind === 'route' ? '📱 Screen' : '🪟 Khirki'; };
 // pichhli = 'abhi yahan' ke ilawa sab se nayi — khirki band ho to isi screen ki khirkiyan nahi (pichhli SCREEN / khata chahiye)
+const okx = x => { try { return window.ntRecentOk ? !!window.ntRecentOk(x) : true; } catch { return true; } };   // v2.619.0: band screen / khata yahan nahi
 const prevOf = L => { const v = sv(), s = ss(), dlg = upOpen().length; return L.find(x => { if (x.key === cur) return false; const o = x.open || {}; return dlg || !(o.kind === 'mn' && o.v === v && String(o.id || '') === s); }); };
 function rtPaint() {
   const g = document.getElementById('rtG'); if (!g) return;
-  const L = rd(), prevKey = (prevOf(L) || {}).key; shown = L;
+  const L = rd().filter(okx), prevKey = (prevOf(L) || {}).key; shown = L;
   g.innerHTML = L.length ? L.map((x, i) => { const isCur = x.key === cur, isPrev = x.key === prevKey;
     return `<div class="rt-c${isCur ? ' is-cur' : ''}${isPrev ? ' is-prev' : ''}"><button type="button" class="rt-go" data-rt-go="${i}"><i>${esc(x.icon || '📄')}</i><span><b>${esc(x.label)}</b><small>${isCur ? '📍 Abhi yahan' : (isPrev ? '↩ Pichhli · ' : '') + esc(x.sub || kindTxt(x)) + ' · ' + ago(x.at)}</small></span></button><button type="button" class="rt-del" data-rt-del="${i}" aria-label="Hatao">✕</button></div>`; }).join('')
     : '<p class="rt-none">Abhi kuch yaad nahi — koi screen / khata kholein, phir yahan nazar aayega.</p>';
 }
 function rtClose() { const d = rtDlg(); if (d && d.open) { try { d.close(); } catch { d.removeAttribute('open'); } return true; } return false; }
-function rtPrev() { const x = prevOf(rd()); rtClose(); if (x) openEntry(x); else note('Pichhli screen abhi yaad nahi'); }
+function rtPrev() { const x = prevOf(rd().filter(okx)); rtClose(); if (x) openEntry(x); else note('Pichhli screen abhi yaad nahi'); }
 function ensureDlg() {
   let d = rtDlg(); if (d) return d;
   d = document.createElement('dialog'); d.id = 'rtDlg'; d.className = 'rt-dlg';

@@ -1,11 +1,11 @@
 // pos-stock.js — POS ka stock (posStock collection) app mein dikhata hai
 // Data sirf padha jata hai. Likhne ka kaam PC par chalne wala sync-stock.js karta hai.
 
-import { smartSearch, setAliases, aliasOf, noteHit, voiceSearch, hlName, smartHit, fold, topItems } from './smart-search.js?v=2.618.0';
-import { nxIc, nxNm, nxRing, nxQty, nxDonut, nxSearch, nxPlain, nxKeyboard } from './nx-ic.js?v=2.618.0';   // v2.594.0: naya layout (Transfer notes, Rack bharo)
-import { smartFind } from './dukan/dhoond.js?v=2.618.0';
-import { winKey } from './win.js?v=2.618.0';   // v2.604.0: adhoora transfer note / rack ki tadad (har khirki ka apna)
-import { liveLabelsHTML } from './barcode.js?v=2.618.0';   // v2.97: 🖨 label live + ✕ cancel (wahi module jo app.js — ek hi nusqha)
+import { smartSearch, setAliases, aliasOf, noteHit, voiceSearch, hlName, smartHit, fold, topItems } from './smart-search.js?v=2.619.0';
+import { nxIc, nxNm, nxRing, nxQty, nxDonut, nxSearch, nxPlain, nxKeyboard } from './nx-ic.js?v=2.619.0';   // v2.594.0: naya layout (Transfer notes, Rack bharo)
+import { smartFind } from './dukan/dhoond.js?v=2.619.0';
+import { winKey } from './win.js?v=2.619.0';   // v2.604.0: adhoora transfer note / rack ki tadad (har khirki ka apna)
+import { liveLabelsHTML } from './barcode.js?v=2.619.0';   // v2.97: 🖨 label live + ✕ cancel (wahi module jo app.js — ek hi nusqha)
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -851,13 +851,13 @@ export function stockRozChip() {
 export async function stockRozOpen(k) {
   if (!cloud) return; start();
   if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  if (isOwner() && !k) { try { (await import('./roz.js?v=2.618.0')).rozDash(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } return; }
+  if (isOwner() && !k) { try { (await import('./roz.js?v=2.619.0')).rozDash(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } return; }
   const L = rozLocs().filter(rozCan);
   if (!rozCfg().on) { notice('📋 Roz ki ginti malik ne band rakhi hai'); return; }
   if (!L.length) { notice('🔒 Roz ki ginti ki ijazat nahi (malik: Settings → Mulazim → 📋 Roz ki ginti)'); return; }
   const go = x => { try { window.ntRecentOpen?.({ open: { kind: 'stock', screen: 'roz', k: x } }); } catch { rozEnter(x); } };
   if (k || L.length === 1) { go(k || L[0].k); return; }
-  try { (await import('./roz.js?v=2.618.0')).rozPick(stockRozApi(), go); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); }
+  try { (await import('./roz.js?v=2.619.0')).rozPick(stockRozApi(), go); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); }
 }
 // roz.js ke liye andar ka saman (sirf parhna + wahi kaam jo buttons karte hain)
 export function stockRozApi() {
@@ -939,7 +939,7 @@ const audLineHTML = () => { const L = Object.keys(audOn).filter(b => audOn[b]); 
 let farqMod = null;
 const farqCan = () => seeStock() && (isOwner() || can('stock.farq'));
 async function farqOpenNow() { if (!farqCan()) { notice('⚖️ Stock farq — ijazat nahi (malik se kahein)'); return; } start(true); if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  try { farqMod = farqMod || await import('./farq.js?v=2.618.0'); recentPush({ key: 'farq', icon: '⚖️', label: 'Stock farq', open: { kind: 'stock', screen: 'farq' } }); farqMod.farqOpen(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
+  try { farqMod = farqMod || await import('./farq.js?v=2.619.0'); recentPush({ key: 'farq', icon: '⚖️', label: 'Stock farq', open: { kind: 'stock', screen: 'farq' } }); farqMod.farqOpen(stockRozApi()); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
 // sab jagah (jo gini) ka asal farq — is round ki ginti
 function oxNet(id) { let net = 0, k = false, z = false, n = 0, pr = 0; for (const b of brInfo().branches) { const it = itemAt(b, id); if (!it) continue; const c = countOf(b, it); if (!c) continue; const f = r3(countedPcs(c) - Number(sysOf(c, it))); net += f; n++; if (f < -0.001) k = true; if (f > 0.001) z = true; pr = Number(it.prate) || pr; } return n ? { net: r3(net), rs: net * pr, both: k && z, n } : null; }
 const oxCan = (r, c, diff) => !!c && !baqiOf(r.id) && farqCan() && pickedBranch !== JAMA && Math.abs(Number(diff) || 0) >= 0.001 && brInfo().branches.some(b => { if (b === pickedBranch) return false; const it = itemAt(b, String(r.id)); return !!it && !isHidden(it); });
@@ -992,7 +992,7 @@ function qtrGinti(b, id) {
     return Math.abs(f) > 0.0005 ? { f: r3(f), round } : null; } catch { return null; }
 }
 async function qtrGo(o) { if (!qtrCan()) { notice('⇄ Transfer — ijazat nahi (malik se kahein)'); return; } start(true); if (!loaded) { notice('⏳ Stock aa raha hai — 2 second baad dobara'); return; }
-  try { qtrMod = qtrMod || await import('./qtr.js?v=2.618.0'); qtrMod.qtrOpen(qtrApi(), o); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
+  try { qtrMod = qtrMod || await import('./qtr.js?v=2.619.0'); qtrMod.qtrOpen(qtrApi(), o); } catch (e) { notice('Nahi khula: ' + (e?.message || e)); } }
 // jagah badli: sab se bara KAM (yahan maal kam = POS zyada) → sab se bari ZYADTI, tadad = dono mein chhoti
 function oxPair(id) {
   let k = null, z = null; for (const b of brInfo().branches) { const it = itemAt(b, id); if (!it) continue; const c = countOf(b, it); if (!c) continue; const f = r3(countedPcs(c) - Number(sysOf(c, it)));
@@ -2876,6 +2876,7 @@ const trShort = l => trFrom !== 1 && trAvail(l.id) < l.qty - 0.0005;
 const trLineQ = l => l.pk?.length ? nxQty([[l.qty, nxUnit(l)]], num) : nxQty([[Number(l.pack) > 1 ? Number(l.ctn) || 0 : 0, 'ctn'], [Number(l.pcs) || 0, nxUnit(l)]], num);
 function trLineSub(l, open) { const have = trAvail(l.id), g = trGS(), pk = l.pk?.length ? l.pk.map(p => `${num(p.n)} packet x ${p.nm}`).join(', ') + ' · ' : '';
   if (!(l.qty > 0)) return 'Tadad likhein ya hatayein';
+  if (!seeStock()) return trShort(l) ? (have > 0.0005 ? `${g} mein itna maal nahi` : `${g} mein yeh item nahi hai`) : `${pk}${g} mein maal hai`;   // v2.619.0
   if (trShort(l)) return have > 0.0005 ? `${g} mein sirf ${trStk(have, l)}, itna nahi ja sakta` : `${g} mein yeh item nahi hai`;
   return `${pk}${g} mein ${trStk(have, l)}${open && Number(l.pack) > 1 ? ` · 1 ctn = ${num(l.pack)}` : ''}`; }
 const trBad = l => trShort(l) || !(l.qty > 0);
@@ -2886,9 +2887,9 @@ function tnnOpenLine(l) {
   const st = l.pk?.length ? l.pk.map(p => tnnStep(`${p.nm} packet`, k, 'z' + p.z, p.n, 'numeric')).join('') : `${pk > 1 ? tnnStep('Carton', k, 'c', l.ctn || 0, 'numeric') : ''}${tnnStep(u === 'pcs' ? 'Piece' : u, k, 'p', l.pcs || 0, 'decimal')}`;
   return `<div class="nx-op tnn-o${trBad(l) ? ' bad' : ''}" data-tnn-k="${k}"><div class="tnn-oh" data-tnn-o="${k}"><span class="tnn-t"><b>${esc(l.name)}</b><small>${esc(trLineSub(l, true))}</small></span><span class="nx-q">${trLineQ(l)}</span></div>
     ${S.length > 1 ? `<div class="tnn-pc"><span>Packet</span>${S.map(x => `<button type="button" class="${l.pk?.some(y => Math.abs(y.z - x.z) < 1e-9) ? 'is-in' : ''}" data-tnn-p="${k}|${x.z}">${esc(x.nm)}</button>`).join('')}</div>` : ''}
-    <div class="tnn-2">${st}</div><div class="tnn-2">${l.pk?.length ? '' : `<button type="button" class="tnn-all${full ? ' is-in' : ''}" data-tnn-all="${k}"${have > 0.0005 ? '' : ' disabled'}>${nxIc('all', 20)}Sara ${esc(trStk(have, l))}</button>`}<button type="button" class="tnn-del" data-tnn-del="${k}">${nxIc('bin', 20)}Hatao</button></div></div>`;
+    <div class="tnn-2">${st}</div><div class="tnn-2">${l.pk?.length ? '' : `<button type="button" class="tnn-all${full ? ' is-in' : ''}" data-tnn-all="${k}"${have > 0.0005 ? '' : ' disabled'}>${nxIc('all', 20)}Sara ${seeStock() ? esc(trStk(have, l)) : 'maal'}</button>`}<button type="button" class="tnn-del" data-tnn-del="${k}">${nxIc('bin', 20)}Hatao</button></div></div>`;
 }
-function tnnHit(r, i, q) { const l = trLines.find(x => String(x.id) === String(r.id)); return `<button type="button" class="tnn-hit${i === tnnSel && q ? ' kb' : ''}" data-tr-pick="${i}"><span class="tnn-t"><b>${hlName(r.name, q)}</b><small>${esc(trStk(trAvail(r.id), r))}</small></span>${l ? `<span class="tnn-ad is-in" data-tnn-ad="1">${nxIc('ok', 17, 3)}${esc(l.pk?.length ? num(l.pk.reduce((n, p) => n + p.n, 0)) + ' packet' : trStk(l.qty, l))}</span>` : `<span class="tnn-ad" data-tnn-ad="1" title="1 ctn lagao">${nxIc('plus', 22, 2.6)}</span>`}</button>`; }
+function tnnHit(r, i, q) { const l = trLines.find(x => String(x.id) === String(r.id)); return `<button type="button" class="tnn-hit${i === tnnSel && q ? ' kb' : ''}" data-tr-pick="${i}"><span class="tnn-t"><b>${hlName(r.name, q)}</b><small>${seeStock() ? esc(trStk(trAvail(r.id), r)) : 'maal hai'}</small></span>${l ? `<span class="tnn-ad is-in" data-tnn-ad="1">${nxIc('ok', 17, 3)}${esc(l.pk?.length ? num(l.pk.reduce((n, p) => n + p.n, 0)) + ' packet' : trStk(l.qty, l))}</span>` : `<span class="tnn-ad" data-tnn-ad="1" title="1 ctn lagao">${nxIc('plus', 22, 2.6)}</span>`}</button>`; }
 let tnnHits = [];
 function tnnMid() {
   const items = agPool().list, g = trGN(), q = tnnQ.trim();
@@ -4408,7 +4409,7 @@ async function openScanner() {
     if (!q) { hitBox.hidden = true; hitBox.innerHTML = ''; return; }
     const src = saleRoot() && saleFindHook ? saleFindHook(q) : smartSearch(items, q, 12);   // v1.75
     hitBox.hidden = false;
-    hitBox.innerHTML = src.length ? src.map((r, i) => `<button type="button" data-pick="${i}"><b>${esc(r.name)}</b><small>${r.stock != null && (saleRoot() || seeStock()) ? 'stock ' + num(r.stock) : ''}</small>${hitCodes(r)}${hitRates(r)}</button>`).join('') : '<p class="stat-note">Nahi mila</p>';
+    hitBox.innerHTML = src.length ? src.map((r, i) => `<button type="button" data-pick="${i}"><b>${esc(r.name)}</b><small>${r.stock != null && seeStock() ? 'stock ' + num(r.stock) : r.stock != null && saleRoot() ? (Number(r.stock) > 0 ? 'stock hai' : 'stock nahi') : ''}</small>${hitCodes(r)}${hitRates(r)}</button>`).join('') : '<p class="stat-note">Nahi mila</p>';
     hitBox._src = src;
   };
   showPad();   // v1.57: dobara kholne par aakhri item ki tadad fauran nazar aaye
@@ -5078,16 +5079,17 @@ function rkWhy(id) { id = String(id); const names = collect().names || {}, x = r
   const Q = (v, pk) => rkQty(r3(v), pk);
   if (cf.off) return { w: 'Rack par nahi aane wale mein hai', can: true, any };
   if (rk?.g && rkHid(id, rk.g)) return { w: `${esc(nxNm(branchName(rk.g, names)))} ki list se hataya hua hai`, can: true, any };
+  const see = seeStock();   // v2.619.0: stock ki ijazat band = koi ginti nahi
   if (!any) return { w: 'Kisi godam mein stock nahi', can: false };
-  if (pkCfg(id)) return { w: `Packet abhi hadd se zyada hain. Dukan ${num(r3(ss))} ${esc(u)}`, can: true, any };
+  if (pkCfg(id)) return { w: `Packet abhi hadd se zyada hain${see ? `. Dukan ${num(r3(ss))} ${esc(u)}` : ''}`, can: true, any };
   { const j = rkWait().get(id); if (j) return { w: `Is ka note PC ke paas hai (${trMin(j.at)}), abhi bana nahi`, can: false, any }; }
   if (rackSent.get(id) > (Number(x?.w) || 0)) return { w: 'Abhi note nikla hai, 30 minute baad wapas aayega', can: false, any };
   { const bL = rackBOf(id) || (Number(cf.b) > 0 ? Number(cf.b) : 0), xs = bL > 0 ? (x || (() => { const z = rkSynth(id); return z ? { ...z, add: 0, lk: 1 } : null; })()) : null;   // v2.105.4
     if (xs) { const c = rackCalc(xs); if (c.pct != null && c.pc && c.pct > c.pc) return { w: `${c.pct}% bacha hai, ${c.pc}% reh jaye to khud aayega`, can: true }; } }
-  if (x) { const c = rackCalc(x); if (c.pk && c.gs < c.pk) return { w: `Godam mein poora carton nahi, ${num(r3(c.gs))} pcs hain`, can: true };
+  if (x) { const c = rackCalc(x); if (c.pk && c.gs < c.pk) return { w: `Godam mein poora carton nahi${see ? `, ${num(r3(c.gs))} pcs hain` : ''}`, can: true };
     if (c.pct != null && c.pc && c.pct > c.pc) return { w: `${c.pct}% bacha hai, ${c.pc}% reh jaye to khud aayega`, can: true };
     return { w: `Aakhri note ke baad ${Q(c.nik, 0)} bike, ${Q(c.unit, c.pk)} bikne par aayega`, can: true }; }
-  return { w: `${ss > 0 ? '6 mahine mein dukan par nahi bika' : 'Dukan par nahi hai'} · ${esc(nxNm(branchName(gst[0][0], names)))}: ${esc(trStk(gst[0][1], { pack: it?.pack, uName: it?.uName }))}`, can: true }; }
+  return { w: `${ss > 0 ? '6 mahine mein dukan par nahi bika' : 'Dukan par nahi hai'} · ${esc(nxNm(branchName(gst[0][0], names)))}: ${see ? esc(trStk(gst[0][1], { pack: it?.pack, uName: it?.uName })) : 'maal hai'}`, can: true }; }
 // v2.604.0: jin items ka rack note PC ke paas para hai (abhi bana nahi) — list mein dobara nahi aate (pehle rack ka data taza hote hi wapas aa jate the = do note)
 const rkOpenJobs = () => (trList || []).filter(j => trOpenJob(j) && /^(🧺|📦)/.test(String(j.note || '')));
 function rkWait() { const M = new Map(); for (const j of rkOpenJobs()) for (const l of j.lines || []) M.set(String(l.itemId), j); return M; }
@@ -5228,6 +5230,7 @@ document.addEventListener('click', e => { const x = e.target.closest?.('[data-rk
 function rk100Prev(id, ss, pk, full, gs) {   // likhte hi: kitna bacha, list mein aayega ya nahi
   ss = Number(ss) || 0; pk = Number(pk) || 0; full = Number(full) || 0;
   if (!(full > 0)) return 'Rack poora bhara ho to dukan mein kitna hota hai, wo likhein';
+  if (!seeStock()) return ss >= full ? 'Rack poora hai' : 'Likh liya, kam hote hi list mein aayega';   // v2.619.0
   const Q = v => pk ? `${num(r3(v / pk))} ctn` : `${num(r3(v))} pcs`, pct = Math.max(0, Math.round(ss / full * 100)), cf = rackCfg(id) || {}, own = RK_PCTS.includes(Number(cf.pct)), pc = own ? Number(cf.pct) : rackPct();
   if (ss >= full) return `Dukan mein ${Q(ss)} hai, rack poora hai`;
   const head = `Dukan mein ${Q(ss)} = <b>${pct}% bacha</b>`, lao = pk ? Math.floor((full - ss) / pk) * pk : r3(full - ss);
@@ -5392,6 +5395,7 @@ function rknBoxes(r) { const y = r.y;
     return c.pk ? `<span class="rkn-bx">${rknBox('', `data-rk-qty="${esc(id)}"`, Math.floor(v / c.pk), 'ctn', dis, nm + ' carton')}${rknBox(' pc', `data-rk-qpc="${esc(id)}"`, r3(v % c.pk), 'pcs', dis, nm + ' piece')}</span>` : `<span class="rkn-bx">${rknBox('', `data-rk-qty="${esc(id)}"`, v, rknU(id), dis, nm)}</span>`; }
   const cq = pkQOf(y), dis = !(Number(y.gs) > 0); return `<span class="rkn-bx${y.packs.length > 2 ? ' wr' : ''}">${y.packs.map(p => rknBox(' pk', `data-rkp-q="${esc(r.id + '|' + p.z)}"`, cq.q.get(p.z) ?? 0, rknPk(p.name), dis, y.name + ' ' + p.name)).join('')}</span>`; }
 function rknSub(r) { const y = r.y, T = rkTr().get(r.id); if (T) return `Raste mein, TN ${esc(T.tn)}`;
+  if (!seeStock()) return (r.k === 'r' ? y.c.gs : Number(y.gs)) > 0 ? 'Godam mein maal hai' : 'Godam mein nahi';   // v2.619.0
   if (r.k === 'r') { const g = `Godam: ${rknQ(y.c.gs, y.c.pk, r.id)}`; return esc(r.pct === 0 ? `Khali · ${g}` : `Dukan ${rknD(y.c.ss, r.id)} · ${g}`); }
   const L = y.packs.filter(p => p.b > 0 && p.left != null), g = `Godam: ${rknD(y.gs, r.id)}`; if (!L.length) return esc(`Dukan ${rknD(y.r.ss, r.id)} · ${g}`);
   return esc(`${L.map(p => `${num(p.left)}/${num(p.b)}`).join(' · ')} bache${L.length === 1 ? ' · ' + g : ''}`); }
@@ -5399,7 +5403,7 @@ function rknSub(r) { const y = r.y, T = rkTr().get(r.id); if (T) return `Raste m
 const rkhCan = () => isOwner() || can('stock.rackhide');
 const rkhKey = r => `${r.id}_${r.g}`;
 const rkhGod = () => rk?.g ? nxNm(branchName(rk.g, collect().names || {})) : '';
-function rkhStk(r) { const it = agPool().byId.get(r.id) || saleStockItem(1, r.id), N = collect().names || {}, G = collect().branches.filter(b => b !== 1), t = b => `${nxNm(branchName(b, N))}: ${trStk(rkStAt(r.id, b), { pack: it?.pack, uName: it?.uName })}`;
+function rkhStk(r) { const it = agPool().byId.get(r.id) || saleStockItem(1, r.id), N = collect().names || {}, G = collect().branches.filter(b => b !== 1), t = b => `${nxNm(branchName(b, N))}: ${seeStock() ? trStk(rkStAt(r.id, b), { pack: it?.pack, uName: it?.uName }) : rkStAt(r.id, b) > 0 ? 'maal hai' : 'nahi'}`;
   return [r.g, ...G.filter(b => b !== r.g && rkStAt(r.id, b) > 0)].map(t).join(' · '); }
 const rkhMore = r => { const a = rkStAt(r.id, r.g); return collect().branches.some(b => b !== 1 && b !== r.g && rkStAt(r.id, b) > a); };   // doosre godam mein is se zyada maal
 const rknSelRow = (r, q) => ({ h: `<button type="button" class="rkn-r rkn-sl" data-rkh-t="${esc(rkhKey(r))}" aria-pressed="${rk.hs.has(rkhKey(r))}"><span class="rkn-cb">${nxIc('ok', 19, 3.2)}</span><span class="rkn-t"><b>${q ? hlName(r.name, q) : esc(r.name)}</b><small>${esc(rkhStk(r))}</small></span></button>` });
@@ -5413,8 +5417,8 @@ const rknAct = (ic, lab, attr, cls = '') => `<button type="button" class="${cls}
 function rknOpenN(r) {   // carton / piece wala item khula
   const y = r.y, x = y.x, c = y.c, id = r.id, v = rkVal(y), cf = rackCfg(id), ln = rk.lbOn.has(id), lk = isOwner() || can('stock.rack100');
   const why = y.sab && !c.add ? 'Abhi lane ki zaroorat nahi, marzi se la sakte hain' : x.lk ? 'Rack poora ke hisaab se, aakhri note ke baad bika nahi' : x.w ? `Aakhri note ${esc(rkWhen(x.w))}, us ke baad ${esc(rkQty(c.nik, 0))} ${x.o || x.p ? `nikle (${[`${num(r3(Number(x.s) || 0))} bike`, x.o ? `${num(r3(x.o))} wapas godam` : '', x.p ? `${num(r3(x.p))} purchase aayi` : ''].filter(Boolean).join(', ')})` : 'bike'}` : 'Is item ka transfer note nahi mila';
-  return `<div class="rkn-b">${rknBar(`${esc(rknD(c.ss, id))} bache`, c.full > 0 ? `Rack poora ${num(r3(c.full))}` : 'Rack poora nahi likha', c.full > 0 ? Math.round(c.ss / c.full * 100) : null)}<small>${why}${c.P ? `. 1 ctn = ${num(c.P)}` : ''}</small>${c.short ? `<small class="red">${esc(rkQty(c.want, c.pk))} chahiye, godam mein itna hi hai</small>` : ''}</div>
-    ${lk ? `<div class="rkn-f"><b>Rack poora</b><label><input type="number" inputmode="decimal" min="0" step="any" data-rk-100="${esc(id)}" data-rk-100i="${r3(c.ss)}|${c.pk || 0}|${r3(c.gs)}" value="${c.bLock ? (c.pk ? r3(c.bLock / c.pk) : r3(c.bLock)) : ''}" placeholder="${c.full > 0 ? num(c.pk ? Math.round(c.full / c.pk * 10) / 10 : r3(c.full)) : '?'}" aria-label="Rack poora"><small>${c.pk ? 'ctn' : esc(rknU(id))}</small></label><button type="button" data-rk-100sv="${esc(id)}|${c.pk || 1}">${nxIc('lock', 19, 2.2)}Lock karo</button>${(isOwner() ? c.bOwn : rackBOf(id) > 0) ? `<button type="button" class="sq" data-rk-100x="${esc(id)}" aria-label="Lock hatao" title="Lock hatao">${nxIc('x', 19, 2.4)}</button>` : ''}<small data-rk-100p="${esc(id)}"></small></div>${!c.bLock && c.pct == null && c.ss > 0 ? `<label class="rkn-ck"><input type="checkbox" data-rk-100now="${esc(id)}|${c.pk ? r3(c.ss / c.pk) : r3(c.ss)}"><span>Abhi rack poora bhara hai (${c.pk ? num(r3(c.ss / c.pk)) + ' ctn' : esc(rknD(c.ss, id))})</span></label>` : ''}` : ''}
+  return `<div class="rkn-b">${rknBar(seeStock() ? `${esc(rknD(c.ss, id))} bache` : 'Rack', c.full > 0 ? `Rack poora ${num(r3(c.full))}` : 'Rack poora nahi likha', c.full > 0 ? Math.round(c.ss / c.full * 100) : null)}<small>${why}${c.P ? `. 1 ctn = ${num(c.P)}` : ''}</small>${c.short ? `<small class="red">${esc(rkQty(c.want, c.pk))} chahiye, godam mein itna hi hai</small>` : ''}</div>
+    ${lk ? `<div class="rkn-f"><b>Rack poora</b><label><input type="number" inputmode="decimal" min="0" step="any" data-rk-100="${esc(id)}" data-rk-100i="${r3(c.ss)}|${c.pk || 0}|${r3(c.gs)}" value="${c.bLock ? (c.pk ? r3(c.bLock / c.pk) : r3(c.bLock)) : ''}" placeholder="${c.full > 0 ? num(c.pk ? Math.round(c.full / c.pk * 10) / 10 : r3(c.full)) : '?'}" aria-label="Rack poora"><small>${c.pk ? 'ctn' : esc(rknU(id))}</small></label><button type="button" data-rk-100sv="${esc(id)}|${c.pk || 1}">${nxIc('lock', 19, 2.2)}Lock karo</button>${(isOwner() ? c.bOwn : rackBOf(id) > 0) ? `<button type="button" class="sq" data-rk-100x="${esc(id)}" aria-label="Lock hatao" title="Lock hatao">${nxIc('x', 19, 2.4)}</button>` : ''}<small data-rk-100p="${esc(id)}"></small></div>${!c.bLock && c.pct == null && c.ss > 0 ? `<label class="rkn-ck"><input type="checkbox" data-rk-100now="${esc(id)}|${c.pk ? r3(c.ss / c.pk) : r3(c.ss)}"><span>Abhi rack poora bhara hai${seeStock() ? ` (${c.pk ? num(r3(c.ss / c.pk)) + ' ctn' : esc(rknD(c.ss, id))})` : ''}</span></label>` : ''}` : ''}
     <div class="nx-acts">${rknAct('tag', ln ? `Barcode x ${num(v)}` : 'Barcode', `data-rkn-lb="r:${esc(id)}"`, ln ? 'is-in' : '')}${isOwner() ? rknAct('gear', 'Qaida', `data-rk-e="${esc(id)}"`, rk.ed === id ? 'is-in' : '') : ''}${c.add ? rknAct('x', 'Line se hatao', `data-rk-unadd="${esc(id)}"`) : ''}${isOwner() ? rknAct('ban', 'Rack par nahi', `data-rk-off="${esc(id)}"`, 'red') : ''}</div>
     ${rk.ed === id ? rknQaida(r, cf) : ''}`;
 }
@@ -5425,8 +5429,8 @@ function rknQaida(r, cf) { const c = r.y.c, id = r.id;
     <div class="rkn-c"><button type="button" class="is-in" data-rk-sv="${esc(id)}">Save</button>${cf ? `<button type="button" data-rk-au="${esc(id)}">App khud hisaab kare</button>` : ''}</div></div>`; }
 function rknOpenP(r) {   // packet wala item khula
   const y = r.y, id = r.id, cq = pkQOf(y), ln = !rk.lbOff.has(id), n = [...cq.q.values()].reduce((a, b) => a + b, 0);
-  return `<div class="rkn-b">${y.packs.map(p => p.b > 0 && p.left != null ? rknBar(`${esc(rknPk(p.name))}: ${num(p.left)} bache`, `Rack poora ${num(p.b)}`, Math.round(p.left / p.b * 100)) : `<p><span>${esc(rknPk(p.name))}${p.sold ? `: ${num(p.sold)} bike` : ''}</span><span>Rack poora nahi likha</span></p>`).join('')}<small>Dukan ${esc(rknD(y.r.ss, id))}${y.r.kh ? ` (khula ${num(y.r.kh)})` : ''} · Godam: ${esc(rknD(y.gs, id))}</small></div>
-    ${cq.short ? `<label class="rkn-ck"><input type="checkbox" data-rkp-cap="${esc(id)}"${pkCapOn(id) ? ' checked' : ''}><span>Godam jitna hi lao (${esc(rknD(cq.gs, id))} hai, ${esc(rknD(cq.need, id))} chahiye)</span></label>` : ''}
+  return `<div class="rkn-b">${y.packs.map(p => p.b > 0 && p.left != null ? rknBar(`${esc(rknPk(p.name))}: ${num(p.left)} bache`, `Rack poora ${num(p.b)}`, Math.round(p.left / p.b * 100)) : `<p><span>${esc(rknPk(p.name))}${p.sold ? `: ${num(p.sold)} bike` : ''}</span><span>Rack poora nahi likha</span></p>`).join('')}<small>${seeStock() ? `Dukan ${esc(rknD(y.r.ss, id))}${y.r.kh ? ` (khula ${num(y.r.kh)})` : ''} · Godam: ${esc(rknD(y.gs, id))}` : Number(y.gs) > 0 ? 'Godam mein maal hai' : 'Godam mein nahi'}</small></div>
+    ${cq.short ? `<label class="rkn-ck"><input type="checkbox" data-rkp-cap="${esc(id)}"${pkCapOn(id) ? ' checked' : ''}><span>Godam jitna hi lao${seeStock() ? ` (${esc(rknD(cq.gs, id))} hai, ${esc(rknD(cq.need, id))} chahiye)` : ''}</span></label>` : ''}
     <div class="nx-acts">${rknAct('tag', ln && n ? `Barcode x ${num(n)}` : 'Barcode', `data-rkn-lb="p:${esc(id)}"`, ln ? 'is-in' : '')}${pkCan() ? rknAct('gear', 'Rack poora', `data-rkn-pk="${esc(id)}"`) : ''}${y.force ? rknAct('x', 'Line se hatao', `data-rk-unadd="p:${esc(id)}"`) : ''}${isOwner() ? rknAct('ban', 'Rack par nahi', `data-rk-off="${esc(id)}"`, 'red') : ''}</div>`;
 }
 function rknRowsOf(lane) {
@@ -5782,7 +5786,7 @@ function pkDraftOf(id, x) { let dr = rk.plDr.get(id); if (dr) return dr; x = x |
   dr = { _t: false, _pos: gmNow(1, id) }; const pre = pkPosFill(x.packs, dr._pos); dr._src = pre._src; dr._far = pre._far || 0;
   for (const p of x.packs) dr[p.k] = { b: p.b || '', c: pre[p.k] }; rk.plDr.set(id, dr); return dr; }
 function pkTot(x, dr) { return r3(x.packs.reduce((t, p) => t + (Number(dr[p.k]?.c) || 0) * p.z, 0)); }
-function pkSumHTML(x, dr) { const pos = gmNow(1, x.id), tot = pkTot(x, dr), far = r3(tot - pos), multi = x.packs.length > 1;
+function pkSumHTML(x, dr) { if (!seeStock()) return `<span>👀 aap ki ginti <b>${gmQ(pkTot(x, dr), x.it)}</b></span>`; const pos = gmNow(1, x.id), tot = pkTot(x, dr), far = r3(tot - pos), multi = x.packs.length > 1;
   return `<span>🏪 POS dukan <b>${gmQ(pos, x.it)}</b></span>${dr._t ? `<span>👀 aap ki ginti <b>${gmQ(tot, x.it)}</b></span><span class="${far < 0 ? 'neg' : far > 0 ? 'pos' : ''}">Farq <b>${far > 0 ? '+' : far < 0 ? '−' : ''}${gmQ(Math.abs(far), x.it)}</b>${Math.abs(far) > 0.0005 ? ' → POS mein' : ' ✓'}</span>` : `<span class="mut">👀 ${dr._src === 'app' ? 'app ke apne hisaab se bhara (barcode-war sale minus)' : 'POS se bhara' + (multi ? ' (bara packet) — chhote gin kar likhein' : '')} · sahi ho to bas Save</span>${dr._src === 'app' && Math.abs(far) > 0.0005 ? `<span class="neg">⚠️ POS <b>${gmQ(pos, x.it)}</b> · app <b>${gmQ(tot, x.it)}</b> — farq <b>${gmQ(Math.abs(far), x.it)}</b></span><button type="button" class="gm-posfill" data-rkp-posfill="${esc(x.id)}">🏪 POS ke hisaab se bharo</button>` : ''}`}`; }
 // v2.103.69: farq ki wajah (chhoti line) — kis hisse mein hai: ginti ke waqt / bina-packet sale (khula) / aamad / aur nikasi
 function pkWhyHTML(x) { const w = x.why; if (!w) return ''; const u = v => gmQ(Math.abs(v), x.it), parts = [];
@@ -5802,7 +5806,7 @@ function pkLaneWhy(id, packs) {
 function pkRowHTML(x, ed) {
   const why = pkLaneWhy(x.id, x.packs); if (rk) { rk._why = rk._why || new Map(); if (why) rk._why.set(String(x.id), why); else rk._why.delete(String(x.id)); }
   const open = rk.plEd === x.id, dr = open && ed ? pkDraftOf(x.id, x) : null;
-  return `<div class="rk-ps${open ? ' is-in' : ''}"><button type="button" class="rk-psh" data-rkp-ped="${esc(x.id)}"><span><b>${esc(x.it.name)}</b><span class="rk-chips">${x.cf?._new ? '<i class="rk-c own">🆕 naya — 🧺 100% likh kar ✓ Save</i>' : ''}${x.packs.map(p => p.b ? `<i class="rk-c ${p.now <= p.pct ? 'kh' : p.now <= Math.max(40, p.pct + 10) ? 'lo' : 'pc'}">${esc(pkName(p.z, x.it))}: ${num(p.left)}/${num(p.b)} (${p.now}%)</i>` : p.has ? `<i class="rk-c pc">${esc(pkName(p.z, x.it))}: hadd ${num(p.n)} bikne par</i>` : `<i class="rk-c mu">${esc(pkName(p.z, x.it))}: 🧺 100% nahi likha</i>`).join('')}${why ? `<i class="rk-c ${why.k === 'ok' ? 'ok' : why.k === 'g' || why.k === 'pc' ? 'own' : 'kh'}">${esc(why.t)}</i>` : ''}${rackCfg(x.id)?.off ? `<i class="rk-c kh">🚫 nahi lana</i>${isOwner() ? `<button type="button" class="rk-all" data-rk-on="${esc(x.id)}">↺ wapas</button>` : ''}` : ''}${Math.abs(x.far) > 0.0005 ? `<i class="rk-c kh">⚖️ farq ${x.far > 0 ? '+' : '−'}${gmQ(Math.abs(x.far), x.it)} (app ${gmQ(x.app, x.it)} · POS ${gmQ(x.pos, x.it)})</i>${pkWhyHTML(x)}` : ''}</span></span><i>${open ? '▴' : '▾'}</i></button>
+  return `<div class="rk-ps${open ? ' is-in' : ''}"><button type="button" class="rk-psh" data-rkp-ped="${esc(x.id)}"><span><b>${esc(x.it.name)}</b><span class="rk-chips">${x.cf?._new ? '<i class="rk-c own">🆕 naya — 🧺 100% likh kar ✓ Save</i>' : ''}${x.packs.map(p => p.b ? `<i class="rk-c ${p.now <= p.pct ? 'kh' : p.now <= Math.max(40, p.pct + 10) ? 'lo' : 'pc'}">${esc(pkName(p.z, x.it))}: ${num(p.left)}/${num(p.b)} (${p.now}%)</i>` : p.has ? `<i class="rk-c pc">${esc(pkName(p.z, x.it))}: hadd ${num(p.n)} bikne par</i>` : `<i class="rk-c mu">${esc(pkName(p.z, x.it))}: 🧺 100% nahi likha</i>`).join('')}${why ? `<i class="rk-c ${why.k === 'ok' ? 'ok' : why.k === 'g' || why.k === 'pc' ? 'own' : 'kh'}">${esc(why.t)}</i>` : ''}${rackCfg(x.id)?.off ? `<i class="rk-c kh">🚫 nahi lana</i>${isOwner() ? `<button type="button" class="rk-all" data-rk-on="${esc(x.id)}">↺ wapas</button>` : ''}` : ''}${seeStock() && Math.abs(x.far) > 0.0005 ? `<i class="rk-c kh">⚖️ farq ${x.far > 0 ? '+' : '−'}${gmQ(Math.abs(x.far), x.it)} (app ${gmQ(x.app, x.it)} · POS ${gmQ(x.pos, x.it)})</i>${pkWhyHTML(x)}` : ''}</span></span><i>${open ? '▴' : '▾'}</i></button>
     ${dr ? `<div class="rk-psb"><div class="gm-sum" id="pkSum-${esc(x.id)}">${pkSumHTML(x, dr)}</div>${x.packs.map(p => { const d = dr[p.k], sk = esc(x.id) + '|' + esc(p.k); return `<div class="gm-r gm-r2"><div class="gm-l"><b>${esc(pkName(p.z, x.it))}</b>${p.b ? `<small>app: ${num(p.left)}/${num(p.b)} bacha</small>` : '<small>naya — 🧺 poora likhein</small>'}</div>
       <label class="gm-f"><small>🧺 Rack POORA bhara ho to (100%)</small><span><input type="number" inputmode="numeric" min="1" step="1" data-rkp-pb="${sk}" value="${esc(String(d.b))}" placeholder="jaise 250"><em>packet</em></span></label>
       <label class="gm-f"><small>👀 Abhi rack par <i class="gm-src">${dr._t ? '✏️ aap ne likha' : d.c !== '' ? (dr._src === 'app' ? '📱 app ke hisaab se' : '🏪 POS se') : 'gin kar'}</i></small><span><input type="number" inputmode="decimal" min="0" step="any" data-rkp-pc="${sk}" value="${esc(String(d.c ?? ''))}" placeholder="gino"><em>packet</em></span></label>
@@ -6076,7 +6080,7 @@ export function renderTransferHub(canDo = () => true) {
     s.innerHTML = `<div class="nx thn-top">${nxSearch({ attr: 'data-thn-q="1"', ph: 'Item, TN number ya godam', mic: 'data-thn-mic="1"', cam: camMissing() ? '' : 'data-thn-cam="1"' })}<span class="nx-gone"><button type="button" data-th-hero="1" data-mn="th.hero" data-mn-i="📊" data-mn-t="Godamon ka hisaab" data-mn-s="aaj har godam se kitna gaya / aaya" data-mn-g="⇄ Transfer">Godamon ka hisaab</button></span></div>`; }
   const tile = (k, ic, t, sub, cls, n) => `<button type="button" class="th-tile ${cls}" data-th="${k}" data-mn="th.${k}" data-mn-i="${ic}" data-mn-t="${esc(t)}" data-mn-s="${esc(String(sub).replace(/<[^>]*>/g, ''))}" data-mn-g="⇄ Transfer"${n ? ` data-mn-n="${n}"` : ''}><span>${ic}</span><b>${t}</b><small>${sub}</small></button>`;   // v2.384.0: sab ⋮ mein (data-mn-keep nahi)
   const own = isOwner(), nR = canDo('stock.rack') ? rackDue().length + pkDue().length : 0;
-  $('list').innerHTML = `<div class="nx thn" data-thn-root="1"><div class="th-tiles">${canDo('stock.transfer') ? tile('new', '➕', 'Naya transfer note', 'Sirf majood maal · Ctn mein · ⤓ Sara', 'a') : ''}${canDo('stock.rack') ? tile('rack', '🧺', 'Rack bharo', (nR ? `${nR} items godam se lane` : rackAt || irData ? 'Sab rack bhare' : 'Data aa raha hai') + (rackZero.length && own ? ` · ⚠️ ${rackZero.length} pcs 0` : ''), 'c' + (nR ? ' rk-hot' : ''), nR) : ''}${canDo('stock.g2milao') && collect().branches.some(b => b !== 1) ? tile('g2m', '🧮', 'Stock milao', 'Dukan + godam ginti · 📊 % bacha · live', 'b') : ''}${TC_ON && canDo('stock.tc') ? tile('tc', '🧾', 'Transfer check', 'Maal pohancha? Scan', 'b') : ''}${canDo('stock.reg') ? tile('reg', '📋', 'Transfer register', 'Din-war · PDF', 'c') : ''}${canDo('tr.barcode') && canDo('v:barcode') ? tile('bc', '🏷', 'Barcode', 'Label ginti · godam-war' + (own || canDo('tr.bcpaisa') ? ' · 💰 mazdoori' : ''), 'a') : ''}${canDo('app.gate') ? tile('gate', '🚪', 'Gate pass', 'Posted bill · godam ka maal · ✓ de diya', 'c') : ''}${own ? tile('tnwa', '📲', 'TN WhatsApp', 'Note bante hi Urdu tasveer · group / number', 'b') : ''}${canDo('stock.pkrep') ? tile('pk', '📦', 'Packet report', 'Godam 2 · barcode-war · 3 mahine', 'a') : ''}${own || canDo('stock.packrep') ? tile('pack', '📦', 'Packing report', 'Transfer note ke packet · godam-war · din-war', 'b') : ''}${canDo('v:irep') ? tile('irep', '📊', 'Item Sale', 'Item-war bikri', 'b') : ''}${canDo('v:larka') ? tile('larka', '👦', 'Larka Sale', 'Har larke ki sale', 'c') : ''}</div><div id="thnBody" class="thn"></div></div>`;
+  $('list').innerHTML = `<div class="nx thn" data-thn-root="1"><div class="th-tiles">${canDo('stock.transfer') ? tile('new', '➕', 'Naya transfer note', 'Sirf majood maal · Ctn mein · ⤓ Sara', 'a') : ''}${canDo('stock.rack') ? tile('rack', '🧺', 'Rack bharo', (nR ? `${nR} items godam se lane` : rackAt || irData ? 'Sab rack bhare' : 'Data aa raha hai') + (rackZero.length && own ? ` · ⚠️ ${rackZero.length} pcs 0` : ''), 'c' + (nR ? ' rk-hot' : ''), nR) : ''}${canDo('stock.g2milao') && seeStock() && collect().branches.some(b => b !== 1) ? tile('g2m', '🧮', 'Stock milao', 'Dukan + godam ginti · 📊 % bacha · live', 'b') : ''}${TC_ON && canDo('stock.tc') ? tile('tc', '🧾', 'Transfer check', 'Maal pohancha? Scan', 'b') : ''}${canDo('stock.reg') ? tile('reg', '📋', 'Transfer register', 'Din-war · PDF', 'c') : ''}${canDo('tr.barcode') && canDo('v:barcode') ? tile('bc', '🏷', 'Barcode', 'Label ginti · godam-war' + (own || canDo('tr.bcpaisa') ? ' · 💰 mazdoori' : ''), 'a') : ''}${canDo('app.gate') ? tile('gate', '🚪', 'Gate pass', 'Posted bill · godam ka maal · ✓ de diya', 'c') : ''}${own ? tile('tnwa', '📲', 'TN WhatsApp', 'Note bante hi Urdu tasveer · group / number', 'b') : ''}${canDo('stock.pkrep') ? tile('pk', '📦', 'Packet report', 'Godam 2 · barcode-war · 3 mahine', 'a') : ''}${own || canDo('stock.packrep') ? tile('pack', '📦', 'Packing report', 'Transfer note ke packet · godam-war · din-war', 'b') : ''}${canDo('v:irep') ? tile('irep', '📊', 'Item Sale', 'Item-war bikri', 'b') : ''}${canDo('v:larka') ? tile('larka', '👦', 'Larka Sale', 'Har larke ki sale', 'c') : ''}</div><div id="thnBody" class="thn"></div></div>`;
   thnPaint();
 }
 function nxSyncMark() { const s = $('syncStatus'); if (!s || s._nx) return; s._nx = 1; const f = () => { const v = /^(cloud|data) synced$/i.test((s.textContent || '').trim()) ? '1' : '0'; if (s.dataset.ok !== v) s.dataset.ok = v; }; new MutationObserver(f).observe(s, { childList: true, characterData: true, subtree: true }); f(); }   // "Cloud synced" theek ho to line chhupi (nx.css); pending / offline = nazar aaye
@@ -6098,8 +6102,8 @@ document.addEventListener('click', e => { if (e.target.closest?.('#wdDlg') || (e
   if (k === 'bc' || k === 'irep' || k === 'larka') { try { window.ntFromTransfer?.(k === 'bc' ? 'barcode' : k); } catch {} return; }   // v2.111.0: ‹ wapas = Transfer
   if (k === 'pk') { try { window.ntPkOpen?.(); } catch {} return; }   // v2.132.0: 📦 Godam 2 packet report
   if (k === 'gate') { try { window.ntGateOpen?.(); } catch {} return; }   // v2.164.0: 🚪 gate pass ka record
-  if (k === 'pack') { import('./pack-report.js?v=2.618.0').then(m => m.pkrOpen({ cloud, notice, owner: isOwner, can, name: nameOf, godams: stockGodams, notes: stockPackNotes, pdf: regPdfOf })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.487.0: 📦 Packing report
-  if (k === 'tnwa') { import('./tnwa.js?v=2.618.0').then(m => m.tnwOpen({ cloud, notice, owner: isOwner, brInfo })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.429.0: 📦📲 transfer note WhatsApp ki setting (sirf malik)
+  if (k === 'pack') { import('./pack-report.js?v=2.619.0').then(m => m.pkrOpen({ cloud, notice, owner: isOwner, can, name: nameOf, godams: stockGodams, notes: stockPackNotes, pdf: regPdfOf })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.487.0: 📦 Packing report
+  if (k === 'tnwa') { import('./tnwa.js?v=2.619.0').then(m => m.tnwOpen({ cloud, notice, owner: isOwner, brInfo })).catch(e => notice('Screen nahi khuli: ' + (e?.message || e))); return; }   // v2.429.0: 📦📲 transfer note WhatsApp ki setting (sirf malik)
   if (k === 'rack') { rackOpen(); return; }   // v2.103.14
   if (k === 'g2m') { gmOpen(); return; }   // v2.103.26
   if (k === 'new') { if (trEdit && !tnnBusy) { trEdit = null; trLines = []; trNote = ''; trBack(); trKeep(); } openTransfer(); } else if (k === 'tc') openTransferCheck(); else openRegister(); });
@@ -6237,8 +6241,8 @@ export const stockCanItem = () => ({ edit: canEditItem(), add: canNewItem() });
 // v2.103.47: 🧩 AGENT ACTIONS — malik: "agent ko poori app ka access: har chip, har qaida; likh kar kaam". Har action WAHI function jo button
 //   chalata hai (sab purane check khud). read = foran; baqi = card → ✓ (agent.js). Naya feature = yahan uska action bhi (CLAUDE.md qaida).
 // ============================================================================================================
-import { agentRegister } from './agent.js?v=2.618.0';
-import { recentPush } from './recent.js?v=2.618.0';   // v2.103.61: 🕘 haal hi ki khirkiyan
+import { agentRegister } from './agent.js?v=2.619.0';
+import { recentPush } from './recent.js?v=2.619.0';   // v2.103.61: 🕘 haal hi ki khirkiyan
 const RK_TABN = { lane: 'Lane wale', pend: 'Rack bhara?', pct: 'Packet %', ro: 'Mangwao' };
 function rkRecent() { if (!rk) return; recentPush({ key: 'rack', icon: '🧺', label: 'Rack · ' + (RK_TABN[rk.tab] || rk.tab) + (rk.g ? ' · ' + branchName(rk.g, collect().names) : ''), open: { kind: 'stock', screen: 'rack', g: rk.g || 0, tab: rk.tab } }); }
 // v2.103.61: 🕘 recent chip se khirki wapas (app.js window.ntRecentOpen → yahan)

@@ -6,8 +6,8 @@
 // - HBL: khata ka jo account naam mein "HBL" rakhta hai (ya ek dafa chuna hua) — "💸 HBL payment" = account transfer
 //   (HBL -> supplier, POS mein bhi) + order ka reminder note.
 // - Notification: FCM token pushTokens/<hash>; Cloud Function (cloud-functions/) har 10 minute waqt aaye reminder bhejti hai.
-import { saleStock } from './pos-stock.js?v=2.618.0';   // 📢 demand ke items (v2.106.0: 🛒 purchase order + po-formula hata diye)
-import { voiceSearch, smartSearch, partyScore, smartHit } from './smart-search.js?v=2.618.0';
+import { saleStock } from './pos-stock.js?v=2.619.0';   // 📢 demand ke items (v2.106.0: 🛒 purchase order + po-formula hata diye)
+import { voiceSearch, smartSearch, partyScore, smartHit } from './smart-search.js?v=2.619.0';
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => new Intl.NumberFormat('en-PK').format(Math.round((Number(n) || 0) * 100) / 100);
@@ -76,6 +76,7 @@ function pickBank(then) {
   $('bkList').onclick = e => { const b = e.target.closest('[data-bk]'); if (!b) return; notice('🏦 Is payment ke liye: ' + (partyOf(b.dataset.bk)?.name || '')); closeDlg(); then?.(b.dataset.bk); };
 }
 export function hblPayForm(forceBank) {
+  if (window.ntCan?.('kh.transfer') === false) { notice('🔒 Payment transfer ki ijazat nahi. Malik se kahein'); return; }   // v2.619.0
   const bid = forceBank || bankId();
   if (!bid) return pickBank(id => hblPayForm(id));
   const bank = partyOf(bid);
@@ -410,7 +411,7 @@ function listFor(tab) {
 export function renderNotes() {
   $('summary').innerHTML = '<div class="nt-root" id="ntRoot"></div>';
   if ($('list')) $('list').innerHTML = '';
-  $('actions').innerHTML = `<button class="got" data-nt-new="1">📝 Naya note</button>${payOf ? '<button data-nt-hbl="1">💸 HBL payment</button>' : ''}`;
+  $('actions').innerHTML = `<button class="got" data-nt-new="1">📝 Naya note</button>${payOf && window.ntCan?.('kh.transfer') !== false ? '<button data-nt-hbl="1">💸 HBL payment</button>' : ''}`;
   paint();
   pushStatus();
   if (!pushCfg && cloud?.getPushConfig) cloud.getPushConfig().then(c => { pushCfg = c || {}; gcPaint(); }).catch(() => {});

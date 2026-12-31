@@ -4,11 +4,11 @@
 // Counter = R rate (COUNTER SALE, cash) · Wholesale = W rate ("whole sale" party, udhaar + cash ka CRV)
 // Malik rate badal sakta hai; mulazim ka rate fix (PC bhi mulazim ki sale POS ke rate se hi banata hai).
 
-import { saleStock, setSaleScanHook, setSaleStepHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload, salePkItem } from './pos-stock.js?v=2.618.0';
-import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.618.0';
-import { winKey } from './win.js?v=2.618.0';   // v2.601.0: 🪟 har khirki ka apna adhoora bill
-import { lkWatch, lkChipHTML, lkMenuHTML } from './likhi.js?v=2.618.0';   // v2.607.0: ✍️ likhi hui items ka chip
-import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.618.0';   // v2.180.0: 👦 larka (POS SP Man) chip
+import { saleStock, setSaleScanHook, setSaleStepHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, openSaleCamera, camMissing, camCheck, stockWaitHTML, scanNewBill, setSaleGodamHook, setSaleBillsHook, setSaleLineGodamHook, scanReload, salePkItem } from './pos-stock.js?v=2.619.0';
+import { smartSearch, topItems, noteHit, voiceSearch, fold, smartHit } from './smart-search.js?v=2.619.0';
+import { winKey } from './win.js?v=2.619.0';   // v2.601.0: 🪟 har khirki ka apna adhoora bill
+import { lkWatch, lkChipHTML, lkMenuHTML } from './likhi.js?v=2.619.0';   // v2.607.0: ✍️ likhi hui items ka chip
+import { smWatch, smChipHTML, smForDoc } from './sale-man.js?v=2.619.0';   // v2.180.0: 👦 larka (POS SP Man) chip
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -435,7 +435,9 @@ const todayLabel = () => {
   const all = billsDataOf(sales, posSales), wait = sales.filter(s => s.status === 'new' || s.status === 'posting').length, un = all.filter(b => b.ps === 1 && !b.cancelled && !b.farq).length;
   return `📋 Aaj ke bills (${num(all.length)})${un ? ' · ⏳ ' + num(un) + ' un-posted' : ''}${wait ? ' · ' + num(wait) + ' intezar' : ''}`;
 };
+const stT = n => window.ntCan?.('stock.see') !== false ? 'stock ' + num(n) : Number(n) > 0 ? 'stock hai' : 'stock nahi';   // v2.619.0: 👁 stock ki ijazat band = ginti nahi, sirf hai / nahi
 function openToday(openId) {   // v2.95: mobile par bhi wahi "Aaj ke bills" (PC + app, rang, posted / un-posted, edit, print)
+  if (!can('sale.bills')) { notice('🔒 Bills ki list aap ke liye band hai. Malik se kahein'); return; }   // v2.619.0
   const d = $('dialog'); if (!d) return;
   d.classList.remove('search-dialog');
   $('dialogTitle').textContent = '🧾 Bills';
@@ -508,7 +510,7 @@ export function renderSale() {
       <button type="button" class="sl-warn" data-sl-prn="1" data-mn-keep="1"${PCS.length && isPC(counter) && !pcLive(pcOf(counter)) ? '' : ' hidden'}>💤 PC band — badlein</button>
     </div>`}
     <div class="account-tools sale-tl">
-      <button class="sh-wide" id="saleTodayBtn" data-sale-today="1" data-mn="sale.today" data-mn-i="📋" data-mn-t="Aaj ke bills" data-mn-s="app se bane · POS haalat" data-mn-g="🧾 Sale">${todayLabel()}</button>
+      <button class="sh-wide" id="saleTodayBtn"${can('sale.bills') ? '' : ' hidden'} data-sale-today="1" data-mn="sale.today" data-mn-i="📋" data-mn-t="Aaj ke bills" data-mn-s="app se bane · POS haalat" data-mn-g="🧾 Sale">${todayLabel()}</button>
       ${can('sale.vpost') ? '<button class="sh-wide" type="button" data-vp-open="1" data-mn="sale.vpost" data-mn-i="📌" data-mn-t="Voucher posting" data-mn-s="bill scan = khud POS mein post" data-mn-g="🧾 Sale">📌 Voucher posting</button>' : ''}
       ${holdBtn}
       <button class="sh-wide" type="button" data-demand="1" data-mn="sale.demand" data-mn-i="📢" data-mn-t="Demand" data-mn-g="🧾 Sale">📢 Demand</button>
@@ -527,7 +529,7 @@ export function renderSale() {
     <div class="account-tools sale-tl">
       ${editing ? '' : smChipHTML() + lkChipHTML()}
       ${holdBtn}
-      <button class="sh-wide" id="saleTodayBtn" data-sale-today="1" data-mn="sale.today" data-mn-i="📋" data-mn-t="Aaj ke bills" data-mn-s="app se bane · POS haalat" data-mn-g="🧾 Sale">${todayLabel()}</button>
+      <button class="sh-wide" id="saleTodayBtn"${can('sale.bills') ? '' : ' hidden'} data-sale-today="1" data-mn="sale.today" data-mn-i="📋" data-mn-t="Aaj ke bills" data-mn-s="app se bane · POS haalat" data-mn-g="🧾 Sale">${todayLabel()}</button>
       ${can('sale.vpost') ? '<button class="sh-wide" type="button" data-vp-open="1" data-mn="sale.vpost" data-mn-i="📌" data-mn-t="Voucher posting" data-mn-s="bill scan = khud POS mein post" data-mn-g="🧾 Sale">📌 Voucher posting</button>' : ''}
       ${lkMenuHTML()}
       ${oldBtn}
@@ -548,13 +550,13 @@ export function renderSale() {
     if (top.length) found = `<div class="sl-ak${cart.length ? ' one' : ''}">${cart.length ? '' : '<p>Aksar bikne wale — tap = bill mein</p>'}<div>${top.map(r => `<button type="button" data-sale-add="${esc(r.id)}">${esc(r.name)}<em>${num(rateFor(r))}</em></button>`).join('')}</div></div>`;
   } else if (!q && searchFocused) {   // v1.75: khali search par aksar bikne wale items
     const top = topItems(s.items, 10);
-    if (top.length) found = `<div class="sale-found"><p class="stat-note" style="margin:0 0 4px">Aksar bikne wale</p>${top.map(r => `<button type="button" class="sale-hit" data-sale-add="${esc(r.id)}">${saleTh(r.id)}<b>${esc(r.name)}</b><small>${esc(r.code || '')} · R ${num(r.rate)} · stock ${num(r.stock)}</small></button>`).join('')}</div>`;
+    if (top.length) found = `<div class="sale-found"><p class="stat-note" style="margin:0 0 4px">Aksar bikne wale</p>${top.map(r => `<button type="button" class="sale-hit" data-sale-add="${esc(r.id)}">${saleTh(r.id)}<b>${esc(r.name)}</b><small>${esc(r.code || '')} · R ${num(r.rate)} · ${stT(r.stock)}</small></button>`).join('')}</div>`;
   }
   if (q) {
     const codeKey = r => { const c = String(r.code || '').trim(); const n = Number(c); return Number.isFinite(n) && c !== '' ? String(n).padStart(20, '0') : c; };
     const hits = smartSearch(s.items, q, 25);   // v1.75: smart search (spelling, tarteeb, alias, zyada bikne wale pehle)
     found = `<div class="sale-found${SL ? ' sl-found' : ''}">${hits.length ? hits.map(r => `<button type="button" class="sale-hit" data-sale-add="${esc(r.id)}">
-        ${saleTh(r.id)}<b>${esc(r.name)}</b><small>${esc(r.code || '')} · R ${num(r.rate)}${r.wrate ? ' · W ' + num(r.wrate) : ''} · stock ${num(r.stock)}${Number(r.pack) > 1 ? ' · 1 ' + esc(r.cName || 'Ctn') + ' = ' + num(r.pack) : ''}</small>
+        ${saleTh(r.id)}<b>${esc(r.name)}</b><small>${esc(r.code || '')} · R ${num(r.rate)}${r.wrate ? ' · W ' + num(r.wrate) : ''} · ${stT(r.stock)}${Number(r.pack) > 1 ? ' · 1 ' + esc(r.cName || 'Ctn') + ' = ' + num(r.pack) : ''}</small>
       </button>`).join('') : '<p class="stat-note">Koi item nahi mila</p>'}</div>`;
   }
 
@@ -570,7 +572,7 @@ export function renderSale() {
       return `<div class="sale-line sl-r${op ? ' is-in' : ''}${neg ? ' neg' : ''}${block || short ? ' wr' : ''}${(plusK ? l.k === plusK : i === cart.length - 1) && Date.now() - lastAddAt < 1800 ? ' fresh' : ''}" data-sale-line="${i}">
       <button type="button" class="sl-h" data-sl-row="${i}"><i>${i + 1}</i><span class="sl-m"><b>${esc(l.name)}${l.k === plusK && Date.now() - lastAddAt < 1800 ? '<u class="sl-p1">+1</u>' : ''}</b><small><span id="saleQ${i}">${slQty(l)}</span>${!op && warn ? ' · ' + warn : ''}</small></span>${multi ? `<em class="sl-g${lg !== SALE_BRANCH ? ' gd' : ''}">${gLabel(lg)}</em>` : ''}<strong id="saleAmt${i}">${num(lineTotal(l))}</strong></button>
       ${op ? `<div class="sl-x">
-        <small class="sl-st">${esc(l.code)}${it ? ' · stock ' + num(it.stock) + ' (' + esc(s.branchName(lg, s.names)) + ')' : ''}${warn ? ' · ' + warn : ''}</small>
+        <small class="sl-st">${esc(l.code)}${it ? ' · ' + stT(it.stock) + ' (' + esc(s.branchName(lg, s.names)) + ')' : ''}${warn ? ' · ' + warn : ''}</small>
         <div class="sl-f">
           <label>${esc(l.uName)}${stp('pcs', l.pcs)}</label>
           <label class="sl-rt">${ctnL ? esc(l.uName) + ' rate' : 'Rate'}${(ctnL ? Math.abs((Number(l.rate) || 0) - (Number(l.std) || 0)) > 0.004 : l.edited) ? ' ✎' : ''}<input type="number" min="0" step="any" inputmode="decimal" data-sale-rate="${i}"${ctnL ? ' data-sl-own="1"' : ''} value="${l.rate}"${owner ? '' : ' readonly'}></label>
@@ -585,7 +587,7 @@ export function renderSale() {
     }
     return `<div class="sale-line${linePcs(l) < 0 ? ' neg' : ''}${i === cart.length - 1 && Date.now() - lastAddAt < 1800 ? ' fresh' : ''}" data-sale-line="${i}">
       <div class="sale-line-top"><b>${esc(l.name)}</b><button type="button" class="danger sale-x" data-sale-del="${i}" aria-label="Hatao">✕</button></div>
-      <small>${esc(l.code)}${it ? ' · stock ' + num(it.stock) + ' (' + esc(s.branchName(lg, s.names)) + ')' : ''}${block ? ' · <b class="red">⛔ godam mein stock nahi — godam badlein</b>' : short ? ' · <span class="red">stock kam hai</span>' : ''}</small>
+      <small>${esc(l.code)}${it ? ' · ' + stT(it.stock) + ' (' + esc(s.branchName(lg, s.names)) + ')' : ''}${block ? ' · <b class="red">⛔ godam mein stock nahi — godam badlein</b>' : short ? ' · <span class="red">stock kam hai</span>' : ''}</small>
       <div class="sale-inputs">
         <label>${esc(l.uName)}<input type="number" step="any" inputmode="decimal" data-sale-pcs="${i}" value="${l.pcs || ''}"></label>
         ${Number(l.pack) > 1 ? `<label>${esc(l.cName)} (${num(l.pack)})<input type="number" step="1" inputmode="numeric" data-sale-ctn="${i}" value="${l.ctn || ''}"></label>` : ''}
@@ -621,7 +623,7 @@ export function renderSale() {
 function lastBillHTML() {
   const x = sales.find(z => z.by === uidOf()); if (!x || Date.now() - (x.createdAt || 0) > 3 * 3600000) return '';
   const st = x.status === 'done' ? '✓' : x.status === 'failed' ? '⚠ nahi bana' : '⏳ ban raha hai';
-  return `<button type="button" class="sl-last${x.status === 'failed' ? ' bad' : ''}" data-sale-last="${esc(x.id)}">Pichhla bill <b>${x.saleNo ? '#' + esc(String(x.saleNo).replace(/^0+(?=\d{4})/, '')) : ''} Rs ${num(x.total)}</b> <i>${st}</i><u>Kholo ›</u></button>`;
+  return `<button type="button" class="sl-last${x.status === 'failed' ? ' bad' : ''}" data-sale-last="${esc(x.id)}">Pichhla bill <b>${x.saleNo ? '#' + esc(String(x.saleNo).replace(/^0+(?=\d{4})/, '')) : ''} Rs ${num(x.total)}</b> <i>${st}</i>${can('sale.bills') ? '<u>Kholo ›</u>' : ''}</button>`;
 }
 function dueText(due) {
   if (cartTotal() < 0) return `<b class="red">↩ Wapsi bill — customer ko Rs ${num(-cartTotal())} wapas</b>`;   // v2.95
@@ -705,6 +707,7 @@ document.addEventListener('click', async e => {
   if (t.dataset.slPrn) { try { window.ntShellFocus?.('sale.prn'); } catch {} return; }
   if (t.dataset.saleHold) { if (holdBill(false)) { notice('⏸ Bill rok liya — naya gahak shuru karein, yeh upar "Wapas lao" se aa jayega'); rerender(); } return; }   // v2.604.0
   if (t.dataset.saleUnhold != null) { takeHold(Number(t.dataset.saleUnhold)); rerender(); return; }
+  if (t.dataset.saleLast && !can('sale.bills')) return;   // v2.619.0: sirf haalat dikhti hai
   if (t.dataset.saleLast) { openToday(t.dataset.saleLast); return; }
   if (t.dataset.saleEditX) { if (confirm('Edit chhor dein? Bill waisa hi rahega.')) cancelEdit(); return; }
   if (t.dataset.saleLgc) { const [i, b] = t.dataset.saleLgc.split(':'); const l = cart[Number(i)]; if (l) setLineGodam(l, b); return; }
@@ -825,7 +828,7 @@ async function save() {
     const need = linePcs(l); if (!(need > 0)) continue;
     const it = itemIn(g, l.id);
     const have = it ? Number(it.stock) || 0 : 0;
-    if (have < need - 0.0005) shortG.push(`${l.name}: ${s2.branchName(g, s2.names)} mein stock ${num(have)}, chahiye ${num(need)}`);
+    if (have < need - 0.0005) shortG.push(`${l.name}: ${s2.branchName(g, s2.names)} mein ${stT(have)}, chahiye ${num(need)}`);
   }
   if (shortG.length) { alert('Godam mein stock kam hai — sale nahi ban sakti:\n\n' + shortG.join('\n') + '\n\nGodam badlein (NOOR TRADERS par rok nahi).'); return; }
   if (emptyLines && !confirm('Jin items ki qty khali hai woh bill mein nahi jayenge. Theek hai?')) return;

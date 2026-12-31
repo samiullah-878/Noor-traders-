@@ -91,6 +91,7 @@ export function createAuthController({ auth, sdk, accounts, onReset, onSession, 
       const all = Array.isArray(account.perms) ? account.perms : [];
       // v2.231.0: 🎚 device ka access — malik ne is device (session.dp) ko mulazim ki screens mein se kuch hi di hon
       const dp = Array.isArray(session.dp) ? session.dp.filter(x => all.includes(x)) : [];
+      if (Array.isArray(session.dp) && session.dp.length && !dp.length) throw failure('login/staff-noscreen');   // v2.619.0: is phone ki har screen hat gayi — pehle poori app khul jati thi
       const perms = dp.length ? dp : all;
       const acct = dp.length ? { ...account, perms: dp, scope: dp.includes(account.scope) ? account.scope : dp[0], last: dp.includes(account.last) ? account.last : dp[0] } : account;
       let scope = acct.scope || 'full';
@@ -152,6 +153,7 @@ export function createAuthController({ auth, sdk, accounts, onReset, onSession, 
       return auth.currentUser;
     },
     unhold() { holding = false; },
+    remember(s) { writeCache(s); },   // v2.619.0: khuli app mein ijazat badli — agli dafa foran wali copy bhi taza
     idle() { return restored && !pending && !activeUid; },
     async claim() {
       if (pending) throw failure('login/busy');
@@ -339,6 +341,7 @@ export function loginErrorMessage(error, role = 'owner') {
     case 'login/staff-credentials': return 'یوزر نیم admin اور مالک کا مقرر کردہ پاس ورڈ درج کریں۔';
     case 'login/password-required': return 'پاس ورڈ درج کریں۔';
     case 'login/staff-disabled': return 'اسٹاف اکاؤنٹ موجود نہیں یا مالک نے اس کا لاگ اِن بند کیا ہے۔';
+    case 'login/staff-noscreen': return '📵 Is phone par koi screen chalu nahi. Malik se kahein: Settings, Mulazim, is phone ke ✏️ mein screen chalu karein. Phir app dobara kholein.';
     case 'login/staff-session': return 'پچھلا اسٹاف سیشن مکمل نہیں۔ دوبارہ لاگ اِن کریں۔';
     case 'login/owner-required': return 'اس اکاؤنٹ کو مالک کے پینل کی اجازت نہیں ہے۔';
     case 'login/busy': return 'لاگ اِن کی جانچ ہو رہی ہے، ایک لمحہ انتظار کریں۔';

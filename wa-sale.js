@@ -15,11 +15,11 @@
 //   v2.179.2: 🔁 DOBARA PARHO (malik OK) — khuli parchi ⋮ 🔁 + ✕ / ⚠️ wale dabbe mein chip → {st:'new'} (rules 2.86 wahi) → PC (wa-parchi claimNew) AI se phir
 //     parhe + naya thermal / A4; bill khud dobara bhar jata hai (pendLoad). Bill bana / maal nikla / abhi parh raha = nahi.
 //   CAP sale.wsale (default khula). AI app mein NAHI — parchi PC parhta hai. Agent action NAHI (malik ka qaida v2.111.0).
-import { saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.618.0';
-import { smartSearch, noteHit } from './smart-search.js?v=2.618.0';
-import { smWatch, smChipHTML, smForDoc, smName } from './sale-man.js?v=2.618.0';   // v2.180.0: 👦 larka (POS SP Man) chip
-import { winKey } from './win.js?v=2.618.0';   // v2.601.0: 🪟 har khirki ka apna adhoora bill
-import { wlSetup, wlOpen, wlCount } from './wa-learn.js?v=2.618.0';   // v2.181.0: 📒 Naam seekho (❓ lafz → 🧠 yaad)
+import { saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.619.0';
+import { smartSearch, noteHit } from './smart-search.js?v=2.619.0';
+import { smWatch, smChipHTML, smForDoc, smName } from './sale-man.js?v=2.619.0';   // v2.180.0: 👦 larka (POS SP Man) chip
+import { winKey } from './win.js?v=2.619.0';   // v2.601.0: 🪟 har khirki ka apna adhoora bill
+import { wlSetup, wlOpen, wlCount } from './wa-learn.js?v=2.619.0';   // v2.181.0: 📒 Naam seekho (❓ lafz → 🧠 yaad)
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -355,10 +355,11 @@ async function paintCrops() {
   } catch { need.forEach(u => put(u.i, '📄')); } finally { cropBusy = false; }
 }
 const sugHTML = u => u.id && u.n ? `<button type="button" class="wps-uh wps-sug" data-ws-upick="${u.i}|${esc(u.id)}">✓ ${esc(u.n)}<small>${u.z === 's' ? '🤖 andaza · size alag' : u.z === 'w' ? '🤖 andaza · lafz poore nahi mile' : 'AI ka andaza'}</small></button>` : '';   // v2.182.0: z = PC ne pakka kyun nahi maana
+const stT = n => window.ntCan?.('stock.see') !== false ? 'stock ' + num(n) : Number(n) > 0 ? 'stock hai' : 'stock nahi';   // v2.619.0
 function uHits(u) {
   const q = String(u.qq ?? u.it ?? '').trim(); if (!q) return '<small class="wps-mut">Item ka naam likhein</small>';
   const L = smartSearch(stock().items, q, 8).filter(r => String(r.id) !== String(u.id)).slice(0, 6);
-  return L.map(r => `<button type="button" class="wps-uh" data-ws-upick="${u.i}|${esc(r.id)}">${esc(r.name)}<small>R ${num(r.rate2 || r.rate)} · stock ${num(r.stock)}</small></button>`).join('') || (u.id && u.n ? '' : '<small class="wps-mut">Kuch nahi mila — naam badal kar likhein</small>');
+  return L.map(r => `<button type="button" class="wps-uh" data-ws-upick="${u.i}|${esc(r.id)}">${esc(r.name)}<small>R ${num(r.rate2 || r.rate)} · ${stT(r.stock)}</small></button>`).join('') || (u.id && u.n ? '' : '<small class="wps-mut">Kuch nahi mila — naam badal kar likhein</small>');
 }
 function uRowHTML(u) {
   const crop = cropCache.get(cur + '|' + u.i);
@@ -433,7 +434,7 @@ function lineInfo(l, s, IX) {
 function subTxt(l, f, s, tbl, i) {
   const pk = packOf(l), Cn = esc(l.cName || 'Ctn');
   const chips = (askOf(l) ? `<i class="wps-ask" data-ws-ask="${i}">❓ Tadad?</i>` : '') + (l.pkt ? `<i class="wps-pkt" data-ws-pkt="${i}" title="${esc(l.pkt)} packet">📦 ${esc(l.pkt)}</i>` : '');   // v2.182.0: sab se pehle (phone par baqi likhai … mein kat jati hai)
-  const parts = [pk ? '1 ' + Cn + ' = ' + num(pk) : '', 'stock ' + (f.it ? num(f.it.stock) : '—') + (f.lg !== SALE_BRANCH ? ' (' + esc(brName(s, f.lg)) + ')' : ''),
+  const parts = [pk ? '1 ' + Cn + ' = ' + num(pk) : '', (f.it ? stT(f.it.stock) : 'stock —') + (f.lg !== SALE_BRANCH ? ' (' + esc(brName(s, f.lg)) + ')' : ''),
     pk && Math.abs(crateOf(l) - (Number(l.rate) || 0)) > 0.004 ? Cn + ' rate ' + num(r2(crateOf(l) * pk)) : '', l.edited ? '✎ apna rate' : '', l.y ? '🧠 yaad' : '',
     f.block ? '<i>⛔ godam mein stock nahi</i>' : f.short ? '<i>stock kam</i>' : ''].filter(Boolean).join(' · ');
   return chips + (l.code ? (tbl ? `<u class="pp-tcd">${esc(l.code)} · </u>` : esc(l.code) + ' · ') : '') + parts;
@@ -506,7 +507,7 @@ export function renderWS() {
   let found = '';
   if (q) {
     const hits = smartSearch(s.items, q, 25);
-    found = `<div class="sale-found">${hits.length ? hits.map(r => `<button type="button" class="sale-hit" data-ws-add="${esc(r.id)}"><b>${esc(r.name)}</b><small>${esc(r.code || '')} · R ${num(r.rate2 || r.rate)}${r.wrate ? ' · W ' + num(r.wrate) : ''} · stock ${num(r.stock)}${Number(r.pack) > 1 ? ' · 1 ' + esc(r.cName || 'Ctn') + ' = ' + num(r.pack) : ''}</small></button>`).join('') : '<p class="stat-note">Koi item nahi mila</p>'}</div>`;
+    found = `<div class="sale-found">${hits.length ? hits.map(r => `<button type="button" class="sale-hit" data-ws-add="${esc(r.id)}"><b>${esc(r.name)}</b><small>${esc(r.code || '')} · R ${num(r.rate2 || r.rate)}${r.wrate ? ' · W ' + num(r.wrate) : ''} · ${stT(r.stock)}${Number(r.pack) > 1 ? ' · 1 ' + esc(r.cName || 'Ctn') + ' = ' + num(r.pack) : ''}</small></button>`).join('') : '<p class="stat-note">Koi item nahi mila</p>'}</div>`;
   }
   const IX = new Map(), wait = waitHTML(o);
   const rows = cart.length ? (viewNow() === 'grid' ? gridHTML(s, IX) : rowsHTML(s, IX)) : '';
@@ -577,7 +578,7 @@ async function save() {
     const g = gate > 0 ? gate : (Number(l.godam) || SALE_BRANCH); if (g === SALE_BRANCH) continue;
     const need = linePcs(l); if (!(need > 0)) continue;
     const it = itemIn(g, l.id), have = it ? Number(it.stock) || 0 : 0;
-    if (have < need - 0.0005) short.push(`${l.name}: ${brName(s, g)} mein stock ${num(have)}, chahiye ${num(need)}`);
+    if (have < need - 0.0005) short.push(`${l.name}: ${brName(s, g)} mein ${stT(have)}, chahiye ${num(need)}`);
   }
   if (short.length) { alert('Godam mein stock kam hai — sale nahi ban sakti:\n\n' + short.join('\n') + '\n\nGodam badlein (NOOR TRADERS par rok nahi).'); return; }
   const left = cur ? unclear.filter(u => !u.done).length : 0;

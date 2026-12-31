@@ -6,7 +6,7 @@
 //   Jo records PC ne likhe (POS sync) ya is update se PEHLE ke hain, un ka sirf "kab bani / kab badli / kis ne" record ke apne stamp se.
 // - Rules 2.12: auditLog sirf JOR sakte hain (create), badal/mita nahi (sirf malik mita sake). Parh sakte: malik + Full mulazim.
 // - 30 din: malik History kholta hai to purani (30 din se pehle) khud saaf; button bhi hai.
-import { smartHit } from './smart-search.js?v=2.618.0';   // v2.98: 🔎 spelling-maafi list search
+import { smartHit } from './smart-search.js?v=2.619.0';   // v2.98: 🔎 spelling-maafi list search
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => new Intl.NumberFormat('en-PK').format(Math.round((Number(n) || 0) * 100) / 100);
@@ -16,13 +16,13 @@ const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return 
 const clock = ms => { try { return new Date(ms).toLocaleTimeString('en-PK', { hour: 'numeric', minute: '2-digit' }); } catch { return ''; } };
 const KEEP_DAYS = 30;
 
-let cloud = null, notice = () => {}, whoOf = () => ({ uid: '', name: '', role: '', scope: '' }), recordsOf = () => [], partyNameOf = () => '', openRef = () => false;
+let cloud = null, notice = () => {}, whoOf = () => ({ uid: '', name: '', role: '', scope: '' }), recordsOf = () => [], partyNameOf = () => '', veil = x => x, openRef = () => false;
 let logs = [], stop = null, stopFrom = '', names = new Map(), pruned = false;
 let fPeriod = 'today', fWho = 'all', fArea = 'all', fQ = '';
 
 export function auditSetup(o) {
   cloud = o.cloud || cloud; notice = o.notice || notice; whoOf = o.who || whoOf;
-  recordsOf = o.records || recordsOf; partyNameOf = o.partyName || partyNameOf; openRef = o.open || openRef; uidNameOf = o.uidName || uidNameOf;
+  veil = o.veil || veil; recordsOf = o.records || recordsOf; partyNameOf = o.partyName || partyNameOf; openRef = o.open || openRef; uidNameOf = o.uidName || uidNameOf;
 }
 export function auditStop() { if (stop) { try { stop(); } catch {} stop = null; stopFrom = ''; } if (devStop) { try { devStop(); } catch {} devStop = null; } }
 
@@ -188,6 +188,7 @@ function filtered() {
     .filter(x => x.day >= from)
     .filter(x => fWho === 'all' || (isPc(x.by) ? 'pc' : (x.by || 'pc')) === fWho)
     .filter(x => fArea === 'all' || x.area === fArea)
+    .map(x => veil(x))   // v2.619.0: doosre larke ki salary / opening parde mein (search se bhi nahi milti)
     .filter(x => !q || smartHit([x.what, x.party, x.note, x.byName, x.amount != null ? String(Math.round(x.amount)) : '', ...(x.diff || []).flatMap(d => [d.f, d.a, d.b])].join(' '), q))
     .sort((a, b) => (b.at || 0) - (a.at || 0));
 }

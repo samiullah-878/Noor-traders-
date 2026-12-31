@@ -14,10 +14,10 @@
 //  🔠 Apni marzi: likhai size (main zoom) · headings size · likhai rang · headings rang — har phone (localStorage sam-marzi);
 //     malik "👑 Sab mulazimon par" = blueAccess/look {marzi, mAt} (cloud.setMarzi). AI nahi.
 // =====================================================================================================
-import { recentList } from './recent.js?v=2.618.0';
-import { nxIc, nxHas } from './nx-ic.js?v=2.618.0';
-import { agentRegister } from './agent.js?v=2.618.0';
-import { smartHit, hlName } from './smart-search.js?v=2.618.0';
+import { recentList } from './recent.js?v=2.619.0';
+import { nxIc, nxHas } from './nx-ic.js?v=2.619.0';
+import { agentRegister } from './agent.js?v=2.619.0';
+import { smartHit, hlName } from './smart-search.js?v=2.619.0';
 
 const $ = id => document.getElementById(id);
 // v2.499.0: 🙈 WhatsApp saaf chhupi (sam-wcl-hide) — ☰ / Dhoondo se gayab; 🔍 mein khufia lafz (hash sam-wcl-hk) = khule
@@ -111,7 +111,7 @@ function haalatHTML() {
   return `<div class="mn-gh">⚠️ Aaj ki haalat</div><div class="mn-hb hchips">${ch}</div>${nr ? `<p class="mn-nr">${esc(nr)}</p>` : ''}`;
 }
 // v2.105.2: "🔒 Din band karein" ka bara patta phone par screen se hata — jahan "Aaj ki haalat" nahi (khate ke andar, Gaari, Galla…) wahan ⋮ mein
-function dinHTML() { const b = $('dayLockBtn'); if (!b || b.hidden || b.disabled || haalatHTML()) return ''; return `<div class="mn-gh">🌙 Din</div><div class="mn-app"><button type="button" data-mn-day="1">${esc(clean(b.textContent))}</button></div>`; }
+function dinHTML() { const b = $('dayLockBtn'); if (!b || b.hidden || b.disabled || haalatHTML() || window.ntCan?.('hb.day') === false) return ''; return `<div class="mn-gh">🌙 Din</div><div class="mn-app"><button type="button" data-mn-day="1">${esc(clean(b.textContent))}</button></div>`; }
 function appHTML() {
   const A = [['set', '⚙️', 'Settings'], ['sync', '↻', 'Sync / Update'], ['backup', '💾', 'Backup'], ['marzi', '🔠', 'Apni marzi']];
   if ($('rulesBtn') && !$('rulesBtn').hidden) A.push(['rules', '🔐', 'Rules']);
@@ -462,7 +462,7 @@ const dhWr = (k, o) => { try { localStorage.setItem(k, JSON.stringify(o)); } cat
 const dhCan = () => { try { return !!H.owner?.() || H.can?.('app.dhoondo') !== false; } catch { return true; } };
 const dhKey = x => String(x.k).startsWith('ft.') ? 'ft:' + x.t : x.k;   // neeche ki patti ke kaam: naam se pehchan (index badal sakta)
 let DHS = null;
-async function dhStatic() { if (DHS) return DHS; try { DHS = (await import('./dh-cat.js?v=2.618.0')).DH_CAT || {}; } catch { DHS = {}; } return DHS; }
+async function dhStatic() { if (DHS) return DHS; try { DHS = (await import('./dh-cat.js?v=2.619.0')).DH_CAT || {}; } catch { DHS = {}; } return DHS; }
 // is screen ke chips yaad — jo kabhi dikhe sab (haalat ke hisaab se aate jate hain), 21 din na dikhe to bhool jao
 const dhSig = new Map();   // view → pichhli dafa ke chips (wahi hon to localStorage chhoo bhi nahi — tez)
 function dhLearn() {

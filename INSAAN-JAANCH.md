@@ -151,7 +151,7 @@ Har chip chala kar dekha (malik / larka / PC), jsdom mein. Naqsha: khata / entry
 - **KH10** ✅ Dasti chip par jhoota 'Nahi hua' · larke ko murda 'Khata band' chip · 0300 / 92300 se number na milna · back se list ke chhaante na hatna.
 - **KH11** ✅ (v2.617.0) list mein sirf 5 khate, ⋮ ki tarteeb aur ek kaam ke do chip: nayi shakal ban gayi.
 - **KH14** ✅ (v2.617.0) wasooli ki tareekh lag jati thi, badalne / hatane ka raasta nahi; 'Aaj ki haalat' ka 🔔 khali screen par; band khate se paisa transfer; kaali theme mein kharcha khata safed par safed.
-- **KH12 🟡 ⏳** larka doosre mulazimon ke khate aur baqaya dekh sakta hai (pehle se aisa): malik ke kehne par.
+- **KH12** ✅ (v2.619.0) larka doosre mulazimon ke khate aur baqaya dekh sakta tha: ab ijazat kh.larka par.
 - **KH13 🟡** pehle ke akele reh gaye 'cash wapas' khud nahi hate: malik dekh kar hataye.
 
 ### ⇄ Payment transfer (jaanch 31 Dec 2026, v2.617.0; ghaltiyan theek v2.618.0)
@@ -163,5 +163,14 @@ Har khana chala kar dekha (malik / larka), jsdom mein. Daily / Closing mein raqa
 - **TR12 🟡 ⏳** 'Naya account' ki ijazat band = larke ka transfer chip bhi gum (Settings mein transfer alag ON dikhta hai): Settings > Mulazim wale kaam mein.
 - **TR13 🔴 ⏳** HBL: do alag bank SMS, wohi khata wohi raqam 10 s ke andar = doosri entry kabhi kabhi nahi banti (`save()` ki wohi rok, id `bk…`). Malik se poochha.
 
+### Settings › Mulazim: ijazat (jaanch 31 Dec 2026, v2.615.0 aur v2.617.0; raaste band v2.619.0)
+Malik ki window (chips, ✏️ form, devices) aur har ijazat band kar ke larke ki app chala kar dekhi, jsdom mein. Sab ijazatein save hoti hain ✅.
+- **MJ1** ✅ khuli app par ijazat badalne ka asar nahi hota tha. **MJ2** ✅ band screen 🗂 / search / History / note se khul jati. **MJ3** ✅ Transfer / Gaari / History ki PDF sab khaton ka baqaya.
+- **MJ4** ✅ Edit khirki ka Delete. **MJ5** ✅ phone ki har screen hat jaye to poori app. **MJ6** ✅ stock band phir bhi number (Sale, transfer note, Rack bharo). **MJ7** ✅ bills ki list band phir bhi khulti.
+- **MJ8** ✅ form mein screen utaro + Save = andar ki ijazat mit jati. **MJ9** ✅ doosre larkon ke khate, baqaya, salary ka hisaab (search aur History mein bhi). **MJ10** ✅ 'Naya account' band phir bhi naya kharcha khata.
+- **MJ11 🟠 ⏳** Full larke ko Sale / Gaari tick ke baghair bhi dikhti hai aur un ke andar ki ijazat window mein nazar nahi aati · khulasa 'sab chalu' ghalat · 6 murda switch · har tap par khuli list band · History mein yeh nahi likha ke kya badla: hissa 2 (pehle namoona).
+- **MJ12 🟡 ⏳** 'Naya account' band = larke ka transfer chip bhi gum (TR12): hissa 2.
+- **MJ13 🟡** Khate band wale larke ko Dasti / Akhrajat / Bank mein khate par tap = '🔒 band hai' ka paigham (button dikhta hai).
+
 ## 3. Abhi nahi dekhi gayi screens
-Bank ka Din-war aur card ka hissa, Reminder, Factory, Hazri, WhatsApp Parchi Sale, Voucher posting, Settings.
+Bank ka Din-war aur card ka hissa, Reminder, Factory, Hazri, WhatsApp Parchi Sale, Voucher posting, Settings (Mulazim ke ilawa).
