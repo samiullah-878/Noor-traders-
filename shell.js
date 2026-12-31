@@ -14,10 +14,10 @@
 //  🔠 Apni marzi: likhai size (main zoom) · headings size · likhai rang · headings rang — har phone (localStorage sam-marzi);
 //     malik "👑 Sab mulazimon par" = blueAccess/look {marzi, mAt} (cloud.setMarzi). AI nahi.
 // =====================================================================================================
-import { recentList } from './recent.js?v=2.616.0';
-import { nxIc, nxHas } from './nx-ic.js?v=2.616.0';
-import { agentRegister } from './agent.js?v=2.616.0';
-import { smartHit, hlName } from './smart-search.js?v=2.616.0';
+import { recentList } from './recent.js?v=2.617.0';
+import { nxIc, nxHas } from './nx-ic.js?v=2.617.0';
+import { agentRegister } from './agent.js?v=2.617.0';
+import { smartHit, hlName } from './smart-search.js?v=2.617.0';
 
 const $ = id => document.getElementById(id);
 // v2.499.0: 🙈 WhatsApp saaf chhupi (sam-wcl-hide) — ☰ / Dhoondo se gayab; 🔍 mein khufia lafz (hash sam-wcl-hk) = khule
@@ -128,14 +128,56 @@ function tileHTML(x, s, noPin) {
   const pin = !noPin && pinned(s, x.k);
   return `<button type="button" class="mn-tile${x.on ? ' is-in' : ''}${noPin ? ' np' : ''}" data-mn-go="${esc(x.k)}"><i>${x.v && nxHas(x.v) ? nxIc(x.v, 24) : esc(x.i || '•')}</i><span><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span>${x.n && x.n !== '0' ? `<em class="mn-n">${esc(x.n)}</em>` : ''}${x.sw ? `<u class="mn-sw${x.on ? ' is-in' : ''}" aria-hidden="true"></u>` : ''}${noPin ? '' : `<span class="mn-pin${pin ? ' is-in' : ''}" data-mn-pin="${esc(x.k)}" role="button" aria-label="${pin ? 'Screen se hatao' : 'Screen par lagao'}" title="${pin ? 'Screen se hatao' : 'Screen par lagao'}">📌</span>`}</button>`;
 }
-function segHTML(x) {
-  return `<div class="mn-seg"><small>${esc(x.i)} ${esc(x.t)}</small><div>${x.opts.map(o => `<button type="button" class="${o.on ? 'is-in' : ''}" data-mn-opt="${esc(x.k)}|${o.i}">${esc(o.t)}</button>`).join('')}</div></div>`;
+// v2.617.0 (malik: 'khata ki screen or three dot k andar ka chips' -> namoona -> 'Dono'): khata ki list aur khule khate ke ⋮ ki apni tarteeb.
+//   Sirf TARTEEB aur naam: kaam wahi asal button (data-mn) karta hai, kis ko dikhe woh app.js ka button hi tay karta hai. g = heading (khali = sab se upar, bara) ·
+//   c: top = roz ke kaam, red = soch kar · items: key ya [key, naam, chhoti line, icon]. Jo key yahan na ho woh '🧰 Aur kaam' mein aati hai (naya chip kabhi gum nahi). Doosri screens pehle jaisi.
+const KH_LAY = {
+  khata: [
+    { g: '👥 Kaun se khate', k: ['kh.tabs'] },
+    { g: '📅 Kis din ke khate', k: ['kh.date'] },
+    { g: '↕️ Tarteeb', k: ['kh.sort'] },
+    { g: '👁 Chhupe hue khate', k: ['kh.zero', 'kh.band', 'kh.baqi'] },
+    { g: '📄 PDF · Print', k: [['scr.pdf', 'Is list ki PDF', 'jo khate screen par hain wohi', '📄'], 'kh.lpc', 'kh.lps'] },
+    { g: '⚖️ POS', k: ['kh.posmilan', 'scr.poslist', 'kh.import'] },
+    { g: '🔒 Sab khaton ki limit', c: 'red', k: ['kh.ulall', 'kh.ulnone'] },
+  ],
+  'khata:acct': [
+    { g: '', c: 'top', k: [['scr.pdf', 'Khata PDF', 'kholo · bhejo · print', '📄'], 'ac.transfer', 'ac.ccset', 'ac.dasti', ['ac.edit', 'Khata edit', 'naam · number']] },
+    { g: '📅 Kaun si entries', k: ['ac.range'] },
+    { g: '🤝 Hisaab', k: ['ac.milan', 'ac.ccpay', 'ac.reminder', 'kh.tkclr'] },
+    { g: '⚙️ Khate ki setting', k: ['ac.wa', 'ac.hzk', 'ac.photo', 'ac.ord', 'ac.view'] },
+    { g: '⚠️ Soch kar', c: 'red', k: ['ac.dday', 'ac.band'] },
+  ],
+};
+function khLay(s, L) {
+  const lay = KH_LAY[s]; if (!lay) return null;
+  const by = new Map(L.map(x => [x.k, x])), out = [];
+  if (s === 'khata' && $('summary')?.querySelector('.bq-wrap')) by.delete('kh.tabs'); else if (by.has('kh.tabs')) by.delete('kh.band');   // upar ke card yehi kaam karte hain, band khate ka apna button hai. Card na hon to tab wahi
+  const d = by.get('ac.dates'), r = by.get('ac.range');
+  if (d && r) { by.delete('ac.dates'); r.extra = { k: 'ac.dates', t: 'Se – Tak', on: !r.opts.some(o => o.on) }; }
+  const chalu = /chalu/.test(by.get('ac.band')?.t || '');   // band khata: 'Khata chalu karein' sab se upar
+  for (const { g, c, k } of lay) {
+    const xs = [];
+    for (const e of chalu && !g ? ['ac.band', ...k] : k) { const [key, t, sub, ic] = Array.isArray(e) ? e : [e]; const x = by.get(key); if (!x) continue; by.delete(key); if (t) x.t = t; if (sub != null) x.s = sub; if (ic) { x.i = ic; x.v = ''; } xs.push(x); }
+    if (xs.length) out.push({ g, c, xs });
+  }
+  if (by.size) out.push({ g: '🧰 Aur kaam', xs: [...by.values()] });
+  return out;
+}
+function segHTML(x, bare) {
+  return `<div class="mn-seg">${bare ? '' : `<small>${esc(x.i)} ${esc(x.t)}</small>`}<div>${x.opts.map(o => `<button type="button" class="${o.on ? 'is-in' : ''}" data-mn-opt="${esc(x.k)}|${o.i}">${esc(o.t)}</button>`).join('')}${x.extra ? `<button type="button" class="${x.extra.on ? 'is-in' : ''}" data-mn-go="${esc(x.extra.k)}">${esc(x.extra.t)}</button>` : ''}</div></div>`;
 }
 function bodyHTML() {
   const dlg = dlgOn(), s = scr(), L = items(), title = clean((dlg ? $('dialogTitle') : $('title'))?.textContent || 'Screen');
   const groups = new Map(); for (const x of L) { const g = x.g || (x.type === 'seg' ? '🔎 Dikhao' : '🧰 Kaam'); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(x); }
   const G = [...groups].map(([g, xs]) => { const segs = xs.filter(x => x.type === 'seg'), tiles = xs.filter(x => x.type !== 'seg');
     return `<div class="mn-gh">${esc(g)}</div>${segs.map(segHTML).join('')}${tiles.length ? `<div class="mn-grid">${tiles.map(x => tileHTML(x, s, dlg)).join('')}</div>` : ''}`; }).join('');
+  const K = dlg ? null : khLay(s, L);
+  if (K) {   // khata: roz ke kaam upar, khatarnak neeche laal, Din band sab se aakhir (list par 'Aaj ki haalat' pehle jaisi upar)
+    const sec = K.map(({ g, c, xs }) => { const segs = xs.filter(x => x.type === 'seg'), tiles = xs.filter(x => x.type !== 'seg');
+      return `${g ? `<div class="mn-gh">${esc(g)}</div>` : ''}${tiles.length ? `<div class="mn-grid${c ? ' mn-' + c : ''}">${tiles.map(x => tileHTML(x, s)).join('')}</div>` : ''}${segs.map(x => segHTML(x, segs.length === 1 && !tiles.length)).join('')}`; }).join('');
+    return `<h3 class="mn-h">${esc(title)}</h3>${haalatHTML()}<div class="mn-kh">${sec}</div>${dinHTML()}${appHTML()}`;
+  }
   if (dlg) return `<h3 class="mn-h">${esc(title)}</h3><p class="mn-sub">Is khirki ke chips aur kaam — chunein, khirki wahi rahegi</p>${G}`;
   return `<h3 class="mn-h">${esc(title)} — kya karna hai?</h3><p class="mn-sub">${L.length ? 'Jo chunein wohi poori screen par · 📌 = screen par bahar' : 'Is screen ke kaam jald yahan aayenge'}</p>${haalatHTML()}${dinHTML()}${G}${appHTML()}`;
 }
@@ -420,7 +462,7 @@ const dhWr = (k, o) => { try { localStorage.setItem(k, JSON.stringify(o)); } cat
 const dhCan = () => { try { return !!H.owner?.() || H.can?.('app.dhoondo') !== false; } catch { return true; } };
 const dhKey = x => String(x.k).startsWith('ft.') ? 'ft:' + x.t : x.k;   // neeche ki patti ke kaam: naam se pehchan (index badal sakta)
 let DHS = null;
-async function dhStatic() { if (DHS) return DHS; try { DHS = (await import('./dh-cat.js?v=2.616.0')).DH_CAT || {}; } catch { DHS = {}; } return DHS; }
+async function dhStatic() { if (DHS) return DHS; try { DHS = (await import('./dh-cat.js?v=2.617.0')).DH_CAT || {}; } catch { DHS = {}; } return DHS; }
 // is screen ke chips yaad — jo kabhi dikhe sab (haalat ke hisaab se aate jate hain), 21 din na dikhe to bhool jao
 const dhSig = new Map();   // view → pichhli dafa ke chips (wahi hon to localStorage chhoo bhi nahi — tez)
 function dhLearn() {

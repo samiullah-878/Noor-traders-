@@ -2,7 +2,7 @@
 //   baqi chips three dot mein". Yahan: tareekh ka chip + us ke neeche list · haal ki ek line (kitni der pehle ka data) · line dabane par wahin khulna.
 //   Yaad SIRF chalta hua chip (Is mahina / 30 din …) — pakki tareekh wala chunao (Apni tareekh, 21–31 Dec, Oct) sirf usi din tak (14 Dec wali tareekh agle din tak reh kar order
 //   kharab kar deti thi). Rang / naap nx.css (.rpn-*). AI nahi.
-import { nxIc } from './nx-ic.js?v=2.616.0';
+import { nxIc } from './nx-ic.js?v=2.617.0';
 
 const p2 = n => String(n).padStart(2, '0');
 export const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

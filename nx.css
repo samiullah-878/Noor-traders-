@@ -838,3 +838,61 @@ html.pcm body #list .skn-f input{appearance:textfield;-moz-appearance:textfield}
 html.pcm body #list .stock-row.sk-c.is-in .sk-x{padding:4px 12px 10px}
 html.pcm body #list :is(.skn-g,.skn-a,.sk-rts,.skn-f,.skn-h,.skn-t,.sk-pan,.sk-rok){max-width:640px!important}
 }
+
+/* ===== v2.617.0 📒 MERA KHATA (malik: namoona 1-3, 'Dono, pehle ghaltiyan'): list = do patli line (9 khate ek screen par), khula khata = 11 entries, ⋮ ki tarteeb. PC ki list pehle jaisi. ===== */
+.kh-mnx{display:none!important}
+html body .party .amount small i,html body main #summary small i.hn{font-style:normal}
+html body #list .kh-bnd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 6px;padding:6px 6px 6px 12px;border-radius:12px;background:#334155;color:#fff;font-size:13.5px}
+html body #list .kh-bnd button{flex:none;min-height:34px;padding:4px 14px;border-radius:999px;border:0;background:#fff!important;color:#1f2937!important;font-weight:700;font-size:13px}
+html body #list .kh-none{padding:14px 12px;text-align:center;color:#475569}
+html body #list .kh-none p{margin:0 0 10px;font-size:14px}
+html body #list .kh-none button{display:block;width:100%;min-height:44px;margin:0 0 8px;border-radius:12px;border:1px solid #c7d3ea;background:#eef3ff!important;color:#1d3466!important;font-weight:700;font-size:14px}
+html body #actions .kh-chalu{flex:1 1 100%;width:100%}
+html body #actions p.kh-chalu.ro{margin:0;padding:14px;text-align:center;border-radius:14px;background:#e2e8f0;color:#334155;font-weight:700}
+html body #list .kt-op{display:flex;align-items:stretch;justify-content:space-between;background:#f8fafc;border-top:1px solid #e3e8f0}
+html body #list .kt-op>*{padding:5px 6px;min-width:0}
+html body #list .kt-op b{display:block;font-size:12.5px;color:#334155}
+html body #list .kt-op small{display:block;font-size:11px;color:#64748b;font-weight:600}
+html body #list .kt-op>span{text-align:right;font-size:12.5px;font-weight:800;white-space:nowrap}
+@media (min-width:1100px){html body #list .kt-op{display:none!important}}
+html.dk body main #list .party.kl.kh-acct.kh-acct{background:linear-gradient(90deg,rgba(20,184,166,.24),rgba(20,184,166,.06) 60%,transparent)!important}html.dk body main #list .party.kl.hz-acct.hz-acct{background:linear-gradient(90deg,rgba(124,58,237,.26),rgba(124,58,237,.07) 60%,transparent)!important}
+html.dk body main #list .party.kl.kh-acct.kh-acct .name small{color:#7fe3d6!important}html.dk body main #list .party.kl.hz-acct.hz-acct .name small{color:#c9b3ff!important}html.dk body main #list .party.kl.ds-acct.ds-acct .name small{color:#ecc94b!important}
+html.dk body #list .kh-none{color:#cbd5e1}html.dk body #list .kh-none button{background:#1e2c4d!important;color:#dbe6ff!important;border-color:#3a4d7a}
+html.dk body #list .kt-op{background:#152038;border-color:#2a3650}html.dk body #list .kt-op b{color:#e6edf8}
+html body #list .kt-h .kt-s,html body #list .kt-d :is(.kt-dt,.kt-lb2){display:none}
+html body #list .kt-h .kt-l{font-weight:inherit;font-size:inherit}
+html body #mnRoot .mn-kh .mn-grid{margin-bottom:8px}
+html body #mnRoot .mn-kh .mn-grid>.mn-tile:last-child:nth-child(odd){grid-column:span 2}
+html body #mnRoot .mn-kh .mn-tile{min-height:54px!important;padding:7px 28px 7px 9px!important}
+html body #mnRoot .mn-kh .mn-tile>i{width:32px;height:32px;border-radius:10px;font-size:17px}
+html body #mnRoot .mn-kh .mn-top .mn-tile{background:#e8f0ff!important;border-color:#8fb0ee!important}
+html body #mnRoot .mn-kh .mn-red .mn-tile{background:#fff0f0!important;border-color:#eba3ab!important}
+html body #mnRoot .mn-kh .mn-red .mn-tile :is(b,small){color:#a3182b}
+html.dk body #mnRoot .mn-kh .mn-top .mn-tile{background:rgba(96,140,230,.22)!important}html.dk body #mnRoot .mn-kh .mn-red .mn-tile{background:rgba(200,50,70,.2)!important}html.dk body #mnRoot .mn-kh .mn-red .mn-tile :is(b,small){color:#ffb3bd}
+@media (max-width:1099.98px){
+html:not(.ks-on) body main:not(.x) #list>.party-chips{display:none!important}
+html body main #summary .bq-other{display:none!important}
+html body main #list .party.kl{min-height:46px!important;padding:4px 12px!important;gap:8px!important;margin:0!important;border:0!important;border-bottom:1px solid #e3e8f0!important;border-radius:0!important;box-shadow:none!important}
+html body main #list .party.kl:is(.hz-acct,.kh-acct,.ds-acct,.pfk-acct){padding-left:12px!important}
+html body main #list .party.hz-acct.hz-acct{box-shadow:inset 4px 0 0 #7c3aed!important}
+html body main #list .party.kh-acct.kh-acct{box-shadow:inset 4px 0 0 #14b8a6!important}
+html body main #list .party.ds-acct.ds-acct{box-shadow:inset 4px 0 0 #f2c200!important}
+html body main #list .party.pfk-acct.pfk-acct{box-shadow:inset 4px 0 0 #d4a017!important}
+html body main #list .party.kl:not(.pfk-acct) .avatar:not(.ph){display:none!important}
+html body main #list .party.kl .avatar.ph{width:32px!important;height:32px!important;border-radius:9px!important}
+html body main #list .party.kl .name b{line-height:1.25}
+html body main #list .party.kl .name small{line-height:1.3}
+html body main #list .party.kl .amount b{line-height:1.25}
+html body main #list .party.kl .amount small{display:block;margin:0;padding:0!important;background:none!important;border-radius:0;font-weight:700;line-height:1.3;text-align:right}
+html body main #list .party.kl .amount b.red+small{color:#b42332!important}html body main #list .party.kl .amount b.green+small{color:#147548!important}
+html body main #list .party.kl .amount small i{display:none}
+html.dk body main #list .party.kl{border-bottom-color:rgba(255,255,255,.14)!important}
+html.dk body main #list .party.kl .amount b.red+small{color:#ff9b95!important}html.dk body main #list .party.kl .amount b.green+small{color:#7fe0a8!important}
+html body main #summary small i.hn{display:none}
+html body main #list .stat-note.kt-opn{display:none!important}
+html body #list .kt-h .kt-l{display:none}html body #list .kt-h .kt-s{display:block;font-weight:inherit;font-size:inherit}
+html body #list .kt-d :is(.kt-dt,.kt-lb2){display:inline}html body #list .kt-d :is(.kt-dl,.kt-lb){display:none}
+html body #list .kt-d b i{font-weight:600;color:#1f2937}html.dk body #list .kt-d b i{color:#e6edf8}
+html body #list .kt-h>span{padding:4px!important}
+html body #list .kt-r>.kt-d,html body #list .kt-r>.kt-a,html body #list .kt-r>.kt-b{padding:3px 4px!important}
+}

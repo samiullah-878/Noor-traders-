@@ -149,7 +149,8 @@ Har chip chala kar dekha (malik / larka / PC), jsdom mein. Naqsha: khata / entry
 - **KH5** ✅ 'Sab ki limit' haath wali limit badal deta, wapas nahi. **KH6** ✅ khate ki PDF: chuni tareekh ka Kul aaj ka baqaya. **KH7** ✅ list ki PDF screen wali list nahi thi, kul nahi.
 - **KH8** ✅ Customers ki list print mein mulazim; net na ho to button atak jata. **KH9** ✅ Khata zero do tap = do transfer.
 - **KH10** ✅ Dasti chip par jhoota 'Nahi hua' · larke ko murda 'Khata band' chip · 0300 / 92300 se number na milna · back se list ke chhaante na hatna.
-- **KH11 ⏳** list mein sirf 5 khate, ⋮ ki tarteeb aur ek kaam ke do chip: nayi shakal agle version mein (malik OK de chuka).
+- **KH11** ✅ (v2.617.0) list mein sirf 5 khate, ⋮ ki tarteeb aur ek kaam ke do chip: nayi shakal ban gayi.
+- **KH14** ✅ (v2.617.0) wasooli ki tareekh lag jati thi, badalne / hatane ka raasta nahi; 'Aaj ki haalat' ka 🔔 khali screen par; band khate se paisa transfer; kaali theme mein kharcha khata safed par safed.
 - **KH12 🟡 ⏳** larka doosre mulazimon ke khate aur baqaya dekh sakta hai (pehle se aisa): malik ke kehne par.
 - **KH13 🟡** pehle ke akele reh gaye 'cash wapas' khud nahi hate: malik dekh kar hataye.
 
