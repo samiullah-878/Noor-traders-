@@ -8518,3 +8518,6 @@ Payment transfer (khate se khata) ki ghaltiyan theek: do barabar kharche dono kh
 
 === App v2.619.0 (31 Dec 2026) ===
 Mulazim ki band ijazat ab app mein har raaste se band (naya CAP kh.larka, khuli app par foran asar). PC script koi nahi badli; blueStaff / blueStaffKeys ki shakal wahi, deny list ab 150 se lambi ho sakti hai.
+
+=== App v2.620.0 (1 Jan 2027) ===
+Payment transfer ki nayi shakal (SE / KO dabba). SE ghalat ho to purani transfer hat kar nayi id se banti hai (note mein ↩ nishan, pehle jaisa). PC script koi nahi badli.

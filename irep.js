@@ -7,9 +7,9 @@
 // Data: PC item-report.js -> posStats/irep-meta + irep-<k> (har ghante, 3 mahine, har item har din) · irep-today (aaj, har 10 min) · irep-kal · irep-sup (suppliers) ·
 //   nafa-<mahina>-<k> (har bill ka asal nafa) · pkReport (packet / godam-war tadad). item: { i, n, c (fi piece khareed, ABHI ka), pk, d: [[dayIdx, q, rs, wq, wrs]] }.
 // Setup aur commission ke ilawa app kuch LIKHTI nahi. Nafa / khareed sirf NF() (malik, ya CAP ir.nafa). AI NAHI.
-import { nxIc, nxSearch, nxNm } from './nx-ic.js?v=2.619.0';
-import { makePeriod, haal, win, rowToggle, rowShut, onBack, dayOf, toDate, addDays, isDay, lastOf, short, span, weekStart, daysIn, today, MON, DIN, clk } from './rp-nx.js?v=2.619.0';
-import { smartFind } from './dukan/dhoond.js?v=2.619.0';
+import { nxIc, nxSearch, nxNm } from './nx-ic.js?v=2.620.0';
+import { makePeriod, haal, win, rowToggle, rowShut, onBack, dayOf, toDate, addDays, isDay, lastOf, short, span, weekStart, daysIn, today, MON, DIN, clk } from './rp-nx.js?v=2.620.0';
+import { smartFind } from './dukan/dhoond.js?v=2.620.0';
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => new Intl.NumberFormat('en-PK').format(Math.round(Number(n) || 0));
@@ -670,7 +670,7 @@ document.addEventListener('change', e => { const t = e.target; if (!t?.matches?.
 export const _irTest = { st, irs, range, cover, sumItem, agg, patterns, phAgg, oSt, saData, supItems, nfBills, nfSum, pdfHTML, mergeToday, fmtQty, pkKeys, setData: (f, t, k) => { full = f; tdoc = t || null; kdoc = k || null; remerge(); }, setInfo: (m, t) => { metaI = m; todI = t; }, setStock: f => { stockOf = f; stkAt = 0; }, setSup: s => { sup = s; saMemo = null; } };
 
 // 🤖 agent ke hukum — item report (nafa / sale)
-import { agentRegister } from './agent.js?v=2.619.0';
+import { agentRegister } from './agent.js?v=2.620.0';
 const need = () => { if (!data?.meta) throw Error('Report abhi PC se nahi aayi'); };
 agentRegister([
   { name: 'nafa_report', read: true, desc: 'Item report: muddat (from/to YYYY-MM-DD, default aaj) ki sale, nafa (andaza), top items nafa ke hisaab se; wholesale ke saath/baghair.', params: { type: 'OBJECT', properties: { from: { type: 'STRING' }, to: { type: 'STRING' }, top: { type: 'INTEGER' }, wholesale: { type: 'BOOLEAN' } } },

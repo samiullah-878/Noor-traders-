@@ -159,7 +159,9 @@ Har khana chala kar dekha (malik / larka), jsdom mein. Daily / Closing mein raqa
 - **TR1** ✅ do kharche barabar raqam = khate se ek hi dafa kam. **TR2** ✅ kis se kis ko nahi likha, supplier ke khate par ulti line.
 - **TR3** ✅ larke ka apna ghalat transfer: koi raasta nahi. **TR4** ✅ loan / card ki limit nahi poochhi jati. **TR5** ✅ reminder purani raqam ke saath zinda.
 - **TR6** ✅ kai transfer: tareekh aur 'baad' adhoore, reminder lagta hi nahi. **TR9** ✅ khali tareekh = Save chup. **TR10** ✅ '0 transfer save'. **TR11** ✅ note mein ↩ code.
-- **TR7 🟠** back / × = likhi lines gum. **TR8 🟠** ghalat khate SE ho gaya: Edit mein badalta nahi. (dono hissa 2 mein)
+- **TR7** ✅ back / × = likhi lines gum. **TR8** ✅ ghalat khate SE ho gaya: Edit mein badalta nahi. (dono v2.620.0)
+- **TR14** ✅ (v2.620.0) list khuli chhor kar Save = paisa purane naam ko; SE = ek line ka KO = aadhe save; ulta edit par limit ki tanbeeh nahi.
+- **TR15 🟡** SE badalte waqt server nayi transfer mana kare to purani bhi hat chuki hoti hai (Deleted se wapas). **TR16 🟡** mulazim ka khata SE par khulta hai, ek ⇅ se theek.
 - **TR12 🟡 ⏳** 'Naya account' ki ijazat band = larke ka transfer chip bhi gum (Settings mein transfer alag ON dikhta hai): Settings > Mulazim wale kaam mein.
 - **TR13 🔴 ⏳** HBL: do alag bank SMS, wohi khata wohi raqam 10 s ke andar = doosri entry kabhi kabhi nahi banti (`save()` ki wohi rok, id `bk…`). Malik se poochha.
 
