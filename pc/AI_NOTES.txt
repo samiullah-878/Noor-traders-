@@ -8521,3 +8521,6 @@ Mulazim ki band ijazat ab app mein har raaste se band (naya CAP kh.larka, khuli 
 
 === App v2.620.0 (1 Jan 2027) ===
 Payment transfer ki nayi shakal (SE / KO dabba). SE ghalat ho to purani transfer hat kar nayi id se banti hai (note mein ↩ nishan, pehle jaisa). PC script koi nahi badli.
+
+=== App v2.621.0 (2 Jan 2027) ===
+App mein entry ka save tez (foran list mein, awaz baad mein). Wasooli ki `entryVoice/<id>` ab entry ke BAAD aati hai (pehle entry se pehle). Reh gayi entry dobara likhte waqt app pehle server dekhti hai, posCode nahi mit-ta. PC script koi nahi badli.

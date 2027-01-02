@@ -6,6 +6,7 @@
 //   SIRF nayi Wasooli (kind 'collection') jo haath se likhi jaye: khate ka "Paisa wasool kiya" form + Daily ka Wasooli khana. Transfer / HBL khud / WhatsApp / POS wali par NAHI.
 //   Entry par sirf nishan `vn`: 1-10 = kitne second ki awaz · -1 = mulazim ne bina awaz save ki (mic nahi / band) → laal "awaz nahi". Malik "Bina awaz" = koi nishan nahi.
 //   Awaz entryVoice/<entry id> {b Bytes, mt, s, by, at} (~30-40 KB) — sirf sunte waqt utarti hai. Parchi / POS / WhatsApp par asar NAHI. AI NAHI.
+//   v2.621.0: ENTRY PEHLE, AWAZ BAAD MEIN — pehle awaz (20-40 KB) entry se aage jati thi aur agli har entry us ke peeche rukti. Ab awaz phone ki line mein (w:1 = kabhi bheji nahi), aur jab koi save na chal raha ho (C.khali) tab ek ek kar ke jati hai. 2 minute purani = form khula ho tab bhi.
 //   Net / rules der se lagein to awaz phone ki line (localStorage sam-wz-q) mein — khud dobara jati hai. Entry awaz ki wajah se kabhi nahi rukti.
 const MAX = 10, OPEN_MS = 5000, STOP_MS = 3000, MT = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'], QK = 'sam-wz-q';
 let C = {}, D = null, spent = [], last = null, qBusy = false, qSaid = false;
@@ -104,28 +105,31 @@ export async function wzTake({ partyId, amount, name }) {
 }
 async function later(id) {
   const e = C.entry?.(id); if (!e || !addable(e)) return; const v = await ask({ later: true, name: C.name?.(e) || '', amount: C.money(e.amount) }); if (!v) return;
-  put(id, v); try { const ok = await Promise.race([C.cloud().markEntryVoice(id, v.s, Number(e.rev) || 0).then(() => 1), new Promise(r => setTimeout(() => r(0), 8000))]); say(ok ? '🎤 Awaz lag gayi' : '📶 Net aate hi awaz lag jayegi'); try { C.audit?.(e, v.s); } catch {} } catch (er) { say(er?.code === 'permission-denied' ? '⚠️ Awaz abhi nahi lagi — 5 minute baad dobara koshish karein' : '⚠️ Awaz nahi lagi: ' + (er?.message || er)); }
+  put(id, v, true); try { const ok = await Promise.race([C.cloud().markEntryVoice(id, v.s, Number(e.rev) || 0).then(() => 1), new Promise(r => setTimeout(() => r(0), 8000))]); say(ok ? '🎤 Awaz lag gayi' : '📶 Net aate hi awaz lag jayegi'); try { C.audit?.(e, v.s); } catch {} } catch (er) { say(er?.code === 'permission-denied' ? '⚠️ Awaz abhi nahi lagi — 5 minute baad dobara koshish karein' : '⚠️ Awaz nahi lagi: ' + (er?.message || er)); }
 }
 
 // ---------- upload: pehle phone ki line, server ka ✓ = line se hata ----------
 const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
 const u8Of = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const qGet = () => { try { const o = JSON.parse(localStorage.getItem(QK) || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
-const qSet = o => { try { Object.keys(o).length ? localStorage.setItem(QK, JSON.stringify(o)) : localStorage.removeItem(QK); } catch (e) { console.warn('awaz ki line', e); } };
+const qSet = o => { try { Object.keys(o).length ? localStorage.setItem(QK, JSON.stringify(o)) : localStorage.removeItem(QK); return true; } catch (e) { console.warn('awaz ki line', e); return false; } };
 const qDel = id => { const o = qGet(); if (o[id]) { delete o[id]; qSet(o); } };
 const mem = new Map(), keep = (id, v) => { mem.delete(id); mem.set(id, v); while (mem.size > 12) mem.delete(mem.keys().next().value); };
-function put(id, v) {
-  keep(id, v); { const o = qGet(), k = Object.keys(o); if (k.length >= 25) delete o[k.sort((a, b) => o[a].a - o[b].a)[0]]; o[id] = { b: b64(v.u8), m: v.mt, s: v.s, a: Date.now(), n: 0 }; qSet(o); }
-  send(id, v);
+function put(id, v, now) {
+  keep(id, v); const o = qGet(), k = Object.keys(o); if (k.length >= 25) delete o[k.sort((a, b) => o[a].a - o[b].a)[0]]; o[id] = { b: b64(v.u8), m: v.mt, s: v.s, a: Date.now(), n: 0, w: 1 };
+  if (!qSet(o) || now || k.length > 15) send(id, v); else pump(5000);   // phone mein jagah na ho / line lambi = purane tareeqe se foran
 }
+let pT = 0; const pump = ms => { clearTimeout(pT); pT = setTimeout(() => drain(true), ms); };
+const khali = a => { try { return !C.khali || (C.khali(Date.now() - a > 120000) && (!D || Date.now() - a > 120000)); } catch { return true; } };
+function flush() { try { const o = qGet(); for (const id in o) if (o[id].w && live()) send(id, { u8: u8Of(o[id].b), mt: o[id].m, s: o[id].s }); } catch (e) { console.warn('awaz line', e); } }   // app chhupi / band ho rahi: baqi awaz foran rawana
 const flying = new Set();
 function send(id, v) {
-  if (flying.has(id)) return Promise.resolve(); flying.add(id); let p; try { p = Promise.resolve(C.cloud().putEntryVoice(id, v)); } catch (e) { p = Promise.reject(e); }
+  if (flying.has(id)) return Promise.resolve(); flying.add(id); { const o = qGet(); if (o[id]?.w) { delete o[id].w; qSet(o); } } let p; try { p = Promise.resolve(C.cloud().putEntryVoice(id, v)); } catch (e) { p = Promise.reject(e); }
   return p.then(() => qDel(id)).catch(e => { console.warn('awaz save nahi hui', id, e); const o = qGet(); if (o[id]) { o[id].n = (o[id].n || 0) + 1; if (o[id].n > 60 || Date.now() - o[id].a > 7 * 864e5) delete o[id]; qSet(o); } if (!qSaid) { qSaid = true; say('🎤 Awaz abhi phone mein hai — khud dobara jayegi'); } }).finally(() => flying.delete(id));
 }
-async function drain() {
-  if (qBusy || !live() || !navigator.onLine) return; const o = qGet(), ids = Object.keys(o).filter(id => !flying.has(id)); if (!ids.length) return; qBusy = true;
-  try { for (const id of ids) { let has = false; try { has = !!(await C.cloud().getEntryVoice(id)); } catch {} if (has) { qDel(id); continue; } await Promise.race([send(id, { u8: u8Of(o[id].b), mt: o[id].m, s: o[id].s }), new Promise(r => setTimeout(r, 20000))]); } } catch (e) { console.warn('awaz line', e); } finally { qBusy = false; }
+async function drain(nayi) {   // nayi = sirf woh jo kabhi bheji nahi gayi
+  const o = qGet(), ids = Object.keys(o).filter(id => !flying.has(id) && (!nayi || o[id].w)).sort((a, b) => o[a].a - o[b].a); if (!ids.length) return; if (qBusy || !live() || !navigator.onLine) { if (nayi) pump(15000); return; } qBusy = true;
+  try { for (const id of ids) { if (!khali(o[id].a)) { pump(4000); break; } let has = false; if (!o[id].w) try { has = !!(await C.cloud().getEntryVoice(id)); } catch {} if (has) { qDel(id); continue; } await Promise.race([send(id, { u8: u8Of(o[id].b), mt: o[id].m, s: o[id].s }), new Promise(r => setTimeout(r, 20000))]); } } catch (e) { console.warn('awaz line', e); } finally { qBusy = false; }
 }
 
 // ---------- suno ----------
@@ -154,5 +158,6 @@ export function wzSetup(c) {
   C = c; if (wzSetup.on) return; wzSetup.on = true;
   document.addEventListener('click', e => { const b = e.target.closest?.('[data-wz-play],[data-wz-add]'); if (!b) return; e.preventDefault(); e.stopPropagation(); if (b.dataset.wzPlay) play(b.dataset.wzPlay); else later(b.dataset.wzAdd); }, true);
   window.ntWzClose = () => { if (!D) return false; done(false); return true; };
-  setTimeout(drain, 25000); setInterval(drain, 180000); window.addEventListener('online', () => setTimeout(drain, 4000));
+  setTimeout(() => drain(), 25000); setInterval(() => drain(), 180000); window.addEventListener('online', () => setTimeout(() => drain(), 4000));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); }); window.addEventListener('pagehide', flush);
 }
