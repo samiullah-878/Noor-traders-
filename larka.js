@@ -7,8 +7,8 @@
 //   sum: { gd, larka:{ men:[{id,name}], days:[[din,id,bills,total]], bina:[[din,bills,total]], wdays, wbina }, user:{ men, days, wdays } }
 //   bill: [billNo, din, waqt, larkaId, total (-1 = sab maal godam ka), udhaar, gahak, wholesale, SaleID, userId (-1 = stock farq), poora total (alag ho to)]
 // Larka (SP Man) = POS Sale screen par chuna larka · POS user = jis login se bill bana. Cancel bill nahi ginte. AI NAHI.
-import { nxIc, nxSearch } from './nx-ic.js?v=2.622.0';
-import { makePeriod, haal, upTxt, upCls, win, rowToggle, rowShut, onBack, dayOf, toDate, addDays, isDay, short, span, weekStart, daysIn, today, MON, DIN, clk } from './rp-nx.js?v=2.622.0';
+import { nxIc, nxSearch } from './nx-ic.js?v=2.623.0';
+import { makePeriod, haal, upTxt, upCls, win, rowToggle, rowShut, onBack, dayOf, toDate, addDays, isDay, short, span, weekStart, daysIn, today, MON, DIN, clk } from './rp-nx.js?v=2.623.0';
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => new Intl.NumberFormat('en-PK').format(Math.round(Number(n) || 0));

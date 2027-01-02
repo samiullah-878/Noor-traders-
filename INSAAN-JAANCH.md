@@ -165,7 +165,7 @@ Har khana chala kar dekha (malik / larka), jsdom mein. Daily / Closing mein raqa
 - **TR14** ✅ (v2.620.0) list khuli chhor kar Save = paisa purane naam ko; SE = ek line ka KO = aadhe save; ulta edit par limit ki tanbeeh nahi.
 - **TR15 🟡** SE badalte waqt server nayi transfer mana kare to purani bhi hat chuki hoti hai (Deleted se wapas). **TR16 🟡** mulazim ka khata SE par khulta hai, ek ⇅ se theek.
 - **TR12 🟡 ⏳** 'Naya account' ki ijazat band = larke ka transfer chip bhi gum (Settings mein transfer alag ON dikhta hai): Settings > Mulazim wale kaam mein.
-- **TR13 🔴 ⏳** HBL: do alag bank SMS, wohi khata wohi raqam 10 s ke andar = doosri entry kabhi kabhi nahi banti (`save()` ki wohi rok, id `bk…`). Malik se poochha.
+- **TR13** ✅ (v2.623.0) HBL: do alag bank SMS, wohi khata wohi raqam 10 s ke andar = doosri entry kabhi kabhi nahi banti (`save()` ki wohi rok, id `bk…`). Malik se poochha.
 
 ### Settings › Mulazim: ijazat (jaanch 31 Dec 2026, v2.615.0 aur v2.617.0; raaste band v2.619.0)
 Malik ki window (chips, ✏️ form, devices) aur har ijazat band kar ke larke ki app chala kar dekhi, jsdom mein. Sab ijazatein save hoti hain ✅.

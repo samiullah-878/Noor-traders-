@@ -8527,3 +8527,6 @@ App mein entry ka save tez (foran list mein, awaz baad mein). Wasooli ki `entryV
 
 === App v2.622.0 (2 Jan 2027) ===
 App ki Audit screen ki search sirf us jagah ka maal dikhati hai (posStock ka stock 0 nahi, minus bhi). PC ka sync-stock 0 wale items bhejta rahe (INCLUDE_ZERO): app unhein 'Baqi naam' ki line ke peeche dikhati hai. PC script koi nahi badli.
+
+=== App v2.623.0 (2 Jan 2027) ===
+Bank ke do alag SMS barabar raqam ke, 10 s ke andar: app ab dono ki entry banati hai (pehle doosri gir jati thi). id wahi `bk<sms>a/w/b/x`. PC script (bank-parchi) nahi badli.

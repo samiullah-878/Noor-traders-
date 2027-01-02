@@ -4,4 +4,7 @@ const p={id:'a',opening:39647000},rows=[],save=e=>{if(!pakkiId(e.id)&&findDuplic
 for(const kx of ['1','2'])save({type:'entry',id:'kx'+kx+'o',kind:'collection',partyId:'a',amount:200000,date:'2026-12-31'});
 assert.equal(balance(p,rows),39247000);
 save({type:'entry',id:'x1',kind:'collection',partyId:'a',amount:500,date:'2026-12-31'});save({type:'entry',id:'x2',kind:'collection',partyId:'a',amount:500,date:'2026-12-31'});
-assert.equal(rows.length,3,'aam entry ka double tap ab bhi ruke');console.log('pakki id theek');
+assert.equal(rows.length,3,'aam entry ka double tap ab bhi ruke');
+for(const q of ['1','2'])save({type:'entry',id:'bksms-'+q+'a',kind:'payment',partyId:'a',amount:700000,date:'2026-12-31'});
+assert.equal(rows.length,5,'bank ke do alag SMS, barabar raqam = do entry (v2.623.0)');
+console.log('pakki id theek');

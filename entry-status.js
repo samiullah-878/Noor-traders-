@@ -1,6 +1,6 @@
 const clean=v=>String(v||'').trim().toLowerCase();
-/* pakki id = ek kaam ki ek hi entry (card ka cash, transfer → kharcha ka jora). Yeh 'double tap' ki rok se NAHI guzarti, warna do alag kharche barabar raqam ke hon to doosra gir jata hai */
-export const pakkiId=id=>/^(cc[bg]-|kx)/.test(String(id||''));
+/* pakki id = ek kaam ki ek hi entry (card ka cash, transfer → kharcha ka jora, bank ka SMS 'bk<sms>…'). Yeh 'double tap' ki rok se NAHI guzarti, warna do alag kharche barabar raqam ke hon to doosra gir jata hai */
+export const pakkiId=id=>/^(cc[bg]-|kx|bk)/.test(String(id||''));
 export function findDuplicate(rows,candidate){if(candidate.type!=='entry')return null;return rows.find(r=>r.type==='entry'&&!r.deleted&&r.id!==candidate.id&&r.date===candidate.date&&r.kind===candidate.kind&&r.amount===candidate.amount&&clean(r.partyId)===clean(candidate.partyId)&&clean(r.account)===clean(candidate.account)&&!!r.purchase===!!candidate.purchase)||null}
 export function createSyncBook(initial=[],persist=()=>{},change=()=>{}){
  const items=new Map(initial.map(r=>[r.id,r]));
