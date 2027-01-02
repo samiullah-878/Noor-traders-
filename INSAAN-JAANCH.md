@@ -84,6 +84,8 @@ v2.604.0 (29 Dec): 44 theek (naqli data par tap kar ke dekhi, asal phone / PC / 
 ### Audit screen (v2.605.0, 29 Dec 2026)
 - Push se PEHLE chalaya: 30 kamiyan (6 bari), 29 ✅ usi update mein (jaldi do tap doosra button daba deta tha · likhi tadad gum · scan kar ke tadad bhoole to khamoshi · dobara ginwao phone ki ghari par · pakka karte waqt adhoore kaam ki khabar nahi · back / PDF).
 - **A30 🟠 ⏳** phone Audit ke beech poori app band kar de (call / memory): dobara ☰ Audit kholna parta hai aur jo tadad abhi ✓ nahi hui woh jati hai. Likhi hui ginti mehfooz.
+- **Search (v2.622.0)** ✅ 0 wale items ginti ki search bhar dete the · haath se likha doosra barcode + Enter ghalat item kholta tha · '49' dheere likho to code 9 khulta tha.
+- **A31 🟡 ⏳** item us jagah ki POS list mein ho hi nahi: naam se na milta hai na 'Baqi naam' mein, sirf scan se. **A32 🟡 ⏳** malik ki pehli screen par search bhari ho aur audit us waqt khatam ho jaye = khali screen, back se theek.
 - Bacha hua khatra (bug nahi, malik ka faisla): jis larke ko stock dekhne ki ijazat hai woh audit ke dauran Stock screen par system stock dekh sakta hai.
 
 ### Bank / HBL: Baqi (jaanch 29 Dec 2026, v2.604.0; nayi list v2.608.0)

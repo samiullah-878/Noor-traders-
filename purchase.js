@@ -41,14 +41,14 @@
 // banata hai (POS ke apne procedures, DocStatusID 1 — baqi bills jaisa) aur naye rates POS items par lagata hai.
 // POS mein Qty = PIECES, Rate = FI PIECE khareed. Yahan sab RUPAY (paisa nahi).
 
-import { stockNewItemOpen, saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.621.0';
-import { smartSearch, noteHit, voiceSearch, notePartyPick, aliasOf, fold, smartHit } from './smart-search.js?v=2.621.0';
-import { winKey, winFrom } from './win.js?v=2.621.0';   // v2.601.0: 🪟 har khirki ka apna adhoora bill
-import { ghumaUrl, kuch } from './bill-seedha.js?v=2.621.0';   // v2.599.0: 🔄 leti bill tasveer khud seedhi
-import { chhotaNaam } from './bill-naam.js?v=2.621.0';   // v2.599.0: SAM-SHAMPOO LRG -> 3 milte julte items
-import { blurScore, blurText } from './pic-check.js?v=2.621.0';   // v2.103.43: 📷 dhundli check
-import { bqSetup, bqOn, bqPanels, bqPane, bqBar, bqEmptyBar, bqStripBox, bqMenu, bqAfter, bqLater, bqFootGo, bqBill, bqKeep, bqReop, bqMiss, bqOld, bqDropClose, bqIn, bqFirst, bqOpened, bqSlim, bqLine, bqPvText, bqHeld } from './bill-quick.js?v=2.621.0';   // v2.602.0: ⚡ bill check jaldi (sirf bill · list + bill + tasveer)
-import { kgSetup, kgHTML, kgFoot, kgPaint, kgSnap, kgFlowHTML, kgFlowFoot, kgReset, kgLeft, kgBack } from './kaghaz.js?v=2.621.0';   // v2.593.0: 📄 kaghaz wali screen (phone)
+import { stockNewItemOpen, saleStock, setSaleScanHook, setSaleQtyHook, setSaleFindHook, setSaleCartHook, setSaleDelHook, setSaleLineGodamHook, openSaleCamera, stockWaitHTML } from './pos-stock.js?v=2.622.0';
+import { smartSearch, noteHit, voiceSearch, notePartyPick, aliasOf, fold, smartHit } from './smart-search.js?v=2.622.0';
+import { winKey, winFrom } from './win.js?v=2.622.0';   // v2.601.0: 🪟 har khirki ka apna adhoora bill
+import { ghumaUrl, kuch } from './bill-seedha.js?v=2.622.0';   // v2.599.0: 🔄 leti bill tasveer khud seedhi
+import { chhotaNaam } from './bill-naam.js?v=2.622.0';   // v2.599.0: SAM-SHAMPOO LRG -> 3 milte julte items
+import { blurScore, blurText } from './pic-check.js?v=2.622.0';   // v2.103.43: 📷 dhundli check
+import { bqSetup, bqOn, bqPanels, bqPane, bqBar, bqEmptyBar, bqStripBox, bqMenu, bqAfter, bqLater, bqFootGo, bqBill, bqKeep, bqReop, bqMiss, bqOld, bqDropClose, bqIn, bqFirst, bqOpened, bqSlim, bqLine, bqPvText, bqHeld } from './bill-quick.js?v=2.622.0';   // v2.602.0: ⚡ bill check jaldi (sirf bill · list + bill + tasveer)
+import { kgSetup, kgHTML, kgFoot, kgPaint, kgSnap, kgFlowHTML, kgFlowFoot, kgReset, kgLeft, kgBack } from './kaghaz.js?v=2.622.0';   // v2.593.0: 📄 kaghaz wali screen (phone)
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

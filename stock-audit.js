@@ -8,8 +8,8 @@
 //   POS BILL sirf malik ke "Pakka + POS bill" se: stockCount/_adj-* (WAHI stock theek ka raasta, "stock fraq" khata, khareed rate). Larkon ki roz ki ginti (c-*, _posted) ko yeh screen kabhi nahi chhuti.
 //   bls {<key>: {it: JSON {item: q}, st, sale, ret}} = ab tak ke bill; baqi = farq − bill ho chuka. Is liye dobara kholna / der se aayi ginti / bill wapas sab isi hisaab se theek rehta hai.
 //   AI NAHI.
-import { nxIc } from './nx-ic.js?v=2.621.0';
-import { smartFind } from './dukan/dhoond.js?v=2.621.0';
+import { nxIc } from './nx-ic.js?v=2.622.0';
+import { smartFind } from './dukan/dhoond.js?v=2.622.0';
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -19,11 +19,12 @@ const rs = n => 'Rs ' + Math.round(Math.abs(Number(n) || 0)).toLocaleString('en-
 const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
 const svg = (d, s = 22, w = 2) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const I = { back: '<path d="M15 5l-7 7 7 7"/>', dots: '<circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/>', chev: '<path d="M9 5l7 7-7 7"/>', dn: '<path d="M5 9l7 7 7-7"/>', torch: '<path d="M13 3L6 13h5l-1 8 8-11h-6z"/>', bk: '<path d="M21 5H9l-6 7 6 7h12zM17 9l-6 6M11 9l6 6"/>' };
+const maal = it => Math.abs(Number(it?.stock) || 0) > 0.0005;   // us jagah system mein maal hai (minus bhi)
 const BIG_RS = 2000, LATE = 15 * 60000, NOR = '-';   // NOR = "nahi hai" wala rack
 
 let A = null, dlg = null, cam = null, audio = null, stopP = null, tick = 0, waitT = 0, msgT = 0;
 const mono = () => performance.now();   // ungli / scan ka waqfa: phone ki ghari beech mein badle to bhi na bigre
-const S = { v: '', back: [], aid: '', b: 0, l: '', rn: 1, rack: '', it: null, q: '', sheet: null, hs: false, places: [], pOk: false, err: '', rows: new Map(), stops: new Map(), calc: new Map(), html: new Map(), joining: '', grp: '', more: 0, msg: null, seen: { code: '', at: -9999 }, camOn: null, torch: false, kb: { s: '', at: 0, t: 0, g: 0 }, hold: 0, kept: new Set(), top: null, scr: 0, ov: false, had: false };
+const S = { v: '', back: [], aid: '', b: 0, l: '', rn: 1, rack: '', it: null, q: '', sheet: null, hs: false, places: [], pOk: false, err: '', rows: new Map(), stops: new Map(), calc: new Map(), html: new Map(), joining: '', grp: '', more: 0, msg: null, seen: { code: '', at: -9999 }, camOn: null, rest: false, torch: false, kb: { s: '', at: 0, t: 0, g: 0 }, hold: 0, kept: new Set(), top: null, scr: 0, ov: false, had: false };
 const owner = () => A.isOwner();
 const DEV = (() => { let d = ls.get('sam-aud-dev'); if (!/^[a-z0-9]{8}$/.test(d || '')) { d = 'd' + (Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/[^a-z0-9]/g, '').slice(-7).padStart(7, '0'); ls.set('sam-aud-dev', d); } return d; })();
 
@@ -94,7 +95,7 @@ function calc(aid) {
     const band = A.hidden(it), skip = !!p.sk?.[id], cost = A.cost(it), money = farq * cost; if (wait) miss++;
     items.push({ id, it, nm: use[0].nm || it.name, rows: use, no: real.length ? all.find(r => r.r === NOR) : null, nahi: !real.length, q: T0, sys: farq ? sy : T0, farq, money, cost, wait, bad, band, skip, rem: skip || band || bad ? r3(-(BL[id] || 0)) : r3(farq - (BL[id] || 0)), big: Math.abs(farq) > 0.0005 && ((Number(it.pack) > 1 && Math.abs(farq) >= Number(it.pack)) || Math.abs(money) >= BIG_RS) });
   }
-  const has = new Set(by.keys()), baqi = A.items(p.b).filter(it => !A.hidden(it) && Math.abs(Number(it.stock) || 0) > 0.0005 && !has.has(String(it.id)));
+  const has = new Set(by.keys()), baqi = A.items(p.b).filter(it => !A.hidden(it) && maal(it) && !has.has(String(it.id)));
   const act = items.filter(x => !x.band && !x.skip && !x.bad), F = act.filter(x => x.farq), srt = (a, b) => Math.abs(b.money) - Math.abs(a.money) || Math.abs(b.farq) - Math.abs(a.farq);
   const G = { bara: F.filter(x => x.big && !x.nahi).sort(srt), nahi: F.filter(x => x.nahi).sort(srt), chhota: F.filter(x => !x.big && !x.nahi).sort(srt), theek: act.filter(x => !x.farq).sort((a, b) => a.nm.localeCompare(b.nm)), bahar: items.filter(x => x.skip), band: items.filter(x => x.band && x.q > 0), bad: items.filter(x => x.bad && !x.band) };
   const rem = items.filter(x => Math.abs(x.rem) > 0.0005); for (const [id, q] of Object.entries(BL)) if (Math.abs(q) > 0.0005 && !has.has(id)) rem.push({ id, it: itemOf(p.b, id), nm: itemOf(p.b, id).name, rem: r3(-q), wait: false });
@@ -137,10 +138,10 @@ export function auditOpen(api) {
     dlg.addEventListener('click', onClick);
     dlg.addEventListener('cancel', e => { e.preventDefault(); step(); });
     dlg.addEventListener('close', () => { if (dlg.open) return; if (S.bye) { S.bye = false; stopAll(); return; } dlg.showModal(); dlg.focus(); step(); });   // Android ka tez back khirki khud band kar deta hai = wapas + ek qadam
-    $('audQ').addEventListener('input', e => { S.q = e.target.value; S.more = 0; phSync(); paintMain(); camSync(); });
+    $('audQ').addEventListener('input', e => { const o = S.q; S.q = e.target.value; S.more = 0; if (!S.q.trim()) { S.rest = false; FQ.r = null; } else if (!S.q.startsWith(o) && !o.startsWith(S.q)) S.rest = false; phSync(); paintMain(); camSync(); });
     document.addEventListener('visibilitychange', () => { if (dlg.open) camSync(); });
   }
-  Object.assign(S, { v: '', back: [], it: null, q: '', sheet: null, err: '', grp: '', more: 0, joining: '', msg: null, hold: 0, top: null, had: false, bye: false }); S.kept.clear(); S.html.clear();
+  Object.assign(S, { v: '', back: [], it: null, q: '', sheet: null, err: '', grp: '', more: 0, rest: false, joining: '', msg: null, hold: 0, top: null, had: false, bye: false }); S.kept.clear(); S.html.clear();
   if (S.camOn == null) S.camOn = ls.get('sam-aud-cam') != null ? ls.get('sam-aud-cam') === '1' : innerWidth < 1000;
   if (!dlg.open) dlg.showModal(); dlg.focus(); window.addEventListener('keydown', onKey, true);   // window: dabaya hua button hat jaye to focus body par hota hai · neeche wali screen (Sale / Stock ka scanner) ko key KABHI na jaye
   A.start();
@@ -162,7 +163,7 @@ function step() {
   shut();
 }
 function go(v) { S.kept.clear(); if (S.msg && !S.msg.undo) S.msg = null; if (S.v && S.v !== v) S.back.push(S.v); S.v = v; S.more = 0; setQ(''); paint(); $('audM').scrollTop = 0; }
-function setQ(v) { S.q = v; const q = $('audQ'); if (q) { q.value = v; if (!v) q.blur(); } phSync(); }
+function setQ(v) { S.q = v; if (!v.trim()) { S.rest = false; FQ.r = null; } const q = $('audQ'); if (q) { q.value = v; if (!v) q.blur(); } phSync(); }
 function route() {
   if (!S.pOk) return;
   if (S.v === 'rack' || S.v === 'left') { const p = place(S.aid); if (p && p.st === 'on') return; S.it = null; S.sheet = null; S.back = []; S.v = owner() ? 'home' : 'pick'; if (p) say('آڈٹ مکمل ہو گیا', 'Audit poora ho gaya'); return; }
@@ -344,7 +345,7 @@ const hrs = n => { const h = Math.max(0.5, Math.round(n * 26 / 1800) / 2), w = M
 // adhoora chhora hua audit (7 din, us ke baad koi pakka nahi hua) — naya shuru karne se pehle poochho
 const halfOf = b => { const L = S.places.filter(p => p.st !== 'on' && Number(p.b) === Number(b)).sort((a, z) => (z.end || 0) - (a.end || 0)); return L[0] && L[0].st === 'x' && Date.now() - (L[0].end || 0) < 7 * 864e5 ? L[0] : null; };
 function homeHTML() {
-  const L = A.branches().map(b => ({ b, nm: A.branchName(b), n: A.items(b).filter(it => !A.hidden(it) && Math.abs(Number(it.stock) || 0) > 0.0005).length, p: activeOf(b) })).filter(x => x.n || x.p).sort((a, b) => (b.p ? 1 : 0) - (a.p ? 1 : 0) || shop(a.nm) - shop(b.nm) || a.nm.localeCompare(b.nm, 'en', { numeric: true }));
+  const L = A.branches().map(b => ({ b, nm: A.branchName(b), n: A.items(b).filter(it => !A.hidden(it) && maal(it)).length, p: activeOf(b) })).filter(x => x.n || x.p).sort((a, b) => (b.p ? 1 : 0) - (a.p ? 1 : 0) || shop(a.nm) - shop(b.nm) || a.nm.localeCompare(b.nm, 'en', { numeric: true }));
   const rows = L.map(x => {
     if (x.p) { const c = calc(x.p.id), pc = c ? pct(c) : 0, rcN = rcItems(x.p.id), ok = c && !c.baqi.length && c.items.length; return `<button type="button" class="aud-r j" data-aud="sum|${x.p.id}">${ringP(pc, ok ? 'var(--nx-grn)' : 'var(--nx-blue)')}<span class="aud-mm"><b>${esc(x.nm)}</b><small>${!S.rows.has(x.p.id) ? '…' : ok ? num(c.items.length) + ' items poore' : num(c.items.length) + ' gine · ' + num(c.baqi.length) + ' baqi'}${rcN ? ` · <span class="am">${num(rcN)} dobara</span>` : ''}</small></span>${ok ? '<span class="aud-cb g1">Hisaab dekho</span>' : `<i class="aud-ch">${svg(I.chev, 20)}</i>`}</button>`; }
     const done = S.places.filter(p => p.st === 'pakka' && Number(p.b) === x.b).sort((a, b) => (b.end || 0) - (a.end || 0))[0], fresh = done && Date.now() - done.end < 20 * 3600e3, half = !fresh && halfOf(x.b);
@@ -409,15 +410,26 @@ function leftHTML() {
   if (N.length) h += H(T('نہیں ملے', 'Nahi mile'), `<span>${N.length}</span>`) + card(N.sort((a, b) => b.t - a.t).slice(0, lim).map(r => `<div class="aud-r z no"><button type="button" class="aud-nm" data-aud="open|${esc(r.i)}">${nmHTML(r.i, r.nm)}</button><span class="aud-nah"><small>${esc(r.byN || '')}${r.byN ? ', ' : ''}${hm(r.t)}</small></span><button type="button" class="aud-bx w" data-aud="nback|${esc(r.id)}">${owner() ? 'Wapas' : ur('واپس')}</button></div>`).join(''));
   return h || `<div class="aud-e"><b>${T('سب گن لیا — شاباش!', 'Sab gin liya — shabash!')}</b></div>`;
 }
-let FQ = { q: '', v: -1, L: [] };
-function find(q, b) { if (FQ.q !== q || FQ.v !== A.ver() || FQ.b !== b) { const L = A.items(b).filter(x => !A.hidden(x)), r = smartFind(L, q, x => x.name + ' ' + (A.urdu(x.id) || '') + ' ' + (x.code || ''), x => x.id, 40); FQ = { q, b, v: A.ver(), L: [...r.hits, ...(r.near || [])].slice(0, 40) }; } return FQ.L; }
+// v2.622.0 (malik: "jo items audit wale godam mein maujood hon search mein bhi wohi aayein, sab nahi"): L = jin ka maal US jagah hai ya is audit mein gine ja chuke · near = un mein milte julte
+//   rest = baqi naam, sirf "Baqi naam dekho" dabane par (maal para ho magar system mein 0). real = rest asal naam se mila · one = POORI list mein ek hi cheez mili aur woh yahan hai (Enter khud kholta hai)
+let FQ = { q: '', v: -1, a: '', r: null };   // likhai wahi = list wahi (doosra phone gine to line ungli ke neeche se na khiske); setQ('') saaf karta hai
+function find(q, p) {
+  if (FQ.r && FQ.q === q && FQ.v === A.ver() && FQ.a === p.id) return FQ.r; const c = calc(p.id);
+  const here = it => maal(it) || !!c?.by.has(String(it.id)), look = L => smartFind(L, q, x => x.name + ' ' + (A.urdu(x.id) || '') + ' ' + (x.code || ''), x => x.id);
+  const all = A.items(p.b).filter(x => !A.hidden(x)), f = look(all), n = f.hits.length, one = n + f.near.length === 1 ? f.hits[0] || (/^\d+$/.test(q.trim()) ? null : f.near[0]) : null;
+  const r = { L: f.hits.filter(here).slice(0, 40), near: n < 3 ? look(all.filter(here)).near : [], rest: (n ? f.hits : f.near).filter(x => !here(x)).slice(0, 40), real: n > 0, one: one && here(one) ? one : null };
+  FQ = { q, v: A.ver(), a: p.id, r }; return r;
+}
 function findHTML() {
   if (S.v === 'home') {
-    const on = actives(), out = []; for (const p of on) for (const it of find(S.q, p.b).slice(0, 12)) { const x = calc(p.id)?.by.get(String(it.id)); out.push(`<button type="button" class="aud-r l" data-aud="info|${p.id}|${esc(it.id)}"><span class="aud-nm"><b class="aud-en">${esc(it.name)}</b><small>${esc(p.nm)} · ${x ? (x.nahi ? 'nahi mila' : 'gina ' + qTxt(x.q, it) + ' · ' + [...new Set(x.rows.map(r => r.r))].join(', ')) : 'abhi nahi gina'}</small></span>${x && x.farq ? `<b class="${x.farq < 0 ? 'rd' : 'gn'}">${sTxt(x.farq, it)}</b>` : ''}</button>`); }
-    return card(out.join('')) || '<div class="aud-e"><b>Nahi mila</b></div>';
+    const on = actives(), out = []; let real = false; for (const p of on) { const f = find(S.q, p); real = real || f.real; for (const it of [...f.L, ...f.near].slice(0, 12)) { const x = calc(p.id)?.by.get(String(it.id)); out.push(`<button type="button" class="aud-r l" data-aud="info|${p.id}|${esc(it.id)}"><span class="aud-nm"><b class="aud-en">${esc(it.name)}</b><small>${esc(p.nm)} · ${x ? (x.nahi ? 'nahi mila' : 'gina ' + qTxt(x.q, it) + ' · ' + [...new Set(x.rows.map(r => r.r))].join(', ')) : 'abhi nahi gina'}</small></span>${x && x.farq ? `<b class="${x.farq < 0 ? 'rd' : 'gn'}">${sTxt(x.farq, it)}</b>` : ''}</button>`); } }
+    return card(out.join('')) || `<div class="aud-e"><b>${real ? 'Chalte audit wale godam mein yeh item nahi' : 'Nahi mila'}</b></div>`;
   }
-  const L = find(S.q, S.b), M = new Map(live(S.aid).filter(r => r.r === curRack()).map(r => [r.i, r]));
-  return L.length ? card(L.map(it => { const r = M.get(String(it.id)); return `<button type="button" class="aud-r l" data-aud="open|${esc(it.id)}"><span class="aud-nm">${nmHTML(it.id, it.name)}</span>${r ? `<b>${num(r.q)}</b>` : ''}</button>`; }).join('')) : `<div class="aud-e"><b>${T('نہیں ملا — تھوڑا نام لکھیں', 'Nahi mila — naam ka thora hissa likhein')}</b></div>`;
+  const f = find(S.q, place(S.aid)), M = new Map(live(S.aid).filter(r => r.r === curRack()).map(r => [r.i, r]));
+  const rows = L => card(L.map(it => { const r = M.get(String(it.id)); return `<button type="button" class="aud-r l" data-aud="open|${esc(it.id)}"><span class="aud-nm">${nmHTML(it.id, it.name)}</span>${r ? `<b>${num(r.q)}</b>` : ''}</button>`; }).join(''));
+  const rest = !f.rest.length ? '' : S.rest ? H(T('باقی نام', 'Baqi naam')) + rows(f.rest) : card(`<button type="button" class="aud-more rs" data-aud="rest">${T('آئٹم نہیں ملا؟ باقی نام دیکھیں', 'Item nahi mila? Baqi naam dekho')}</button>`);
+  // asal naam baqi mein ho to line milte julte se PEHLE (warna larka milti julti item par gin deta)
+  return (rest && f.real ? rows(f.L) + rest + rows(f.near) : rows([...f.L, ...f.near]) + rest) || `<div class="aud-e"><b>${T('نہیں ملا — تھوڑا نام لکھیں', 'Nahi mila — naam ka thora hissa likhein')}</b></div>`;
 }
 /* ---------- malik ka hisaab ---------- */
 const GN = { bara: ['Bara farq', 'red'], nahi: ['Nahi mila', 'red'], chhota: ['Chhota farq', ''], baqi: ['Gine hi nahi', 'amb'], theek: ['Theek', 'grn'], bahar: ['Bill se bahar', ''], band: ['Band items mile', 'amb'], bad: ['POS mein nahi pehchane', 'amb'] };
@@ -510,7 +522,7 @@ const ask = (t, p, y, fn, c = '') => { S.sheet = { k: 'ask', t, p, y, fn, c }; p
 
 /* ---------- button ---------- */
 // ek tap = ek kaam: button dabte hi screen badli to ~0.45 s koi tap nahi ginta (jaldi do tap = usi jagah aaya NAYA button dab jata tha)
-const HOLD = 450, NH = new Set(['k', 'nx', 'fld', 'mode']), HA = new Set(['nahi', 'nahix', 'nback', 'rcno', 'undo', 'unkx']), hold = () => { S.hold = dlg._hold = mono() + HOLD; };
+const HOLD = 450, NH = new Set(['k', 'nx', 'fld', 'mode']), HA = new Set(['nahi', 'nahix', 'nback', 'rcno', 'undo', 'unkx', 'rest']), hold = () => { S.hold = dlg._hold = mono() + HOLD; };
 const shape = () => [S.v, S.grp, S.sheet?.k, S.it ? (S.it.id || S.it.unk) + S.it.rack : '', S.it?.warn, S.rack, S.rn, S.aid, S.q ? 1 : 0, S.joining].join('|');
 async function onClick(e) {
   const b = e.target.closest('[data-aud]'); if (!b || b.disabled) return; if (mono() < S.hold) { e.preventDefault(); return; }
@@ -538,6 +550,7 @@ async function act(a, x, y, b, p) {
   if (a === 'cam') { S.camOn = !S.camOn; ls.set('sam-aud-cam', S.camOn ? '1' : '0'); paint(); return; }
   if (a === 'torch') { S.torch = !S.torch; try { await cam?.s?.getVideoTracks()[0]?.applyConstraints({ advanced: [{ torch: S.torch }] }); } catch { say('اس فون میں لائٹ نہیں چلتی', 'Is phone mein light nahi chalti', 'bad'); } return; }
   if (a === 'more') { S.more += 200; paint(); return; }
+  if (a === 'rest') { S.rest = true; paint(); return; }
   if (a === 'join') { S.sheet = null; leave(); setQ(''); if (S.v === 'rack' && x !== S.aid) S.v = owner() ? 'home' : 'pick'; await join(x); return; }
   if (a === 'edit') { const r = rowsOf(S.aid).get(x); if (r) openItem(itemOf(S.b, r.i, r.nm), { rack: r.r, ed: 1 }); return; }
   if (a === 'open') { openItem(itemOf(S.b, x), { ret: S.v === 'left' ? 'left' : '' }); return; }
@@ -616,9 +629,11 @@ function onKey(e) {
   if (e.key === 'Escape') { e.preventDefault(); step(); return; }
   if (e.key === 'Enter') {
     clearTimeout(K.t); const s = K.s; K.s = ''; if (e.target?.closest?.('button') && !s) return; e.preventDefault();
+    const cd = inQ && scan && !S.sheet && /^\d+$/.test(S.q.trim()) ? S.q.trim() : '';   // khane mein poora code likha + Enter = wohi item (stock 0 ho tab bhi), aakhri hindse ka nahi
+    if (cd && A.find(S.b, cd)) { if (cd === s && isScan(s, K, now)) offCam(); setQ(''); onCode(cd, 'k'); return; }
     if (s && scan && !(inQ && !/\d/.test(s)) && isScan(s, K, now)) { S.camOn && offCam(); if (inQ) setQ(''); onCode(s, 'k'); return; }
     if (S.sheet) return;
-    flush(s, inQ); if (inQ) { const L = scan && S.q ? find(S.q, S.b) : []; if (L.length === 1) openItem(L[0], { ret: S.v === 'left' ? 'left' : '' }); else $('audQ').blur(); return; }
+    flush(s, inQ); if (inQ) { const it = scan && S.q.trim() ? find(S.q, place(S.aid)).one : null; if (it) openItem(it, { ret: S.v === 'left' ? 'left' : '' }); else $('audQ').blur(); return; }
     if (S.it) commit(false); return;
   }
   if (!scan) return;
@@ -634,7 +649,7 @@ function flush(s, inQ) { if (!s || inQ || S.sheet) return; if (S.it) { for (cons
 function offCam() { S.camOn = false; ls.set('sam-aud-cam', '0'); }
 function mic() {
   const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R) return; const r = new R(); r.lang = owner() ? 'en-IN' : 'ur-PK'; r.interimResults = true; const b = $('audMic'); b.classList.add('is-in');
-  r.onresult = e => { const t = [...e.results].map(x => x[0].transcript).join(' ').trim(); if (t) { setQ(t); paintMain(); camSync(); } }; r.onend = () => b.classList.remove('is-in'); r.onerror = () => { b.classList.remove('is-in'); say('آواز نہیں آئی', 'Awaz nahi aayi', 'bad'); }; try { r.start(); } catch {}
+  r.onresult = e => { const t = [...e.results].map(x => x[0].transcript).join(' ').trim(); if (t) { S.rest = false; setQ(t); paintMain(); camSync(); } }; r.onend = () => b.classList.remove('is-in'); r.onerror = () => { b.classList.remove('is-in'); say('آواز نہیں آئی', 'Awaz nahi aayi', 'bad'); }; try { r.start(); } catch {}
 }
 function buzz() { try { navigator.vibrate?.(8); } catch {} }
 function beep(ok) { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = ok ? 1046 : 220; g.gain.value = 0.1; o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + (ok ? 0.08 : 0.3)); } catch {} }
@@ -770,7 +785,7 @@ ${D} .aud-rks{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1f
 ${D} .aud-h .am,${D} .aud-h .gn{font-size:14px;font-weight:700}
 ${D} .aud-bx .aud-ur{font-size:18px;line-height:1.2}${D} button.aud-bx.w{background:var(--nx-soft2)!important;border-color:var(--nx-bd)!important;color:var(--nx-navy)!important}
 ${D} .aud-r.no{background:var(--nx-soft2)}${D} .aud-nah{text-align:right}
-${D} button.aud-more{width:100%;height:44px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:var(--nx-blue)!important}
+${D} button.aud-more{width:100%;height:44px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:var(--nx-blue)!important}${D} button.aud-more.rs{height:auto;min-height:46px;flex-direction:column;gap:0;padding:4px 10px}${D} .aud-more.rs>*{color:inherit!important}
 ${D} .aud-fq{display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap}${D} .aud-fq b{font-size:17px;font-weight:700;line-height:1.25}${D} .aud-fq small{font-size:14px;font-weight:600}
 ${D} .aud-sh{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:flex-end}${D} .aud-sb2{position:absolute;inset:0;background:rgba(8,16,40,.5)}
 ${D} .aud-sc{position:relative;width:100%;max-width:760px;margin:0 auto;max-height:86%;background:var(--nx-bg);border-radius:21px 21px 0 0;display:flex;flex-direction:column;overflow:hidden}

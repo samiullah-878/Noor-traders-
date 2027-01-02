@@ -1,4 +1,4 @@
-/* daily-naya.js — v1.0 (Blue Khata v2.621.0, 27 Dec 2026)
+/* daily-naya.js — v1.0 (Blue Khata v2.622.0, 27 Dec 2026)
    📒 DAILY SALE KI NAYI SCREEN (malik: "poori daily sale ko naye siray se layout banao, preview do" -> pehla preview -> "is ka samne rakh kar is se bhi acha socho" -> doosra preview -> "Oo")
    · Upar: Galle mein hona chahiye (bari raqam) + do pattiyan jin ka har hissa raqam jitna chaura: AAYA (Sale · Wasooli · kal ka change) aur GAYA (Kharcha · Bank · Purchase · aaj ka change · safed = Galla).
      Hissa dabao = list mein sirf wohi, dobara dabao = sab. Sale = POS ka hisaab + haath ki sale + tasveerein. Change = ginti ka khana.
@@ -8,7 +8,7 @@
    · PC: wohi cheez, khana upar aur list 3 khanon mein.
    · 🔍 Search (v2.615.0): tareekh ke neeche chip -> poori khirki: khula din upar, baqi sab din neeche (naam · raqam · note · voucher). Entry wahin khulti hai, "Us din ko kholo" = woh din, back = wapas nateejon par.
    Hisaab, voucher, print, awaz, limit, ijazat sab app.js ke WAHI functions (api) — yahan koi naya hisaab ya likhne ka raasta nahi. Purani screen: ⋮ → ↩ Purani screen (is phone par, sam-dy-old). AI nahi (🎤 = phone ki Google awaz). */
-import { fold, smartParts, smartTok, hlName } from './smart-search.js?v=2.621.0';
+import { fold, smartParts, smartTok, hlName } from './smart-search.js?v=2.622.0';
 const $ = id => document.getElementById(id);
 const OLD = 'sam-dy-old';
 let A = null, X = null;                 // X = aakhri data {d, day, rows, out, date}

@@ -120,7 +120,21 @@ module.exports = ({ click }) => {
     await no('larke ko system ka stock', own ? /$^/ : /System|farq/i);
     /* do tez back (Android khud khirki band karta hai) = ek ek qadam */
     await ev(() => document.getElementById('audDlg').close()); await w(200); if (!(await ev(() => document.getElementById('audDlg').open))) bad('tez back ne poora Audit band kar diya'); await has('tez back = rack', /Rack A-2/); await ev(() => clearInterval(window.__audT)); };
+  /* v2.622.0 search = sirf us jagah ka maal: 102 + 103 ka stock 0, 107 minus. Baqi naam sirf ek line dabane par */
+  const srch = async p => { const K = kit(p), { w, ev, tap, has, no, pad, rows, over } = K, own = await ev(() => window.__JAAL_WHO.role === 'owner'), B = 'businesses/noor-traders/posStock/b2';
+    await ev(B => { const J = window.__JAAL, v = J.db.get(B), z = { 102: 0, 103: 0, 107: -3 }; J.put(B, { ...v, items: v.items.map(x => x.id in z ? { ...x, stock: z[x.id] } : x) }); }, B); await open(p, false); if (own) { await tap('[data-aud="me"]'); await w(700); }
+    const q = async t => { await p.fill('#audQ', ''); await p.fill('#audQ', t); await w(300); }, ids = () => ev(() => [...document.querySelectorAll('#audM [data-aud^="open|"]')].map(e => e.dataset.aud.slice(5))), line = () => ev(() => !!document.querySelector('#audM [data-aud="rest"]')), is = async (m, want, ln) => { const L = await ids(), l = await line(); if (want.some(i => !L.includes(i)) || L.some(i => ['102', '103'].includes(i) && !want.includes(i)) || l !== ln) bad(m, { L, line: l }); };
+    await q('soap'); await is('0 wala item nahi aana chahiye', ['114'], true); await over('search'); await no('larke ko stock ka lafz', own ? /$^/ : /stock|system|farq/i);
+    await q('sufi'); await is('minus wala aana chahiye', ['107'], false);
+    await q('mujeeb'); await is('sirf 0 wala = sirf line', [], true); await p.keyboard.press('Enter'); await w(200); if (await ev(() => !!document.querySelector('#audDlg .aud-op'))) bad('Enter ne item khud khol diya');
+    await tap('[data-aud="rest"]'); await is('baqi naam khule', ['102'], false); await no('larke ko stock ka lafz 2', own ? /$^/ : /stock|system|farq/i); await q('mujeeb'); await is('nayi search = phir band', [], true); await tap('[data-aud="rest"]'); await p.fill('#audQ', 'soap'); await w(200); await is('khali kiye bina naya lafz = phir band', ['114'], true);
+    await q('soap'); await tap('[data-aud="rest"]'); await is('baqi naam neeche', ['114', '103'], false); await over('baqi naam'); await tap('[data-aud="open|103"]'); await pad('1'); await tap('[data-aud="save"]'); if (await ev(() => !!document.querySelector('[data-aud="ok2"]'))) await tap('[data-aud="ok2"]');
+    let R = await rows(); if (!R.some(x => x.i === '103' && x.q > 0)) bad('0 wala item gina nahi gaya', R); await q('soap'); await is('gina hua khud aata hai', ['114', '103'], false); await q('');
+    const cd = await ev(() => String(window.__JAAL.db.get('businesses/noor-traders/posStock/b2').items.find(x => x.id === 102).code)); await p.fill('#audQ', cd); await p.keyboard.press('Enter'); await w(250); await has('likha hua code + Enter = wohi item', /Mujeeb Ghee/); await ev(() => window.ntAudClose()); await w(300);
+    if (own) { await ev(() => window.ntAudClose()); await w(600); await has('pehli screen', /Kaun kahan/); await p.fill('#audQ', 'mujeeb'); await w(300); await has('pehli screen par bhi nahi', /yeh item nahi/); await p.fill('#audQ', 'zzzqqq'); await w(300); await has('kahin nahi', /Nahi mila/); await p.fill('#audQ', 'lux'); await w(300); await has('gina hua pehli screen par', /Lux Soap Rose[\s\S]*gina/); await p.fill('#audQ', ''); await w(200); }
+    await ev(() => clearInterval(window.__audT)); };
   return [
+    { k: 'audsrch', t: '📋 Audit: search = sirf us jagah ka maal', go: srch, want: /Godam 1|Rack A-1/ },
     { k: 'audungli', t: '📋 Audit: jaldi do tap · likhi tadad · ghalat rack', go: ungli, want: /Rack A-2/ },
     { k: 'audlarka', t: '📋 Audit: larka gin raha hai', go: larka, want: /Rack A-2/ },
     { k: 'audmalik', t: '📋 Audit: malik ka hisaab + bill', go: malik, want: /Godam 1/, who: 'owner', pc: 1 },
