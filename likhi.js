@@ -5,7 +5,7 @@
 // Hataya / label laga = blueAccess/naamse {x: {itemId: {w: 'x' haath se | 'l' label | 'b' barcode, t, c: us waqt ki kul ginti}}}. Haath se hataya = hamesha;
 // label / barcode laga = khud hat jata hai, phir bhi 3 dafa likha jaye to wapas. Label + barcode WAHI Stock wali khirki (ntItemLabel / ntItemBarcode).
 // CAP sale.likhi (OPT_IN — shuru mein sirf malik). AI nahi.
-import { saleStock } from './pos-stock.js?v=2.624.0';
+import { saleStock } from './pos-stock.js?v=2.625.0';
 
 const $ = id => document.getElementById(id);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

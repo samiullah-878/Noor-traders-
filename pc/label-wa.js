@@ -1,4 +1,6 @@
 // =========================================================
+//  v1.7 (2027-01-02) — 🧾 '+p' = sab notes ki EK parchi (ek-parchi.js; yahan sirf jor) · 'tt' = SIRF TRANSFER NOTE, LABEL NAHI (malik: 'agar hum tt ke saath likhein to only transfer note bane'):
+//    '20 tt' · '20 tt1' · '12 5 20 tt' · '20 sirf note'. i.nl = is item ka label nahi chhapta (durusti par bhi nahi, 'dobara' par bhi nahi). Tadad ki hadd 2000 (label ki 200 wahi). Akela 'tt' (sawal khula na ho) = 't'.
 //  v1.6 (2026-12-30) — ⚡ TEZ (malik: 'WhatsApp wala tasveer wala kaam bohat late reply karta hai, phir printer foran print bhi nahi nikalta' -> plan -> 'Pehla label wala kaam taz kar lo'):
 //    (1) item list + rate ISI PC ki file se (label-items.json, sync-stock v7 har 5 s dekhta hai) — pehle har 3 min baad pehli tasveer poore stock ke Firestore se aane ka intezar karti thi.
 //    (2) number likhte hi rate TAZA (tasveer ke waqt wala nahi) aur hukum seedha label-print ko (127.0.0.1:47816), Urdu tasveer sawal poochte hi ban jati hai.
@@ -39,7 +41,7 @@
 //  Haal: blueAccess/lblWaSt {at, v, rd, err, j}. Number / naam log mein nahi — sirf code. AI: haan, sirf jab PC barcode na parh sake.
 // =========================================================
 const fs = require('fs'), path = require('path');
-const VERS = '1.6', DEF_G = 2;   // DEF_G = 'Godam N' (NAAM se), jab larka number na likhe aur malik ne us ka alag na chuna ho
+const VERS = '1.7', DEF_G = 2;   // DEF_G = 'Godam N' (NAAM se), jab larka number na likhe aur malik ne us ka alag na chuna ho
 const { forms } = require('./bc-read.js');
 const PKG = '@undecaf/zbar-wasm@0.11.0 jpeg-js@0.4.4';
 const T = {
@@ -61,9 +63,11 @@ const T = {
   tBas: 'ٹرانسفر نوٹ بن جائے گا۔ نہیں چاہیے تو 0 لکھیں', tNoA: 'ٹھیک ہے، ٹرانسفر نوٹ نہیں بنے گا۔ اب گنتی لکھیں', tBaki: k => `پہلے والی ${k} ${k === 1 ? 'چیز' : 'چیزیں'} اس نوٹ میں نہیں۔ سب کا ایک نوٹ چاہیے تو t لکھیں`, tKis: 'دو فہرستیں باقی ہیں۔ جس کے لیے ہے اسی پیغام پر ریپلائی میں لکھیں',
   tDone: (no, g, L, old) => `✅ *ٹرانسفر نوٹ بن گیا*\nنمبر ${no}${old ? ` (${old} کی جگہ)` : ''} · ${g} سے نور ٹریڈرز\n${L}`, tHad: 'اس کا ٹرانسفر نوٹ پہلے ہی بن چکا ہے', tFail: '❌ *ٹرانسفر نوٹ نہیں بنا*', tAgain: 'لیبل پرنٹ ہو گئے۔ ٹھیک کر کے 3 گھنٹے کے اندر دوبارہ t لکھیں',
   tOld: 'اس کا وقت گزر گیا۔ ٹرانسفر نوٹ ایپ سے بنا لیں یا مالک کو بتائیں', tTwo: 'دو فہرستیں باقی ہیں۔ جس کا نوٹ بنانا ہے اسی پیغام پر ریپلائی میں t لکھیں', tOnly: 'صرف t لکھیں، گنتی نہیں', tPl: 'ریپلائی کے بغیر نیا پیغام لکھیں: t', tIng: 'ٹرانسفر نوٹ بن رہا ہے، تھوڑا انتظار کریں',
-  tShort: (g, a, b) => `${g} میں ${a} ہے، ${b} چاہیے`, tBand: 'یہ چیز بند ہے', tMana: 'آپ کو ٹرانسفر نوٹ کی اجازت نہیں، مالک کو بتائیں', tSlow: 'ٹرانسفر نوٹ ابھی نہیں بنا، پی سی کا انتظار ہے۔ مالک کو بتائیں', tNoG: 'یہ گودام نہیں ملا'
+  tShort: (g, a, b) => `${g} میں ${a} ہے، ${b} چاہیے`, tBand: 'یہ چیز بند ہے', tMana: 'آپ کو ٹرانسفر نوٹ کی اجازت نہیں، مالک کو بتائیں', tSlow: 'ٹرانسفر نوٹ ابھی نہیں بنا، پی سی کا انتظار ہے۔ مالک کو بتائیں', tNoG: 'یہ گودام نہیں ملا',
+  nl1: (n, k) => `${n}: ${k}\nصرف ٹرانسفر نوٹ، لیبل نہیں`, nlH: '*صرف ٹرانسفر نوٹ، لیبل نہیں*', nlM: ' (صرف نوٹ)', nlF: (nm, n) => n ? `${nm}: اب ${n}` : `${nm}: چھوڑ دیا`, nlE: (nm, n) => `${nm}: ${n}، صرف نوٹ۔ لیبل چاہئیں تو تصویر دوبارہ بھیجیں`, nlOk: 'ٹھیک ہے، صرف ٹرانسفر نوٹ بنے گا، لیبل نہیں۔ اب گنتی لکھیں', nlD: 'یہ صرف ٹرانسفر نوٹ تھا، لیبل نہیں تھے۔ لیبل چاہئیں تو تصویر دوبارہ بھیجیں',
+  nlX: 'غلط ہو تو اسی پر ریپلائی میں صحیح گنتی لکھیں، 0 = نوٹ نہیں', nlA: 'ٹھیک کر کے 3 گھنٹے کے اندر دوبارہ t لکھیں', bigT: 'ایک وقت میں 2000 تک۔ گنتی دوبارہ لکھیں'
 };
-const LIVE = 10 * 60000, RUK = 3 * 3600000, DAY = 24 * 3600000, MAXP = 20, MAXN = 200, AI_DAY = 300, AI_ONE = 40;
+const MAXT = 2000, LIVE = 10 * 60000, RUK = 3 * 3600000, DAY = 24 * 3600000, MAXP = 20, MAXN = 200, AI_DAY = 300, AI_ONE = 40;
 const cln = (x, n = 80) => String(x == null ? '' : x).replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const digits = t => String(t || '').replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 0x06F0)).replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 0x0660)).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '');
 const eanOk = c => { if (!/^(\d{8}|\d{12}|\d{13})$/.test(c)) return true; const d = c.split('').map(Number), k = d.pop(); let s = 0; d.reverse().forEach((x, i) => { s += x * (i % 2 ? 1 : 3); }); return (10 - s % 10) % 10 === k; };
@@ -77,8 +81,9 @@ function aiFits(x, f) { const c = String(x.code || ''); if (c.length >= 8) retur
 // larke ki likhai -> {n:[…]} | {code} | {stop} | null (hamari baat nahi)
 function parse(tx, words = true) {   // v1.1: aakhir mein 't' / 't2' / 'ٹ' = transfer note bhi -> {…, t: 1, g: 2}
   const t = digits(tx).toLowerCase().trim(); if (!t || t.length > 120) return null;
-  const m = /^(|.*[\s\d])(?:tn|t|ٹ|ت)\s*([1-9])?\s*[.!۔]?$/.exec(t); if (!m) return parse0(t, words) || loose(t);
-  const T0 = { t: 1, ...(m[2] ? { g: Number(m[2]) } : {}) }, r = m[1].trim(); if (!r) return T0;
+  const d = /^(|.*[\s\d])(?:t\s*t+n?|ٹ\s*ٹ|ت\s*ت)\s*([1-9])?\s*[.!۔]?$/.exec(t);   // v1.7: 'tt' = sirf note, label nahi
+  const m = d || /^(|.*[\s\d])(?:tn|t|ٹ|ت)\s*([1-9])?\s*[.!۔]?$/.exec(t); if (!m) return parse0(t, words) || loose(t);
+  const T0 = { t: 1, ...(d ? { tt: 1 } : {}), ...(m[2] ? { g: Number(m[2]) } : {}) }, r = m[1].trim(); if (!r) return T0;
   const p = parse0(r, false); return p && (p.n || p.code) ? { ...p, ...T0 } : loose(t);
 }
 function parse0(t, words) {
@@ -99,11 +104,14 @@ const LAFZ = new Set(('label labels lable lables lebal barcode barcodes print pr
 const KRNA = /^(?:cha+[hyi]\w*|kar\w*|kr\w*|ban[ao]\w*|bna\w*|bnao|nikal\w*|nikaal|bhej\w*|z[a]?r[ou]+rat|چاہ\S*|کر\S*|بنا\S*|نکال\S*|بھیج\S*)$/;
 const CTN = '(?:ctns?|cartons?|cartoons?|cottons?|cttn|kartons?|peti|petti|کارٹن|کاٹن|پیٹی)', GNW = { ek: 1, aik: 1, do: 2, teen: 3, tin: 3, char: 4, chaar: 4, panch: 5, paanch: 5, 'ایک': 1, 'دو': 2, 'تین': 3, 'چار': 4, 'پانچ': 5 }, GNR = new RegExp('(^|\\s)(' + Object.keys(GNW).join('|') + ')\\s+(?=' + CTN + '(?:\\s|$))', 'g'), CTNR = new RegExp('^' + CTN + '$');   // 'aik carton' = 1 ctn
 function loose(t) {
-  if (/\d\s*[-–_./]\s*\d/.test(t)) return null; let g = 0, tn = 0, ct = 0, all = 0, bad = 0, more = 0, neg = 0, ng = 0; const N = []; t = t.replace(GNR, (_, a, w) => a + GNW[w] + ' ');
+  if (/\d\s*[-–_./]\s*\d/.test(t)) return null; let g = 0, tn = 0, ct = 0, all = 0, bad = 0, more = 0, neg = 0, ng = 0, tt = 0, sf = 0, nw = 0; const N = []; t = t.replace(GNR, (_, a, w) => a + GNW[w] + ' ');
   t = t.replace(/(?:godam|godaam|gudam|گودام)\s*(?:no\.?\s*)?([1-9])(?!\d)/, (_, d) => { g = Number(d); return ' t '; }); if (/^\s*\+\s*\d/.test(t)) more = 1;
   const W = t.replace(/[+&,،.!۔?؟:*()"'\-]+/g, ' ').replace(/(\d)([a-z\u0600-\u06ff])/g, '$1 $2').split(/\s+/).filter(Boolean); if (!W.length || W.length > 8) return null;
   for (const [k, w] of W.entries()) { let m;
-    if (/^\d{1,4}$/.test(w)) N.push(Number(w)); else if (/^(?:t|tn|note|notes|transfer|transfar|tarnsfer|ٹ|ت|نوٹ|ٹرانسفر)$/.test(w)) tn = 1;
+    if (/^(?:sirf|only|srf|صرف)$/.test(w)) { sf = 1; if (/^(?:t|tn|ٹ|ت)$/.test(W[k + 1] || '')) tt = 1; }
+    if (/^(?:nahi|nahin|nhi|nhin|nai|na|no|mat|nah|نہیں|نہی|نہ|مت)$/.test(w) && /^(?:labels?|lables?|lebal|لیبل)$/.test(W[k - 1] || '') && W.some(z => /^(?:t|tn|tt|note|notes|transfer|ٹ|ت|نوٹ|ٹرانسفر)$/.test(z))) { tt = 1; continue; }
+    if (/^(?:note|notes|transfer|transfar|tarnsfer|نوٹ|ٹرانسفر)$/.test(w)) nw = 1;
+    if (/^\d{1,4}$/.test(w)) N.push(Number(w)); else if (/^(?:t|tn|note|notes|transfer|transfar|tarnsfer|ٹ|ت|نوٹ|ٹرانسفر)$/.test(w)) tn = 1; else if ((m = /^(?:tt|ttn|ٹٹ|تت)(\d{0,4})$/.exec(w))) { tn = tt = 1; if (m[1].length === 1) g = Number(m[1]); else if (m[1]) N.push(Number(m[1])); }
     else if ((m = /^t([1-9])$/.exec(w))) { tn = 1; g = Number(m[1]); } else if ((m = /^t(\d{2,4})$/.exec(w))) { tn = 1; N.push(Number(m[1])); }
     else if (CTNR.test(w)) ct = 1; else if (/^(?:sab|sb|sabka|sabke|har|hr|all|tamam|sare|saare|سب|ہر|تمام|سارے)$/.test(w)) all = 1; else if (/^(?:ek|aik|ایک)$/.test(w) && all) continue;
     else if (/^(?:g[ah]*lat|ghalt|glt|galti|ghalti|غلط|غلطی)$/.test(w)) bad = 1; else if (/^(?:aur|or|mazeed|mazid|extra|اور|مزید)$/.test(w)) more = 1; else if (/^(?:bhi|bi|b|saath|sath|بھی|ساتھ)$/.test(w)) continue;
@@ -111,12 +119,13 @@ function loose(t) {
     else if (!LAFZ.has(w)) return null; }
   if (ng && tn && N.length < 2 && !bad) return { nt: 1, ...(N.length ? { n: N } : {}) };   // 'note nahi' · 't nahi' · 'note mat banao' · 'note cancel'
   if (ng && !N.length && !bad) return ng === 2 || W.some(w => KRNA.test(w)) ? (all ? { stop: 1, hard: 1 } : { n: [0] }) : null; if (ng === 2) return null;
-  if (!N.length) return bad && !tn && !ct ? { gal: 1 } : tn && !neg && !ct && !all ? { t: 1, ...(g ? { g } : {}) } : null; if (N.length > 1) return null; if (more && !tn && !ct) return { more: N[0] };
-  return { n: N, ...(tn ? { t: 1, ...(g ? { g } : {}) } : {}), ...(ct ? { ctn: 1 } : {}), ...(all ? { all: 1 } : {}), ...(bad || neg ? { fx: 1 } : {}) };
+  if (sf && nw) tt = 1;   // '20 sirf note'
+  if (!N.length) return bad && !tn && !ct ? { gal: 1 } : tn && !neg && !ct && !all ? { t: 1, ...(tt ? { tt: 1 } : {}), ...(g ? { g } : {}) } : null; if (N.length > 1) return null; if (more && !tn && !ct) return { more: N[0] };
+  return { n: N, ...(tn ? { t: 1, ...(tt ? { tt: 1 } : {}), ...(g ? { g } : {}) } : {}), ...(ct ? { ctn: 1 } : {}), ...(all ? { all: 1 } : {}), ...(bad || neg ? { fx: 1 } : {}) };
 }
 const qUr = (q, u) => { q = Number(q) || 1; if (q === 1) return ''; if (/^\s*(?:kg|kilo|kgs)/i.test(String(u || ''))) { const W = { 0.125: 'آدھا پاؤ', 0.25: 'ایک پاؤ', 0.5: 'آدھا کلو', 0.75: 'تین پاؤ' }; return W[q] || (q < 1 ? Math.round(q * 1000) + ' گرام' : q + ' کلو'); } return q + ' پیس'; };
 
-module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock, sent, within, busyKh, num: numOf, fetchFn = globalThis.fetch, reader = null, now = () => Date.now(), tick = true }) {
+module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock, sent, within, busyKh, num: numOf, fetchFn = globalThis.fetch, reader = null, now = () => Date.now(), tick = true, tnOf = null }) {
   const BA = biz.collection('blueAccess'), JOBS = biz.collection('labelJobs'), FILE = path.join(dir, 'label-wa.json'), MODS = path.join(dir, 'bc-mods');
   // ---------- setting ----------
   let cfg = { on: true, off: new Set(), g: {} }, cfgStop = null;
@@ -219,11 +228,11 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
   const S = new Map(), Q = new Map(), WATCH = new Map(), doneMsg = new Set(), ALB = new Map(), LB = new Map(), FIN = new Map(), LS = new Map(), MS = new Map(), TA = new Map(), TW = new Map(), BQ = new Map(), OT = new Map(), FX = new Map(), PK = new Map(), LATE = new Map(), CH = new Map(), HN = new Map(), PF = new Map(), LNUM = new Map(), hist = [], PIC = [];   // v1.5: FX = bane note ki durusti (malik ke 1 / 2 ka intezar) · PK = malik ki tasveer abhi parhi ja rahi · LATE = waqt guzra sawal · CH = ek ke baad ek
   // PF = is number ka printer kab ruka · LNUM = aakhri ginti jo lagi (do dafa likhi wohi ginti chhorne ke liye)
   // BQ (v1.4) = 'saaf nahi' / 'nahi mila' paigham aur us ki tasveer ka id -> {ph, at}
-  let saveT = null;
-  const lite = i => ({ key: i.key, id: i.id, code: i.code, name: i.name, ur: i.ur, qty: i.qty, rate: i.rate, u: i.u || '', ord: i.ord, pid: i.pid, st: i.st === 'busy' ? 'ask' : i.st, n: i.n, qid: i.qid || '', by: i.by, ...(i.am ? { am: i.am } : {}), ...(i.j && i.j.length ? { j: i.j.slice(-8) } : {}) });
+  let saveT = null, EK = null, ekD = null;   // v1.7: EK = '+p' wala hissa (ek-parchi.js)
+  const lite = i => ({ key: i.key, id: i.id, code: i.code, name: i.name, ur: i.ur, qty: i.qty, rate: i.rate, u: i.u || '', ord: i.ord, pid: i.pid, st: i.st === 'busy' ? 'ask' : i.st, n: i.n, qid: i.qid || '', by: i.by, ...(i.nl ? { nl: 1 } : {}), ...(i.am ? { am: i.am } : {}), ...(i.j && i.j.length ? { j: i.j.slice(-8) } : {}) });
   function save() { if (saveT) return; saveT = setTimeout(() => { saveT = null; try {
-    fs.writeFileSync(FILE, JSON.stringify({ at: now(), S: [...S.values()].map(o => ({ ph: o.ph, jid: o.jid, at: o.at, askAt: o.askAt, tn: o.tn || 0, tg: o.tg || 0, I: o.I.map(lite), lost: o.P.filter(p => p.st === 'wait').length + (o.lost || 0) })), W: [...WATCH.values()], T: [...TW.values()], L: [...LS.values()], M: [...MS], A: [...TA], B: [...BQ].slice(-120), F: [...FX.values()], Q: [...Q].filter(([, v]) => v.i && v.i.st !== 'done').slice(-40).map(([k, v]) => [k, { ph: v.ph, i: lite(v.i), at: v.at || 0 }]), h: hist.slice(-40), D: PIC.slice(-120) })); } catch (e) { log('⚠️ label-wa yaad: ' + e.message); } }, 300); }
-  (function load() { try { const d = JSON.parse(fs.readFileSync(FILE, 'utf8')); for (const x of d.h || []) hist.push(x); for (const x of d.D || []) { PIC.push(x); doneMsg.add(x); }
+    fs.writeFileSync(FILE, JSON.stringify({ at: now(), S: [...S.values()].map(o => ({ ph: o.ph, jid: o.jid, at: o.at, askAt: o.askAt, tn: o.tn || 0, tg: o.tg || 0, nl: o.nl || 0, sid: o.sid || 0, I: o.I.map(lite), lost: o.P.filter(p => p.st === 'wait').length + (o.lost || 0) })), W: [...WATCH.values()], T: [...TW.values()], L: [...LS.values()], M: [...MS], A: [...TA], B: [...BQ].slice(-120), F: [...FX.values()], Q: [...Q].filter(([, v]) => v.i && v.i.st !== 'done').slice(-40).map(([k, v]) => [k, { ph: v.ph, i: lite(v.i), at: v.at || 0 }]), h: hist.slice(-40), D: PIC.slice(-120), E: EK ? EK.dump() : ekD })); } catch (e) { log('⚠️ label-wa yaad: ' + e.message); } }, 300); }
+  (function load() { try { const d = JSON.parse(fs.readFileSync(FILE, 'utf8')); ekD = d.E || null; for (const x of d.h || []) hist.push(x); for (const x of d.D || []) { PIC.push(x); doneMsg.add(x); }
     for (const w of d.T || []) if (now() - w.at < 30 * 60000) TW.set(w.id, w);
     for (const v of d.L || []) { if (Array.isArray(v)) { const o = v[1] || {}; if (now() - o.at < RUK && o.I) { const id = 'p' + String(v[0]).slice(-6) + (o.at || 0).toString(36); LS.set(id, { ...o, id, ph: v[0], c: o.at, rk: o.k && !o.tn ? o.at : 0 }); } } else if (v && v.id && now() - Math.max(v.c || 0, v.at || 0) < DAY) LS.set(v.id, v); }   // pehli shakal = v1.2 ki yaad
     for (const [k, v] of d.M || []) if (now() - v.at < DAY) MS.set(k, v);
@@ -231,7 +240,7 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
     for (const f of d.F || []) if (now() - f.at < 7 * DAY) FX.set(f.id, f);
     for (const [k, v] of d.A || []) if (now() - v.at < LIVE) TA.set(k, v);
     for (const w of d.W || []) if (now() - w.at < 15 * 60000) WATCH.set(w.id, w);
-    for (const o of d.S || []) { if (now() - Number(o.askAt || o.at) > LIVE) continue; const s = { ph: o.ph, jid: o.jid, at: o.at, askAt: o.askAt, tn: Number(o.tn) || 0, tg: Number(o.tg) || 0, P: [], I: (o.I || []).map(i => ({ ...i })), alb: new Set(), lost: Number(o.lost) || 0 }; S.set(o.ph, s); for (const i of s.I) if (i.qid) Q.set(i.qid, { ph: o.ph, i }); } for (const [k, v] of d.Q || []) if (v && v.i && !Q.has(k) && now() - Number(v.at) < DAY) Q.set(k, { ph: v.ph, i: { ...v.i }, at: v.at }); } catch {} })();
+    for (const o of d.S || []) { if (now() - Number(o.askAt || o.at) > LIVE) continue; const s = { ph: o.ph, jid: o.jid, at: o.at, askAt: o.askAt, tn: Number(o.tn) || 0, tg: Number(o.tg) || 0, nl: Number(o.nl) || 0, sid: o.sid || 0, P: [], I: (o.I || []).map(i => ({ ...i })), alb: new Set(), lost: Number(o.lost) || 0 }; S.set(o.ph, s); for (const i of s.I) if (i.qid) Q.set(i.qid, { ph: o.ph, i }); } for (const [k, v] of d.Q || []) if (v && v.i && !Q.has(k) && now() - Number(v.at) < DAY) Q.set(k, { ph: v.ph, i: { ...v.i }, at: v.at }); } catch {} })();
   async function say(jid, text, q) { const s = sock(); if (!s) return ''; try { const r = await within(s.sendMessage(jid, { text: String(text) }, q ? { quoted: q } : undefined), 30000, 'label jawab'); const id = String((r && r.key && r.key.id) || ''); if (id) { sent(id); MS.set(id, { ph: '', j: jid, l: '', at: now(), g: 0 }); if (MS.size > 900) MS.delete(MS.keys().next().value); } return id; } catch (e) { log('⚠️ label jawab: ' + ((e && e.message) || e)); return ''; } }
   const nmUr = i => cln(i.ur + (i.qty !== 1 ? ' · ' + qUr(i.qty, i.u) : ''), 110);
   const open = o => o.I.filter(i => i.st === 'new' || i.st === 'ask').sort((a, b) => a.ord - b.ord);
@@ -276,9 +285,10 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
     if (now() - tsOf(m) > LIVE) return; idleKick(); garam();
     const o = sess(ph, jid), al = parentOf(m); if (al && al.id) { o.alb.add(al.id); const a = ALB.get(al.id) || { n: 0, got: 0 }; a.got++; a.at = now(); ALB.set(al.id, a); }
     if (o.P.filter(p => p.st === 'wait').length + open(o).length >= MAXP) { if (!o.full) { o.full = 1; await say(jid, T.max, m); } return; }
-    const p = { id, m, st: 'wait', at: now(), alb: al ? 1 : 0, ord: al ? (o.alb0 = o.alb0 || {}, o.alb0[al.id] = o.alb0[al.id] || (o.seq = (o.seq || 0) + 1000)) + al.i * 10 + (o.P.length % 100) / 100 : (o.seq = (o.seq || 0) + 1000) };
+    const p = (EK && EK.pic(id), { id, m, st: 'wait', at: now(), alb: al ? 1 : 0, ord: al ? (o.alb0 = o.alb0 || {}, o.alb0[al.id] = o.alb0[al.id] || (o.seq = (o.seq || 0) + 1000)) + al.i * 10 + (o.P.length % 100) / 100 : (o.seq = (o.seq || 0) + 1000) });
     o.P.push(p); o.last = now(); save();
-    const cap = parse(String((img && img.caption) || ''), false); if (cap && cap.n && cap.n.length === 1 && !al) { p.pre = { n: cap.n[0], mid: id }; if (cap.t) tFlag(o, cap); }
+    const cap0 = String((img && img.caption) || ''), ekp = EK && EK.pull(cap0), cap = parse(ekp ? ekp.rest || '' : cap0, false); if (cap && cap.n && cap.n.length === 1 && !al) { p.pre = { n: cap.n[0], mid: id, nl: cap.tt ? 1 : 0 }; if (cap.t) tFlag(o, cap); }
+    if (ekp && !ekp.plus) { const w = who(ph) || {}; EK.phir({ ph, jid, boss: w.boss, by: w.c, nm: w.n, mid: id, suf: 1, cap: 1 }).catch(e => log('⚠️ ek parchi: ' + e.message)); }   // v1.7: tasveer ke saath '20 t +p'
     try {
       if (Number(img.fileLength) > 12 * 1048576) throw Error('12 MB se bari');
       const buf = pre || await dl(m, s), g = await resolve(buf, String(img.mimetype || 'image/jpeg').split(';')[0], ph);
@@ -306,14 +316,15 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
     if (!L.length) { if (Wt.length || mis) return later(o, 500); return finish(o); }
     const f = L[0]; if ((mis || Wt.some(p => p.ord < f.ord)) && now() - (o.last || 0) < 8000) return later(o, 400);
     const tot = o.I.length + Wt.length + mis, no = o.I.filter(i => i.st === 'done' || i.st === 'skip').length + 1;
-    if (f.pre) { const p = f.pre; f.pre = null; if (p.n <= MAXN) { await apply(o, f, p.n, p.mid, 0); o.again = 1; return; } }
-    if (o.pre && o.pre.all) { const p = o.pre; if (Wt.length || mis) return later(o, 500); o.pre = null; for (let k = 0; k < L.length; k++) await apply(o, L[k], p.n[0], p.mid, k); o.again = 1; return; }
-    if (o.pre) { const p = o.pre; if (p.n.length > 1 && (Wt.length || mis)) return later(o, 500); o.pre = null; if (p.n.length === tot && L.length === tot && L.every(i => i.by === 'pc') && p.n.every(n => n <= MAXN)) { for (let k = 0; k < L.length; k++) await apply(o, L[k], p.n[k], p.mid, k); o.again = 1; return; } }
+    if (f.pre) { const p = f.pre; f.pre = null; if (p.n <= hadd(p)) { await apply(o, f, p.n, p.mid, 0, p.nl); o.again = 1; return; } }
+    if (o.pre && o.pre.all) { const p = o.pre; if (Wt.length || mis) return later(o, 500); o.pre = null; for (let k = 0; k < L.length; k++) await apply(o, L[k], p.n[0], p.mid, k, p.nl); o.again = 1; return; }
+    if (o.pre) { const p = o.pre; if (p.n.length > 1 && (Wt.length || mis)) return later(o, 500); o.pre = null; if (p.n.length === tot && L.length === tot && L.every(i => i.by === 'pc') && p.n.every(n => n <= hadd(p))) { for (let k = 0; k < L.length; k++) await apply(o, L[k], p.n[k], p.mid, k, p.nl); o.again = 1; return; } }
     kaho('U', { itemId: f.id, name: f.name }); f.st = 'ask'; o.askAt = now(); o.hint = 0; save(); const pk = f.qty === 1 ? packOf(f) : 0;
     const pic = o.P.find(p => p.id === f.pid), qid = await say(o.jid, (tot > 1 ? `*${no} / ${tot}*\n` : '') + `*${nmUr(f)}*\n${f.name}${f.qty !== 1 ? ' · ' + f.qty : ''}${pk > 1 ? '\n' + T.ctn1(pk) : ''}\n${tot > 1 ? T.ask : T.ask1}`, pic && pic.m);
     if (!qid) { f.st = 'new'; o.tries = (o.tries || 0) + 1; if (o.tries < 8) later(o, 6000); return; } o.tries = 0;   // WhatsApp ruka hua tha — dobara
     if (qid) { if (pic && !pic.tz) { pic.tz = 1; const t1 = tsOf(pic.m), ms = now() - t1; if (now() - (pic.at || 0) < 5 * 60000 && no === 1) { tzPut('q', ms); log(`⏱ tasveer -> sawal ${(ms / 1000).toFixed(1)} s (PC tak ${((pic.at - t1) / 1000).toFixed(1)}, ${f.by === 'ai' ? 'AI' : 'PC'} ne parha)`); } } f.qid = qid; Q.set(qid, { ph: o.ph, i: f, at: now() }); if (Q.size > 500) Q.delete(Q.keys().next().value); } save();
   }
+  const hadd = p => p && (p.nl || p.tt) ? MAXT : MAXN;   // label 200 tak, sirf note 2000 tak
   const packOf = i => { const f = STK && STK.by.get(i.code); return Number(f && f.pack) || 0; };
   // ek label ka hukum (WAHI labelJobs). false = nahi gaya. Id = larke ke paigham se, is liye ek paigham do dafa kabhi nahi chhapta
   async function mkJob(ph, jid, i, n, mid, k) {
@@ -324,9 +335,10 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
     kaho('L', { id, itemId: i.id, name: i.name }); if (!(i.j = i.j || []).includes(id)) i.j.push(id); WATCH.set(id, { id, ph, jid, nm: nmUr(i), n, at: now() }); hist.push([now(), w.n, i.name + (i.qty !== 1 ? ' - ' + i.qty : ''), n, i.by]); if (hist.length > 60) hist.splice(0, hist.length - 60);
     log(`🏷 ${w.c}: ${i.name} ${i.code} x ${n} label (${i.by === 'ai' ? 'AI ne parha' : 'PC ne parha'})`); push(); return true;
   }
-  async function apply(o, i, n, mid, k) {
+  async function apply(o, i, n, mid, k, nl) {   // nl (v1.7) = 'tt': sirf note, label nahi
     n = Math.max(0, Math.floor(Number(n) || 0)); if (i.st === 'done' || i.st === 'busy') return;
     if (!n) { i.st = 'skip'; i.n = 0; return; }
+    if (nl || o.nl) { i.nl = 1; i.st = 'done'; i.n = n; i.am = mid; i.dn = ++lsq; LNUM.set(o.ph, String(n)); return; } i.nl = 0;
     i.st = 'busy'; if (!await mkJob(o.ph, o.jid, i, n, mid, k)) { i.st = i.qid ? 'ask' : 'new'; await say(o.jid, T.fail); return; } i.st = 'done'; i.n = n; i.am = mid; i.dn = ++lsq; LNUM.set(o.ph, String(n));
   }
   // ---------- ✏️ v1.5: durusti — reply mein KUL tadad ----------
@@ -338,7 +350,8 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
   const roko = J => Promise.all(J.filter(x => x.live && !x.cr).map(x => { const ref = JOBS.doc(x.id); return biz.firestore.runTransaction(async t => { const d = (await t.get(ref)).data(); if (!d || !['new', 'printing'].includes(d.status)) return; t.update(ref, { cancelReq: true, cancelBy: 'wa', cancelAt: now(), ...(d.status === 'new' ? { status: 'cancelled', sent: 0, doneAt: now() } : {}) }); }).catch(e => log('⚠️ label rokna: ' + ((e && e.message) || e))); }));
   // ek item -> larke ko batane wali line ('' = label waise hi, sirf note ki ginti). t = '5 t' likha tha
   async function fixOne(ph, jid, i, n, mid, k, t) {
-    const old = i.n, nm = nmUr(i); let J = await jobsOf(i); const kul = () => J.length ? nikle(J) : old;   // purani yaad (job ka pata nahi) = jitne likhe the
+    const old = i.n, nm = nmUr(i); if (i.nl) { i.n = n; i.st = n ? 'done' : 'skip'; save(); return n === old ? T.nlE(nm, n) : T.nlF(nm, n); }   // v1.7: sirf note wali cheez ka label kabhi nahi
+    let J = await jobsOf(i); const kul = () => J.length ? nikle(J) : old;   // purani yaad (job ka pata nahi) = jitne likhe the
     if (n < old || !n) {
       if (t && n && !J.some(x => x.live)) { i.n = n; i.st = 'done'; return ''; }   // label nikal chuke, '5 t' = note 5 ka
       i.n = n; i.st = n ? 'done' : 'skip'; save(); if (!J.length) return old && n ? T.fBohat(nm, old, n) : T.fOff(nm);
@@ -353,32 +366,34 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
   }
   // la = khatam list (null = abhi sawal chal rahe hain, o = silsila). only = sirf note (✅ par reply)
   async function fix(la, ph, jid, L, N, mid, { only = 0, t = 0, g = 0, o = null, nt = 0 } = {}) {
-    if (N.some(n => n > MAXN)) return void await bata(jid, T.big, la, only === 3 ? 3 : only ? 2 : 0, L.length === 1 ? L[0] : null, ph);
+    const sN = only === 1 || L.every(i => i.nl); if (N.some(n => n > (sN ? MAXT : MAXN))) return void await bata(jid, sN ? T.bigT : T.big, la, only === 3 ? 3 : only ? 2 : 0, L.length === 1 ? L[0] : null, ph);
     if (!la) { const l = mine(ph).find(x => L.every(i => itm(x, i))); if (l) { L = L.map(i => itm(l, i)); la = l; o = null; } }   // is beech silsila khatam ho kar list ban gayi
     const taza = !la || now() - Math.max(la.c, la.fxd || 0) < LIVE, lab = !only && taza, R = []; let foran = 0;
     if (!lab && !(la && (la.due || la.tn || la.rk || (t && fresh(la, 1))))) return void await bata(jid, T.old, null, 0, null, ph);
+    if (la && !t && !nt && !only && !la.due && !la.tn && !la.rk && L.every(i => i.nl)) t = 1;   // sirf note wali list: nayi ginti = naya note
     if (la && la.due) la.due = now() + 60000; if (lab && N.length > 1 && N.every(n => !n)) for (const i of L) await roko(await jobsOf(i));
     if (lab) for (let k = 0; k < L.length; k++) R.push(await fixOne(ph, jid, L[k], N[k], mid, k, t)); else for (let k = 0; k < L.length; k++) { const i = L[k]; if (only === 3 && taza && N[k] > 0 && N[k] < i.n) R.push(await fixOne(ph, jid, i, N[k], mid, k, 1)); else { i.n = N[k]; i.st = N[k] ? 'done' : 'skip'; } }   // only 1 = ❌ note (label ko haath nahi) · 3 = ✅ note (chhap rahe hon to ruk bhi jayen)
     if (la) { la.fxd = now(); const act = la.I.some(i => i.n > 0);
       if (la.due && nt) { la.due = 0; la.nn = 1; R.push(T.tNo); } else if (la.due) { la.due = act ? now() + 10000 : 0; if (g) la.g = g; R.push(act ? T.tNaya : T.tNo); }
       else if (la.tn === 1) { la.nx = 1; R.push(T.tPhir); } else if (la.tn === 2) R.push(await fxAsk(la, { g })); else if (la.rk) { if (act) foran = 1; else { la.rk = la.at = 0; la.dg = 0; R.push(T.tNo); } } else if (t && act) R.push(planTx(la, g)); }
     else if (o && t) tFlag(o, { g });
-    save(); dueSoon(); const tx = R.filter(Boolean).join('\n\n'); if (tx) { const a = [la, la && la.tn === 2 ? 3 : 0, L.length === 1 ? L[0] : null, ph]; reg(await say(jid, tx), ...a); reg(mid, ...a); } if (foran) await tnGo(la, g || 0);
+    save(); dueSoon(); const tx = R.filter(Boolean).join('\n\n'); if (tx) { const a = [la, la && la.tn === 2 ? 3 : 0, L.length === 1 ? L[0] : null, ph]; reg(await say(jid, tx), ...a); reg(mid, ...a); } if (foran) { la.ta = now(); await tnGo(la, g || 0); }
   }
   // 'dobara' — sirf wo label jo nahi nikle (larke ke kehne par; khud kabhi nahi)
   async function redo(la, ph, jid, L, mid) {
-    if (la && !fresh(la, 1)) return void await say(jid, T.old); const R = []; let live = 0, stuck = 0;
+    if (la && !fresh(la, 1)) return void await say(jid, T.old); if (L.length && L.every(i => i.nl)) return void await bata(jid, T.nlD, la, 0, null, ph); const R = []; let live = 0, stuck = 0;
     for (const [k, i] of L.entries()) { if (!(i.n > 0)) continue; const J = await jobsOf(i), need = i.n - nikle(J); if (J.some(x => x.live)) { live = 1; if (J.some(x => x.live && x.stuck)) stuck = 1; } else if (need > 0 && J.length) R.push(await mkJob(ph, jid, i, need, mid, k) ? T.baqi(nmUr(i), need) : T.fail); }
     save(); reg(await say(jid, R.length ? R.join('\n') : stuck ? T.prn + '\n' + T.khud : live ? T.abhi : T.sabN), la, 0, null, ph);
   }
+  const hoL = D => { const k = D.every(i => i.nl); return `${k ? T.nlH : `*${T.ho}*`}\n` + D.map(i => `${nmUr(i)}: ${i.n}${i.nl && !k ? T.nlM : ''}`).join('\n'); };
   async function finish(o, half) {   // half = 'bas' (adhoori list): note khud nahi banta
     const D = o.I.filter(i => i.st === 'done').sort((a, b) => a.ord - b.ord), all = o.I.length; S.delete(o.ph); if (all) FIN.set(o.ph, now()); const la = D.length ? newL(o.ph, o.jid, D) : null; save(); clearTimeout(o.t);
     const tl0 = !o.tn || !la ? '' : half ? T.tHint : planTx(la, o.tg), hd = half && D.length ? `*${T.chhor}*\n` : '', tl = tl0 ? '\n\n' + tl0 : '';
-    if (D.length === 1) reg(await say(o.jid, `${hd}${T.one(nmUr(D[0]), D[0].n)}${tl}\n\n${T.fx1}`), la, 0); else if (D.length) reg(await say(o.jid, `${hd ? hd + '\n' : ''}*${T.ho}*\n` + D.map(i => `${nmUr(i)}: ${i.n}`).join('\n') + `${tl}\n\n${T.fxM}`), la, 0); else if (all) await say(o.jid, T.none);
+    if (D.length === 1) reg(await say(o.jid, `${hd}${D[0].nl ? T.nl1(nmUr(D[0]), D[0].n) : T.one(nmUr(D[0]), D[0].n)}${tl}\n\n${D[0].nl ? T.nlX : T.fx1}`), la, 0); else if (D.length) reg(await say(o.jid, `${hd ? hd + '\n' : ''}${hoL(D)}${tl}\n\n${T.fxM}`), la, 0); else if (all) await say(o.jid, T.none);
   }
   // ---------- 🧾 transfer note (v1.1) ----------
   // v1.3: har khatam list = LS {id, ph, jid, c bani, at, I, tn 0 | 1 ban raha | 2 ban gaya, rk ruka hua (kab), dg akela '2' chalega, g likha godam, w job} · MS = bheje paigham ka id -> {ph, l list, g 1 = hindsa godam ka number}
-  let lsq = 0; function newL(ph, jid, I) { const la = { id: now().toString(36) + 'n' + (++lsq), ph, jid, c: now(), at: now(), I: I.map(i => Object.assign(lite(i), i.j ? { j: i.j } : {})), tn: 0, rk: 0 }; LS.set(la.id, la); if (LS.size > 150) LS.delete(LS.keys().next().value); return la; }
+  let lsq = 0; function newL(ph, jid, I) { const la = { id: now().toString(36) + 'n' + (++lsq), ph, jid, c: now(), at: now(), I: I.map(i => Object.assign(lite(i), i.j ? { j: i.j } : {})), tn: 0, rk: 0 }; LS.set(la.id, la); if (LS.size > 150) { for (const [k, l] of LS) if (l !== la && !(l.tn || l.due || l.mg || (l.rk && now() - l.rk < DAY)) && !fresh(l, 1)) { LS.delete(k); break; } if (LS.size > 900) LS.delete(LS.keys().next().value); } return la; }   // v1.7: note wali list din bhar yaad ('+p' ke liye), sirf label wali 3 ghante baad hat sakti hai
   // v1.5: la.due = note kab banega (20 s) · la.mg = kisi badi list mein mil gayi · la.nt = bana hua note {id, no, f, t, gu, gn} · la.sn = note ki ginti (item ki tarteeb) · la.fk = kam maal wala item
   const rootL = id => { let l = LS.get(id); for (let k = 0; l && l.mg && k < 5; k++) l = LS.get(l.mg) || null; return l || null; };
   const mine = ph => [...LS.values()].filter(l => l.ph === ph && !l.mg).reverse(), fresh = (l, q) => l.rk ? now() - l.rk < RUK : q ? now() - Math.max(l.c || 0, l.at || 0, l.fxd || 0) < RUK : now() - Math.max(l.at, l.fxd || 0) < LIVE;   // q = usi paigham par reply (3 ghante)
@@ -393,10 +408,10 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
   const seG = la => { const g = STK && STK.G && pickG(STK.G, la.ph, la.g || 0); return g ? `${g.u} سے ` : ''; };
   async function again(la, k, jid, q, foran) {   // kisi bhi raaste se 't' / 'dobara' — hamesha jawab, chup kabhi nahi
     if (la && la.tn === 2) return void await bata(jid, T.tHad, la, 3); if (la && la.due) { if (k) la.g = k; return void await bata(jid, seG(la) + T.tIng, la, la.mrg ? 2 : 0); } if (la && la.tn) { if (la.w && !TW.has(la.w.id)) { TW.set(la.w.id, { ...la.w, at: now(), sl: 0 }); tnSoon(); } return void await bata(jid, T.tIng, la, 0); }
-    if (!la || !fresh(la, q)) return void await say(jid, T.tOld); la.jid = jid || la.jid; if (la.rk || foran) return tnGo(la, k); await planSay(la, k, jid);
+    if (!la || !fresh(la, q)) return void await say(jid, T.tOld); la.jid = jid || la.jid; if (la.rk || foran) { la.ta = now(); return tnGo(la, k); } await planSay(la, k, jid);
   }
   // note 20 s baad — larke ko batane wali line
-  function planNote(la, g, ms = 20000) { if (cfg.g[la.ph] === 'x') return T.tMana; if (g) la.g = g; const t = tGoOf(la.ph, la.g || 0); la.rk = 0; la.nn = 0; la.due = now() + (t ? ms : 0); save(); dueSoon(); return t; }
+  function planNote(la, g, ms = 20000) { if (cfg.g[la.ph] === 'x') return T.tMana; la.ta = now(); if (g) la.g = g; const t = tGoOf(la.ph, la.g || 0); la.rk = 0; la.nn = 0; la.due = now() + (t ? ms : 0); save(); dueSoon(); return t; }
   // is note ke ilawa pichhle 10 min ki kitni cheezein bina note hain
   const taazaL = l => now() - Math.max(l.c || 0, l.at || 0, l.fxd || 0, l.rk || 0) < LIVE, actL = l => l.I.some(i => i.n > 0);
   function planTx(la, g) { const t = planNote(la, g); if (!la.due) return t; const k = mine(la.ph).filter(l => l !== la && !l.tn && !l.due && !l.nn && !l.rk && taazaL(l)).reduce((n, l) => n + l.I.filter(i => i.n > 0).length, 0); return t && k ? t + '\n' + T.tBaki(k) : t; }
@@ -416,7 +431,7 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
   }
   const pickG = (G, ph, k) => k ? G.L.find(x => x.k === k) : G.L.find(x => x.b === Number(cfg.g[ph])) || G.L.find(x => x.k === DEF_G && new RegExp('godam\\D{0,3}' + DEF_G + '\\b', 'i').test(x.n)) || (G.L.length === 1 ? G.L[0] : null);
   const tGoOf = (ph, k) => { if (cfg.g[ph] === 'x') return ''; const g = STK && STK.G && pickG(STK.G, ph, k); return g ? `${g.u} سے ${T.tGo}` : k ? '' : T.tGo; };   // kis godam se = usi waqt nazar aaye
-  function tFlag(o, P) { o.tn = 1; if (P.g) o.tg = P.g; save(); }
+  function tFlag(o, P) { o.tn = 1; if (P.g) o.tg = P.g; if (P.tt && !P.n) o.nl = 1; save(); }   // akela 'tt' = is silsile mein kisi ka label nahi
   const r3 = x => Math.round((Number(x) || 0) * 1000) / 1000, pkNm = (z, u) => { const l = String(u || '').toLowerCase(), kg = /kg|kilo/.test(l) || !l || l === 'pcs'; return kg && z < 1 ? `${Math.round(z * 1000)} gm` : `${r3(z)} ${u || (kg ? 'kg' : '')}`.trim(); };   // = app ka pkName
   function tnLines(X, I) {   // ek item = ek line; packet (sub-barcode) ho to pk [{z, n, nm}] — app ke transfer jaisi shakal
     const M = new Map(); for (const i of I) { const a = M.get(i.id) || []; a.push(i); M.set(i.id, a); }
@@ -424,9 +439,10 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
       return { itemId: f.id, name: f.name, qty, ctn: 0, pcs: qty, pack: s.pack || 0, cName: s.cn || 'Ctn', uName: u, ...(pk ? { pk: pk.slice(0, 8) } : {}) }; });
   }
   // list ka note. k = likha hua godam number (0 = is list ka pehle likha, warna larke ki setting, warna Godam 2)
+  const agnT = la => la && la.I.every(i => i.nl || !(i.n > 0)) ? T.nlA : T.tAgain;
   const ruka = la => { la.tn = 0; la.at = la.rk = now(); la.dg = 1; for (const l of mine(la.ph)) if (l !== la) l.dg = 0; save(); };
   async function tnGo(la, k) {
-    const ph = la && la.ph, w = who(ph); if (!la || !w || la.tn) return; la.due = 0; const act = la.I.filter(i => i.n > 0); if (!act.length) { save(); return void await say(la.jid, T.tNo); } la.tn = 1; la.nx = 0; const fail = async t => { ruka(la); la.fk = -1; reg(await say(la.jid, `${T.tFail}\n${t}\n\n${T.tAgain}`), la, 1); };
+    const ph = la && la.ph, w = who(ph); if (!la || !w || la.tn) return; la.due = 0; const act = la.I.filter(i => i.n > 0); if (!act.length) { save(); return void await say(la.jid, T.tNo); } la.tn = 1; la.nx = 0; const fail = async t => { ruka(la); la.fk = -1; reg(await say(la.jid, `${T.tFail}\n${t}\n\n${agnT(la)}`), la, 1); };
     try {
       if (cfg.g[ph] === 'x') { la.tn = 0; la.at = now(); la.rk = 0; save(); await say(la.jid, T.tMana); return; }
       const X = await stock(), G = X.G || { shop: 0, L: [] }; if (!G.shop || !G.L.length) return await fail(T.fail);
@@ -448,12 +464,12 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
       for (let i = 0; i < A.length; i++) { const w = A[i], d = sn[i].exists ? sn[i].data() || {} : null, la = LS.get(w.l) || (w.l ? null : mine(w.ph)[0]) || null, f = w.fx ? FX.get(w.fx) : null;
         if (w.fx) { if (!f || !d) TW.delete(w.id); else if (d.status === 'done' || d.status === 'failed') { TW.delete(w.id); await fxDone(f, la, d); } else if (now() - w.at > 90000 && !w.sl) { w.sl = 1; await bossSay(f, `⏳ Transfer note #${f.no}: PC ka transfer wala hissa jawab nahi de raha — PC dekhein. Chalte hi khud ho jayega.`); } else if (now() - w.at > 30 * 60000) TW.delete(w.id); continue; }
         if (!d) { TW.delete(w.id); if (la && la.tn === 1) ruka(la); continue; }
-        if (d.status === 'done') { TW.delete(w.id); const no = String(d.transferNo || '').replace(/^0+/, '') || '?'; if (la) { la.tn = 2; la.rk = 0; la.nt = { id: Number(d.transferId) || 0, no, f: Number(d.from) || 0, t: Number(d.to) || 0, gu: w.gu, gn: w.gn }; }
+        if (d.status === 'done') { TW.delete(w.id); const no = String(d.transferNo || '').replace(/^0+/, '') || '?'; if (la) { la.tn = 2; la.rk = 0; la.tnAt = now(); la.jb = w.id; la.jp = 0; la.nt = { id: Number(d.transferId) || 0, no, f: Number(d.from) || 0, t: Number(d.to) || 0, gu: w.gu, gn: w.gn }; }
           hist.push([now(), w.w, `Transfer note ${no} · ${w.gn} se dukan`, w.n, 'tn']); push(); const one = la && la.I.filter((x, k) => (la.sn || [])[k] > 0).length === 1; reg(await say(w.jid, T.tDone(no, w.gu, la ? ginti(la.I.map((x, k) => ({ ...x, n: (la.sn || [])[k] == null ? x.n : la.sn[k] }))) : `${w.n} چیزیں`) + (la ? `\n\n${one ? T.tFx : T.tFxM}` : '')), la, 3);
           if (la && la.nx) { la.nx = 0; if (la.I.some((x, k) => x.n !== la.sn[k])) reg(await say(w.jid, await fxAsk(la)), la, 3); } }
         else if (d.status === 'failed') { TW.delete(w.id); if (la) { ruka(la); la.nx = 0; } const er = cln(d.error, 200), m = /^(.*): (.+) mein stock (\S+), chahiye (\S+)$/.exec(er), it = m && la && la.I.find(x => x.n > 0 && x.name === cln(m[1])); log('🧾 transfer note nahi bana: ' + er);
           if (la) la.fk = it ? la.I.indexOf(it) : -1; const act = la ? la.I.filter(x => x.n > 0) : [], ek = it && act.filter(x => x.id === it.id).length === 1, mx = ek ? Math.max(0, Math.floor((Number(m[3].replace(/,/g, '')) || 0) / (it.qty || 1) + 1e-6)) : 0;
-          if (la) la.mx = Math.min(mx, MAXN); reg(await say(w.jid, `${T.tFail}\n${m ? `${it ? nmUr(it) : m[1]}\n${T.tShort(w.gu, m[3], m[4])}` : er}\n\n${it ? T.tKamN(Math.min(mx, MAXN)) + (act.length > 1 ? '\n' + T.tKam0 : '') : T.tAgain}`), la, 1); }
+          const mxN = Math.min(mx, it && it.nl ? MAXT : MAXN); if (la) la.mx = mxN; reg(await say(w.jid, `${T.tFail}\n${m ? `${it ? nmUr(it) : m[1]}\n${T.tShort(w.gu, m[3], m[4])}` : er}\n\n${it ? T.tKamN(mxN) + (act.length > 1 ? '\n' + T.tKam0 : '') : agnT(la)}`), la, 1); }
         else if (now() - w.at > 90000 && !w.sl) { w.sl = 1; reg(await say(w.jid, T.tSlow), la, 0); }
         else if (now() - w.at > 30 * 60000) TW.delete(w.id); }
       save();
@@ -485,9 +501,9 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
   async function fxDone(f, la, d) {
     const phir = la && la.nx ? la.I.map(i => i.n) : null; if (la) la.nx = 0;
     if (d.status === 'failed') { f.st = 'err'; wapas(f, la); const gum = !!d.oldGone; if (la && gum) { la.tn = 0; la.nt = null; ruka(la); } save(); const er = cln(d.error, 220); log('🧾 note durusti nahi hui: ' + er); return void await tell(f, gum ? `${T.tFail}\n${T.tErr(f.no)}\n${T.tAgain}` : T.tErr(f.no), `❌ Transfer note #${f.no} theek NAHI hua: ${er}${gum ? '\nPurana note bhi hat chuka hai, naya banana hoga.' : `\nPurana note #${f.no} waisa hi hai.`}`, la); }
-    f.st = 'ok'; if (f.del) { if (la) { la.tn = 0; la.nt = null; la.rk = 0; la.due = 0; la.at = now(); } save(); hist.push([now(), f.nm, `Transfer note ${f.no} cancel (${f.by})`, 0, 'tn']); push(); return void await tell(f, T.tKat(f.no), `✅ Transfer note #${f.no} cancel ho gaya (${f.by}).`, null); }
-    const no = String(d.transferNo || '').replace(/^0+/, '') || '?'; if (la) { la.tn = 2; la.nt = { id: Number(d.transferId) || 0, no, f: f.f, t: f.t, gu: f.gu, gn: f.gn }; la.sn = f.ns.slice(); la.I.forEach((i, k) => { i.n = f.ns[k]; }); } save(); hist.push([now(), f.nm, `Transfer note ${no} (${f.no} ki jagah, ${f.by})`, f.lines.length, 'tn']); push();
-    await tell(f, T.tDone(no, f.gu, la ? ginti(la.I) : '', f.no), `✅ Transfer note #${f.no} ki jagah *#${no}* ban gaya (${f.by}).`, la);
+    f.st = 'ok'; const bs = !!(who(f.ph) || {}).boss, pj = EK && la && la.jp ? '\n\n' + EK.badla(la, bs) : ''; if (la && f.tid) la.oi = [...(la.oi || []), f.tid].slice(-5); if (f.del) { if (la) { la.tn = 0; la.nt = null; la.rk = 0; la.due = 0; la.at = now(); } save(); hist.push([now(), f.nm, `Transfer note ${f.no} cancel (${f.by})`, 0, 'tn']); push(); return void await tell(f, T.tKat(f.no) + pj, `✅ Transfer note #${f.no} cancel ho gaya (${f.by}).${bs ? pj : ''}`, null); }
+    const no = String(d.transferNo || '').replace(/^0+/, '') || '?'; if (la) { la.tn = 2; la.tnAt = now(); la.jb = 'wa' + f.id; la.nt = { id: Number(d.transferId) || 0, no, f: f.f, t: f.t, gu: f.gu, gn: f.gn }; la.sn = f.ns.slice(); la.I.forEach((i, k) => { i.n = f.ns[k]; }); } save(); hist.push([now(), f.nm, `Transfer note ${no} (${f.no} ki jagah, ${f.by})`, f.lines.length, 'tn']); push();
+    await tell(f, T.tDone(no, f.gu, la ? ginti(la.I) : '', f.no) + pj, `✅ Transfer note #${f.no} ki jagah *#${no}* ban gaya (${f.by}).${bs ? pj : ''}`, la);
     if (phir && phir.some((n, k) => n !== la.sn[k])) { la.I.forEach((i, k) => { i.n = phir[k]; }); save(); reg(await say(f.jid, await fxAsk(la)), la, 3); }   // is dauran larke ne phir badla
   }
   const fxOf = qd => [...FX.values()].find(f => f.w.includes(qd)) || null;
@@ -537,16 +553,21 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
       return is(P && P.ctn ? ctnTx(fk || L[0], P) : T.tKami, 1);
     }
     if (!P) return chain(ph, () => agn ? redo(la, ph, jid, L, mid) : hint(qd, jid, g === 3 ? (one1 ? T.tFx : T.tFxM) : g === 2 ? T.tList : one1 ? T.hint : T.which, la, g, i1, ph));
-    if (P.t && !P.n && !P.code) return chain(ph, async () => { if (nt && P.g) return void await bata(jid, await fxAsk(la, { g: P.g }), la, 3); if (la) return again(la, P.g || 0, jid, 1); if (o) { tFlag(o, P); return void await bata(jid, T.tOk, null, 0, i1, ph); } await say(jid, T.old); });
+    if (P.t && !P.n && !P.code) return chain(ph, async () => { if (nt && P.g) return void await bata(jid, await fxAsk(la, { g: P.g }), la, 3); if (la) return again(la, P.g || 0, jid, 1); if (o) { tFlag(o, P); return void await bata(jid, P.tt ? T.nlOk : T.tOk, null, 0, i1, ph); } await say(jid, T.old); });
     if (P.gal) return is(g === 3 ? (one1 ? T.tSahi : T.tFxM) : one1 ? T.gal : T.galS); if (P.more) return ph1(T.aur); if (P.code) return is(T.hint);
-    if (!L.length) return chain(ph, () => say(jid, T.old)); if (P.ctn) return ph1(one1 ? ctnTx(L[0], P) : T.which); const only = g === 3 ? 3 : g === 2 ? 1 : 0;
+    if (!L.length) return chain(ph, () => say(jid, T.old)); if (P.ctn) return ph1(one1 ? ctnTx(L[0], P) : T.which); const only = P.tt ? 1 : g === 3 ? 3 : g === 2 ? 1 : 0;   // v1.7: 'tt' = label ko haath nahi
     if (P.stop || (n1 === 0 && !one1)) return g === 2 && la && la.due ? chain(ph, () => noNote(la, jid)) : go(L.map(() => 0), { only });
     if (P.all) return go(L.map(() => n1), { only }); if (P.n.length === L.length) return go(P.n, { only }); return ph1(P.n.length === 1 ? (g === 3 ? T.tFxM : T.which) : T.many(L.length));
   }
   // yeh likhai kisi AUR kaam ki thi? (hazri ka code / bahar jana / kharcha / report) — phir us ke baad ka akela number us kaam ka. 'ok', 'shukria', 'kaghaz daal diya' jaisi baat nahi
   const AUR = /^(?:\d{1,3}|\d{1,3}\s*[-–_./ ]\s*\d{3}|codes?\b.*|larko.*|ha[zj]i?r[iy].*|bata(?:ya|ia|ea)\b.*|btaya\b.*|told\b.*|ro+t[iy]\b.*|reports?|live\b.*|video\b.*|rate\b.*)$/i;
   const aurKaam = (t, w) => t.length <= 160 && (AUR.test(t) || (w.boss && /\d/.test(t)));
+  // v1.7: '+p' (ek-parchi.js) pehle; '20 t +p' = pehle '20 t' apne raaste se, phir ek parchi
   async function answer(m, c, tx, s) {
+    const r = EK ? await EK.msg(m, c, tx, s).catch(e => (log('⚠️ ek parchi: ' + e.message), null)) : null; if (r === true) return true; if (!r) return answer0(m, c, tx, s);
+    await answer0(m, c, r.tx, s); for (let k = 0; k < 5 && CH.has(r.ph); k++) await CH.get(r.ph); doneMsg.add(r.mid); await EK.phir(r); return true;
+  }
+  async function answer0(m, c, tx, s) {
     if (!S.size && !Q.size && !LB.size && !FIN.size && !LS.size && !TA.size && !BQ.size && !FX.size && !PK.size && !MS.size) return false; const P = parse(tx, true), k = c.extendedTextMessage && c.extendedTextMessage.contextInfo, qd = String((k && k.stanzaId) || ''), mid = String((m.key && m.key.id) || ''), jid = String((m.key && m.key.remoteJid) || ''), t0 = digits(tx).trim();
     const fx = qd ? fxOf(qd) : null; if (fx) return fxAns(fx, await numOf(m, s), tx, jid, mid);   // v1.5: malik / Mubeen ka 1 / 2
     if (qd && BQ.has(qd)) return badReply(m, tx, s, qd, mid);   // v1.4: 'saaf nahi' par reply
@@ -597,7 +618,7 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
       if (P && P.ctn) { await bata(jid, f ? ctnTx(f, P) : T.hint, null, 0, f, ph); return true; } await hint(h, jid, T.hint, null, 0, f, ph); return true;
     }
     if (!X && !P.t && P.n && P.n.length === 2 && P.n[1] >= 100 && P.n[1] <= 105 && open(o).length < 2) return false;   // "23 100" = bahar jane ka code
-    doneMsg.add(mid); idleKick(); return tarteeb(async () => X && P.n && P.n.length === 1 ? one(X.i, P, mid, jid, ph) : X && P.t && !P.n && X.o ? (tFlag(X.o, P), await bata(jid, T.tOk, null, 0, X.i, ph), true) : X && !X.o ? (await bata(jid, P.stop ? T.none : T.hint, null, 0, P.stop ? null : X.i, ph), true) : many(o || S.get(ph), P, mid, jid));
+    doneMsg.add(mid); idleKick(); return tarteeb(async () => X && P.n && P.n.length === 1 ? one(X.i, P, mid, jid, ph) : X && P.t && !P.n && X.o ? (tFlag(X.o, P), await bata(jid, P.tt ? T.nlOk : T.tOk, null, 0, X.i, ph), true) : X && !X.o ? (await bata(jid, P.stop ? T.none : T.hint, null, 0, P.stop ? null : X.i, ph), true) : many(o || S.get(ph), P, mid, jid));
   }
   // koi sawal khula nahi aur reply bhi nahi: akela 't' · '60 t' · 'note nahi' · akela number (3 min) · 'dobara' · code
   const BAS = /^(?:bas|bs|khatam|khtm|بس|ختم)$/;
@@ -626,7 +647,7 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
       // '60 t': ❌ wali list agar wahi ginti PC ne batayi thi / us se pehle wali likhi, ya nayi list ka note pehle hi hai; warna sab se nayi list
       let l = nw; if (kh && kh !== nw && now() - kh.rk < LIVE) { const b = P.n.length === 1 ? P.n[0] : -1, hai = nw.tn || nw.due, th = b > 0 && b <= (kh.mx || 0), wohi = same(kh, P) && !same(nw, P); if ((b > 0 && b === kh.mx) || wohi || (th && hai)) l = kh; else if (th) return hum(() => bata(jid, T.tKis, { ph, id: '*' }, 0)); }
       if (!P.stop && now() - Math.max(l.at, l.fxd || 0, l.rk || 0) < (l.rk ? RUK : LIVE)) {
-        const fk = l.rk && l.fk >= 0 ? l.I[l.fk] : null, only = l.rk ? 1 : 0, op = { t: 1, g: P.g || 0, only }; if (same(l, P) && !l.tn && !l.due) return hum(() => again(l, P.g || 0, jid));
+        const fk = l.rk && l.fk >= 0 ? l.I[l.fk] : null, only = l.rk || P.tt ? 1 : 0, op = { t: 1, g: P.g || 0, only }; if (same(l, P) && !l.tn && !l.due) return hum(() => again(l, P.g || 0, jid));
         if (P.all) return hum(() => fix(l, ph, jid, l.I, l.I.map(() => P.n[0]), mid, op)); if (P.n.length === l.I.length) return hum(() => fix(l, ph, jid, l.I, P.n, mid, op)); if (P.n.length === 1 && fk) return hum(() => fix(l, ph, jid, [fk], P.n, mid, op)); return hum(() => bata(jid, P.n.length === 1 ? T.which : T.many(l.I.length), l, 0));
       }
       if (!P.stop) return hum(() => hint('p' + nw.id, jid, T.tOld));
@@ -651,7 +672,7 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
   async function shortCode(ph, w, n, tx) { const at = LB.get(ph) || 0, f = FIN.get(ph) || 0, c = digits(tx).trim(); if (!at || now() - at > LIVE || !/^\d{1,4}$/.test(c) || Number(w.c) === n || (f > at && now() - f < 8000) || await busyKh(ph, at)) return false; const X = await stock().catch(() => null); return !!(X && find(X, c)); }
   async function badReply(m, tx, s, qd, mid) {
     const v = BQ.get(qd), ph = await numOf(m, s), w = who(ph); if (!w || v.ph !== ph) return false; if (doneMsg.has(mid)) return true;
-    const jid = String((m.key && m.key.remoteJid) || ''), t = digits(tx).trim(), P = parse(tx, true), tn = P && P.t && (P.code || (P.n && P.n.length === 1)) ? { t: 1, ...(P.g ? { g: P.g } : {}) } : {};
+    const jid = String((m.key && m.key.remoteJid) || ''), t = digits(tx).trim(), P = parse(tx, true), tn = P && P.t && (P.code || (P.n && P.n.length === 1)) ? { t: 1, ...(P.tt ? { tt: 1 } : {}), ...(P.g ? { g: P.g } : {}) } : {};
     const code = tn.t ? (/^\d+/.exec(t) || [''])[0] : t.replace(/^(?:code|kod|کوڈ)\s*[:#-]?\s*/i, '');
     if (/^\d{1,3}\s*[-–_./]\s*\d{3}$/.test(t)) return false;   // '23-100' = bahar jana (hazri)
     if (P && (P.stop || (P.n && P.n.length === 1 && P.n[0] === 0)) && !(P.n && /\d/.test(t))) { doneMsg.add(mid); await say(jid, T.none); return true; }
@@ -660,28 +681,29 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
     const o = sess(ph, jid), run = () => many(o, { code, ...tn }, mid, jid); const r = (o.ch || Promise.resolve()).then(run); o.ch = r.catch(() => {}); return r;
   }
   async function one(i, P, mid, jid, ph) {   // khule / waqt guzre sawal par number = sirf wahi item
-    const o = S.get(ph), n = P.n[0], hai = o && o.I.includes(i); if (P.t && hai) tFlag(o, P); if (n > MAXN) { await bata(jid, T.big, null, 0, i, ph); return true; }
-    if (hai) { if (i.st === 'skip') i.st = 'ask'; await apply(o, i, n, mid, 0); save(); await pump(o); return true; }
-    i.st = 'new'; i.j = i.j || []; await apply({ ph, jid }, i, n, mid, 0); if (i.st === 'done') { const la = newL(ph, jid, [i]), t = P.t ? planTx(la, P.g || 0) : ''; FIN.set(ph, now()); reg(await say(jid, `${T.one(nmUr(i), n)}${t ? '\n\n' + t : ''}\n\n${T.fx1}`), la, 0); } else if (!n) await say(jid, T.none); save(); return true;   // waqt guzra hua sawal
+    const o = S.get(ph), n = P.n[0], hai = o && o.I.includes(i), nl = P.tt ? 1 : 0; if (P.t && hai) tFlag(o, P); if (n > hadd(P)) { await bata(jid, nl ? T.bigT : T.big, null, 0, i, ph); return true; }
+    if (hai) { if (i.st === 'skip') i.st = 'ask'; await apply(o, i, n, mid, 0, nl); save(); await pump(o); return true; }
+    i.st = 'new'; i.j = i.j || []; await apply({ ph, jid }, i, n, mid, 0, nl); if (i.st === 'done') { const la = newL(ph, jid, [i]), t = P.t ? planTx(la, P.g || 0) : ''; FIN.set(ph, now()); reg(await say(jid, `${nl ? T.nl1(nmUr(i), n) : T.one(nmUr(i), n)}${t ? '\n\n' + t : ''}\n\n${nl ? T.nlX : T.fx1}`), la, 0); } else if (!n) await say(jid, T.none); save(); return true;   // waqt guzra hua sawal
   }
   async function many(o, P, mid, jid) {
     if (!o || S.get(o.ph) !== o) return true; const L = open(o), Wt = o.P.filter(p => p.st === 'wait').length + missing(o);
     if (P.stop) { for (const i of L) i.st = 'skip'; for (const p of o.P) if (p.st === 'wait') p.st = 'chhora'; o.alb.clear(); await finish(o, 1); return true; }
-    const q0 = L.find(i => i.st === 'ask') || null; if (P.t) { tFlag(o, P); if (!P.n && !P.code) { await bata(jid, T.tOk, null, 0, q0, o.ph); return true; } }
+    const q0 = L.find(i => i.st === 'ask') || null; if (P.t) { tFlag(o, P); if (!P.n && !P.code) { await bata(jid, P.tt ? T.nlOk : T.tOk, null, 0, q0, o.ph); return true; } } const nl = P.tt ? 1 : 0;
     if (P.code) { const f = find(await stock(), P.code) || find(await stock(true), P.code); if (!f) { await badSay(o.ph, jid, T.no + '\n' + P.code + '\n\n' + T.cHint); if (!o.I.length && !o.P.length) S.delete(o.ph); return true; } LB.delete(o.ph); addItems(o, [f], (o.seq = (o.seq || 0) + 1000), mid, 'pc'); save(); await pump(o); return true; }
-    const N = P.n; if (N.some(n => n > MAXN)) { await bata(jid, T.big, null, 0, q0, o.ph); return true; }
+    const N = P.n; if (N.some(n => n > hadd(P))) { await bata(jid, nl ? T.bigT : T.big, null, 0, q0, o.ph); return true; }
     if (!q0 && N.length === 1 && !P.all) {   // sawal se pehle hi number: us tasveer ka jis ka number abhi nahi aaya (ek hi ho)
       const nayi = p => o.I.filter(i => i.pid === p.id && i.st === 'new' && !i.pre), B1 = o.P.filter(p => !p.alb && !p.pre && (p.st === 'wait' || nayi(p).length)), p = B1.length === 1 ? B1[0] : null, y = p && p.st !== 'wait' ? nayi(p) : [];
-      if (p && (p.st === 'wait' || (y.length === 1 && y[0].by === 'pc'))) { p.pre = { n: N[0], mid }; if (y.length) y[0].pre = p.pre; later(o, 300); return true; }
+      if (p && (p.st === 'wait' || (y.length === 1 && y[0].by === 'pc'))) { p.pre = { n: N[0], mid, nl }; if (y.length) y[0].pre = p.pre; later(o, 300); return true; }
     }
-    if (!q0) { if (L.length || Wt || o.busy) { o.pre = { n: N, mid, ...(P.all ? { all: 1 } : {}) }; later(o, 300); } return true; }   // sawal se pehle hi number likh diya
-    if (N.length === 1 && !P.all) { await apply(o, L.find(x => x.st === 'ask'), N[0], mid, 0); save(); await pump(o); return true; }
+    if (!q0) { if (L.length || Wt || o.busy) { o.pre = { n: N, mid, nl, ...(P.all ? { all: 1 } : {}) }; later(o, 300); } return true; }   // sawal se pehle hi number likh diya
+    if (N.length === 1 && !P.all) { await apply(o, L.find(x => x.st === 'ask'), N[0], mid, 0, nl); save(); await pump(o); return true; }
     for (let t = 0; t < 20 && (o.P.some(p => p.st === 'wait') || missing(o)); t++) await new Promise(r => setTimeout(r, 500));
-    if (P.all) { const A = open(o); for (let q = 0; q < A.length; q++) await apply(o, A[q], N[0], mid, q); save(); await pump(o); return true; }
+    if (P.all) { const A = open(o); for (let q = 0; q < A.length; q++) await apply(o, A[q], N[0], mid, q, nl); save(); await pump(o); return true; }
     const L2 = open(o), slot = [...L2, ...o.P.filter(p => p.st === 'bad').map(p => ({ ord: p.ord, bad: 1 }))].sort((a, b) => a.ord - b.ord);
     const use = N.length <= L2.length ? L2.slice(0, N.length) : N.length === slot.length ? slot : null; if (!use) { await bata(jid, T.many(L2.length), null, 0, L2.find(i => i.st === 'ask') || null, o.ph); return true; }
-    for (let q = 0; q < use.length; q++) if (!use[q].bad) await apply(o, use[q], N[q], mid, q); save(); await pump(o); return true;
+    for (let q = 0; q < use.length; q++) if (!use[q].bad) await apply(o, use[q], N[q], mid, q, nl); save(); await pump(o); return true;
   }
+  try { EK = require('./ek-parchi.js')({ biz, log, say, num: numOf, who, parse, AGN, LS, S, Q, BQ, MS, TA, doneMsg, rootL, nmUr, save, dueSoon, sock, now, tick, tnOf, init: ekD, haan: t => YES.test(t) || HOG.test(t), ruk: ph => PF.get(ph) || 0 }); } catch (e) { log('⚠️ ek-parchi.js nahi chala: ' + e.message); }
   // ---------- 🖨 printer ka haal + waqt khatam ----------
   let tBusy = false; const warned = new Map();
   async function warn(w, t, g = 0) { const k = w.jid; if (now() - (warned.get(k) || 0) < 5 * 60000) return; warned.set(k, now()); const x = ofJob(w.id); if (g) PF.set(w.ph, now()); await bata(w.jid, t, x.la, g, x.i, w.ph); }
@@ -702,7 +724,7 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
       for (const o of [...S.values()]) {
         if (o.lost && sock()) { o.lost = 0; await say(o.jid, T.again); if (!open(o).length) { S.delete(o.ph); save(); continue; } }
         if (!o.busy && !o.t && sock() && open(o).length && !o.I.some(i => i.st === 'ask' || i.st === 'busy')) pump(o);
-        if (!o.busy && !o.P.some(p => p.st === 'wait' && now() - p.at < 3 * 60000) && now() - (o.askAt || o.last || o.at) > LIVE) { const D = o.I.filter(i => i.st === 'done'), U = open(o); if (U.length) LATE.set(o.ph, { at: now(), n: U.length, i: U[0] }); S.delete(o.ph); const la = D.length ? newL(o.ph, o.jid, D) : null; save(); reg(await say(o.jid, (D.length ? `*${T.ho}*\n` + D.map(i => `${nmUr(i)}: ${i.n}`).join('\n') + '\n\n' : '') + T.late + (o.tn && D.length ? '\n\n' + T.tHint : '')), U.length ? null : la, 0, !la && U.length === 1 ? U[0] : null, o.ph); }
+        if (!o.busy && !o.P.some(p => p.st === 'wait' && now() - p.at < 3 * 60000) && now() - (o.askAt || o.last || o.at) > LIVE) { const D = o.I.filter(i => i.st === 'done'), U = open(o); if (U.length) LATE.set(o.ph, { at: now(), n: U.length, i: U[0] }); S.delete(o.ph); const la = D.length ? newL(o.ph, o.jid, D) : null; save(); reg(await say(o.jid, (D.length ? hoL(D) + '\n\n' : '') + T.late + (o.tn && D.length ? '\n\n' + T.tHint : '')), U.length ? null : la, 0, !la && U.length === 1 ? U[0] : null, o.ph); }
       }
       for (const [k, v] of LATE) if (now() - v.at > LIVE) LATE.delete(k); for (const [k, v] of FX) if (now() - v.at > 7 * DAY) FX.delete(k);
       for (const M of [LB, FIN, OT, PF]) for (const [k, t] of M) if (now() - t > LIVE) M.delete(k);
@@ -713,6 +735,7 @@ module.exports = function makeLW({ biz, log, dir, UR, B, logger, staff, mk, sock
   let stAt = 0, stT = null; function push(f) { const go = () => { stT = null; stAt = now(); BA.doc('lblWaSt').set({ at: now(), v: VERS, rd: npmBusy ? 'install' : haveMods() || reader ? 'ok' : rd, err: rdErr, gd: JSON.stringify(((STK && STK.G) || { L: [] }).L.map(x => ({ b: x.b, n: x.n }))), ai: aiDay === dayOf() ? aiN : 0, tz: JSON.stringify(TZ), j: JSON.stringify(hist.slice(-40)) }).catch(() => {}); }; if (f || now() - stAt > 15000) return go(); if (!stT) stT = setTimeout(go, 15000); }
   if (tick) { setInterval(tickAll, 10000); setInterval(() => push(true), 10 * 60000); setTimeout(() => { if (!reader && !haveMods()) install(); tnSoon(); stock().catch(() => {}).then(() => push(true)); }, 20000); }
   if (tick) dueSoon();
-  return { ver: VERS, who, take, peek, late: LIVE, tsOf, album, answer, own, isNum: t => { const p = parse(String(t || ''), false); return !!(p && !p.code && ((p.n && p.n.length === 1 && /\d/.test(digits(t))) || p.t)); }, tick: tickAll, isCap: t => /\b(?:bar\s*-?\s*codes?|labels?|lables?)\b|بارکوڈ|لیبل/i.test(String(t || '')), _: { S, Q, WATCH, LS, MS, TA, TW, BQ, LB, FX, OT, LATE, PK, dueTick, busy: () => CH.size > 0 || TW.size > 0, idle: async () => { for (let k = 0; k < 50 && CH.size; k++) await Promise.all([...CH.values()]); }, tnTick, tnLines, stock, parse, resolve, push, cfg: () => cfg } };
+  const ekS = t => { const r = EK && EK.pull(t); return r && !r.plus ? r : null; };
+  return { ver: VERS, ek: EK, offP: p => cfg.off.has(String(p || '')), who, take, peek, late: LIVE, tsOf, album, answer, own, isNum: t => { const e = ekS(t); if (e && !e.rest) return true; const p = parse(e ? e.rest : String(t || ''), false); if (e) t = e.rest; return !!(p && !p.code && ((p.n && p.n.length === 1 && /\d/.test(digits(t))) || p.t)); }, tick: tickAll, isCap: t => /\b(?:bar\s*-?\s*codes?|labels?|lables?)\b|بارکوڈ|لیبل/i.test(String(t || '')), _: { S, Q, WATCH, LS, MS, TA, TW, BQ, LB, FX, OT, LATE, PK, PF, dueTick, busy: () => CH.size > 0 || TW.size > 0, idle: async () => { for (let k = 0; k < 50 && CH.size; k++) await Promise.all([...CH.values()]); }, tnTick, tnLines, stock, parse, resolve, push, cfg: () => cfg } };
 };
 module.exports.parse = parse; module.exports.isTag = isTag; module.exports.nmLike = nmLike; module.exports.aiFits = aiFits; module.exports.eanOk = eanOk; module.exports.T = T; module.exports.qUr = qUr; module.exports.digits = digits;

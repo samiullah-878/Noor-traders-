@@ -8,6 +8,9 @@
 //   pehle printer band ho to bhi app 'printer par' kehti thi) · edit aadha fail (purana hata, naya nahi bana) = oldGone 1 · status 'stop' (app ka 'Rok do') = PC uthata hi nahi.
 // v4.26 (2026-12-26, malik: 'dobara print ka option purchase par sirf malik — baqi sab ke liye band, wo bolein to malik ko call karo'): printJobs kind 'purchase' = dobara-ok.js se jaanch (malik, ya mulazim jis par app.purredo ka tick) — warna 'failed' + 'malik ko call karein'. Naye / badle bill ki khud wali parchi wahi. AI nahi.
 // v4.25 (2026-12-24, malik: 'wholesale ki percentage carton aur pieces ki alag alag'): purchase-parchi v1.8 + pur-wa v1.6 + wa-a4.ps1 v1.12 (yeh file dobara shuru ke liye chhui).
+// v4.33 (2027-01-02, malik: 'sab transfer note ek hi parchi par … bas system mein sab dekhe aur ikatha kar ke ek hi parchi nikal de'): 🧾 EK PARCHI — printJobs kind 'jama' (ek-parchi.js, WhatsApp '+p').
+//   Har note POS se TAZA parha jata hai (cancel = bahar, badla hua = transferJobs ke oldId se naya wala), POS mein kuch nahi likha jata. Ek item = ek line (neeche '2 NOTE: 20 + 30'), do raaste = do hisse,
+//   number J1001 (blueAccess/tnJama) + barcode; transferJobs.jp par nishan = app ki Transfer notes mein scan / 'J1001' likho to usi ke sab note. Wohi notes dobara = nahi chhapta (same), rep = 'DOBARA PRINT'. 10 min se purana hukum nahi chhapta.
 // v4.24 (2026-12-22, malik: 'Transfer notes ki bhi picture bana do same aisi' · 'Dono tick khatam'): tn-wa v1.2 + gate-pic v1.1 — note bante hi WhatsApp par URDU TASVEER (sirf khabar), reply 1 / 2 aur dono tick khatam (yeh file dobara shuru ke liye chhui).
 // v4.23 (2026-12-16, malik: 'carton rate chhota kar do, piece rate bara'): th-drv v1.8 — purchase parchi mein carton item par upar bara '1 pc', neeche chhota 'ctn' (yeh file dobara shuru ke liye chhui).
 // v4.22 (2026-12-16): vpost.js v2.2 — 🔒 udhaar limit se zyada bill Voucher posting par hold (yeh file dobara shuru ke liye chhui).
@@ -351,6 +354,66 @@ function tnWa(r, fId, tId, note, old) {   // old (v4.30) = is note ki jagah bana
     TNW.onNew({ key: 'T' + r.transferId, id: r.transferId, no: r.transferNo, f: Number(fId) || 0, t: Number(tId) || 0, fn: ascii(r.from), tnm: ascii(r.to), at: r.at instanceof Date ? r.at.getTime() : Number(r.at) || Date.now(), rows, gn: ascii(gn), note, ...(old ? { old: String(old) } : {}) }).catch(e => log('TN WhatsApp masla: ' + e.message));
   } catch (e) { log('TN WhatsApp masla: ' + e.message); }
 }
+// ---------- v4.33: 🧾 EK PARCHI (WhatsApp '+p') ----------
+// note abhi POS mein kaisa hai -> {id, no, j (transferJobs id), f, t, at, rows} | null (cancel). x = {id, no, j}
+async function jamaNote(p, x) {
+  let id = Number(x.id) || 0, jb = String(x.j || ''); 
+  for (let k = 0; id && k < 8; k++) {
+    const h = (await p.request().input('i', sql.Int, id).query('SELECT TransferID, FromBranchID, ToBranchID FROM dbo.StockTransfer WHERE TransferID = @i')).recordset[0];
+    if (h) {
+      const d = await posNoteData(p, id), j = jb ? (await trCol.doc(jb).get()).data() || {} : {}, L = Number(j.transferId) === id && Array.isArray(j.lines) ? j.lines : [], rows = [], left = new Map(d.r.rows.map(r => [Number(r.itemId), r]));
+      for (const l of L) { const i = Number(l.itemId), r = left.get(i); if (!r) continue; left.delete(i); const A = L.filter(z => Number(z.itemId) === i), same = Math.abs(r3(A.reduce((t, z) => t + (Number(z.qty) || 0), 0)) - r.qty) < 0.0005;   // tadad POS wali; carton / packet ka size hukum se, sirf jab tadad wohi ho
+        rows.push(same && A.length === 1 ? { ...r, pack: Number(l.pack) || 0, ctn: Number(l.ctn) || 0, pcs: Number(l.pcs) || 0, cName: l.cName || r.cName, uName: l.uName || r.uName, ...(Array.isArray(l.pk) && l.pk.length ? { pk: l.pk.filter(z => Number(z.z) > 0 && Number(z.n) > 0) } : {}) } : r); }
+      return { id, no: d.r.transferNo, j: jb, f: Number(h.FromBranchID), t: Number(h.ToBranchID), from: d.r.from, to: d.r.to, rows: [...rows, ...left.values()] };
+    }
+    let nx = 0; const q = await trCol.where('oldId', '==', id).limit(10).get(); q.forEach(s => { const j = s.data() || {}; if (j.op === 'edit' && j.status === 'done' && Number(j.transferId) > nx) { nx = Number(j.transferId); jb = s.id; } }); id = nx;
+  }
+  return null;
+}
+// ek item = ek line. Packet wali aur khuli tadad alag line (wazan kabhi nahi milate)
+function jamaJor(N) {
+  const S = new Map(); for (const d of N) { const k = d.f + '|' + d.t; if (!S.has(k)) S.set(k, { from: d.from, to: d.to, m: new Map() }); const m = S.get(k).m;
+    for (const r of d.rows) { const pk = Array.isArray(r.pk) && r.pk.length ? r.pk : null, key = r.itemId + (pk ? 'p' : 'q'), c = pk ? pk.reduce((t, z) => t + (Number(z.n) || 0), 0) : 0, hi = pk ? n(c) : tqOf(r).w; let a = m.get(key);
+      if (!a) { m.set(key, a = { ...r, ...(pk ? { pk: pk.map(z => ({ ...z })) } : {}), parts: [hi], pj: d.pj ? [[d.pj, hi]] : [] }); continue; }
+      if (d.pj) a.pj.push([d.pj, hi]); a.parts.push(hi); a.qty = r3(a.qty + r.qty); a.ctn = (Number(a.ctn) || 0) + (Number(r.ctn) || 0); a.pcs = r3((Number(a.pcs) || 0) + (Number(r.pcs) || 0));
+      if (pk) for (const z of pk) { const o = a.pk.find(y => Number(y.z) === Number(z.z)); if (o) o.n = Number(o.n) + Number(z.n); else a.pk.push({ ...z }); } } }
+  return [...S.values()].map(s => ({ from: s.from, to: s.to, rows: [...s.m.values()] }));
+}
+const jamaSig = N => require('crypto').createHash('md5').update(N.map(d => d.id + ':' + d.rows.map(r => r.itemId + '=' + r.qty).sort().join(',')).sort().join('|')).digest('hex').slice(0, 16);
+// o = {no, at, notes: [note number], sec: jamaJor, who, rep (dobara), old: [{no, full, n}]}
+function jamaText(o) {
+  const C = ESC + 'a\x01', L0 = ESC + 'a\x00', big = t => ESC + '!\x30' + t + ESC + '!\x00', rv = t => GS + 'B\x01' + t + GS + 'B\x00', on = UR.isOn(), N = o.notes.length, st = stamp(o.at), sh = st.replace(/-\d{4} /, ' '), ud = on && UR.dateUr ? UR.dateUr(o.at).t : '', out = [ESC + '@' + L0];
+  const row = c => out.push(UR.lay(c)), patti = (en, ur, ro) => row({ inv: 1, h: on ? 50 : 38, g: 8, p: 4, c: [{ t: on ? en : en + ro, px: 21, w: on ? 262 : 490, mn: 15 }, ...(on ? [{ c: 1, t: ur, px: 30, w: 226, mn: 20 }] : [])], x: L0 + rv(' ' + en + ro + ' ') });
+  row({ g: 8, c: [{ t: on ? 'اکٹھا ٹرانسفر نوٹ' : 'SAB NOTE KI EK PARCHI', px: on ? 36 : 21, w: on ? 230 : 330, mn: on ? 24 : 15 }, { c: 1, t: ud || st.split(' ')[0], px: ud ? 38 : 21, w: ud ? 262 : 170, mn: ud ? 26 : 15 }], x: C + big('EK PARCHI ' + o.no) + '\r\n' + L0 + line(N + ' NOTE KI EK PARCHI', st) });
+  row({ g: 10, s: 9, c: [{ t: o.no, px: 30, w: 240, mn: 18 }, { t: sh + (o.who ? ' ' + ascii(o.who) : ''), px: 21, w: 250, mn: 14 }, { c: 1, y: 'b', t: o.no, px: 56, sx: 2 }], x: C + GS + 'h\x50' + GS + 'w\x02' + GS + 'H\x02' + GS + 'k\x49' + String.fromCharCode(o.no.length + 2) + '{B' + o.no + '\n' + L0 });
+  if (o.rep) row({ inv: 1, h: 38, g: 8, c: [{ t: 'DOBARA PRINT', px: 21, sx: 1.2, sy: 1.2 }, { c: 1, t: sh, px: 21 }], x: C + big('DOBARA PRINT') + L0 });
+  patti(N + ' NOTE KI EK PARCHI', 'مال ایک ہی دفعہ دیں', ', MAAL EK DAFA DEIN');
+  for (const v of o.old || []) { if (v.full) patti('PEHLE WALI ' + v.no, 'وہ پرچی پھاڑ دیں', ' PHAAR DEIN'); else patti(v.no + ' KE ' + v.n + ' NOTE BHI HAIN', 'وہ مال دوبارہ نہ دیں', ', DOBARA NA DEIN'); }
+  o.sec.forEach((s, k) => {
+    row({ g: 8, c: [{ t: ascii(s.from) + ' -> ' + ascii(s.to), px: 21, sx: 1.35, sy: 1.7, mn: 19 }], x: L0 + 'Se : ' + ascii(s.from) + '\r\nKo : ' + ascii(s.to) }); row({ k: 2, h: 3, x: '-'.repeat(PRINT_WIDTH) });
+    for (const x of s.rows) { const t = tqOf(x), nm = nmOf(x.name), ur = (UR.item ? UR.item(x.itemId, x.name) : UR.get(x.itemId)) || (nm ? '' : String(x.name || '')), pr = x.parts.length > 1 ? x.parts.length + ' NOTE: ' + x.parts.join(x.parts.some(z => z.includes('+')) ? ' | ' : ' + ') : '', pz = [...new Set((x.pj || []).map(z => z[0]))].map(k => { const A = x.pj.filter(z => z[0] === k).map(z => z[1]); return k + ' PAR THA: ' + A.join(A.some(z => z.includes('+')) ? ' | ' : ' + '); }), ex = (t.pkl ? '\n' + t.pkl : '') + (pr ? '\n' + pr : '') + pz.map(z => '\n' + z).join('');
+      row({ k: 1, h: 44, c: [{ t: ur, px: 31, w: 325, mn: 31 }, { t: nm || (ur ? '' : 'Item ' + x.itemId), px: 21, w: 325, mn: 21 }, ...pkSplit(t.pkl).map(p => ({ t: p, px: 21, w: 325, mn: 18 })), ...[pr, ...pz].filter(Boolean).map(z => ({ t: z, px: 19, w: 325, mn: 15 })), { c: 1, t: t.q, px: 31, w: 144, mn: 15 }, { c: 1, t: t.q2, px: 18, w: 144, mn: 12 }],
+        tr: { u: ur, e: nm + ex, q: t.q, q2: t.q2 }, x: UR.rowPlain({ k: 2, e: (nm || 'Item ' + x.itemId) + ex, q: t.q, q2: t.q2 }).join('\r\n') }); }
+    const kul = trKul(s.rows), I = new Set(s.rows.map(r => r.itemId)).size; row({ inv: 1, h: 38, p: 5, g: k < o.sec.length - 1 ? 14 : 8, c: [{ t: I + ' ITEM', px: 21 }, { c: 1, t: kul, px: 21, w: 380, mn: 15 }], x: kul.length <= 30 ? L0 + rv(line(' ' + I + ' ITEM', kul + ' ')) : L0 + rv(line(' ' + I + ' ITEM', ' ')) + '\r\n' + kul });
+  });
+  const nt = []; for (let i = 0; i < N; i += 4) nt.push((i ? '' : 'Note: ') + o.notes.slice(i, i + 4).join(' ')); for (const t of nt) row({ g: 4, c: [{ t, px: 21, w: 500, mn: 16 }], x: L0 + t });
+  out.push(GS + 'V\x42\x00'); return out.join('\r\n');
+}
+async function jamaPrint(ref, j) {
+  if (Date.now() - Number(j.at) > 10 * 60000) throw new Error('Yeh hukum 10 minute se purana hai');
+  const p = await getPool(), N = [], gone = []; for (const x of (Array.isArray(j.notes) ? j.notes : []).slice(0, 200)) { const d = await jamaNote(p, x); if (d && d.rows.length) { if (!N.some(y => y.id === d.id)) N.push({ ...d, x: Number(x.id) }); } else gone.push(ascii(x.no) || String(x.id)); }
+  let oth = 0; if (j.all) try { oth = (await p.request().input('a', sql.DateTime, new Date(Number(j.from) - 60000)).input('b', sql.DateTime, new Date(Number(j.to) || Date.now())).query("SELECT TOP 500 TransferID FROM dbo.StockTransfer WHERE ISNULL(CreatedOn, TransferDate) BETWEEN @a AND @b AND ISNULL(SystemNotes, '') NOT LIKE '%BK-APP wa%' AND ISNULL(Description, '') NOT LIKE '%sirf hisa%'")).recordset.filter(r => !N.some(d => d.id === Number(r.TransferID))).length; } catch (e) { log('ek parchi: baqi note nahi gine: ' + e.message); }
+  const done = o => ref.update({ status: 'done', doneAt: Date.now(), error: FieldValue.delete(), n: N.length, no1: (N[0] && N[0].no) || '', gone, oth, ...o }), prev = Array.isArray(j.prev) ? j.prev : [];
+  if (!N.length || (N.length === 1 && !j.rep)) { await done({ no: '' }); log(`🧾 Ek parchi: ${N.length} note — chhapne ki zaroorat nahi`); return; }
+  const sig = jamaSig(N), same = prev.find(v => v.sig && v.sig === sig); if (same && !j.rep) { await done({ no: same.no, same: 1, sig }); log(`🧾 Ek parchi ${same.no} pehle nikal chuki — dobara nahi`); return; }
+  const rep = !!(j.rep && same), at = Date.now(), cn = biz.collection('blueAccess').doc('tnJama');
+  const no = rep ? same.no : 'J' + await db.runTransaction(async t => { const v = Math.max(1000, Number(((await t.get(cn)).data() || {}).n) || 0) + 1; t.set(cn, { n: v, at }, { merge: true }); return v; });
+  const old = rep ? [] : prev.filter(v => v.no !== no).map(v => ({ no: ascii(v.no), full: !!v.full, n: Number(v.n) || 0 })); if (!rep) for (const d of N) { const v = prev.filter(v => Array.isArray(v.t) && v.t.map(Number).includes(d.x)).pop(); if (v) d.pj = ascii(v.no); }   // yeh note kis purani ikathi parchi par tha
+  const who = [...new Set((j.notes || []).map(x => ascii(x.w)).filter(Boolean))], sec = jamaJor(N);
+  const e = await sendRaw(jamaText({ no, at, notes: N.map(d => ascii(d.no).replace(/^0+/, '')), sec, who: who.length === 1 ? who[0] : '', rep, old }), 'Ek parchi ' + no); if (e) throw e;
+  if (!rep) for (const d of N) if (d.j) await trCol.doc(d.j).update({ jp: FieldValue.arrayUnion(no) }).catch(() => {});
+  await done({ no, sig, pAt: at, it: new Set(N.flatMap(d => d.rows.map(r => r.itemId))).size, old: old.filter(v => v.full).map(v => v.no), part: old.filter(v => !v.full).map(v => ({ no: v.no, n: v.n })) }); log(`🧾 Ek parchi ${no}: ${N.length} note, ${sec.reduce((t, s) => t + s.rows.length, 0)} line${rep ? ' (dobara)' : ''}`);
+}
 function purchaseText(b, entry) {
   const money = c => (Math.round((Number(c) || 0)) / 100).toLocaleString('en-PK', { maximumFractionDigits: 2 });
   const out = head('PURCHASE BILL', 'خریداری بل', b ? b.date : entry ? entry.date : null);
@@ -469,6 +532,7 @@ async function handlePrint(doc) {
   try {
     const ref = prCol.doc(doc.id), j = await claim(ref, 'printing'); if (!j) return;
     try {
+      if (j.kind === 'jama') { await jamaPrint(ref, j); return; }   // v4.33: 🧾 WhatsApp '+p'
       let text = null;
       if (j.kind === 'purchase') {
         if (!DOB || !(await DOB.ok(j.by))) throw new Error(DOB ? DOB.MSG : 'Dobara parchi ki jaanch nahi hui — PC dobara chalayein');   // v4.26: 🔒 sirf malik (ya jise malik ne tick diya)
@@ -710,7 +774,7 @@ const lock = net.createServer();
 lock.once('error', () => { console.log('transfer-sync pehle se chal raha hai.'); process.exit(3); });
 lock.listen(LOCK_PORT, '127.0.0.1', async () => {
   try { await getPool(); } catch (e) { log('SQL se nahi jura: ' + e.message); process.exit(1); }
-  log('transfer-sync v4.29 chal raha hai — transfer note, print, POSTING aur 🖨 purchase auto-print. Band: Ctrl+C');
+  log('transfer-sync v4.33 chal raha hai — transfer note, print, POSTING aur 🖨 purchase auto-print. Band: Ctrl+C');
   const fail = name => e => { log(`${name} listener toot gaya: ${e.message} — band, bat 30 sec mein dobara chalayega`); process.exit(1); };
   trCol.where('status', '==', 'new').onSnapshot(s => { s.docChanges().forEach(c => { if (c.type !== 'removed') later(() => handleTransfer(c.doc)); }); }, fail('transfer'));
   prCol.where('status', '==', 'new').onSnapshot(s => { s.docChanges().forEach(c => { if (c.type !== 'removed') later(() => handlePrint(c.doc)); }); }, fail('print'));

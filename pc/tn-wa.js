@@ -1,4 +1,5 @@
 // =========================================================
+//  tn-wa.js  v1.4 (2027-01-02): find(wid) = kis note ki tasveer thi (group mein us par '+p' = ek parchi, ek-parchi.js) · grp() = notes wala group.
 //  tn-wa.js  v1.3 (2026-12-29): note badla gaya = tasveer / PDF / likhai par 'note 901 ki jagah' (o.old) · onCancel = WhatsApp se cancel hua note: 'maal mat dein' (jis jis ko note gaya tha).
 //  tn-wa.js  v1.2 (2026-12-22, malik: 'Transfer notes ki bhi picture bana do same aisi' · 'de diya wala khatam kar do, ab zaroorat nahi' · 'Dono tick khatam'):
 //    🖼 note bante hi URDU TASVEER (gate-pic tnPics) — SIRF KHABAR: na 1 / 2, na 'de diya', na 'mil gaya', na lene wale ko alag paigham.
@@ -11,7 +12,7 @@
 // =========================================================
 const PL = require('./pdf-lines.js');
 let GPIC = null; try { GPIC = require('./gate-pic.js'); } catch {}
-const VER = '1.3';
+const VER = '1.4';
 const normPh = x => { let d = String(x || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 12 && d.startsWith('92')) d = '0' + d.slice(2); else if (d.length === 10 && d.startsWith('3')) d = '0' + d; return d; };
 const isMob = p => /^03\d{9}$/.test(String(p || ''));
 const tnNo = s => String(s || '').replace(/^0+/, '') || '?';
@@ -88,8 +89,9 @@ module.exports = function make({ biz, log = () => {}, FieldValue }) {
     if (n) log(`📦📲 TN #${tnNo(o.no)} cancel ki khabar gayi`); return n;
   }
   // (2) wa-out: TN ke paigham par reply '1' / '2' — v1.2: tick system khatam, kuch nahi likhte (true = yeh usi ka tha, koi aur hissa ise na uthaye)
-  const WID = new Set();
-  function sent(wid, d) { if (!wid || !d || d.kind !== 'tn') return; WID.add(String(wid)); if (WID.size > 400) WID.delete(WID.values().next().value); }
+  const WID = new Set(), WT = new Map(), wtOf = d => d && d.kind === 'tn' && d.tn ? { id: Number(d.tn.id) || 0, no: String(d.tn.no || ''), at: Number(d.at) || 0, grp: String(d.grp || '') } : null;
+  async function find(sid) { sid = String(sid || ''); if (!sid) return null; if (WT.has(sid)) return WT.get(sid); try { const q = await Q.where('wid', '==', sid).limit(1).get(); return q.empty ? null : wtOf(q.docs[0].data() || {}); } catch (e) { log('⚠️ TN tasveer: ' + e.message); return null; } }   // v1.4
+  function sent(wid, d) { if (!wid || !d || d.kind !== 'tn') return; const wt = wtOf(d); if (wt) { WT.set(String(wid), wt); if (WT.size > 400) WT.delete(WT.keys().next().value); } WID.add(String(wid)); if (WID.size > 400) WID.delete(WID.values().next().value); }
   async function reply(m, c, tx) {
     if (!/^\s*[12]\s*$/.test(String(tx || ''))) return false;
     const ctx = c && c.extendedTextMessage && c.extendedTextMessage.contextInfo, sid = String((ctx && ctx.stanzaId) || ''); if (!sid) return false;
@@ -98,6 +100,6 @@ module.exports = function make({ biz, log = () => {}, FieldValue }) {
     if (mine) log('📦 TN par reply ' + String(tx).trim() + ' — tick system khatam, kuch nahi kiya');
     return mine;
   }
-  return { onNew, onCancel, reply, sent, VER, _t: { noteText, pdfOf, capOf } };
+  return { onNew, onCancel, reply, sent, find, grp: () => cfg.g, VER, _t: { noteText, pdfOf, capOf } };
 };
 module.exports._t = { noteText, pdfOf, capOf, normPh };

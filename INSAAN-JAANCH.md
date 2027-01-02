@@ -107,6 +107,11 @@ v2.604.0 (29 Dec): 44 theek (naqli data par tap kar ke dekhi, asal phone / PC / 
 - **R1 🟡 ⏳** Khirki ke andar bill khula ho to phone ka back poori khirki band karta hai, pehle bill nahi.
 - **R2 🟡 ⏳** PDF dekhne wali khirki mein (phone) daayein ke khane bahar reh jate hain, khiskana parta hai (poori app ki PDF khirki).
 
+### Ikathi parchi '+p' aur 'tt' (jaanch 2 Jan 2027, v2.625.0, PC ek-parchi v1.0)
+- ✅ theek kiye: der se likhe 't' ka note parchi se gum · do log ek saath +p = do parchiyan · din mein 150 list ke baad subah ke note gum · 'dobara' label ki jagah parchi chhapta tha · ikathi parchi par '50' / '0' aakhri note par lagta tha · jhooti 'sirf label nikle' khabar se dohra note · '0' wali tasveer par 'purana hai' · 10 min baad khud nikalti parchi · Business phone se 'dobara' par chup · pehle diya maal item ke saath nahi likha tha · app se badla note J number mein nahi milta tha.
+- **P1 🟡 ⏳** app se note cancel / badla jaye to nikli hui ikathi parchi ki khabar kisi ko nahi jati (WhatsApp se badle to jati hai); phir +p likho to nayi sahi nikalti hai.
+- Chalane ka raasta: `tools/jaal/ekp.test.cjs` ka `dukan()` (tasveer, likho, khud, group, chal).
+
 ### Barcode label WhatsApp se (jaanch 29 Dec 2026, v2.611.0, PC label-wa v1.5)
 Badalna · 0 (roko) · dobara · note cancel · bana note theek (malik / Mubeen) - sab reply se.
 - **W1** ✅ ghalat ginti likh di = koi raasta nahi tha (sab label nikalte, note bhi ghalat) · 'ok' / 'shukria' ke baad durusti gum · 'note nahi' samajh nahi aata tha.
