@@ -8530,3 +8530,6 @@ App ki Audit screen ki search sirf us jagah ka maal dikhati hai (posStock ka sto
 
 === App v2.623.0 (2 Jan 2027) ===
 Bank ke do alag SMS barabar raqam ke, 10 s ke andar: app ab dono ki entry banati hai (pehle doosri gir jati thi). id wahi `bk<sms>a/w/b/x`. PC script (bank-parchi) nahi badli.
+
+=== App v2.624.0 (2 Jan 2027) ===
+App khulte waqt nayi entry / edit / transfer seedhe raaste (Firestore Lite) se foran server par. Record ki shakal wahi, `entryVoice` entry ke baad. PC script koi nahi badli. Naya PC script blueKhata mein likhe to `updatedAt: Date.now()` bhi likhe: app khulte hi usi se taza cheezein mangwati hai.

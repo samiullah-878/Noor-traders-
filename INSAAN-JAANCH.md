@@ -179,6 +179,7 @@ Malik ki window (chips, ✏️ form, devices) aur har ijazat band kar ke larke k
 ### Save aur sync ka nishan (jaanch 2 Jan 2027, v2.621.0)
 Entry likho jab khata load ho raha ho, net band ho, server mana kare, app beech mein band ho; jsdom, naqli server.
 - **SV1** ✅ inkaar ke baad theek save, phir bhi '❌ Save nahi hui' atka. **SV2** ✅ reh gayi entry sirf phone mein, chip 'Synced'. **SV3** ✅ khata aane se pehle app band = entry gum lagi, dobara likhi = do. **SV4** ✅ khata load nahi hua, save ke baad 'Synced'. **SV5** ✅ waqti ghalti ko inkaar samjha.
+- **SV8** ✅ (v2.624.0) transfer raste mein, likha 'Synced'. **SV9** ✅ jawab gum + net gaya = jhoota 'transfer nahi hua'. **SV10** ✅ khata aate hue edit ke baad delete rukta tha. **SV11** ✅ save ke beech logout = entry ki yaad mit jati.
 - **SV6 🟡** tasveer wali entry apni tasveer ke peeche jati hai. **SV7 🟡** ek PC par do tab, aadhi raat ka waqt, tasveer wali entry: nahi dekhe gaye.
 
 ## 3. Abhi nahi dekhi gayi screens
